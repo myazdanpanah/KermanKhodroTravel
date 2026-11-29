@@ -2,12 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { useToast } from '../components/Toast'
-import { useLogout } from '../hooks/useLogout'
 import api from '../api/client'
-import SplashScreen from '../components/SplashScreen'
-import { useBrandLogo, useBrandingStore } from '../store/brandingStore'
+import { useBrandingStore } from '../store/brandingStore'
 import { useThemeStore, syncThemeClass } from '../store/themeStore'
-import UserMenu from '../components/UserMenu'
 import MobileAppNavBar from '../components/MobileAppNavBar'
 import {
   BarChart3,
@@ -30,9 +27,6 @@ import {
   Inbox,
   MessageSquare,
   Search,
-  Sun,
-  Moon,
-  Calendar,
   Sparkles,
   Layers,
   Activity,
@@ -227,19 +221,16 @@ const DELIVERED_MODULES = new Set(['bi_dashboard', 'finance', 'crm', 'office', '
 export default function LauncherPage() {
   const { user } = useAuthStore()
   const navigate = useNavigate()
-  const handleLogout = useLogout()
   const { toast } = useToast()
 
   const [modules, setModules] = useState<ModuleInfo[]>([])
   const [loading, setLoading] = useState(true)
-  const [splashGone, setSplashGone] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<CategoryType>('all')
 
   // Theme & Branding
-  const { dark, toggle: toggleTheme } = useThemeStore()
+  const { dark } = useThemeStore()
   const { branding } = useBrandingStore()
-  const logo = useBrandLogo()
 
   useEffect(() => {
     syncThemeClass(dark)
@@ -306,20 +297,6 @@ export default function LauncherPage() {
       toast('این ماژول در حال حاضر در دسترس نیست.', 'error')
     }
   }
-
-  // Current Persian date & greeting
-  const todayPersian = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat('fa-IR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(new Date())
-    } catch {
-      return 'امروز'
-    }
-  }, [])
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours()
@@ -392,65 +369,6 @@ export default function LauncherPage() {
       {/* Background Ambient Glows */}
       <div className="pointer-events-none absolute -top-40 right-10 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl dark:bg-nx-blue/15" />
       <div className="pointer-events-none absolute top-1/3 -left-20 h-96 w-96 rounded-full bg-teal-500/10 blur-3xl dark:bg-nx-teal/10" />
-
-      {/* SplashScreen on initial load */}
-      {!splashGone && <SplashScreen show={loading} onExited={() => setSplashGone(true)} />}
-
-      {/* Header Bar — Responsive and safe for iPhone notch / Dynamic Island */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 px-4 sm:px-6 pt-[max(0.875rem,calc(env(safe-area-inset-top,0px)+0.75rem))] pb-3.5 backdrop-blur-md transition-all dark:border-nx-navy-border dark:bg-nx-navy/85 shadow-xs">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          {/* Right: Organizational Logo & Name */}
-          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm border border-slate-200/80 dark:bg-nx-navy-elevated dark:border-nx-navy-border">
-              <img
-                src={logo}
-                alt={companyName}
-                draggable={false}
-                className="h-7 w-auto object-contain select-none"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight tracking-tight truncate">
-                  {companyName}
-                </h1>
-                <span className="hidden sm:inline-block shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-nx-blue/20 dark:text-blue-300 border border-blue-200/60 dark:border-blue-700/40">
-                  سازمان هوشمند
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-nx-mist truncate">
-                درگاه یکپارچه خدمات، ماژول‌ها و هوش سازمانی
-              </p>
-            </div>
-          </div>
-
-          {/* Left: Date, Theme Toggle, Profile Menu */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Persian Date Pill */}
-            <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs text-slate-600 shadow-xs dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-nx-mist">
-              <Calendar className="h-3.5 w-3.5 text-blue-600 dark:text-nx-teal" />
-              <span>{todayPersian}</span>
-            </div>
-
-            {/* Dark / Light Theme Toggle */}
-            <button
-              onClick={toggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-nx-mist dark:hover:text-white transition shadow-xs"
-              title={dark ? 'تغییر به حالت روز (روشن)' : 'تغییر به حالت شب (تاریک)'}
-              aria-label="تغییر تم"
-            >
-              {dark ? (
-                <Sun className="h-4 w-4 text-amber-400 transition-transform hover:rotate-45" />
-              ) : (
-                <Moon className="h-4 w-4 text-slate-700 transition-transform hover:-rotate-12" />
-              )}
-            </button>
-
-            {/* User Profile Menu */}
-            <UserMenu onLogout={handleLogout} />
-          </div>
-        </div>
-      </header>
 
       {/* Main Body */}
       <main className="flex-1 px-4 py-8 sm:px-6 sm:py-10 pb-20 lg:pb-10">

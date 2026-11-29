@@ -4,7 +4,7 @@ import { useToast } from '../../components/Toast';
 import { rial, num, toPersianDigits } from './shared';
 import {
   X, Download, FileText, Wallet, ArrowUpRight, ArrowDownLeft,
-  Building2, Search, Loader2, Hash
+  Building2, Search, Loader2, Hash, ArrowDown, ArrowUp
 } from 'lucide-react';
 
 interface StatementRow {
@@ -61,6 +61,7 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<string>('all');
+  const [dateSort, setDateSort] = useState<'desc' | 'asc'>('desc');
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -120,17 +121,27 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
 
   const filteredRows = useMemo(() => {
     if (!data?.rows) return [];
-    return data.rows.filter((row) => {
-      const matchKind = kindFilter === 'all' || row.kind === kindFilter;
-      const term = search.trim();
-      if (!term) return matchKind;
-      const matchText =
-        row.description.includes(term) ||
-        row.reference.includes(term) ||
-        row.date_jalali.includes(term);
-      return matchKind && matchText;
+    const term = search.trim();
+    const indexed = data.rows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => {
+        const matchKind = kindFilter === 'all' || row.kind === kindFilter;
+        if (!term) return matchKind;
+        const matchText =
+          row.description.includes(term) ||
+          row.reference.includes(term) ||
+          row.date_jalali.includes(term);
+        return matchKind && matchText;
+      });
+
+    indexed.sort((a, b) => {
+      const cmp = (a.row.date || '').localeCompare(b.row.date || '');
+      if (cmp !== 0) return dateSort === 'desc' ? -cmp : cmp;
+      return dateSort === 'desc' ? b.index - a.index : a.index - b.index;
     });
-  }, [data?.rows, kindFilter, search]);
+
+    return indexed.map((item) => item.row);
+  }, [data?.rows, kindFilter, search, dateSort]);
 
   if (!payerCode) return null;
 
@@ -283,7 +294,21 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                     <thead className="bg-slate-100 dark:bg-nx-navy-elevated text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-nx-navy-border">
                       <tr>
                         <th className="py-2.5 px-3 text-center w-12 font-semibold">ردیف</th>
-                        <th className="py-2.5 px-3 text-right w-24 font-semibold">تاریخ</th>
+                        <th className="py-2.5 px-3 text-right w-28 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setDateSort((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+                            className="inline-flex items-center gap-1 hover:text-nx-blue dark:hover:text-nx-teal transition select-none"
+                            title={dateSort === 'desc' ? 'جدیدترین به قدیمی‌ترین (کلیک برای معکوس)' : 'قدیمی‌ترین به جدیدترین (کلیک برای معکوس)'}
+                          >
+                            <span>تاریخ</span>
+                            {dateSort === 'desc' ? (
+                              <ArrowDown className="w-3.5 h-3.5 text-nx-blue dark:text-nx-teal" />
+                            ) : (
+                              <ArrowUp className="w-3.5 h-3.5 text-nx-blue dark:text-nx-teal" />
+                            )}
+                          </button>
+                        </th>
                         <th className="py-2.5 px-3 text-right w-32 font-semibold">نوع سند</th>
                         <th className="py-2.5 px-3 text-right w-36 font-semibold">شماره مرجع / نامه</th>
                         <th className="py-2.5 px-3 text-right font-semibold">شرح و توضیحات</th>

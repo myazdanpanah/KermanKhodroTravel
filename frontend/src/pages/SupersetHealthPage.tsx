@@ -106,7 +106,7 @@ export default function SupersetHealthPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-nx-navy" dir="rtl">
       {/* Header */}
-      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-6 py-4">
+      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to="/dashboards" className="p-2 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist transition">

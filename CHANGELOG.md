@@ -4,6 +4,12 @@ All notable changes to the Nexivo platform are documented here.
 
 ## [Unreleased] — November 29, 2026
 
+### 🎨 Unified App Shell, Liquid Glass Navigation & Billing Statement UX
+- **Persistent Top Header (`AppShellLayout`)** — Unified the top header across Launcher, ERP, BI Dashboards, and Orbit Messenger to match the BI Dashboard design (`h-10` logo, consistent white/dark-navy surface, `z-50` fixed visibility during loading, and fixed brand-block width + `scrollbar-gutter: stable` so the module switcher never shifts position).
+- **Liquid Glass Module Switcher (`ModuleSwitcherNav`)** — Added an Apple Liquid Glass sliding indicator (`cubic-bezier(0.32, 0.72, 0, 1)`) and lower-content-only loading/entrance transitions (`animate-module-enter`) so switching modules never reloads the header.
+- **Unified ERP Surface** — Aligned `ERPLayout` and its sidebar (`top-[73px]`) with the clean `bg-white dark:bg-nx-navy` palette and unified header padding across all standalone tool pages.
+- **Performance Statement Date Sorting (`PayerStatementModal`)** — Defaulted the ledger table to newest transactions first (`desc`) and made the `تاریخ` column header clickable to toggle chronological direction while preserving accurate running balances.
+
 ### 🏢 Office Automation: Tags, Circulars, Operational Docs & Reminders
 - **Letter Tagging & Tag Search (`OfficeTag`)** — Added `OfficeTag` model and `tags` M2M on `Correspondence`; added a **Tag Search** combobox next to the **Archive (`بایگانی`)** tab on Letters and in the Circulars filter bar with Persian/Arabic normalization, partial tag matching, and automatic `meta.tags` refresh on creation.
 - **Unit-Scoped Tags & Circulars Access** — Restricted `OfficeTag` and `circular` visibility to the creator's unit/team (`same_unit_q`), while **CEO, Finance Manager, Deputy (`قائم مقام`), and Admins** retain full cross-unit access to all tags and circulars.

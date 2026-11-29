@@ -278,7 +278,7 @@ export default function ManagementDashboardPage() {
             <img
               src={brandLogo}
               alt={branding.name || 'Logo'}
-              className="h-10 w-auto max-w-[120px] object-contain select-none"
+              className="h-10 w-auto max-w-[140px] object-contain select-none shrink-0"
             />
           ) : (
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-nx-blue/10 text-nx-blue">

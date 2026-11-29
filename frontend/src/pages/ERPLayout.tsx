@@ -2,20 +2,14 @@ import { useState, useEffect, useMemo } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore, syncThemeClass } from '../store/themeStore'
-import { useBrandLogo } from '../store/brandingStore'
-import UserMenu from '../components/UserMenu'
-import NotificationBell from '../components/NotificationBell'
 import {
   ChevronLeft,
   ChevronDown,
   Search,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import GlobalSearch from '../components/GlobalSearch';
 import QuickCreateButton from '../components/QuickCreateButton';
 import FloatingChatWidget from '../components/FloatingChatWidget';
-import ModuleSwitcherNav from '../components/ModuleSwitcherNav';
 import MobileAppNavBar from '../components/MobileAppNavBar';
 import { loadCompanyFonts } from '../lib/companyFonts';
 import { getFilteredNavSections, getDefaultERPPath, canUserAccessERPPath } from '../lib/erpNavigation';
@@ -31,7 +25,8 @@ export default function ERPLayout() {
     messaging: true,
     notifications: true,
   })
-  const { user, logout } = useAuthStore()
+  const { user } = useAuthStore()
+  const { dark } = useThemeStore()
 
   // Dynamic role- and organization-filtered ERP navigation sections
   const sections = useMemo(() => getFilteredNavSections(user), [user])
@@ -40,15 +35,8 @@ export default function ERPLayout() {
   useEffect(() => {
     void loadCompanyFonts();
   }, [user?.id]);
-  const brandLogo = useBrandLogo()
   const navigate = useNavigate()
   const location = useLocation()
-  const { dark, toggle: toggleTheme } = useThemeStore()
-
-  const handleLogout = () => {
-    logout()
-    navigate('/login')
-  }
 
   const toggleSection = (sectionId: string) => {
     setExpandedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }))
@@ -103,6 +91,12 @@ export default function ERPLayout() {
     }
   }, [location.pathname, user, navigate])
 
+  useEffect(() => {
+    const onOpenSearch = () => setSearchOpen(true)
+    window.addEventListener('nx:open-global-search', onOpenSearch)
+    return () => window.removeEventListener('nx:open-global-search', onOpenSearch)
+  }, [])
+
   const activeSection = sections.find((s) =>
     s.items.some((i) =>
       i.end ? location.pathname === i.to : location.pathname.startsWith(i.to) && i.to !== '/erp'
@@ -113,37 +107,25 @@ export default function ERPLayout() {
   )
 
   return (
-    <div className="min-h-screen bg-nx-cream flex dark:bg-nx-navy" dir="rtl">
-      {/* ─── Sidebar (desktop only; mobile uses the bottom sheet below) ─── */}
+    <div className="flex-1 bg-white flex dark:bg-nx-navy" dir="rtl">
+      {/* ─── Sidebar (sits below the persistent top header) ─── */}
       <aside
         className={`
           ${collapsed ? 'w-16' : 'w-64'}
-          bg-nx-cream border-l border-nx-border hidden lg:flex flex-col dark:bg-nx-navy dark:border-nx-navy-border
+          bg-white border-l border-nx-border hidden lg:flex flex-col dark:bg-nx-navy dark:border-nx-navy-border
           transition-all duration-300 ease-in-out
-          fixed top-0 right-0 h-screen z-40
+          fixed top-[73px] right-0 h-[calc(100vh-73px)] z-30
         `}
       >
-        {/* Brand Header */}
-        <div className="h-14 border-b border-nx-border flex items-center justify-between px-3 dark:border-nx-navy-border">
+        {/* Sidebar Collapse Header */}
+        <div className="h-11 border-b border-nx-border flex items-center justify-between px-3 dark:border-nx-navy-border">
           {!collapsed && (
-            <div className="flex items-center gap-2">
-              <img
-                src={brandLogo}
-                alt="Nexivo"
-                draggable={false}
-                className="h-7 w-auto select-none"
-              />
-              <div>
-                <h1 className="text-sm font-bold text-nx-navy dark:text-white" style={{ fontFamily: 'Vazirmatn, sans-serif' }}>
-                  Nexivo
-                </h1>
-                <p className="text-[10px] text-slate-500 dark:text-nx-mist">ERP</p>
-              </div>
-            </div>
+            <span className="text-xs font-semibold text-slate-500 dark:text-nx-mist">فهرست ماژول‌های ERP</span>
           )}
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="p-1.5 text-slate-500 hover:text-nx-navy hover:bg-black/5 rounded-nx-btn transition dark:text-nx-mist dark:hover:text-white dark:hover:bg-white/5"
+            title={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
           >
             <ChevronLeft className={`w-4 h-4 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
           </button>
@@ -227,56 +209,20 @@ export default function ERPLayout() {
       <main
         className={`flex-1 min-w-0 w-full overflow-x-hidden mr-0 ${collapsed ? 'lg:mr-16' : 'lg:mr-64'} pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0 transition-all duration-300`}
       >
-        {/* Top Navigation Bar — with iPhone safe-area top padding */}
-        <header className="min-h-14 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-nx-cream/90 backdrop-blur border-b border-nx-border flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20 dark:bg-nx-navy/90 dark:border-nx-navy-border transition-all">
-          <div className="flex items-center gap-4">
-            {/* Breadcrumbs */}
-            <nav className="hidden lg:flex items-center gap-2 text-sm">
-              <span className="text-slate-500 dark:text-nx-mist">خانه</span>
-              {activeSection && (
-                <>
-                  <span className="text-slate-400 dark:text-nx-mist">/</span>
-                  <span className="text-nx-navy dark:text-white">{activeSection.label}</span>
-                </>
-              )}
-              {activeItem && activeItem.label !== activeSection?.label && (
-                <>
-                  <span className="text-slate-400 dark:text-nx-mist">/</span>
-                  <span className="text-slate-500 dark:text-nx-mist font-medium">{activeItem.label}</span>
-                </>
-              )}
-            </nav>
-
-            {/* Vertical Separator */}
-            <div className="hidden h-5 w-px bg-slate-200 lg:block dark:bg-nx-navy-border" />
-
-            {/* Quick Cross-Module Navigation Switcher */}
-            <ModuleSwitcherNav active="erp" />
-          </div>
-          <div className="flex items-center gap-3">
-            {/* Global Search */}
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="p-2 text-slate-500 hover:text-nx-navy hover:bg-black/5 rounded-nx-btn transition dark:text-nx-mist dark:hover:text-white dark:hover:bg-white/5"
-              title="جستجو (⌘K)"
-            >
-              <Search className="w-5 h-5" />
-            </button>
-            {/* Notifications: unread approvals and rejections live here */}
-            <NotificationBell />
-            {/* Theme Toggle */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 text-slate-500 hover:text-nx-navy hover:bg-black/5 rounded-nx-btn transition dark:text-nx-mist dark:hover:text-white dark:hover:bg-white/5"
-              title={dark ? 'حالت روشن' : 'حالت تاریک'}
-            >
-              {dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-            {/* Account menu: profile, avatar, email, password, logout */}
-            <UserMenu onLogout={handleLogout} />
-          </div>
-        </header>
-        <div className="px-3 py-4 sm:px-4 lg:px-8 lg:py-7">
+        {activeSection && (
+          <nav className="hidden lg:flex items-center gap-2 text-xs px-8 pt-5 text-slate-500 dark:text-nx-mist">
+            <span>خانه</span>
+            <span>/</span>
+            <span className="text-nx-navy dark:text-white font-medium">{activeSection.label}</span>
+            {activeItem && activeItem.label !== activeSection?.label && (
+              <>
+                <span>/</span>
+                <span className="font-medium">{activeItem.label}</span>
+              </>
+            )}
+          </nav>
+        )}
+        <div className="px-3 py-4 sm:px-4 lg:px-8 lg:py-6">
           <Outlet />
         </div>
       </main>

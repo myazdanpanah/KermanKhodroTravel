@@ -962,7 +962,7 @@ export default function DashboardBuilderPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-nx-navy" dir="rtl">
       {/* Header — with iPhone notch safe-area & identical style to DashboardListPage */}
-      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.75rem))] pb-3 transition-all">
+      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-full mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -973,15 +973,15 @@ export default function DashboardBuilderPage() {
               <ArrowRight className="w-5 h-5" />
             </Link>
 
-            <Link to="/dashboards" className="flex items-center gap-2.5 transition hover:opacity-85">
+            <Link to="/dashboards" className="flex items-center gap-3 transition hover:opacity-85">
               {brandLogo ? (
                 <img
                   src={brandLogo}
                   alt={branding.name || 'Brand Logo'}
-                  className="h-9 w-auto max-w-[120px] object-contain select-none shrink-0"
+                  className="h-10 w-auto max-w-[140px] object-contain select-none shrink-0"
                 />
               ) : (
-                <div className="w-9 h-9 bg-nx-blue rounded-xl flex items-center justify-center text-white shadow-xs shrink-0">
+                <div className="w-10 h-10 bg-nx-blue rounded-xl flex items-center justify-center text-white shadow-md shrink-0">
                   <BarChart3 className="w-5 h-5" />
                 </div>
               )}

@@ -446,6 +446,18 @@ html[dir="rtl"] .react-resizable-handle:active::after {
   animation: slide-in 0.3s ease-out;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+@keyframes nx-module-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-module-enter {
+  animation: nx-module-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* ── Brand splash: glowing mark + subtle exit flash ───────────── */
 @keyframes nx-splash-breathe {
   0%, 100% { transform: scale(1);    filter: drop-shadow(0 0 18px rgba(59, 130, 246, .45)); }

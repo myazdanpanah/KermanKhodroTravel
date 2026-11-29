@@ -283,7 +283,7 @@ export default function TableEditorPage() {
   return (
     <div className="h-screen bg-slate-50 dark:bg-nx-navy flex flex-col overflow-hidden" dir="rtl">
       {/* Header — with iPhone notch safe-area */}
-      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(0.875rem,calc(env(safe-area-inset-top,0px)+0.875rem))] pb-3.5 shrink-0 transition-all">
+      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 shrink-0 transition-all">
         <div className="max-w-full mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link

@@ -6,6 +6,7 @@ import { getDefaultERPPath } from './lib/erpNavigation'
 
 // ── Eagerly loaded shell pages ─────────────────────────────────
 import LoginPage from './pages/LoginPage'
+import AppShellLayout from './components/AppShellLayout'
 import LauncherPage from './pages/LauncherPage'
 import ERPLayout from './pages/ERPLayout'
 
@@ -270,12 +271,15 @@ export default function App() {
     <Suspense fallback={<PageFallback />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        {/* Launcher — the splash page after login */}
-        <Route path="/launcher" element={<PrivateRoute><LauncherPage /></PrivateRoute>} />
-        <Route path="/" element={<PrivateRoute><LauncherPage /></PrivateRoute>} />
 
-        {/* ═══ Unified ERP Layout ═══ */}
-        <Route path="/erp" element={<PrivateRoute><ERPLayout /></PrivateRoute>}>
+        {/* ═══ Persistent App Shell (Header never remounts on module switch) ═══ */}
+        <Route element={<PrivateRoute><AppShellLayout /></PrivateRoute>}>
+          {/* Launcher — the splash page after login */}
+          <Route path="/launcher" element={<LauncherPage />} />
+          <Route path="/" element={<LauncherPage />} />
+
+          {/* Unified ERP Layout */}
+          <Route path="/erp" element={<ERPLayout />}>
           {/* Dynamic landing resolver: sends user to their primary permitted dashboard */}
           <Route index element={<ERPIndexResolver />} />
           <Route path="management" element={<ManagementRoute><ManagementDashboardPage /></ManagementRoute>} />
@@ -422,12 +426,15 @@ export default function App() {
         <Route path="/admin/users" element={<Navigate to="/erp/settings/users" replace />} />
         <Route path="/org-chart" element={<Navigate to="/erp/settings/org" replace />} />
 
-        {/* ═══ Standalone modules ═══ */}
-        <Route path="/orbit" element={<OrbitRoute><OrbitLayout /></OrbitRoute>} />
-        <Route path="/orbit/:conversationId" element={<OrbitRoute><OrbitLayout /></OrbitRoute>} />
+        {/* ═══ Modules inside Persistent App Shell ═══ */}
+          <Route path="/orbit" element={<OrbitRoute><OrbitLayout /></OrbitRoute>} />
+          <Route path="/orbit/:conversationId" element={<OrbitRoute><OrbitLayout /></OrbitRoute>} />
+          <Route path="/dashboards" element={<BIRoute><DashboardListPage /></BIRoute>} />
+        </Route>
+
+        {/* ═══ Standalone & Redirect routes ═══ */}
         <Route path="/messages" element={<Navigate to="/orbit" replace />} />
         <Route path="/messages/:conversationId" element={<Navigate to="/orbit" replace />} />
-        <Route path="/dashboards" element={<BIRoute><DashboardListPage /></BIRoute>} />
         <Route path="/dashboards/:id" element={<BIRoute><DashboardBuilderPage /></BIRoute>} />
         <Route path="/admin/assignments" element={<PrivateRoute><DashboardAssignPage /></PrivateRoute>} />
         <Route path="/data/upload" element={<PrivateRoute><DataUploadPage /></PrivateRoute>} />

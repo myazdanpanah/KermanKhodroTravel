@@ -68,7 +68,7 @@ export default function DataUploadPage() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-nx-navy" dir="rtl">
-      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-6 py-4">
+      <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-3xl mx-auto">
           <h1 className="text-lg font-bold text-nx-navy dark:text-slate-100">بارگذاری داده</h1>
           <p className="text-sm text-nx-muted dark:text-nx-mist">فایل اکسل یا CSV خود را آپلود کنید</p>
