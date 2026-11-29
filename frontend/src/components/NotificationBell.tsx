@@ -26,13 +26,33 @@ export default function NotificationBell() {
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
   const prevUnreadRef = useRef<number | null>(null)
+  const baseTitleRef = useRef<string>(typeof document !== 'undefined' ? document.title.replace(/^\([۰-۹0-9]+\)\s*/, '') : '')
 
   useEffect(() => {
     fetchNotifications()
-    // Poll every 30s
-    const interval = setInterval(fetchNotifications, 30000)
+    // Poll every 25s
+    const interval = setInterval(fetchNotifications, 25000)
     return () => clearInterval(interval)
   }, [])
+
+  // Periodic reminder chime (every 90s) while unread notifications exist, plus tab title indicator
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const cleanTitle = baseTitleRef.current || document.title.replace(/^\([۰-۹0-9]+\)\s*/, '')
+      baseTitleRef.current = cleanTitle
+      if (unreadCount > 0) {
+        document.title = `(${unreadCount.toLocaleString('fa-IR')}) ${cleanTitle}`
+      } else {
+        document.title = cleanTitle
+      }
+    }
+
+    if (unreadCount <= 0) return
+    const reminderInterval = setInterval(() => {
+      playOfficeChime()
+    }, 90000)
+    return () => clearInterval(reminderInterval)
+  }, [unreadCount])
 
   useEffect(() => {
     if (!open) return
@@ -51,8 +71,11 @@ export default function NotificationBell() {
       const list = res.data.notifications || []
       const newCount = res.data.unread_count || 0
 
-      // Play soft chime if new unread notification arrived while user is online
-      if (prevUnreadRef.current !== null && newCount > prevUnreadRef.current) {
+      // Play soft chime if new unread notification arrived or on initial load with unread items
+      if (
+        (prevUnreadRef.current !== null && newCount > prevUnreadRef.current) ||
+        (prevUnreadRef.current === null && newCount > 0)
+      ) {
         playOfficeChime()
       }
       prevUnreadRef.current = newCount

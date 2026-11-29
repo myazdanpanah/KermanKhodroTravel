@@ -8,6 +8,8 @@ import { createPortal } from 'react-dom';
 import { Calendar, CheckCircle, X } from 'lucide-react';
 import { crmApi, Activity, CRMTask, Opportunity } from '../../api/crm';
 import { useToast } from '../../components/Toast';
+import JalaliDateInput from '../../components/JalaliDateInput';
+import { formatJalali } from '../../lib/jalali';
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   prospecting: { label: 'جستجو', color: 'bg-nx-blue/10 text-nx-blue' },
@@ -114,7 +116,7 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
               { label: 'ارزش تخمینی', value: `${Number(opp.estimated_value).toLocaleString('fa-IR')} ریال` },
               { label: 'ارزش وزنی', value: `${Number(opp.weighted_value).toLocaleString('fa-IR')} ریال` },
               { label: 'احتمال', value: `${opp.probability.toLocaleString('fa-IR')}٪` },
-              { label: 'تاریخ بستن مورد انتظار', value: opp.expected_close_date || '—' },
+              { label: 'تاریخ بستن مورد انتظار', value: opp.expected_close_date ? formatJalali(opp.expected_close_date) : '—' },
             ].map(({ label, value }) => (
               <div key={label} className="rounded-lg border border-nx-border dark:border-nx-navy-border px-3 py-2">
                 <p className="text-xs text-slate-500 dark:text-slate-300">{label}</p>
@@ -139,7 +141,7 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
                       <p className="text-sm text-nx-navy dark:text-white">{activity.subject}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
                         {activity.status === 'completed' ? 'تکمیل شده' : 'باز'}
-                        {activity.due_date ? ` · ${activity.due_date.slice(0, 10)}` : ''}
+                        {activity.due_date ? ` · ${formatJalali(activity.due_date)}` : ''}
                       </p>
                     </div>
                     {activity.status !== 'completed' && (
@@ -175,7 +177,7 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
                     <p className="text-sm text-nx-navy dark:text-white">{task.title}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
                       {task.status === 'completed' ? 'انجام شده' : 'باز'}
-                      {task.due_date ? ` · ${task.due_date}` : ''}
+                      {task.due_date ? ` · ${formatJalali(task.due_date)}` : ''}
                     </p>
                   </div>
                   {task.status !== 'completed' && (
@@ -185,9 +187,11 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
               ))}
               {tasks.length === 0 && <li className="text-xs text-slate-400 py-1">وظیفه‌ای ثبت نشده است</li>}
             </ul>
-            <div className="mt-2 flex gap-2">
-              <input value={taskForm.title} onChange={e => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="عنوان وظیفه" className={`flex-1 min-w-0 ${INPUT}`} />
-              <input type="date" value={taskForm.due_date} onChange={e => setTaskForm({ ...taskForm, due_date: e.target.value })} className={`${INPUT} min-w-0`} />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input value={taskForm.title} onChange={e => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="عنوان وظیفه" className={`flex-1 min-w-[140px] ${INPUT}`} />
+              <div className="min-w-[150px]">
+                <JalaliDateInput value={taskForm.due_date} onChange={iso => setTaskForm({ ...taskForm, due_date: iso })} />
+              </div>
               <button onClick={() => void addTask()} className="px-3 py-1.5 bg-nx-blue text-white rounded-lg text-xs">افزودن</button>
             </div>
           </section>

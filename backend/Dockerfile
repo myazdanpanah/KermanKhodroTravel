@@ -52,4 +52,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["gunicorn", "nexivo.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4"]
+CMD ["gunicorn", "nexivo.asgi:application", "--bind", "0.0.0.0:8000", "-k", "uvicorn.workers.UvicornWorker", "--workers", "5", "--backlog", "4096", "--max-requests", "2000", "--max-requests-jitter", "200"]

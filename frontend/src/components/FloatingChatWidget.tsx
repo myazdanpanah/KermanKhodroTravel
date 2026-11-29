@@ -14,13 +14,19 @@ import {
   CreditCard,
   FileText,
   Eye,
+  Paperclip,
+  Download,
+  File as FileIcon,
 } from 'lucide-react'
 import { useMessagingStore } from '../store/messagingStore'
 import { useAuthStore } from '../store/authStore'
-import { ConversationItem, MessageItem } from '../api/messaging'
+import { AttachmentItem, ConversationItem, MessageItem, messagingApi } from '../api/messaging'
+import api from '../api/client'
 import { formatLastSeen } from '../pages/messaging/presenceUtils'
 import InvoiceDetailModal from './InvoiceDetailModal'
 import PaymentDetailModal from './PaymentDetailModal'
+import DocumentPreviewModal from './document-preview/DocumentPreviewModal'
+import type { PreviewSource } from './document-preview/types'
 
 const toPersianDigits = (n: number | string) =>
   String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
@@ -57,8 +63,12 @@ export default function FloatingChatWidget({
   const [search, setSearch] = useState('')
   const [inputText, setInputText] = useState('')
   const [sending, setSending] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [pendingAttachments, setPendingAttachments] = useState<AttachmentItem[]>([])
+  const [previewSource, setPreviewSource] = useState<PreviewSource | null>(null)
   const [previewInvoice, setPreviewInvoice] = useState<{ id: string | number; initial?: any } | null>(null)
   const [previewPayment, setPreviewPayment] = useState<{ id: string | number; initial?: any } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const handleAttachmentClick = (metadata: any) => {
@@ -95,6 +105,15 @@ export default function FloatingChatWidget({
         navigate(`/erp/office/correspondence/${metadata.entity_id}`)
         setOpen(false)
       }
+    } else if (entityType === 'lead') {
+      navigate('/erp/crm/leads')
+      setOpen(false)
+    } else if (entityType === 'opportunity') {
+      navigate('/erp/crm/opportunities')
+      setOpen(false)
+    } else if (entityType === 'activity') {
+      navigate('/erp/crm/activities')
+      setOpen(false)
     }
   }
 
@@ -128,14 +147,58 @@ export default function FloatingChatWidget({
     setView('chat')
   }
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !activeConversationId) return
+    setUploading(true)
+    try {
+      const att = await messagingApi.uploadAttachment(activeConversationId, file)
+      setPendingAttachments((prev) => [...prev, att])
+    } catch {
+      // ignore upload error silently or keep UI clean
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const openAttachmentPreview = (att: AttachmentItem) => {
+    setPreviewSource({
+      file: {
+        name: att.original_filename,
+        mimeType: att.mime_type || 'application/octet-stream',
+        sizeBytes: att.file_size,
+      },
+      getBlob: () => api.get(att.download_url, { responseType: 'blob' }).then((r) => r.data),
+    })
+  }
+
+  const handleDownloadAttachment = async (att: AttachmentItem) => {
+    try {
+      const res = await api.get(att.download_url, { responseType: 'blob' })
+      const url = URL.createObjectURL(res.data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = att.original_filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1500)
+    } catch {
+      // ignore
+    }
+  }
+
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const trimmed = inputText.trim()
-    if (!trimmed || sending) return
+    if ((!trimmed && pendingAttachments.length === 0) || sending) return
     setSending(true)
     setInputText('')
+    const attIds = pendingAttachments.map((a) => a.id)
+    setPendingAttachments([])
     try {
-      await sendMessage(trimmed)
+      await sendMessage(trimmed || 'فایل پیوست', attIds)
     } finally {
       setSending(false)
     }
@@ -378,12 +441,10 @@ export default function FloatingChatWidget({
                   </div>
                 ) : (
                   currentMessages.map((msg) => {
-                    const isOwn =
-                      msg.sender?.username ===
-                      useMessagingStore.getState().activeConversation?.other_user
-                        ?.username
-                        ? false
-                        : true // fallback simple display
+                    const isOwn = msg.sender?.id
+                      ? msg.sender.id === user?.id
+                      : msg.sender?.username !==
+                        useMessagingStore.getState().activeConversation?.other_user?.username
                     return (
                       <div
                         key={msg.id}
@@ -397,8 +458,8 @@ export default function FloatingChatWidget({
                         <div
                           className={`mt-1 max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed shadow-sm ${
                             isOwn
-                              ? 'rounded-bl-none bg-nx-blue text-white'
-                              : 'rounded-br-none border border-slate-200 bg-white text-slate-800 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white'
+                              ? 'orbit-bubble-own rounded-bl-none bg-nx-blue text-white'
+                              : 'rounded-br-none border border-slate-200 bg-white text-slate-900 dark:border-zinc-600/80 dark:bg-zinc-800 dark:text-white'
                           }`}
                         >
                           {msg.metadata?.title && (
@@ -407,7 +468,11 @@ export default function FloatingChatWidget({
                                 e.stopPropagation()
                                 handleAttachmentClick(msg.metadata)
                               }}
-                              className="mb-2 rounded-xl border border-white/20 dark:border-white/10 bg-black/15 dark:bg-white/10 p-2 text-[11px] cursor-pointer hover:bg-black/25 dark:hover:bg-white/20 transition-all select-none shadow-xs group/att"
+                              className={`mb-2 rounded-xl border p-2 text-[11px] cursor-pointer transition-all select-none shadow-xs group/att ${
+                                isOwn
+                                  ? 'border-white/20 bg-black/15 text-white hover:bg-black/25'
+                                  : 'border-slate-200 bg-slate-50 text-slate-900 hover:bg-slate-100 dark:border-zinc-600 dark:bg-zinc-700/80 dark:text-white dark:hover:bg-zinc-700'
+                              }`}
                               title="جهت مشاهده جزئیات کلیک کنید"
                             >
                               <div className="flex items-center justify-between gap-1 mb-1">
@@ -415,13 +480,13 @@ export default function FloatingChatWidget({
                                   {msg.metadata.entity_type === 'invoice' ||
                                   msg.metadata.title?.includes('صورت‌حساب') ||
                                   msg.metadata.badge?.includes('صورت‌حساب') ? (
-                                    <Receipt className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                                    <Receipt className={`h-3.5 w-3.5 shrink-0 ${isOwn ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400'}`} />
                                   ) : msg.metadata.entity_type === 'payment' ||
                                     msg.metadata.title?.includes('پرداخت') ||
                                     msg.metadata.badge?.includes('پرداخت') ? (
-                                    <CreditCard className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                                    <CreditCard className={`h-3.5 w-3.5 shrink-0 ${isOwn ? 'text-sky-200' : 'text-sky-600 dark:text-sky-400'}`} />
                                   ) : (
-                                    <FileText className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                                    <FileText className={`h-3.5 w-3.5 shrink-0 ${isOwn ? 'text-amber-200' : 'text-amber-600 dark:text-amber-400'}`} />
                                   )}
                                   <span className="line-clamp-1">
                                     {msg.metadata.badge || 'پیوست'}: {msg.metadata.title}
@@ -436,8 +501,8 @@ export default function FloatingChatWidget({
                                 </div>
                               )}
 
-                              <div className="mt-1.5 flex items-center justify-between pt-1 border-t border-white/15 text-[10px] font-semibold">
-                                <span className="text-emerald-200">
+                              <div className={`mt-1.5 flex items-center justify-between pt-1 border-t text-[10px] font-semibold ${isOwn ? 'border-white/15' : 'border-slate-200 dark:border-zinc-600'}`}>
+                                <span className={isOwn ? 'text-emerald-200' : 'text-emerald-700 dark:text-emerald-300'}>
                                   {msg.metadata.amount ? formatRials(msg.metadata.amount) : 'مشاهده جزئیات'}
                                 </span>
                                 <span className="underline opacity-90 group-hover/att:opacity-100 flex items-center gap-0.5">
@@ -450,6 +515,48 @@ export default function FloatingChatWidget({
                             <p className="whitespace-pre-wrap break-words">
                               {msg.content}
                             </p>
+                          )}
+                          {msg.attachments && msg.attachments.length > 0 && (
+                            <div className={`mt-2 space-y-1.5 pt-1.5 border-t ${isOwn ? 'border-white/20' : 'border-slate-200 dark:border-zinc-600'}`}>
+                              {msg.attachments.map((att) => (
+                                <div
+                                  key={att.id}
+                                  className={`flex items-center justify-between gap-2 rounded-xl p-1.5 text-[11px] ${
+                                    isOwn
+                                      ? 'bg-black/15 text-white'
+                                      : 'bg-slate-50 text-slate-800 border border-slate-200/80 dark:bg-zinc-700/80 dark:text-white dark:border-zinc-600'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => openAttachmentPreview(att)}
+                                    className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-right hover:underline"
+                                    title="مشاهده پیش‌نمایش"
+                                  >
+                                    <FileIcon className={`h-3.5 w-3.5 shrink-0 ${isOwn ? 'text-white/90' : 'text-nx-blue dark:text-nx-teal'}`} />
+                                    <span className="truncate font-medium">{att.original_filename}</span>
+                                  </button>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => openAttachmentPreview(att)}
+                                      className="rounded p-1 hover:bg-white/20 dark:hover:bg-zinc-600"
+                                      title="پیش‌نمایش"
+                                    >
+                                      <Eye className="h-3 w-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadAttachment(att)}
+                                      className="rounded p-1 hover:bg-white/20 dark:hover:bg-zinc-600"
+                                      title="دانلود"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -464,7 +571,42 @@ export default function FloatingChatWidget({
                 onSubmit={handleSend}
                 className="border-t border-slate-200 bg-white p-2.5 dark:border-nx-navy-border dark:bg-nx-navy"
               >
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy-elevated">
+                {pendingAttachments.length > 0 && (
+                  <div className="mb-1.5 flex flex-wrap gap-1">
+                    {pendingAttachments.map((att) => (
+                      <span
+                        key={att.id}
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] text-slate-700 dark:bg-zinc-800 dark:text-slate-200"
+                      >
+                        <FileIcon className="h-3 w-3 text-nx-blue dark:text-nx-teal" />
+                        <span className="max-w-[110px] truncate">{att.original_filename}</span>
+                        <button
+                          type="button"
+                          onClick={() => setPendingAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                          className="text-slate-400 hover:text-rose-500"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 focus-within:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy-elevated">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 hover:text-nx-blue dark:text-nx-mist dark:hover:bg-zinc-700 disabled:opacity-40"
+                    title="پیوست فایل"
+                  >
+                    <Paperclip className="h-3.5 w-3.5" />
+                  </button>
                   <input
                     type="text"
                     value={inputText}
@@ -474,7 +616,7 @@ export default function FloatingChatWidget({
                   />
                   <button
                     type="submit"
-                    disabled={!inputText.trim() || sending}
+                    disabled={(!inputText.trim() && pendingAttachments.length === 0) || sending || uploading}
                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-nx-blue text-white transition hover:bg-nx-blue/90 disabled:opacity-40"
                     title="ارسال"
                   >
@@ -521,6 +663,13 @@ export default function FloatingChatWidget({
           paymentIdOrCode={previewPayment.id}
           initialData={previewPayment.initial}
           onClose={() => setPreviewPayment(null)}
+        />
+      )}
+
+      {previewSource && (
+        <DocumentPreviewModal
+          source={previewSource}
+          onClose={() => setPreviewSource(null)}
         />
       )}
     </>

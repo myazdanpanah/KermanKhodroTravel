@@ -88,7 +88,7 @@ export default function MessagingPage() {
       </div>
 
       {/* Main Conversation View */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-nx-navy border-e border-slate-200 dark:border-nx-navy-border">
+      <div className="flex flex-1 flex-col overflow-hidden bg-slate-50/80 dark:bg-nx-navy border-e border-slate-200 dark:border-nx-navy-border">
         {activeConversation ? (
           <>
             {/* Conversation Header — with Notch safe-area on mobile */}

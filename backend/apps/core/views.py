@@ -40,6 +40,9 @@ def global_search_view(request):
         })
 
     results = []
+    q_latin = q.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+    q_persian = q_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+    q_vars = list(dict.fromkeys([q, q_latin, q_persian]))
 
     # 1. Office Correspondence
     try:
@@ -47,13 +50,16 @@ def global_search_view(request):
         letters = Correspondence.objects.filter(is_deleted=False)
         if company:
             letters = letters.filter(company=company)
-        letters = letters.filter(
-            Q(subject__icontains=q)
-            | Q(registration_number__icontains=q)
-            | Q(sender_name__icontains=q)
-            | Q(sender_organization__icontains=q)
-            | Q(body__icontains=q)
-        ).select_related("secretariat")[:8]
+        cond = Q()
+        for qv in q_vars:
+            cond |= (
+                Q(subject__icontains=qv)
+                | Q(registration_number__icontains=qv)
+                | Q(sender_name__icontains=qv)
+                | Q(sender_organization__icontains=qv)
+                | Q(body__icontains=qv)
+            )
+        letters = letters.filter(cond).select_related("secretariat")[:8]
 
         for item in letters:
             sender_str = item.sender_display if hasattr(item, "sender_display") else (item.sender_name or item.sender_organization or "—")
@@ -71,13 +77,16 @@ def global_search_view(request):
     # 2. Billing Invoices
     try:
         from apps.billing.models import Invoice
-        invoices = Invoice.objects.filter(
-            Q(letter_number__icontains=q)
-            | Q(payer__icontains=q)
-            | Q(payer_code__icontains=q)
-            | Q(invoice_type__icontains=q)
-            | Q(description__icontains=q)
-        )[:6]
+        inv_cond = Q()
+        for qv in q_vars:
+            inv_cond |= (
+                Q(letter_number__icontains=qv)
+                | Q(payer__icontains=qv)
+                | Q(payer_code__icontains=qv)
+                | Q(invoice_type__icontains=qv)
+                | Q(description__icontains=qv)
+            )
+        invoices = Invoice.objects.filter(inv_cond)[:6]
 
         for item in invoices:
             amount_str = f"{int(item.amount or 0):,} ریال"
@@ -95,13 +104,16 @@ def global_search_view(request):
     # 3. Billing Payments
     try:
         from apps.billing.models import Payment
-        payments = Payment.objects.filter(
-            Q(tracking_number__icontains=q)
-            | Q(payment_code__icontains=q)
-            | Q(payer_name__icontains=q)
-            | Q(payer_code__icontains=q)
-            | Q(description__icontains=q)
-        )[:6]
+        pay_cond = Q()
+        for qv in q_vars:
+            pay_cond |= (
+                Q(tracking_number__icontains=qv)
+                | Q(payment_code__icontains=qv)
+                | Q(payer_name__icontains=qv)
+                | Q(payer_code__icontains=qv)
+                | Q(description__icontains=qv)
+            )
+        payments = Payment.objects.filter(pay_cond)[:6]
 
         for item in payments:
             amount_str = f"{int(item.amount or 0):,} ریال"

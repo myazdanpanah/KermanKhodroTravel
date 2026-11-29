@@ -94,5 +94,12 @@ export function resolveNotificationRoute(n: NotificationTarget): NavigationRoute
     }
   }
 
+  // Office reminders
+  if (targetType === 'office_reminder' || targetType === 'reminder') {
+    return {
+      pathname: '/erp/office/reminders',
+    }
+  }
+
   return null
 }

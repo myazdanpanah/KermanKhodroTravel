@@ -725,9 +725,29 @@ class DepartmentSyncView(APIView):
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _to_jalali(val):
+    if not val:
+        return ""
+    import jdatetime
+    d = val.date() if hasattr(val, "date") else val
+    try:
+        jd = jdatetime.date.fromgregorian(date=d)
+        return f"{jd.year:04d}/{jd.month:02d}/{jd.day:02d}"
+    except Exception:
+        return str(val)
+
+
+def _digit_variants(text: str) -> list[str]:
+    if not text:
+        return []
+    latin = text.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+    persian = latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+    return list(dict.fromkeys([text, latin, persian]))
+
+
 class EntitySearchView(APIView):
     """
-    Search cross-system entities (Office Correspondence letters, Billing Invoices, Billing Payments)
+    Search cross-system entities (Office Correspondence letters, Billing Invoices, Billing Payments, CRM)
     to link/attach within Orbit messaging.
     """
     permission_classes = [IsAuthenticated, IsActiveCompanyUser]
@@ -735,6 +755,7 @@ class EntitySearchView(APIView):
     def get(self, request):
         entity_type = request.query_params.get("type", "correspondence").lower()
         q = request.query_params.get("q", "").strip()
+        q_vars = _digit_variants(q)
         limit = min(int(request.query_params.get("limit", 20)), 50)
         results = []
 
@@ -744,18 +765,21 @@ class EntitySearchView(APIView):
             if request.user.company_id:
                 qs = qs.filter(company_id=request.user.company_id)
             if q:
-                qs = qs.filter(
-                    Q(subject__icontains=q)
-                    | Q(registration_number__icontains=q)
-                    | Q(sender_name__icontains=q)
-                    | Q(body__icontains=q)
-                )
+                cond = Q()
+                for qv in q_vars:
+                    cond |= (
+                        Q(subject__icontains=qv)
+                        | Q(registration_number__icontains=qv)
+                        | Q(sender_name__icontains=qv)
+                        | Q(body__icontains=qv)
+                    )
+                qs = qs.filter(cond)
             qs = qs.order_by("-registered_at", "-created_at")
 
             for c in qs[:limit]:
                 badge = "نامه صادره" if c.correspondence_type == "outgoing" else dict(Correspondence.TYPE_CHOICES).get(c.correspondence_type, "نامه اداری")
                 status_lbl = dict(Correspondence.REGISTRATION_CHOICES).get(c.registration_status, c.registration_status)
-                date_str = c.letter_date_jalali or (c.letter_date.strftime("%Y/%m/%d") if c.letter_date else "")
+                date_str = c.letter_date_jalali or _to_jalali(c.letter_date) or _to_jalali(c.created_at)
                 results.append({
                     "entity_type": "correspondence",
                     "entity_id": str(c.id),
@@ -774,16 +798,19 @@ class EntitySearchView(APIView):
             from apps.billing.models import Invoice
             qs = Invoice.objects.filter(reversed_at__isnull=True)
             if q:
-                qs = qs.filter(
-                    Q(letter_number__icontains=q)
-                    | Q(payer__icontains=q)
-                    | Q(payer_code__icontains=q)
-                    | Q(invoice_type__icontains=q)
-                )
+                cond = Q()
+                for qv in q_vars:
+                    cond |= (
+                        Q(letter_number__icontains=qv)
+                        | Q(payer__icontains=qv)
+                        | Q(payer_code__icontains=qv)
+                        | Q(invoice_type__icontains=qv)
+                    )
+                qs = qs.filter(cond)
             qs = qs.order_by("-issue_date", "-id")
 
             for inv in qs[:limit]:
-                date_str = inv.issue_date.strftime("%Y/%m/%d") if inv.issue_date else ""
+                date_str = _to_jalali(inv.issue_date)
                 results.append({
                     "entity_type": "invoice",
                     "entity_id": str(inv.id),
@@ -803,16 +830,19 @@ class EntitySearchView(APIView):
             from apps.billing.models import Payment
             qs = Payment.objects.all()
             if q:
-                qs = qs.filter(
-                    Q(tracking_number__icontains=q)
-                    | Q(payer_name__icontains=q)
-                    | Q(payer_code__icontains=q)
-                    | Q(description__icontains=q)
-                )
+                cond = Q()
+                for qv in q_vars:
+                    cond |= (
+                        Q(tracking_number__icontains=qv)
+                        | Q(payer_name__icontains=qv)
+                        | Q(payer_code__icontains=qv)
+                        | Q(description__icontains=qv)
+                    )
+                qs = qs.filter(cond)
             qs = qs.order_by("-payment_date", "-id")
 
             for pay in qs[:limit]:
-                date_str = pay.payment_date.strftime("%Y/%m/%d") if pay.payment_date else ""
+                date_str = _to_jalali(pay.payment_date)
                 results.append({
                     "entity_type": "payment",
                     "entity_id": str(pay.id),
@@ -825,6 +855,72 @@ class EntitySearchView(APIView):
                     "subtitle": f"شرکت: {pay.payer_name} (کد {pay.payer_code})",
                     "tracking_number": pay.tracking_number,
                     "description": pay.description,
+                })
+
+        elif entity_type == "lead":
+            from apps.crm.models import Lead
+            qs = Lead.objects.all()
+            if request.user.company_id:
+                qs = qs.filter(company_id=request.user.company_id)
+            if q:
+                cond = Q()
+                for qv in q_vars:
+                    cond |= (
+                        Q(name__icontains=qv)
+                        | Q(company_name__icontains=qv)
+                        | Q(phone__icontains=qv)
+                        | Q(mobile__icontains=qv)
+                    )
+                qs = qs.filter(cond)
+            for lead in qs.order_by("-created_at")[:limit]:
+                results.append({
+                    "entity_type": "lead",
+                    "entity_id": str(lead.id),
+                    "title": lead.name,
+                    "code": f"سرنخ #{lead.id}",
+                    "date": _to_jalali(lead.created_at),
+                    "badge": "سرنخ (CRM)",
+                    "status": lead.get_status_display(),
+                    "subtitle": lead.company_name or lead.mobile or lead.phone or "سرنخ تجاری",
+                })
+
+        elif entity_type == "opportunity":
+            from apps.crm.models import Opportunity
+            qs = Opportunity.objects.all()
+            if request.user.company_id:
+                qs = qs.filter(company_id=request.user.company_id)
+            if q:
+                qs = qs.filter(Q(name__icontains=q))
+            for opp in qs.order_by("-created_at")[:limit]:
+                results.append({
+                    "entity_type": "opportunity",
+                    "entity_id": str(opp.id),
+                    "title": opp.name,
+                    "code": f"فرصت #{opp.id}",
+                    "date": _to_jalali(opp.created_at),
+                    "amount": float(opp.estimated_value or 0),
+                    "badge": "فرصت فروش (CRM)",
+                    "status": opp.get_status_display(),
+                    "subtitle": f"احتمال موفقیت: {opp.probability}%",
+                })
+
+        elif entity_type == "activity":
+            from apps.crm.models import Activity
+            qs = Activity.objects.all()
+            if request.user.company_id:
+                qs = qs.filter(company_id=request.user.company_id)
+            if q:
+                qs = qs.filter(Q(subject__icontains=q) | Q(description__icontains=q))
+            for act in qs.order_by("-created_at")[:limit]:
+                results.append({
+                    "entity_type": "activity",
+                    "entity_id": str(act.id),
+                    "title": act.subject,
+                    "code": f"فعالیت #{act.id}",
+                    "date": _to_jalali(act.created_at),
+                    "badge": f"فعالیت ({act.get_activity_type_display()})",
+                    "status": act.get_status_display(),
+                    "subtitle": (act.description[:90] + "...") if len(act.description) > 90 else (act.description or "فعالیت CRM"),
                 })
 
         return Response(results)
@@ -857,7 +953,7 @@ class EntityPreviewView(APIView):
                 "id": c.id,
                 "subject": c.subject,
                 "registration_number": c.registration_number or f"پیش‌نویس #{c.id}",
-                "letter_date": c.letter_date_jalali or (c.letter_date.strftime("%Y/%m/%d") if c.letter_date else ""),
+                "letter_date": c.letter_date_jalali or _to_jalali(c.letter_date) or _to_jalali(c.created_at),
                 "body": c.body,
                 "sender_name": c.sender_name or (c.sender_user.get_full_name() if c.sender_user else "سازمان"),
                 "sender_organization": c.sender_organization,
@@ -903,7 +999,7 @@ class EntityPreviewView(APIView):
                 "payer_code": inv.payer_code,
                 "invoice_type": inv.invoice_type,
                 "amount": inv.amount,
-                "issue_date": inv.issue_date.strftime("%Y/%m/%d") if inv.issue_date else "",
+                "issue_date": _to_jalali(inv.issue_date),
                 "period_range": inv.period_range or "",
                 "description": inv.description,
                 "items": items,
@@ -926,7 +1022,7 @@ class EntityPreviewView(APIView):
                 "payer_name": p.payer_name,
                 "payer_code": p.payer_code,
                 "amount": p.amount,
-                "payment_date": p.payment_date.strftime("%Y/%m/%d") if p.payment_date else "",
+                "payment_date": _to_jalali(p.payment_date),
                 "tracking_number": p.tracking_number,
                 "description": p.description,
             })

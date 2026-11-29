@@ -32,7 +32,7 @@ export interface ReactionItem {
 }
 
 export interface EntityItem {
-  entity_type: 'correspondence' | 'invoice' | 'payment'
+  entity_type: 'correspondence' | 'invoice' | 'payment' | 'lead' | 'opportunity' | 'activity'
   entity_id: string
   title: string
   code: string
@@ -205,7 +205,7 @@ export const messagingApi = {
   }) => api.post<MessageItem>(`/messaging/conversations/${convId}/messages/`, payload).then((r) => r.data),
 
   // Cross-System Entity Integration
-  searchEntities: (type: 'correspondence' | 'invoice' | 'payment', q = '') =>
+  searchEntities: (type: 'correspondence' | 'invoice' | 'payment' | 'lead' | 'opportunity' | 'activity', q = '') =>
     api.get<EntityItem[]>('/messaging/entities/search/', { params: { type, q } }).then((r) => r.data),
 
   getEntityPreview: (type: string, id: string) =>

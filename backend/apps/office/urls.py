@@ -22,6 +22,14 @@ urlpatterns = [
     path("correspondence/<int:pk>/attachments/<int:attachment_id>/download/", views.correspondence_attachment_download, name="office-correspondence-attachment-download"),
     path("correspondence/<int:pk>/business-links/", views.correspondence_business_links),
     path("correspondence/<int:pk>/business-links/<int:link_id>/", views.correspondence_business_link_delete),
+    path("correspondence/<int:pk>/tags/", views.correspondence_tags, name="office-correspondence-tags"),
+
+    path("tags/", views.office_tags, name="office-tags"),
+    path("tags/<int:pk>/", views.office_tag_detail, name="office-tag-detail"),
+
+    path("reminders/", views.office_reminders, name="office-reminders"),
+    path("reminders/candidates/", views.reminder_link_candidates, name="office-reminder-candidates"),
+    path("reminders/<int:pk>/", views.office_reminder_detail, name="office-reminder-detail"),
 
     path("contracts/", views.contracts, name="office-contracts"),
     path("contracts/<int:pk>/", views.contract_detail, name="office-contract-detail"),

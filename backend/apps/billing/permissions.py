@@ -20,6 +20,9 @@ PERMISSION_FLAGS = [
     "can_submit",
     "can_approve",
     "can_edit_template",
+    "can_manage_circulars",
+    "can_view_operational_docs",
+    "can_manage_operational_docs",
 ]
 
 
@@ -73,4 +76,7 @@ def permissions_payload(user) -> dict:
         "submit": has_perm(user, "can_submit"),
         "approve": has_perm(user, "can_approve"),
         "edit_template": has_perm(user, "can_edit_template"),
+        "manage_circulars": has_perm(user, "can_manage_circulars"),
+        "view_operational_docs": has_perm(user, "can_view_operational_docs"),
+        "manage_operational_docs": has_perm(user, "can_manage_operational_docs"),
     }

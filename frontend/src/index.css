@@ -128,6 +128,56 @@ html:not(.dark) :is(.bg-white, .dark-surface, .bg-nx-cream) :is(
   color: #0f172a;
 }
 
+/* Preserve crisp white text on corporate-colored buttons, badges, gradients, and sent chat bubbles */
+html:not(.dark) :is(.bg-white, .dark-surface, .bg-nx-cream) :is(
+  .orbit-bubble-own,
+  .bg-nx-blue,
+  .bg-nx-teal,
+  .bg-blue-600,
+  .bg-blue-700,
+  .bg-emerald-600,
+  .bg-emerald-700,
+  .bg-sky-600,
+  .bg-rose-500,
+  .bg-rose-600,
+  .bg-red-500,
+  .bg-red-600,
+  .bg-indigo-600,
+  .bg-violet-600,
+  .bg-amber-600,
+  .bg-slate-800,
+  .bg-slate-900,
+  .bg-gradient-to-tr,
+  .bg-gradient-to-r
+):is(.text-white, .text-slate-50, .text-slate-100),
+html:not(.dark) :is(.bg-white, .dark-surface, .bg-nx-cream) :is(
+  .orbit-bubble-own,
+  .bg-nx-blue,
+  .bg-nx-teal,
+  .bg-blue-600,
+  .bg-blue-700,
+  .bg-emerald-600,
+  .bg-emerald-700,
+  .bg-sky-600,
+  .bg-rose-500,
+  .bg-rose-600,
+  .bg-red-500,
+  .bg-red-600,
+  .bg-indigo-600,
+  .bg-violet-600,
+  .bg-amber-600,
+  .bg-slate-800,
+  .bg-slate-900,
+  .bg-gradient-to-tr,
+  .bg-gradient-to-r
+) :is(.text-white, .text-slate-50, .text-slate-100) {
+  color: #ffffff;
+}
+
+.orbit-bubble-own {
+  color: #ffffff !important;
+}
+
 /* System-wide light-mode overrides to prevent dark boxes/textboxes/headers */
 html:not(.dark) table thead.bg-nx-navy,
 html:not(.dark) table tfoot.bg-nx-navy {

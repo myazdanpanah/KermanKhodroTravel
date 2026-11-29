@@ -51,6 +51,11 @@ def visible_correspondence(user):
     qs = Correspondence.objects.filter(company=user.company)
     if is_privileged(user):
         return qs
+
+    can_view_ops = bool(getattr(user, "can_view_operational_docs", False) or getattr(user, "can_manage_operational_docs", False))
+    if not can_view_ops:
+        qs = qs.exclude(correspondence_type="operational_doc")
+
     participation = (
         Q(created_by=user)
         | Q(owner=user)
@@ -58,7 +63,11 @@ def visible_correspondence(user):
         | Q(recipients__recipient_user=user)
         | Q(routes__to_user=user)
         | Q(secretariat__members__user=user)
+        | Q(correspondence_type="circular", registration_status="registered")
     )
+    if can_view_ops:
+        participation |= Q(correspondence_type="operational_doc")
+
     # Only add team/division clauses when the user belongs to one: a NULL
     # team would otherwise match every letter whose recipient has no team.
     if user.team_id:
@@ -159,6 +168,13 @@ def _validate_recipient(company, data):
 @transaction.atomic
 def create_correspondence(user, data, recipients=None):
     company = user.company
+    ctype = data.get("correspondence_type", "internal")
+
+    if ctype == "circular" and not (is_privileged(user) or getattr(user, "can_manage_circulars", False)):
+        raise OfficeError("شما مجوز ثبت بخش‌نامه را ندارید.", 403)
+    if ctype == "operational_doc" and not (is_privileged(user) or getattr(user, "can_manage_operational_docs", False)):
+        raise OfficeError("شما مجوز ثبت اسناد عملیاتی را ندارید.", 403)
+
     secretariat = None
     if data.get("secretariat_id"):
         secretariat = Secretariat.objects.filter(pk=data["secretariat_id"], company=company, is_active=True).first()
@@ -168,7 +184,7 @@ def create_correspondence(user, data, recipients=None):
     letter = Correspondence.objects.create(
         company=company,
         secretariat=secretariat,
-        correspondence_type=data.get("correspondence_type", "internal"),
+        correspondence_type=ctype,
         subject=data["subject"].strip(),
         body=data.get("body", ""),
         sender_type=data.get("sender_type", "internal"),
@@ -186,6 +202,24 @@ def create_correspondence(user, data, recipients=None):
         created_by=user,
         updated_by=user,
     )
+
+    from .models import OfficeTag
+    tag_ids = list(data.get("tag_ids") or [])
+    tag_names = list(data.get("tag_names") or [])
+    if tag_ids:
+        valid_tags = OfficeTag.objects.filter(company=company, pk__in=tag_ids)
+        letter.tags.add(*valid_tags)
+    if tag_names:
+        tag_cat = "circular" if ctype == "circular" else "general"
+        for raw_name in tag_names:
+            name = str(raw_name).strip()
+            if name:
+                tag_obj, _ = OfficeTag.objects.get_or_create(
+                    company=company,
+                    category=tag_cat,
+                    name=name,
+                )
+                letter.tags.add(tag_obj)
 
     for item in recipients or []:
         CorrespondenceRecipient.objects.create(
@@ -209,7 +243,7 @@ def _jalali_year(letter, fallback=None):
     return jdatetime.date.fromgregorian(date=gregorian).year
 
 
-TYPE_CODE = {"incoming": "I", "outgoing": "O", "internal": "N", "contract": "C"}
+TYPE_CODE = {"incoming": "I", "outgoing": "O", "internal": "N", "contract": "C", "circular": "ب", "operational_doc": "ع"}
 
 
 PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
@@ -601,11 +635,28 @@ def update_draft(letter, user, data):
         raise OfficeError("فقط سازنده پیش‌نویس یا مدیر می‌تواند آن را ویرایش کند", 403)
 
     recipients = data.pop("recipients", None)
+    tag_ids = data.pop("tag_ids", None)
+    tag_names = data.pop("tag_names", None)
     changed = [field for field in DRAFT_EDITABLE_FIELDS if field in data]
     for field in changed:
         setattr(letter, field, data[field])
     letter.updated_by = user
     letter.save()
+
+    if tag_ids is not None or tag_names is not None:
+        from .models import OfficeTag
+        letter.tags.clear()
+        if tag_ids:
+            letter.tags.add(*OfficeTag.objects.filter(company=letter.company, pk__in=tag_ids))
+        if tag_names:
+            tag_cat = "circular" if letter.correspondence_type == "circular" else "general"
+            for raw_name in tag_names:
+                name = str(raw_name).strip()
+                if name:
+                    tag_obj, _ = OfficeTag.objects.get_or_create(
+                        company=letter.company, category=tag_cat, name=name
+                    )
+                    letter.tags.add(tag_obj)
 
     if recipients is not None:
         rows = []
@@ -719,3 +770,100 @@ def delete_correspondence(letter, user):
         except OSError:
             pass
     return number
+
+
+def dispatch_due_reminders():
+    """Trigger notifications for due OfficeReminders and Invoice payment reminders."""
+    from django.contrib.auth import get_user_model
+    from apps.dashboards.models import Notification
+    from .models import OfficeReminder
+
+    now = timezone.now()
+
+    # 1. Due Office Reminders
+    with transaction.atomic():
+        due_reminders = list(
+            OfficeReminder.objects.select_for_update(skip_locked=True)
+            .filter(status="pending", remind_at__lte=now)
+            .select_related("target_user", "created_by")[:50]
+        )
+        for rem in due_reminders:
+            rem.status = "triggered"
+            rem.triggered_at = now
+            rem.save(update_fields=["status", "triggered_at"])
+
+            recipient = rem.target_user or rem.created_by
+            if recipient:
+                t_type = "office_reminder"
+                if rem.linked_entity_type == "correspondence":
+                    t_type = "office_correspondence"
+                elif rem.linked_entity_type == "invoice":
+                    t_type = "billing_invoice"
+                elif rem.linked_entity_type == "payment":
+                    t_type = "billing_payment"
+                elif rem.linked_entity_type == "orbit_message":
+                    t_type = "orbit"
+
+                msg = rem.description.strip() if rem.description else ""
+                if rem.linked_label:
+                    msg = f"{msg} (پیوست: {rem.linked_label})".strip()
+                Notification.objects.create(
+                    recipient=recipient,
+                    notification_type="system",
+                    title=f"یادآور اداری: {rem.title}",
+                    message=msg or f"زمان سررسید یادآور «{rem.title}» فرا رسیده است.",
+                    target_type=t_type,
+                    target_id=rem.linked_entity_id or str(rem.id),
+                )
+
+    # 2. Due Invoice Payment Reminders
+    try:
+        from apps.billing.models import Invoice
+        from apps.billing.services.balance import payer_balance
+
+        User = get_user_model()
+        with transaction.atomic():
+            due_invoices = list(
+                Invoice.objects.select_for_update(skip_locked=True)
+                .filter(
+                    payment_reminder_at__isnull=False,
+                    payment_reminder_at__lte=now,
+                    payment_reminder_sent=False,
+                    reversed_at__isnull=True,
+                )
+                .select_related("requester")[:30]
+            )
+            if due_invoices:
+                finance_user_ids = set(
+                    User.objects.filter(is_active=True)
+                    .filter(Q(role="finance") | Q(can_approve=True))
+                    .values_list("id", flat=True)
+                )
+                for inv in due_invoices:
+                    inv.payment_reminder_sent = True
+                    inv.save(update_fields=["payment_reminder_sent"])
+
+                    # Only notify if the customer still has outstanding balance
+                    bal = payer_balance(inv.payer_code).get("balance", 0)
+                    if bal <= 0:
+                        continue
+
+                    recipient_ids = set(finance_user_ids)
+                    if inv.requester_id:
+                        recipient_ids.add(inv.requester_id)
+
+                    if recipient_ids:
+                        Notification.objects.bulk_create([
+                            Notification(
+                                recipient_id=uid,
+                                notification_type="system",
+                                title=f"یادآور پیگیری پرداخت صورت‌حساب {inv.letter_number}",
+                                message=f"بدهی مشتری {inv.payer} با صورت‌حساب شماره {inv.letter_number} را پیگیری کنید.",
+                                target_type="billing_invoice",
+                                target_id=str(inv.id),
+                            )
+                            for uid in recipient_ids
+                        ])
+    except Exception:
+        # Never break notification polling if billing app isn't ready
+        pass

@@ -21,7 +21,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "username", "email", "first_name", "last_name",
-            "role", "department", "is_staff", "avatar", "avatar_url",
+            "role", "department", "is_staff", "is_superuser", "avatar", "avatar_url",
             "company", "company_name",
             "division", "division_name",
             "team", "team_name",
@@ -33,7 +33,8 @@ class UserSerializer(serializers.ModelSerializer):
             "can_view", "can_pay", "can_issue", "can_manage_users",
             "can_manage_settings", "can_delete_history", "can_delete_payment",
             "can_export", "can_manage_companies", "can_submit", "can_approve",
-            "can_edit_template",
+            "can_edit_template", "can_manage_circulars",
+            "can_view_operational_docs", "can_manage_operational_docs",
         ]
         read_only_fields = ["id"]
 

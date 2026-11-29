@@ -1449,6 +1449,11 @@ def _notify(recipient, notification_type, title, message="", target_type="", tar
 @api_view(["GET"])
 def notification_list(request):
     """List notifications for the current user."""
+    try:
+        from apps.office.services import dispatch_due_reminders
+        dispatch_due_reminders()
+    except Exception:
+        pass
     # Notifications are user-scoped, not dashboard-module-dependent
     notifications = Notification.objects.filter(recipient=request.user)[:50]
     unread_count = Notification.objects.filter(recipient=request.user, is_read=False).count()

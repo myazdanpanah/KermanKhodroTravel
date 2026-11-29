@@ -10,9 +10,18 @@ from .models import (
     CorrespondenceComment,
     CorrespondenceRecipient,
     CorrespondenceRoute,
+    OfficeReminder,
+    OfficeTag,
     Secretariat,
     SecretariatMember,
 )
+
+
+class OfficeTagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfficeTag
+        fields = ["id", "name", "category", "color", "created_at"]
+        read_only_fields = ["id", "created_at"]
 
 
 class SecretariatSerializer(serializers.ModelSerializer):
@@ -49,7 +58,7 @@ class SecretariatNumberingSerializer(serializers.ModelSerializer):
     def validate_type_letters(self, value):
         if not isinstance(value, dict):
             raise serializers.ValidationError("حروف نوع نامه باید به صورت نگاشت ارسال شود")
-        allowed = {"incoming", "outgoing", "internal", "contract"}
+        allowed = {"incoming", "outgoing", "internal", "contract", "circular", "operational_doc"}
         for key, letter in value.items():
             if key not in allowed:
                 raise serializers.ValidationError(f"نوع نامعتبر: {key}")
@@ -144,6 +153,7 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
     secretariat_name = serializers.CharField(source="secretariat.name", read_only=True, default="")
     owner_name = serializers.SerializerMethodField()
     sender_display = serializers.SerializerMethodField()
+    tags = OfficeTagSerializer(many=True, read_only=True)
 
     class Meta:
         model = Correspondence
@@ -151,7 +161,7 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
             "id", "registration_number", "registration_status", "correspondence_type", "subject",
             "priority", "confidentiality", "current_status", "due_at", "created_at", "updated_at",
             "secretariat", "secretariat_name", "owner", "owner_name", "sender_display",
-            "archived_at", "letter_date_jalali",
+            "archived_at", "letter_date_jalali", "registered_at", "tags",
         ]
 
     def get_owner_name(self, obj):
@@ -202,6 +212,8 @@ class DraftUpdateSerializer(serializers.Serializer):
     sender_organization = serializers.CharField(max_length=200, allow_blank=True, required=False)
     sender_email = serializers.EmailField(allow_blank=True, required=False)
     recipients = serializers.ListField(child=serializers.DictField(), required=False)
+    tag_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
+    tag_names = serializers.ListField(child=serializers.CharField(max_length=100), required=False)
 
     def validate_subject(self, value):
         if not value.strip():
@@ -235,6 +247,8 @@ class CorrespondenceCreateSerializer(serializers.Serializer):
     due_at = serializers.DateTimeField(required=False, allow_null=True)
     owner_id = serializers.IntegerField(required=False, allow_null=True)
     recipients = serializers.ListField(child=serializers.DictField(), required=False, default=list)
+    tag_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
+    tag_names = serializers.ListField(child=serializers.CharField(max_length=100), required=False, default=list)
 
     def validate_recipients(self, value):
         for item in value:
@@ -275,3 +289,37 @@ class ContractCreateSerializer(serializers.Serializer):
     end_date_jalali = serializers.CharField(required=False, allow_blank=True, default="", max_length=10)
     description = serializers.CharField(required=False, allow_blank=True, default="")
     secretariat_id = serializers.IntegerField(required=False, allow_null=True)
+
+
+class OfficeReminderSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.SerializerMethodField()
+    target_user_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OfficeReminder
+        fields = [
+            "id", "title", "description", "remind_at", "remind_at_jalali",
+            "status", "created_by", "created_by_name", "target_user", "target_user_name",
+            "linked_entity_type", "linked_entity_id", "linked_label",
+            "triggered_at", "created_at",
+        ]
+        read_only_fields = ["id", "created_by", "triggered_at", "created_at"]
+
+    def get_created_by_name(self, obj):
+        return obj.created_by.get_full_name() or obj.created_by.username if obj.created_by_id else ""
+
+    def get_target_user_name(self, obj):
+        return obj.target_user.get_full_name() or obj.target_user.username if obj.target_user_id else ""
+
+
+class OfficeReminderCreateSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=250)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    remind_at = serializers.DateTimeField()
+    remind_at_jalali = serializers.CharField(required=False, allow_blank=True, default="", max_length=25)
+    target_user_id = serializers.IntegerField(required=False, allow_null=True)
+    linked_entity_type = serializers.CharField(
+        required=False, allow_blank=True, default="", max_length=30
+    )
+    linked_entity_id = serializers.CharField(required=False, allow_blank=True, default="", max_length=64)
+    linked_label = serializers.CharField(required=False, allow_blank=True, default="", max_length=250)

@@ -75,36 +75,51 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "file_path", "created_at", "file_id",
             "pdf_file_id", "letter_file_id", "items_count", "items",
             "is_reversed", "reversed_at", "reversal_reason",
+            "payment_reminder_at", "payment_reminder_sent",
         ]
         read_only_fields = [
             "id", "created_at", "issue_date_jalali", "period_range", "start_date", "end_date", "file_id",
             "pdf_file_id", "letter_file_id", "items_count", "items",
             "is_reversed", "reversed_at", "reversal_reason",
+            "payment_reminder_at", "payment_reminder_sent",
         ]
 
     def get_file_id(self, obj):
-        """Newest generated document for this letter, for the download button."""
+        file_map = self.context.get("file_map")
+        if file_map is not None:
+            return file_map.get(obj.letter_number)
         from .models import FinalFile
 
         match = FinalFile.objects.filter(letter_number=obj.letter_number).order_by("-id").first()
         return match.id if match else None
 
     def get_pdf_file_id(self, obj):
+        pdf_map = self.context.get("pdf_map")
+        if pdf_map is not None:
+            return pdf_map.get(obj.letter_number)
         from .models import FinalFile
 
         match = FinalFile.objects.filter(letter_number=obj.letter_number, file_name__endswith=".pdf").order_by("-id").first()
         return match.id if match else None
 
     def get_letter_file_id(self, obj):
+        letter_map = self.context.get("letter_map")
+        if letter_map is not None:
+            return letter_map.get(obj.letter_number)
         from .models import FinalFile
 
         match = FinalFile.objects.filter(letter_number=obj.letter_number, file_name__endswith=".docx").order_by("-id").first()
         return match.id if match else None
 
     def get_items_count(self, obj):
+        counts_map = self.context.get("items_count_map")
+        if counts_map is not None:
+            return counts_map.get(obj.id, 0)
         return obj.items.count()
 
     def get_items(self, obj):
+        if not self.context.get("include_items", False):
+            return []
         from .models import InvoiceItem
         items = InvoiceItem.objects.filter(letter_number=obj.letter_number).order_by("id")
         return InvoiceItemSerializer(items, many=True).data
@@ -193,7 +208,7 @@ class ApprovalRequestSerializer(serializers.ModelSerializer):
             "period_range", "service_data", "flight_data", "hotel_data", "reserved_numbers",
             "service_letters", "service_category",
             "status", "status_display", "rejection_reason", "approved_by", "approved_at",
-            "generation_completed_at", "generation_error", "created_at", "files",
+            "generation_completed_at", "generation_error", "payment_reminder_at", "created_at", "files",
         ]
         read_only_fields = [
             "id", "requester", "requester_username", "requester_name", "status", "rejection_reason",

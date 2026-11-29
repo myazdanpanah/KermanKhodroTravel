@@ -103,6 +103,16 @@ class Invoice(models.Model):
         verbose_name="ابطان",
     )
     reversal_reason = models.CharField(max_length=500, blank=True, default="", verbose_name="دلیل ابطال")
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="requested_invoices",
+        verbose_name="درخواست‌دهنده",
+    )
+    payment_reminder_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان یادآور پرداخت")
+    payment_reminder_sent = models.BooleanField(default=False, verbose_name="ارسال یادآور پرداخت")
 
     class Meta:
         verbose_name = "صورتحساب"
@@ -385,6 +395,7 @@ class ApprovalRequest(models.Model):
         null=True, blank=True, verbose_name="زمان پایان تولید فایل"
     )
     generation_error = models.TextField(blank=True, default="", verbose_name="خطای تولید")
+    payment_reminder_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان یادآور پرداخت")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

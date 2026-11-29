@@ -4,10 +4,127 @@ import { Search, X, MoveHorizontal } from 'lucide-react'
 import { applyRTL } from '../utils/rtlConfig'
 import { getChartDefaults } from '../utils/chartDefaults'
 import { formatKpiValue, toPersianDigits, type KpiFormat } from '../utils/kpiFormat'
+import { formatJalali } from '../lib/jalali'
 import { type DashboardFilter } from '../store/dashboardStore'
 import { isMapRegistered, registerMap } from '../utils/mapRegistry'
 import { getPaletteColors } from '../utils/palettes'
 import api from '../api/client'
+
+/** Smooth count-up animation for KPI & Leader KPI numeric values */
+function AnimatedNumber({ value, format }: { value: number; format?: KpiFormat }) {
+  const [display, setDisplay] = useState(0)
+
+  useEffect(() => {
+    const target = Number.isFinite(value) ? value : 0
+    if (target === 0) {
+      setDisplay(0)
+      return
+    }
+    const duration = 850
+    let startTime: number | null = null
+    let rafId = 0
+
+    const step = (ts: number) => {
+      if (startTime === null) startTime = ts
+      const elapsed = ts - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      // Cubic ease-out
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setDisplay(target * eased)
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step)
+      } else {
+        setDisplay(target)
+      }
+    }
+
+    rafId = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(rafId)
+  }, [value])
+
+  return <>{formatKpiValue(display, format)}</>
+}
+
+/** Smooth typewriter reveal animation for KPI names/labels */
+function AnimatedTypedText({ text }: { text: string }) {
+  const [len, setLen] = useState(0)
+
+  useEffect(() => {
+    const full = text || ''
+    if (!full) {
+      setLen(0)
+      return
+    }
+    setLen(0)
+    const stepMs = Math.max(18, Math.min(45, Math.floor(650 / Math.max(1, full.length))))
+    const timer = window.setInterval(() => {
+      setLen((prev) => {
+        if (prev >= full.length) {
+          window.clearInterval(timer)
+          return prev
+        }
+        return prev + 1
+      })
+    }, stepMs)
+    return () => window.clearInterval(timer)
+  }, [text])
+
+  return (
+    <span>
+      {text.slice(0, len)}
+      {len < text.length && (
+        <span className="inline-block w-0.5 h-[0.85em] bg-current align-middle mr-0.5 animate-pulse" />
+      )}
+    </span>
+  )
+}
+
+/** Animated lazy-loading skeleton tailored to each BI widget type */
+function WidgetLoadingSkeleton({ chartType }: { chartType: string }) {
+  if (chartType === 'kpi' || chartType === 'leader_kpi') {
+    return (
+      <div className="flex flex-col items-center justify-center h-full w-full p-4 gap-3 animate-pulse">
+        <div className="h-4 w-24 rounded-full bg-slate-200 dark:bg-zinc-700" />
+        <div className="h-9 w-36 rounded-xl bg-slate-200/90 dark:bg-zinc-700/90" />
+        <div className="h-3 w-28 rounded-full bg-slate-200/70 dark:bg-zinc-700/70" />
+      </div>
+    )
+  }
+  if (chartType === 'pie' || chartType === 'donut' || chartType === 'gauge') {
+    return (
+      <div className="flex flex-col items-center justify-center h-full w-full p-4 gap-4 animate-pulse">
+        <div className="h-32 w-32 rounded-full border-[14px] border-slate-200 dark:border-zinc-700" />
+        <div className="flex gap-2">
+          <div className="h-2.5 w-12 rounded-full bg-slate-200 dark:bg-zinc-700" />
+          <div className="h-2.5 w-12 rounded-full bg-slate-200 dark:bg-zinc-700" />
+          <div className="h-2.5 w-12 rounded-full bg-slate-200 dark:bg-zinc-700" />
+        </div>
+      </div>
+    )
+  }
+  if (chartType === 'table' || chartType === 'pivot_table') {
+    return (
+      <div className="flex flex-col h-full w-full p-3 gap-2.5 animate-pulse">
+        <div className="h-7 w-full rounded-lg bg-slate-200 dark:bg-zinc-700" />
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-6 w-full rounded-md bg-slate-100 dark:bg-zinc-800" />
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col justify-end h-full w-full p-4 gap-3 animate-pulse">
+      <div className="flex items-end justify-around h-36 gap-2 px-2">
+        <div className="w-full h-[45%] rounded-t-lg bg-slate-200 dark:bg-zinc-700" />
+        <div className="w-full h-[75%] rounded-t-lg bg-slate-200/90 dark:bg-zinc-700/90" />
+        <div className="w-full h-[58%] rounded-t-lg bg-slate-200 dark:bg-zinc-700" />
+        <div className="w-full h-[90%] rounded-t-lg bg-slate-200/90 dark:bg-zinc-700/90" />
+        <div className="w-full h-[65%] rounded-t-lg bg-slate-200 dark:bg-zinc-700" />
+      </div>
+      <div className="h-2 w-full rounded-full bg-slate-200/70 dark:bg-zinc-700/70" />
+    </div>
+  )
+}
 
 interface Widget {
   id: string
@@ -370,10 +487,15 @@ function buildChartOption(
   // One label size everywhere; dashboards must not drift apart.
   const labelFontSize = 11
 
-  // Axis label formatter with Persian digits for numeric axes
+  // Axis label formatter with Persian digits and automatic Jalali date conversion
   const persianAxisFormatter = (val: unknown) => {
     if (typeof val === 'number') return toPersianDigits(val.toLocaleString())
-    return toPersianDigits(String(val))
+    const str = String(val ?? '')
+    if (/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}.*)?$/.test(str)) {
+      const jalali = formatJalali(str)
+      if (jalali) return toPersianDigits(jalali)
+    }
+    return toPersianDigits(str)
   }
 
   // Conditional formatting rules
@@ -1460,14 +1582,7 @@ export default function ChartWidget({
   }, [fetchData])
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full text-nx-mist dark:text-nx-muted text-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 border-2 border-nx-blue border-t-transparent rounded-full animate-spin" />
-          در حال بارگذاری...
-        </div>
-      </div>
-    )
+    return <WidgetLoadingSkeleton chartType={widget.chartType} />
   }
 
   if (
@@ -1688,6 +1803,9 @@ export default function ChartWidget({
   }
 
   if (widget.chartType === 'leader_kpi') {
+    if (loading && !leaderData) {
+      return <WidgetLoadingSkeleton chartType="leader_kpi" />
+    }
     if (error) {
       return (
         <div className="flex items-center justify-center h-full p-4">
@@ -1697,20 +1815,20 @@ export default function ChartWidget({
     }
     if (leaderData) {
       const cfg = widget.chartConfig || {}
-            const condColor = evalConditionalRules(readConditionalRules(cfg), leaderData.value)
+      const condColor = evalConditionalRules(readConditionalRules(cfg), leaderData.value)
       const leaderColor = condColor || (cfg.singleColor as string) || undefined
 
       return (
-        <div className="flex flex-col items-center justify-center h-full w-full p-2 gap-2 flex-1">
+        <div className="flex flex-col items-center justify-center h-full w-full p-2 gap-2 flex-1 animate-in fade-in duration-500">
           <span className="text-nx-warning-500 text-3xl">🏆</span>
           <span
             className="font-extrabold leading-none text-nx-blue dark:text-nx-blue text-center"
             style={{ fontSize: '28px', color: leaderColor }}
           >
-            {leaderData.name}
+            <AnimatedTypedText text={leaderData.name} />
           </span>
-          <span className="text-sm text-nx-muted dark:text-nx-mist">
-            {formatKpiValue(leaderData.value, (cfg.kpiFormat as KpiFormat) || undefined)}
+          <span className="text-sm text-nx-muted dark:text-nx-mist font-semibold">
+            <AnimatedNumber value={leaderData.value} format={(cfg.kpiFormat as KpiFormat) || undefined} />
           </span>
         </div>
       )
@@ -1723,6 +1841,9 @@ export default function ChartWidget({
   }
 
   if (widget.chartType === 'kpi') {
+    if (loading && !kpiData) {
+      return <WidgetLoadingSkeleton chartType="kpi" />
+    }
     if (error) {
       return (
         <div className="flex items-center justify-center h-full p-4">
@@ -1741,7 +1862,7 @@ export default function ChartWidget({
         undefined
 
       return (
-        <div className="flex flex-col items-center justify-center h-full w-full p-2 flex-1">
+        <div className="flex flex-col items-center justify-center h-full w-full p-2 flex-1 animate-in fade-in duration-500">
           <span
             className="font-extrabold leading-none text-nx-blue dark:text-nx-blue text-center"
             style={{
@@ -1749,11 +1870,15 @@ export default function ChartWidget({
               color: kpiColor,
             }}
           >
-            {kpiData.value}
+            {kpiData.rawValue !== undefined ? (
+              <AnimatedNumber value={kpiData.rawValue} format={(cfg.kpiFormat as KpiFormat) || undefined} />
+            ) : (
+              kpiData.value
+            )}
           </span>
           {kpiData.breakdown && (
             <p className="text-[11px] text-slate-500 dark:text-nx-mist mt-2.5 text-center max-w-[95%] truncate font-medium" title={kpiData.breakdown}>
-              {kpiData.breakdown}
+              <AnimatedTypedText text={kpiData.breakdown} />
             </p>
           )}
         </div>
@@ -1794,10 +1919,17 @@ export default function ChartWidget({
   }
 
   return (
-    <div
-      ref={chartRef}
-      style={containerStyle}
-      className="w-full h-full flex-1"
-    />
+    <div className="relative w-full h-full flex-1">
+      {loading && (
+        <div className="absolute inset-0 z-10 bg-white/80 dark:bg-nx-navy/80 backdrop-blur-[1px]">
+          <WidgetLoadingSkeleton chartType={widget.chartType} />
+        </div>
+      )}
+      <div
+        ref={chartRef}
+        style={containerStyle}
+        className={`w-full h-full flex-1 transition-opacity duration-500 ${loading ? 'opacity-20' : 'opacity-100'}`}
+      />
+    </div>
   )
 }

@@ -110,6 +110,8 @@ DATABASES = {
         "PASSWORD": config("POSTGRES_PASSWORD", default="nexivo_pass"),
         "HOST": _resolve_db_host(),
         "PORT": config("DB_PORT", default="5432"),
+        # For ASGI without PgBouncer, CONN_MAX_AGE should be 0 to avoid leaking persistent thread connections
+        "CONN_MAX_AGE": config("CONN_MAX_AGE", default=0, cast=int),
     }
 }
 
@@ -191,6 +193,16 @@ SUPERSET_DEFAULT_DATABASE_ID = config("SUPERSET_DEFAULT_DATABASE_ID", default=1,
 REDIS_URL = config("REDIS_URL", default="redis://redis:6379/0")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
+
+# Redis Cache configuration
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "TIMEOUT": 300,
+        "KEY_PREFIX": "nexivo",
+    }
+}
 
 # Periodic maintenance; run `celery -A nexivo beat` alongside the worker.
 CELERY_BEAT_SCHEDULE = {

@@ -6,6 +6,17 @@ services:
       POSTGRES_DB: nexivo
       POSTGRES_USER: nexivo_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command: >
+      postgres
+      -c shared_buffers=4GB
+      -c effective_cache_size=10GB
+      -c work_mem=32MB
+      -c maintenance_work_mem=1GB
+      -c max_connections=200
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -13,6 +24,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: nexivo_redis
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save "" --appendonly no
     restart: unless-stopped
 
   backend:

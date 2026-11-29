@@ -3,8 +3,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
-import { officeApi, OfficeMeta, SecretariatInfo } from '../../api/office';
+import { Plus, Trash2, X, Tag } from 'lucide-react';
+import { officeApi, OfficeMeta, OfficeTag, SecretariatInfo } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
 
@@ -23,10 +23,24 @@ type NumberingForm = {
   pattern: string;
   padding: string;
   persian: boolean;
-  letters: { incoming: string; outgoing: string; internal: string; contract: string };
+  letters: {
+    incoming: string;
+    outgoing: string;
+    internal: string;
+    contract: string;
+    circular: string;
+    operational_doc: string;
+  };
 };
 
-const DEFAULT_LETTERS = { incoming: 'I', outgoing: 'O', internal: 'N', contract: 'C' };
+const DEFAULT_LETTERS = {
+  incoming: 'I',
+  outgoing: 'O',
+  internal: 'N',
+  contract: 'C',
+  circular: 'ب',
+  operational_doc: 'ع',
+};
 
 function renderPreview(code: string, form: NumberingForm) {
   const sample = (form.pattern || '{year}/{code}/{type}/{seq}')
@@ -53,6 +67,8 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
       outgoing: row.type_letters?.outgoing || '',
       internal: row.type_letters?.internal || '',
       contract: row.type_letters?.contract || '',
+      circular: row.type_letters?.circular || '',
+      operational_doc: row.type_letters?.operational_doc || '',
     },
   });
 
@@ -66,6 +82,8 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
         outgoing: row.type_letters?.outgoing || '',
         internal: row.type_letters?.internal || '',
         contract: row.type_letters?.contract || '',
+        circular: row.type_letters?.circular || '',
+        operational_doc: row.type_letters?.operational_doc || '',
       },
     });
   }, [row]);
@@ -97,6 +115,8 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
           outgoing: form.letters.outgoing.trim() || DEFAULT_LETTERS.outgoing,
           internal: form.letters.internal.trim() || DEFAULT_LETTERS.internal,
           contract: form.letters.contract.trim() || DEFAULT_LETTERS.contract,
+          circular: form.letters.circular.trim() || DEFAULT_LETTERS.circular,
+          operational_doc: form.letters.operational_doc.trim() || DEFAULT_LETTERS.operational_doc,
         },
       });
       onSaved({ ...row, ...res.data.data });
@@ -144,8 +164,15 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
                 className="mt-1 w-full rounded-lg border border-nx-border bg-white px-3 py-2 text-xs text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
               />
             </label>
-            <div className="grid grid-cols-4 gap-2">
-              {([['incoming', 'وارده'], ['outgoing', 'صادره'], ['internal', 'داخلی'], ['contract', 'قرارداد']] as const).map(([key, label]) => (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {([
+                ['incoming', 'وارده'],
+                ['outgoing', 'صادره'],
+                ['internal', 'داخلی'],
+                ['contract', 'قرارداد'],
+                ['circular', 'بخش‌نامه'],
+                ['operational_doc', 'سند عملیاتی'],
+              ] as const).map(([key, label]) => (
                 <label key={key} className="block text-xs font-medium text-slate-700 dark:text-slate-200">
                   حرف {label}
                   <input
@@ -189,12 +216,19 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState({ name: '', code: '' });
   const [memberDraft, setMemberDraft] = useState<Record<number, { userId: string; canRegister: boolean }>>({});
+  const [circularTags, setCircularTags] = useState<OfficeTag[]>([]);
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagColor, setNewTagColor] = useState('#3678F6');
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await officeApi.getSecretariats();
-      setRows(res.data.data);
+      const [secRes, tagRes] = await Promise.all([
+        officeApi.getSecretariats(),
+        officeApi.listTags('circular'),
+      ]);
+      setRows(secRes.data.data);
+      setCircularTags(tagRes.data.data || []);
     } catch {
       toast('خطا در دریافت دبیرخانه‌ها', 'error');
     } finally {
@@ -203,6 +237,35 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   };
 
   useEffect(() => { load(); }, []);
+
+  const addCircularTag = async () => {
+    if (!newTagName.trim()) return;
+    try {
+      const res = await officeApi.createTag({
+        name: newTagName.trim(),
+        category: 'circular',
+        color: newTagColor,
+      });
+      setCircularTags((prev) => {
+        if (prev.some((t) => t.id === res.data.data.id)) return prev;
+        return [...prev, res.data.data];
+      });
+      setNewTagName('');
+      toast('برچسب بخش‌نامه اضافه شد', 'success');
+    } catch (error) {
+      toast(apiErrorMessage(error, 'افزودن برچسب انجام نشد'), 'error');
+    }
+  };
+
+  const removeCircularTag = async (tagId: number) => {
+    try {
+      await officeApi.deleteTag(tagId);
+      setCircularTags((prev) => prev.filter((t) => t.id !== tagId));
+      toast('برچسب حذف شد', 'success');
+    } catch (error) {
+      toast(apiErrorMessage(error, 'حذف برچسب انجام نشد'), 'error');
+    }
+  };
 
   const create = async () => {
     if (!draft.name.trim() || !draft.code.trim()) {
@@ -367,6 +430,65 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
             ))}
           </ul>
         )}
+
+        {/* Circular Tags Management */}
+        <div className="mt-6 rounded-xl border border-nx-border bg-slate-50/60 p-4 dark:border-nx-navy-border dark:bg-nx-navy-elevated/30">
+          <div className="mb-3 flex items-center gap-2">
+            <Tag className="h-4 w-4 text-nx-blue dark:text-nx-teal" />
+            <h3 className="text-xs font-bold text-slate-800 dark:text-white">
+              دسته‌بندی و برچسب‌های بخش‌نامه‌ها (ایرلاین‌ها، هتل‌ها، میراث و …)
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={newTagName}
+              onChange={(e) => setNewTagName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void addCircularTag())}
+              placeholder="نام برچسب جدید بخش‌نامه…"
+              className="min-w-0 flex-1 rounded-lg border border-nx-border bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-nx-teal focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+            />
+            <input
+              type="color"
+              value={newTagColor}
+              onChange={(e) => setNewTagColor(e.target.value)}
+              title="رنگ برچسب"
+              className="h-8 w-10 cursor-pointer rounded border border-nx-border bg-white p-0.5 dark:border-nx-navy-border dark:bg-nx-navy"
+            />
+            <button
+              type="button"
+              onClick={addCircularTag}
+              className="flex items-center gap-1 rounded-lg bg-nx-teal px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nx-teal/90 active:scale-95"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              افزودن برچسب
+            </button>
+          </div>
+          {circularTags.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {circularTags.map((t) => (
+                <span
+                  key={t.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-nx-border bg-white px-3 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
+                  {t.name}
+                  <button
+                    type="button"
+                    onClick={() => removeCircularTag(t.id)}
+                    className="mr-0.5 text-slate-400 hover:text-rose-500"
+                    title="حذف برچسب"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-nx-mist">
+              هنوز برچسبی برای بخش‌نامه‌ها تعریف نشده است.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

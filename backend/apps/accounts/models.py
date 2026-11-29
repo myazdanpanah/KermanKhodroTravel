@@ -236,6 +236,9 @@ class User(AbstractUser):
     can_submit = models.BooleanField(default=True, verbose_name="ارسال درخواست")
     can_approve = models.BooleanField(default=False, verbose_name="تأیید درخواست")
     can_edit_template = models.BooleanField(default=False, verbose_name="ویرایش قالب")
+    can_manage_circulars = models.BooleanField(default=False, verbose_name="مدیریت بخش‌نامه‌ها")
+    can_view_operational_docs = models.BooleanField(default=False, verbose_name="مشاهده اسناد عملیاتی")
+    can_manage_operational_docs = models.BooleanField(default=False, verbose_name="مدیریت اسناد عملیاتی")
 
     last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name="آخرین بازدید")
 

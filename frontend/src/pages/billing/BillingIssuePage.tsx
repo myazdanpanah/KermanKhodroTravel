@@ -132,6 +132,8 @@ export default function BillingIssuePage() {
   const [letterDate, setLetterDate] = useState(todayIso())
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [reminderDate, setReminderDate] = useState('')
+  const [reminderTime, setReminderTime] = useState('09:00')
   const [serviceCategoryId, setServiceCategoryId] = useState('')
   const [activeService, setActiveService] = useState<ServiceKey>('flight')
   const [blocks, setBlocks] = useState<Record<ServiceKey, Block>>(EMPTY_BLOCKS)
@@ -367,6 +369,7 @@ export default function BillingIssuePage() {
         flight_data: blocks.flight.rows,
         hotel_data: blocks.hotel.rows,
         service_data: blocks.service.rows,
+        payment_reminder_at: reminderDate ? new Date(`${reminderDate}T${reminderTime || '09:00'}:00`).toISOString() : null,
       })
       toast('درخواست صدور ثبت شد', 'success')
 
@@ -376,6 +379,7 @@ export default function BillingIssuePage() {
       }
       setBlocks({ flight: { ...EMPTY_BLOCK }, hotel: { ...EMPTY_BLOCK }, service: { ...EMPTY_BLOCK } })
       setServiceCategoryId('')
+      setReminderDate('')
       void load()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { error?: string } } })?.response?.data
@@ -450,6 +454,18 @@ export default function BillingIssuePage() {
           <JalaliDateInput label="تاریخ نامه" value={letterDate} onChange={setLetterDate} />
           <JalaliDateInput label="تاریخ شروع *" value={startDate} onChange={setStartDate} />
           <JalaliDateInput label="تاریخ پایان *" value={endDate} onChange={setEndDate} />
+          <JalaliDateInput label="یادآور پیگیری پرداخت (اختیاری)" value={reminderDate} onChange={setReminderDate} />
+          {reminderDate && (
+            <div>
+              <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">ساعت یادآور پرداخت</label>
+              <input
+                type="time"
+                value={reminderTime}
+                onChange={(e) => setReminderTime(e.target.value)}
+                className={INPUT}
+              />
+            </div>
+          )}
           <div className="md:col-span-2">
             <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">نوع خدمت (از فایل تعیین می‌شود)</label>
             <div className={`${INPUT} flex items-center min-h-[42px]`}>

@@ -87,6 +87,7 @@ const OfficeWorkbenchPage = lazy(() => import('./pages/office/WorkbenchPage'))
 const OfficeLettersPage = lazy(() => import('./pages/office/CorrespondenceListPage'))
 const OfficeCorrespondencePage = lazy(() => import('./pages/office/CorrespondenceDetailPage'))
 const OfficeContractsPage = lazy(() => import('./pages/office/ContractsPage'))
+const OfficeRemindersPage = lazy(() => import('./pages/office/RemindersPage'))
 const UserSettingsPage = lazy(() => import('./pages/UserSettingsPage'))
 const ManagementDashboardPage = lazy(() => import('./pages/ManagementDashboardPage'))
 const SmsPage = lazy(() => import('./pages/crm/SmsPage'))
@@ -230,6 +231,19 @@ function OfficeRoute({ children }: { children: React.ReactNode }) {
   return hasOfficeModule ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 
+function OperationalDocsRoute({ children }: { children: React.ReactNode }) {
+  const { token, user } = useAuthStore()
+  if (!token) return <Navigate to="/login" replace />
+  const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
+  const hasOfficeModule = isSysAdmin || Boolean(user?.accessible_modules?.includes('office'))
+  const canViewOps =
+    isSysAdmin ||
+    user?.role === 'ceo' ||
+    Boolean(user?.permissions?.view_operational_docs) ||
+    Boolean(user?.permissions?.manage_operational_docs)
+  return hasOfficeModule && canViewOps ? <>{children}</> : <Navigate to="/erp/office" replace />
+}
+
 function ERPIndexResolver() {
   const { user } = useAuthStore()
   const target = getDefaultERPPath(user)
@@ -344,8 +358,11 @@ export default function App() {
           <Route path="crm/sms" element={<CRMRoute><SmsPage /></CRMRoute>} />
           {/* Office */}
           <Route path="office" element={<OfficeRoute><OfficeWorkbenchPage /></OfficeRoute>} />
-          <Route path="office/correspondence" element={<OfficeRoute><OfficeLettersPage /></OfficeRoute>} />
+          <Route path="office/correspondence" element={<OfficeRoute><OfficeLettersPage mode="letters" /></OfficeRoute>} />
           <Route path="office/correspondence/:id" element={<OfficeRoute><OfficeCorrespondencePage /></OfficeRoute>} />
+          <Route path="office/circulars" element={<OfficeRoute><OfficeLettersPage mode="circular" /></OfficeRoute>} />
+          <Route path="office/operational-docs" element={<OperationalDocsRoute><OfficeLettersPage mode="operational_doc" /></OperationalDocsRoute>} />
+          <Route path="office/reminders" element={<OfficeRoute><OfficeRemindersPage /></OfficeRoute>} />
           <Route path="office/contracts" element={<OfficeRoute><OfficeContractsPage /></OfficeRoute>} />
           <Route path="profile" element={<UserSettingsPage />} />
           {/* HR */}

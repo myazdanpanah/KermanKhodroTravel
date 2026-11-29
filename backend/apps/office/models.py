@@ -87,14 +87,38 @@ class SecretariatNumberSequence(models.Model):
         return f"{self.secretariat.code}/{self.correspondence_type}/{self.year}: {self.last_number}"
 
 
+class OfficeTag(BaseModel):
+    """Tag / category label for correspondence and circulars (definable in secretariat settings)."""
+
+    CATEGORY_CHOICES = [
+        ("general", "عمومی"),
+        ("circular", "بخش‌نامه"),
+    ]
+
+    name = models.CharField(max_length=100)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default="general")
+    color = models.CharField(max_length=20, default="#3678F6")
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "category", "name"], name="uniq_office_tag"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.category})"
+
+
 class Correspondence(BaseModel):
-    """A letter: incoming, outgoing or internal."""
+    """A letter: incoming, outgoing, internal, contract, circular or operational_doc."""
 
     TYPE_CHOICES = [
         ("incoming", "وارده"),
         ("outgoing", "صادره"),
         ("internal", "داخلی"),
         ("contract", "قرارداد"),
+        ("circular", "بخش‌نامه"),
+        ("operational_doc", "اسناد عملیاتی"),
     ]
     REGISTRATION_CHOICES = [
         ("draft", "پیش‌نویس"),
@@ -168,6 +192,7 @@ class Correspondence(BaseModel):
     parent_correspondence = models.ForeignKey(
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="replies",
     )
+    tags = models.ManyToManyField(OfficeTag, blank=True, related_name="correspondences")
     archived_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -444,3 +469,49 @@ class Contract(BaseModel):
 
     def __str__(self):
         return f"{self.title} — {self.counterparty}"
+
+
+class OfficeReminder(BaseModel):
+    """Scheduled reminder inside Office automation with optional attached document, transaction, or Orbit message."""
+
+    STATUS_CHOICES = [
+        ("pending", "در انتظار"),
+        ("triggered", "اعلان شده"),
+        ("done", "انجام شده"),
+    ]
+    ENTITY_TYPE_CHOICES = [
+        ("", "بدون پیوست"),
+        ("correspondence", "سند / نامه اداری"),
+        ("invoice", "صورت‌حساب"),
+        ("payment", "پرداخت"),
+        ("orbit_message", "پیام اوربیت"),
+    ]
+
+    title = models.CharField(max_length=250)
+    description = models.TextField(blank=True, default="")
+    remind_at = models.DateTimeField()
+    remind_at_jalali = models.CharField(max_length=25, blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="created_office_reminders",
+    )
+    target_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="assigned_office_reminders",
+    )
+
+    linked_entity_type = models.CharField(max_length=30, choices=ENTITY_TYPE_CHOICES, blank=True, default="")
+    linked_entity_id = models.CharField(max_length=64, blank=True, default="")
+    linked_label = models.CharField(max_length=250, blank=True, default="")
+    triggered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["remind_at"]
+        indexes = [
+            models.Index(fields=["company", "status", "remind_at"]),
+            models.Index(fields=["created_by", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.remind_at_jalali or self.remind_at})"

@@ -6,8 +6,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight, Archive, BadgeCheck, Building2, Download, Eye, FileText, Link2, MessageSquare,
-  Paperclip, Pencil, Send, Trash2, Upload, Users, X,
+  Paperclip, Pencil, Send, Tag, Trash2, Upload, Users, X,
 } from 'lucide-react';
+import { Select } from 'antd';
 import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import DocumentPreviewModal from '../../components/document-preview/DocumentPreviewModal';
@@ -15,7 +16,14 @@ import type { PreviewSource } from '../../components/document-preview/types';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
 
-const TYPE_LABEL: Record<string, string> = { incoming: 'وارده', outgoing: 'صادره', internal: 'داخلی', contract: 'قرارداد' };
+const TYPE_LABEL: Record<string, string> = {
+  incoming: 'وارده',
+  outgoing: 'صادره',
+  internal: 'داخلی',
+  contract: 'قرارداد',
+  circular: 'بخش‌نامه',
+  operational_doc: 'سند عملیاتی',
+};
 const STATUS_LABEL: Record<string, string> = {
   open: 'باز', in_progress: 'در جریان', awaiting_reply: 'در انتظار پاسخ',
   answered: 'پاسخ داده‌شده', closed: 'بسته‌شده',
@@ -347,6 +355,34 @@ export default function CorrespondenceDetailPage() {
               <Trash2 className="h-4 w-4" /> حذف نامه
             </button>
           )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-nx-border bg-white px-4 py-2.5 dark:border-nx-navy-border dark:bg-nx-navy">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-nx-mist">
+          <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
+        </span>
+        <div className="min-w-[220px] flex-1">
+          <Select
+            mode={letter.correspondence_type === 'circular' ? 'multiple' : 'tags'}
+            allowClear
+            size="small"
+            style={{ width: '100%' }}
+            placeholder="افزودن برچسب…"
+            value={(letter.tags || []).map((t) => t.name)}
+            options={(meta?.tags || [])
+              .filter((t) => (letter.correspondence_type === 'circular' ? t.category === 'circular' : t.category === 'general'))
+              .map((t) => ({ value: t.name, label: t.name }))}
+            onChange={async (names: string[]) => {
+              try {
+                const res = await officeApi.setLetterTags(letter.id, { tag_names: names });
+                setLetter({ ...letter, tags: res.data.data });
+                toast('برچسب‌ها به‌روزرسانی شد', 'success');
+              } catch (err) {
+                toast(errorMessage(err, 'تغییر برچسب مجاز نیست'), 'error');
+              }
+            }}
+          />
         </div>
       </div>
 

@@ -41,6 +41,9 @@ const PERMISSION_ITEMS: { key: string; label: string }[] = [
   { key: 'can_manage_settings', label: 'مدیریت تنظیمات' },
   { key: 'can_export', label: 'خروجی گرفتن' },
   { key: 'can_edit_template', label: 'ویرایش قالب نامه' },
+  { key: 'can_manage_circulars', label: 'ثبت بخش‌نامه‌ها' },
+  { key: 'can_view_operational_docs', label: 'مشاهده اسناد عملیاتی' },
+  { key: 'can_manage_operational_docs', label: 'ثبت و ویرایش اسناد عملیاتی' },
 ]
 
 const EMPTY_PERMISSIONS: Record<string, boolean> = Object.fromEntries(

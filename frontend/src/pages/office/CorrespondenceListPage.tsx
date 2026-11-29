@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, Search, X, Inbox, Clock, Send, Eye, FileEdit, AlertTriangle, Archive, Paperclip,
-  CheckCircle2, AlertCircle, Loader2, FileText,
+  CheckCircle2, AlertCircle, Loader2, FileText, Tag,
 } from 'lucide-react';
+import { Select } from 'antd';
 import { officeApi, Letter, OfficeMeta } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
@@ -29,7 +30,14 @@ const STATUS_LABEL: Record<string, string> = {
   answered: 'پاسخ داده‌شده', closed: 'بسته‌شده',
 };
 const PRIORITY_LABEL: Record<string, string> = { low: 'کم', normal: 'عادی', high: 'زیاد', urgent: 'فوری' };
-const TYPE_LABEL: Record<string, string> = { incoming: 'وارده', outgoing: 'صادره', internal: 'داخلی', contract: 'قرارداد' };
+const TYPE_LABEL: Record<string, string> = {
+  incoming: 'وارده',
+  outgoing: 'صادره',
+  internal: 'داخلی',
+  contract: 'قرارداد',
+  circular: 'بخش‌نامه',
+  operational_doc: 'سند عملیاتی',
+};
 
 type RecipientDraft = { user_id: string; delivery_type: 'primary' | 'action_required' | 'cc' };
 
@@ -53,7 +61,11 @@ const emptyForm = {
   sender_name: '', sender_organization: '',
 };
 
-export default function CorrespondenceListPage() {
+export default function CorrespondenceListPage({
+  mode = 'letters',
+}: {
+  mode?: 'letters' | 'circular' | 'operational_doc';
+} = {}) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [params, setParams] = useSearchParams();
@@ -63,12 +75,19 @@ export default function CorrespondenceListPage() {
   const [letters, setLetters] = useState<Letter[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedTag, setSelectedTag] = useState('');
   const [showForm, setShowForm] = useState(params.get('new') === '1');
-  const [form, setForm] = useState(emptyForm);
+  const defaultType = mode === 'circular' ? 'circular' : mode === 'operational_doc' ? 'operational_doc' : 'internal';
+  const [form, setForm] = useState({ ...emptyForm, correspondence_type: defaultType });
+  const [selectedTagNames, setSelectedTagNames] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [recipients, setRecipients] = useState<RecipientDraft[]>([]);
   const [uploads, setUploads] = useState<UploadRow[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, correspondence_type: defaultType }));
+  }, [defaultType]);
 
   const addRecipient = () => {
     setRecipients((prev) => [...prev, { user_id: '', delivery_type: 'primary' }]);
@@ -111,19 +130,36 @@ export default function CorrespondenceListPage() {
 
   useEffect(() => {
     const term = search.trim();
-    if (!term) {
+    if (mode === 'circular' || mode === 'operational_doc') {
+      const timer = window.setTimeout(() => {
+        setLoading(true);
+        const query: Record<string, string> = { type: mode };
+        if (term) query.q = term;
+        if (selectedTag) query.tag = selectedTag;
+        officeApi.getLetters(query)
+          .then((res) => setLetters(res.data.data))
+          .catch(() => toast('خطا در دریافت لیست', 'error'))
+          .finally(() => setLoading(false));
+      }, term ? 250 : 0);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (!term && !selectedTag) {
       load(bucket);
       return;
     }
     const timer = window.setTimeout(() => {
       setLoading(true);
-      officeApi.getLetters({ q: term })
+      const query: Record<string, string> = {};
+      if (term) query.q = term;
+      if (selectedTag) query.tag = selectedTag;
+      officeApi.getLetters(query)
         .then((res) => setLetters(res.data.data))
         .catch(() => toast('خطا در جستجوی نامه‌ها', 'error'))
         .finally(() => setLoading(false));
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [search, bucket]);
+  }, [search, bucket, selectedTag, mode]);
 
   const filtered = letters;
 
@@ -187,6 +223,7 @@ export default function CorrespondenceListPage() {
       if (form.secretariat_id) payload.secretariat_id = Number(form.secretariat_id);
       if (form.sender_name) payload.sender_name = form.sender_name;
       if (form.sender_organization) payload.sender_organization = form.sender_organization;
+      if (selectedTagNames.length > 0) payload.tag_names = selectedTagNames;
       // One row per recipient; a user listed twice keeps the first role.
       const seen = new Set<number>();
       const rows = recipients
@@ -233,7 +270,8 @@ export default function CorrespondenceListPage() {
         failed > 0 ? 'error' : 'success',
       );
       setShowForm(false);
-      setForm(emptyForm);
+      setForm({ ...emptyForm, correspondence_type: defaultType });
+      setSelectedTagNames([]);
       setRecipients([]);
       clearUploads();
       navigate(`/erp/office/correspondence/${letterId}`);
@@ -244,37 +282,100 @@ export default function CorrespondenceListPage() {
     }
   };
 
+  const canCreate =
+    mode === 'circular'
+      ? Boolean(meta?.capabilities?.privileged || meta?.capabilities?.can_manage_circulars)
+      : mode === 'operational_doc'
+        ? Boolean(meta?.capabilities?.privileged || meta?.capabilities?.can_manage_operational_docs)
+        : true;
+
+  const availableTags = (meta?.tags || []).filter((t) =>
+    mode === 'circular' ? t.category === 'circular' : t.category === 'general'
+  );
+
+  const pageTitle =
+    mode === 'circular' ? 'بخش‌نامه‌ها' : mode === 'operational_doc' ? 'اسناد عملیاتی' : 'نامه‌ها';
+  const pageSubtitle =
+    mode === 'circular'
+      ? 'فهرست، دسته‌بندی بر اساس برچسب و ثبت بخش‌نامه‌ها (مرتب‌شده بر اساس آخرین تاریخ ثبتی)'
+      : mode === 'operational_doc'
+        ? 'نگهداری اسناد پایه، مجوزها و مستندات رسمی برای افراد دارای مجوز'
+        : 'فهرست نامه‌های وارده، صادره و داخلی به تفکیک سبد کارتابل';
+  const createButtonLabel =
+    mode === 'circular' ? 'ثبت بخش‌نامه جدید' : mode === 'operational_doc' ? 'ثبت سند عملیاتی' : 'نامه جدید';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-nx-navy dark:text-white">نامه‌ها</h1>
-          <p className="mt-1 text-sm text-nx-mist">فهرست نامه‌های وارده، صادره و داخلی به تفکیک سبد کارتابل</p>
+          <h1 className="text-xl font-bold text-nx-navy dark:text-white">{pageTitle}</h1>
+          <p className="mt-1 text-sm text-nx-mist">{pageSubtitle}</p>
         </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 rounded-lg bg-nx-blue px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" /> نامه جدید
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 rounded-lg bg-nx-blue px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" /> {createButtonLabel}
+          </button>
+        )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {BUCKETS.map(({ key, label, icon: Icon }) => (
+      {mode === 'letters' && (
+        <div className="flex flex-wrap gap-2">
+          {BUCKETS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => {
+                setSelectedTag('');
+                setBucket(key);
+              }}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                bucket === key && !selectedTag
+                  ? 'border-nx-blue bg-nx-blue/10 text-nx-blue'
+                  : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" /> {label}
+              <span className="rounded bg-black/5 px-1.5 dark:bg-white/10">{counts[key] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {availableTags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1 text-xs font-medium text-nx-mist">
+            <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
+          </span>
           <button
-            key={key}
-            onClick={() => setBucket(key)}
-            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition ${
-              bucket === key
-                ? 'border-nx-blue bg-nx-blue/10 text-nx-blue'
+            type="button"
+            onClick={() => setSelectedTag('')}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+              !selectedTag
+                ? 'border-nx-blue bg-nx-blue text-white'
                 : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" /> {label}
-            <span className="rounded bg-black/5 px-1.5 dark:bg-white/10">{counts[key] ?? 0}</span>
+            همه
           </button>
-        ))}
-      </div>
+          {availableTags.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSelectedTag(selectedTag === t.name ? '' : t.name)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                selectedTag === t.name
+                  ? 'border-nx-blue bg-nx-blue/15 text-nx-blue dark:border-nx-teal dark:text-nx-teal'
+                  : 'border-nx-border text-slate-700 hover:border-nx-blue/40 dark:border-nx-navy-border dark:text-slate-200'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
+              {t.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-xl border border-nx-border bg-white dark:border-nx-navy-border dark:bg-nx-navy">
         <div className="flex items-center gap-2 border-b border-nx-border p-3 dark:border-nx-navy-border">
@@ -305,6 +406,23 @@ export default function CorrespondenceListPage() {
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-nx-navy dark:text-white">
                     {letter.subject}
                   </span>
+                  {letter.tags && letter.tags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      {letter.tags.map((tag) => (
+                        <span
+                          key={tag.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTag(tag.name);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full border border-nx-border bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-200"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tag.color || '#3678F6' }} />
+                          {tag.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <span className="text-xs text-nx-mist">{TYPE_LABEL[letter.correspondence_type]}</span>
                   <span className={`text-xs ${letter.priority === 'urgent' || letter.priority === 'high' ? 'text-nx-danger' : 'text-nx-mist'}`}>
                     {PRIORITY_LABEL[letter.priority]}
@@ -372,6 +490,20 @@ export default function CorrespondenceListPage() {
               <div className="text-xs text-nx-mist">
                 <JalaliDateInput label="مهلت اقدام" value={form.due_at}
                   onChange={(iso) => setForm({ ...form, due_at: iso })} />
+              </div>
+              <div className="sm:col-span-2 text-xs text-nx-mist">
+                <span className="block mb-1">
+                  {mode === 'circular' ? 'برچسب / دسته‌بندی بخش‌نامه' : 'برچسب‌ها (برای جستجو و دسته‌بندی)'}
+                </span>
+                <Select
+                  mode={mode === 'circular' ? 'multiple' : 'tags'}
+                  allowClear
+                  style={{ width: '100%' }}
+                  placeholder={mode === 'circular' ? 'انتخاب برچسب‌های بخش‌نامه (تعریف‌شده در تنظیمات دبیرخانه)...' : 'برچسب‌ها را انتخاب یا تایپ کنید...'}
+                  value={selectedTagNames}
+                  onChange={(vals: string[]) => setSelectedTagNames(vals)}
+                  options={availableTags.map((t) => ({ value: t.name, label: t.name }))}
+                />
               </div>
               <div className="space-y-2 rounded-lg border border-nx-border p-3 sm:col-span-2 dark:border-nx-navy-border">
                 <div className="flex items-center justify-between gap-2">

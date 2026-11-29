@@ -17,6 +17,9 @@ import {
   Mail,
   FileSignature,
   Bell,
+  BellRing,
+  FolderLock,
+  BookOpen,
   Settings,
 } from 'lucide-react'
 
@@ -72,6 +75,9 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/erp/office', icon: Inbox, label: 'میزکار اداری', end: true },
       { to: '/erp/office/correspondence', icon: Mail, label: 'نامه‌ها' },
+      { to: '/erp/office/circulars', icon: BookOpen, label: 'بخش‌نامه‌ها' },
+      { to: '/erp/office/operational-docs', icon: FolderLock, label: 'اسناد عملیاتی' },
+      { to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' },
       { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' },
     ],
   },
@@ -190,14 +196,29 @@ export function getFilteredNavSections(user: any): NavSection[] {
 
   // 4. Office
   if (canAccessOffice) {
+    const canViewOperationalDocs =
+      isSysAdmin ||
+      isCeo ||
+      Boolean(user.permissions?.view_operational_docs) ||
+      Boolean(user.permissions?.manage_operational_docs)
+
+    const officeItems: NavItem[] = [
+      { to: '/erp/office', icon: Inbox, label: 'میزکار اداری', end: true },
+      { to: '/erp/office/correspondence', icon: Mail, label: 'نامه‌ها' },
+      { to: '/erp/office/circulars', icon: BookOpen, label: 'بخش‌نامه‌ها' },
+    ]
+    if (canViewOperationalDocs) {
+      officeItems.push({ to: '/erp/office/operational-docs', icon: FolderLock, label: 'اسناد عملیاتی' })
+    }
+    officeItems.push(
+      { to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' },
+      { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' }
+    )
+
     sections.push({
       id: 'office',
       label: 'اداری',
-      items: [
-        { to: '/erp/office', icon: Inbox, label: 'میزکار اداری', end: true },
-        { to: '/erp/office/correspondence', icon: Mail, label: 'نامه‌ها' },
-        { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' },
-      ],
+      items: officeItems,
     })
   }
 

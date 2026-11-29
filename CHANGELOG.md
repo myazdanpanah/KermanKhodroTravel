@@ -2,6 +2,26 @@
 
 All notable changes to the Nexivo platform are documented here.
 
+## [Unreleased] — November 29, 2026
+
+### 🏢 Office Automation: Tags, Circulars, Operational Docs & Reminders
+- **Letter Tagging (`OfficeTag`)** — Added `OfficeTag` model and `tags` M2M on `Correspondence`; users can tag letters/documents during creation or on the detail page and filter/search by tag.
+- **Circulars (`بخش‌نامه‌ها`)** — Added `circular` correspondence type with default numbering letter **`ب`** (configurable per secretariat in Settings → Secretariats), definable circular category tags (airlines, hotels, heritage, etc.), and sorting by latest registration date.
+- **Operational Docs (`اسناد عملیاتی`)** — Added internal-only `operational_doc` type gated by dedicated user permissions (`can_view_operational_docs`, `can_manage_operational_docs`) and `OperationalDocsRoute`.
+- **Office Reminders (`یادآورها`)** — Added `OfficeReminder` model and `/erp/office/reminders` page with Jalali date/time scheduling and unified entity attachment via `EntityAttachmentModal`.
+- **Invoice Payment Reminders** — Added optional `payment_reminder_at` on `ApprovalRequest` and `Invoice` (`BillingIssuePage.tsx`); automatically notifies finance managers, finance staff, and the invoice requester when due and unpaid.
+
+### 💬 Messaging (Orbit) & Mini Chat Enhancements
+- **Brand Contrast & Dark Mode Cards** — Fixed `index.css` light-mode `.text-white` overrides on corporate-colored bubbles/buttons and styled dark-mode received bubbles/cards as neutral gray (`zinc-800`) with crisp white text.
+- **Mini Chat File Attachments & Preview** — Added `msg.attachments` rendering, file upload (`Paperclip`), and in-app `DocumentPreviewModal` preview directly inside `FloatingChatWidget.tsx`.
+- **CRM Entity Attachments** — Extended `EntitySearchView` and `EntityAttachmentModal` to attach CRM `lead`, `opportunity`, and `activity` records in chat and reminders.
+
+### 📊 BI Dashboards, Search, Dates & Notifications
+- **BI Lazy-Loading & Card Animations** — Added `WidgetLoadingSkeleton` shimmers, `AnimatedNumber` cubic ease-out count-ups, and `AnimatedTypedText` reveals in `ChartWidget.tsx`.
+- **100% Jalali Dates & Bilingual Digit Search** — Converted remaining Gregorian dates in `EntitySearchView`, `ChartWidget`, and `OpportunityRecordPanel` to Jalali; normalized Persian/Arabic/Latin digits in Office, GlobalSearch, and Messaging search endpoints.
+- **Background Tab Notification Chime** — Installed persistent `AudioContext` unlock in `sound.ts`, periodic unread reminder chimes, and tab title unread badge `(N)` in `NotificationBell.tsx`.
+- **Superuser Serialization** — Exposed `is_superuser` in `UserSerializer` so all admin route guards and launcher checks stay consistent.
+
 ## [Unreleased] — November 21, 2026
 
 ### 🏢 Office Automation

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Download,
   Smile,
@@ -14,6 +15,8 @@ import {
   CreditCard,
   Calendar,
   Hash,
+  Target,
+  TrendingUp,
 } from 'lucide-react'
 import { MessageItem, AttachmentItem } from '../../../api/messaging'
 import { messagingApi } from '../../../api/messaging'
@@ -39,6 +42,7 @@ interface Props {
 const QUICK_EMOJIS = ['👍', '❤️', '👏', '😂', '🎉', '🚀', '✅']
 
 export default function MessageTimeline({ messages }: Props) {
+  const navigate = useNavigate()
   const { user: currentUser } = useAuthStore()
   const { editMessage, deleteMessage, addReaction, removeReaction } = useMessagingStore()
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -199,7 +203,7 @@ export default function MessageTimeline({ messages }: Props) {
                 {showDateDivider && (
                   <div className="flex items-center justify-center my-4 select-none">
                     <div className="h-px flex-1 bg-slate-200/80 dark:bg-nx-navy-border/80" />
-                    <span className="mx-3 rounded-full bg-slate-100/90 px-3.5 py-0.5 text-[11px] font-bold text-slate-600 border border-slate-200/80 shadow-xs dark:bg-nx-navy-elevated dark:border-nx-navy-border dark:text-nx-mist">
+                    <span className="mx-3 rounded-full bg-slate-100/90 px-3.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200/80 shadow-xs dark:bg-zinc-800 dark:border-zinc-700 dark:text-slate-200">
                       {currentDateDivider}
                     </span>
                     <div className="h-px flex-1 bg-slate-200/80 dark:bg-nx-navy-border/80" />
@@ -208,7 +212,7 @@ export default function MessageTimeline({ messages }: Props) {
 
                 {isSystem ? (
                   <div className="flex justify-center my-2">
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500 dark:bg-nx-navy-elevated dark:text-nx-mist border border-slate-200/60 dark:border-nx-navy-border shadow-xs">
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-slate-200 border border-slate-200/60 dark:border-zinc-700 shadow-xs">
                       {msg.content}
                     </span>
                   </div>
@@ -227,7 +231,7 @@ export default function MessageTimeline({ messages }: Props) {
                     <div className={`relative max-w-[85%] md:max-w-[75%] ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
                       {/* Author Name */}
                       {!isMe && (
-                        <span className="mb-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1">
+                        <span className="mb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 px-1">
                           {msg.sender?.full_name || msg.sender?.username}
                         </span>
                       )}
@@ -236,17 +240,17 @@ export default function MessageTimeline({ messages }: Props) {
                       <div
                         className={`relative rounded-2xl px-4 py-2.5 shadow-xs text-sm transition-all ${
                           isAnnouncement
-                            ? 'border-2 border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100'
+                            ? 'border-2 border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100'
                             : isDeleted
-                            ? 'italic bg-slate-100 text-slate-400 dark:bg-nx-navy-elevated/60 dark:text-slate-500 border border-slate-200/60 dark:border-nx-navy-border'
+                            ? 'italic bg-slate-100 text-slate-500 dark:bg-zinc-800/70 dark:text-slate-300 border border-slate-200/60 dark:border-zinc-700'
                             : isMe
-                            ? 'bg-nx-blue text-white rounded-br-none shadow-sm'
-                            : 'bg-white text-slate-800 rounded-bl-none border border-slate-200/80 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 shadow-xs'
+                            ? 'orbit-bubble-own bg-nx-blue text-white rounded-br-none shadow-sm'
+                            : 'bg-white text-slate-900 rounded-bl-none border border-slate-200/90 dark:border-zinc-600/80 dark:bg-zinc-800 dark:text-white shadow-xs'
                         }`}
                       >
                         {/* Announcement Badge */}
                         {isAnnouncement && (
-                          <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                          <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                             <span>📢 اطلاعیه رسمی</span>
                           </div>
                         )}
@@ -256,8 +260,8 @@ export default function MessageTimeline({ messages }: Props) {
                           <div
                             className={`mb-2.5 rounded-xl border p-3 shadow-xs transition ${
                               isMe
-                                ? 'border-white/20 bg-white/15 text-white shadow-sm'
-                                : 'border-slate-200/90 bg-slate-50/90 text-slate-800 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white'
+                                ? 'border-white/25 bg-black/15 text-white shadow-sm'
+                                : 'border-slate-200/90 bg-slate-50 text-slate-900 dark:border-zinc-600 dark:bg-zinc-700/80 dark:text-white'
                             }`}
                           >
                             {/* Top Entity Bar */}
@@ -281,6 +285,9 @@ export default function MessageTimeline({ messages }: Props) {
                                   {entity.entity_type === 'correspondence' && <FileText className="h-3.5 w-3.5" />}
                                   {entity.entity_type === 'invoice' && <Receipt className="h-3.5 w-3.5" />}
                                   {entity.entity_type === 'payment' && <CreditCard className="h-3.5 w-3.5" />}
+                                  {entity.entity_type === 'lead' && <Target className="h-3.5 w-3.5" />}
+                                  {entity.entity_type === 'opportunity' && <TrendingUp className="h-3.5 w-3.5" />}
+                                  {entity.entity_type === 'activity' && <Calendar className="h-3.5 w-3.5" />}
                                 </span>
                                 <span className="font-bold text-xs">{entity.badge || 'سند یکپارچه'}</span>
                               </div>
@@ -406,6 +413,29 @@ export default function MessageTimeline({ messages }: Props) {
                                   </span>
                                 </div>
                               )}
+
+                              {(entity.entity_type === 'lead' || entity.entity_type === 'opportunity' || entity.entity_type === 'activity') && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const route =
+                                      entity.entity_type === 'lead'
+                                        ? '/erp/crm/leads'
+                                        : entity.entity_type === 'opportunity'
+                                          ? '/erp/crm/opportunities'
+                                          : '/erp/crm/activities'
+                                    navigate(route)
+                                  }}
+                                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold shadow-xs transition ${
+                                    isMe
+                                      ? 'bg-white text-nx-blue hover:bg-slate-100'
+                                      : 'bg-nx-blue text-white hover:bg-nx-blue/90'
+                                  }`}
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  <span>مشاهده در CRM</span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         )}
@@ -444,14 +474,14 @@ export default function MessageTimeline({ messages }: Props) {
 
                         {/* Attachments with In-App Preview */}
                         {msg.attachments && msg.attachments.length > 0 && (
-                          <div className="mt-2 space-y-1.5 pt-2 border-t border-white/20 dark:border-nx-navy-border">
+                          <div className={`mt-2 space-y-1.5 pt-2 border-t ${isMe ? 'border-white/20' : 'border-slate-200/80 dark:border-zinc-600'}`}>
                             {msg.attachments.map((att) => (
                               <div
                                 key={att.id}
                                 className={`flex items-center justify-between gap-3 rounded-xl p-2 text-xs transition-colors ${
                                   isMe
                                     ? 'bg-black/15 text-white'
-                                    : 'bg-slate-50 text-slate-700 dark:bg-nx-navy/60 dark:text-slate-200 border border-slate-200/60 dark:border-nx-navy-border'
+                                    : 'bg-slate-50 text-slate-800 dark:bg-zinc-700/80 dark:text-white border border-slate-200/80 dark:border-zinc-600'
                                 }`}
                               >
                                 <div
@@ -459,15 +489,15 @@ export default function MessageTimeline({ messages }: Props) {
                                   className="flex cursor-pointer items-center gap-2 truncate hover:underline"
                                   title="کلیک برای مشاهده پیش‌نمایش"
                                 >
-                                  <File className={`h-4 w-4 shrink-0 ${isMe ? 'text-white/80' : 'text-nx-blue dark:text-nx-teal'}`} />
+                                  <File className={`h-4 w-4 shrink-0 ${isMe ? 'text-white/90' : 'text-nx-blue dark:text-nx-teal'}`} />
                                   <span className="truncate font-medium">{att.original_filename}</span>
                                 </div>
-                                <div className="flex items-center gap-2 shrink-0 text-[10px] opacity-80">
+                                <div className="flex items-center gap-2 shrink-0 text-[10px] opacity-85">
                                   <span>{formatFileSize(att.file_size)}</span>
                                   <button
                                     type="button"
                                     onClick={() => openAttachmentPreview(att)}
-                                    className="rounded p-1 hover:bg-white/20 dark:hover:bg-nx-navy-elevated"
+                                    className="rounded p-1 hover:bg-white/20 dark:hover:bg-zinc-600"
                                     title="مشاهده پیش‌نمایش داخل برنامه"
                                   >
                                     <Eye className="h-3.5 w-3.5" />
@@ -475,7 +505,7 @@ export default function MessageTimeline({ messages }: Props) {
                                   <button
                                     type="button"
                                     onClick={() => handleDownloadFile(att)}
-                                    className="rounded p-1 hover:bg-white/20 dark:hover:bg-nx-navy-elevated"
+                                    className="rounded p-1 hover:bg-white/20 dark:hover:bg-zinc-600"
                                     title="دانلود مستقیم"
                                   >
                                     <Download className="h-3.5 w-3.5" />
@@ -489,7 +519,7 @@ export default function MessageTimeline({ messages }: Props) {
                         {/* Metadata & Status (Jalali time with tooltip) */}
                         <div
                           className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                            isMe ? 'text-blue-100 dark:text-blue-200' : 'text-slate-400 dark:text-nx-mist'
+                            isMe ? 'text-white/85' : 'text-slate-500 dark:text-slate-300'
                           }`}
                         >
                           {msg.edited_at && <span>(ویرایش شده)</span>}

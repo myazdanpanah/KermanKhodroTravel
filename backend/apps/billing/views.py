@@ -9,6 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings as django_settings
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Sum
 from django.http import FileResponse, HttpResponse
@@ -17,6 +18,17 @@ from rest_framework import status
 from rest_framework.decorators import api_view, renderer_classes
 from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.response import Response
+
+BILLING_CACHE_TTL = 60  # 60s cache for heavy analytical summaries
+
+def invalidate_billing_caches():
+    """Invalidate all aggregated billing BI caches upon mutations."""
+    cache.delete_many([
+        "kkt:billing:dashboard_summary",
+        "kkt:billing:aging_report",
+        "kkt:billing:management_summary",
+        "kkt:billing:invoice_types",
+    ])
 
 class DocxRenderer(BaseRenderer):
     media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -244,7 +256,13 @@ def payer_balance_view(request, code: str):
 @perm_required("can_view")
 def aging_report_view(request):
     """Receivables aging: open invoice amounts per payer, by age bucket."""
-    return Response(aging_report())
+    cache_key = "kkt:billing:aging_report"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return Response(cached)
+    result = aging_report()
+    cache.set(cache_key, result, BILLING_CACHE_TTL)
+    return Response(result)
 
 
 # ── invoices ─────────────────────────────────────────────────────────────
@@ -261,6 +279,7 @@ def invoice_list(request):
             for invoice in Invoice.objects.filter(reversed_at__isnull=True):
                 reverse_invoice(invoice, request.user, reason)
                 reversed_count += 1
+        invalidate_billing_caches()
         return Response({"reversed": reversed_count})
 
     queryset = Invoice.objects.all()
@@ -287,7 +306,41 @@ def invoice_list(request):
         if err:
             return _error(err)
         queryset = queryset.filter(issue_date__lte=iso)
-    return Response(InvoiceSerializer(queryset, many=True).data)
+
+    invoices = list(queryset)
+    if not invoices:
+        return Response([])
+
+    letters = [inv.letter_number for inv in invoices if inv.letter_number]
+    inv_ids = [inv.id for inv in invoices]
+
+    # Pre-fetch file IDs and item counts in 2 batch queries instead of 2,000 queries
+    file_map = {}
+    pdf_map = {}
+    letter_map = {}
+    if letters:
+        for f in FinalFile.objects.filter(letter_number__in=letters).values("id", "letter_number", "file_name"):
+            num = f["letter_number"]
+            fname = f["file_name"] or ""
+            if num not in file_map or f["id"] > file_map[num]:
+                file_map[num] = f["id"]
+            if fname.endswith(".pdf") and (num not in pdf_map or f["id"] > pdf_map[num]):
+                pdf_map[num] = f["id"]
+            if fname.endswith(".docx") and (num not in letter_map or f["id"] > letter_map[num]):
+                letter_map[num] = f["id"]
+
+    items_count_map = dict(
+        Invoice.objects.filter(id__in=inv_ids).annotate(c=Count("items")).values_list("id", "c")
+    )
+
+    context = {
+        "file_map": file_map,
+        "pdf_map": pdf_map,
+        "letter_map": letter_map,
+        "items_count_map": items_count_map,
+        "include_items": False,
+    }
+    return Response(InvoiceSerializer(invoices, many=True, context=context).data)
 
 
 @api_view(["GET", "DELETE"])
@@ -297,14 +350,15 @@ def invoice_detail(request, pk: int):
     if invoice is None:
         return _error("صورتحساب یافت نشد.", status.HTTP_404_NOT_FOUND)
     if request.method == "GET":
-        return Response(InvoiceSerializer(invoice).data)
+        return Response(InvoiceSerializer(invoice, context={"include_items": True}).data)
     if not has_perm(request.user, "can_delete_history"):
         return _error("شما مجوز حذف تاریخچه را ندارید.", status.HTTP_403_FORBIDDEN)
     if invoice.reversed_at is not None:
         return _error("این صورتحساب قبلاً ابطال شده است.")
     with transaction.atomic():
         reverse_invoice(invoice, request.user, str(request.data.get("reason") or ""))
-    return Response(InvoiceSerializer(invoice).data)
+    invalidate_billing_caches()
+    return Response(InvoiceSerializer(invoice, context={"include_items": True}).data)
 
 
 def _build_invoice_pdf_response(invoice: Invoice) -> HttpResponse:
@@ -1125,7 +1179,12 @@ def next_letter(request):
 @api_view(["GET"])
 @perm_required("can_view")
 def dashboard_summary(request):
-    """Compact aggregates for the preset BI dashboards."""
+    """Compact aggregates for the preset BI dashboards with Redis caching."""
+    cache_key = "kkt:billing:dashboard_summary"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return Response(cached)
+
     from collections import defaultdict
     total = total_outstanding()
 
@@ -1210,18 +1269,18 @@ def dashboard_summary(request):
             "paid": pay_amt,
         })
 
-    return Response(
-        {
-            "totals": total,
-            "outstanding": total["invoices"] + total["manual_debts"] - total["payments"] - total["credits"],
-            "per_service": per_service,
-            "per_payer": per_payer,
-            "monthly": monthly,
-            "approvals": list(
-                ApprovalRequest.objects.values("status").annotate(count=Count("id"))
-            ),
-        }
-    )
+    result = {
+        "totals": total,
+        "outstanding": total["invoices"] + total["manual_debts"] - total["payments"] - total["credits"],
+        "per_service": per_service,
+        "per_payer": per_payer,
+        "monthly": monthly,
+        "approvals": list(
+            ApprovalRequest.objects.values("status").annotate(count=Count("id"))
+        ),
+    }
+    cache.set(cache_key, result, BILLING_CACHE_TTL)
+    return Response(result)
 
 
 @api_view(["POST"])
@@ -1317,7 +1376,7 @@ def invoice_types(request):
 
 @api_view(["GET"])
 def management_summary(request):
-    """Cross-module KPIs and ERP database status for the management dashboard."""
+    """Cross-module KPIs and ERP database status for the management dashboard with Redis caching."""
     user = request.user
     if not (
         getattr(user, "is_superuser", False)
@@ -1328,6 +1387,11 @@ def management_summary(request):
             {"error": "شما مجوز دسترسی به داشبورد مدیریتی را ندارید."},
             status=status.HTTP_403_FORBIDDEN,
         )
+
+    cache_key = f"kkt:billing:management_summary:{getattr(user, 'company_id', 'global')}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return Response(cached)
 
     import time
     from datetime import date
@@ -1456,13 +1520,15 @@ def management_summary(request):
     except Exception as exc:
         db_status["error"] = str(exc)
 
-    return Response({
+    result = {
         "kpis": kpis,
         "monthly": monthly,
         "mix": mix,
         "top_payers": top_payers,
         "db_status": db_status,
-    })
+    }
+    cache.set(cache_key, result, BILLING_CACHE_TTL)
+    return Response(result)
 
 
 @api_view(["GET", "PUT"])

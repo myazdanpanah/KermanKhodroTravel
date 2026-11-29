@@ -10,6 +10,8 @@ import {
   Hash,
   ArrowRight,
   Check,
+  Target,
+  TrendingUp,
 } from 'lucide-react'
 import { messagingApi, EntityItem } from '../../../api/messaging'
 import { toPersianDigits } from '../presenceUtils'
@@ -20,7 +22,7 @@ interface Props {
   onSelect: (entity: EntityItem) => void
 }
 
-type TabType = 'correspondence' | 'invoice' | 'payment'
+type TabType = 'correspondence' | 'invoice' | 'payment' | 'lead' | 'opportunity' | 'activity'
 
 export const EntityAttachmentModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
   const [activeTab, setActiveTab] = useState<TabType>('correspondence')
@@ -99,54 +101,36 @@ export const EntityAttachmentModal: React.FC<Props> = ({ isOpen, onClose, onSele
         </div>
 
         {/* Tab Selector */}
-        <div className="flex border-b border-slate-200 px-6 dark:border-nx-border bg-white dark:bg-nx-surface">
-          <button
-            onClick={() => {
-              setActiveTab('correspondence')
-              setSelectedId(null)
-              setSelectedItem(null)
-            }}
-            className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${
-              activeTab === 'correspondence'
-                ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-nx-mist dark:hover:text-white'
-            }`}
-          >
-            <FileText className="h-4 w-4" />
-            <span>نامه‌های اداری صادره</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('invoice')
-              setSelectedId(null)
-              setSelectedItem(null)
-            }}
-            className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${
-              activeTab === 'invoice'
-                ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-nx-mist dark:hover:text-white'
-            }`}
-          >
-            <Receipt className="h-4 w-4" />
-            <span>صورت‌حساب‌های مالی</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('payment')
-              setSelectedId(null)
-              setSelectedItem(null)
-            }}
-            className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${
-              activeTab === 'payment'
-                ? 'border-sky-600 text-sky-600 dark:border-sky-400 dark:text-sky-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-nx-mist dark:hover:text-white'
-            }`}
-          >
-            <CreditCard className="h-4 w-4" />
-            <span>پرداخت‌های مالی</span>
-          </button>
+        <div className="flex flex-wrap border-b border-slate-200 px-4 dark:border-nx-border bg-white dark:bg-nx-surface">
+          {[
+            { id: 'correspondence' as TabType, label: 'نامه‌های اداری', icon: FileText, activeCls: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
+            { id: 'invoice' as TabType, label: 'صورت‌حساب‌ها', icon: Receipt, activeCls: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
+            { id: 'payment' as TabType, label: 'پرداخت‌ها', icon: CreditCard, activeCls: 'border-sky-600 text-sky-600 dark:border-sky-400 dark:text-sky-400' },
+            { id: 'lead' as TabType, label: 'سرنخ‌ها (CRM)', icon: Target, activeCls: 'border-violet-600 text-violet-600 dark:border-violet-400 dark:text-violet-400' },
+            { id: 'opportunity' as TabType, label: 'فرصت‌ها (CRM)', icon: TrendingUp, activeCls: 'border-amber-600 text-amber-600 dark:border-amber-400 dark:text-amber-400' },
+            { id: 'activity' as TabType, label: 'فعالیت‌ها (CRM)', icon: Calendar, activeCls: 'border-rose-600 text-rose-600 dark:border-rose-400 dark:text-rose-400' },
+          ].map((tab) => {
+            const Icon = tab.icon
+            const isAct = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id)
+                  setSelectedId(null)
+                  setSelectedItem(null)
+                }}
+                className={`flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs sm:text-sm font-semibold transition ${
+                  isAct
+                    ? tab.activeCls
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-nx-mist dark:hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{tab.label}</span>
+              </button>
+            )
+          })}
         </div>
 
         {/* Search Bar */}

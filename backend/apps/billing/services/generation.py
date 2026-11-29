@@ -1556,6 +1556,8 @@ def generate_request(request_obj: ApprovalRequest) -> list[FinalFile]:
                         "period_range": period_range,
                         "start_date": start_date,
                         "end_date": end_date,
+                        "requester": getattr(request_obj, "requester", None),
+                        "payment_reminder_at": getattr(request_obj, "payment_reminder_at", None),
                     },
                 )
                 if not created:
@@ -1563,6 +1565,10 @@ def generate_request(request_obj: ApprovalRequest) -> list[FinalFile]:
                     invoice.amount = amount
                     invoice.issue_date = issue_date
                     invoice.file_path = f"{letter_slug}/{service_key}_{letter_slug}.pdf"
+                    if getattr(request_obj, "requester", None) and not invoice.requester_id:
+                        invoice.requester = request_obj.requester
+                    if getattr(request_obj, "payment_reminder_at", None) and not invoice.payment_reminder_at:
+                        invoice.payment_reminder_at = request_obj.payment_reminder_at
                     invoice.period_range = period_range
                     if start_date:
                         invoice.start_date = start_date

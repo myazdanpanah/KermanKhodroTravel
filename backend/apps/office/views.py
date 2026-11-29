@@ -1,6 +1,6 @@
 """Nexivo Office — correspondence, workbench and business-link APIs."""
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import FileResponse
 from django.utils import timezone
 from rest_framework.decorators import api_view
@@ -17,7 +17,7 @@ from apps.core.responses import (
 )
 
 from . import business
-from .models import Contract, Correspondence, Secretariat, SecretariatMember
+from .models import Contract, Correspondence, OfficeReminder, OfficeTag, Secretariat, SecretariatMember
 from .serializers import (
     AttachmentSerializer,
     CommentSerializer,
@@ -27,6 +27,9 @@ from .serializers import (
     CorrespondenceDetailSerializer,
     CorrespondenceListSerializer,
     DraftUpdateSerializer,
+    OfficeReminderCreateSerializer,
+    OfficeReminderSerializer,
+    OfficeTagSerializer,
     SecretariatNumberingSerializer,
     SecretariatSerializer,
 )
@@ -181,15 +184,30 @@ def correspondence_list(request):
             qs = qs.filter(priority=params["priority"])
         if params.get("registration_status"):
             qs = qs.filter(registration_status=params["registration_status"])
+        if params.get("tag"):
+            tag_val = params["tag"].strip()
+            if tag_val.isdigit():
+                qs = qs.filter(tags__id=int(tag_val))
+            else:
+                qs = qs.filter(tags__name__iexact=tag_val)
         if params.get("archived") != "true":
             qs = qs.filter(archived_at__isnull=True)
         if params.get("q"):
-            print(f"[OfficeSearch] Search letters: q='{params['q']}' by {request.user.username}", flush=True)
-            qs = qs.filter(Q(subject__icontains=params["q"]) | Q(registration_number__icontains=params["q"])
-                           | Q(body__icontains=params["q"]))
+            q_val = params["q"].strip()
+            q_latin = q_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+            q_persian = q_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+            q_cond = Q()
+            for qv in dict.fromkeys([q_val, q_latin, q_persian]):
+                q_cond |= (
+                    Q(subject__icontains=qv)
+                    | Q(registration_number__icontains=qv)
+                    | Q(body__icontains=qv)
+                    | Q(tags__name__icontains=qv)
+                )
+            qs = qs.filter(q_cond)
         if params.get("due_before"):
             qs = qs.filter(due_at__lte=params["due_before"])
-        qs = qs.order_by("-created_at")[:200]
+        qs = qs.distinct().order_by(F("registered_at").desc(nulls_last=True), "-created_at")[:200]
         return success_response(data=CorrespondenceListSerializer(qs, many=True).data)
 
     serializer = CorrespondenceCreateSerializer(data=request.data)
@@ -199,6 +217,8 @@ def correspondence_list(request):
     try:
         letter = create_correspondence(request.user, data, recipients=recipients)
     except OfficeError as exc:
+        if exc.status == 403:
+            return forbidden_response(exc.message)
         return business_rule_error(exc.message)
     letter = CorrespondenceDetailSerializer(letter).data
     return success_response(data=letter, message="پیش‌نویس نامه ایجاد شد", http_status_code=201)
@@ -455,9 +475,13 @@ def office_meta(request):
         "confidentialities": [
             {"value": value, "label": label} for value, label in Correspondence.CONFIDENTIALITY_CHOICES
         ],
+        "tags": OfficeTagSerializer(OfficeTag.objects.filter(company=company), many=True).data,
         "capabilities": {
             "privileged": is_privileged(request.user),
             "view_financials": business.can_see_financials(request.user),
+            "can_manage_circulars": bool(is_privileged(request.user) or getattr(request.user, "can_manage_circulars", False)),
+            "can_view_operational_docs": bool(is_privileged(request.user) or getattr(request.user, "can_view_operational_docs", False) or getattr(request.user, "can_manage_operational_docs", False)),
+            "can_manage_operational_docs": bool(is_privileged(request.user) or getattr(request.user, "can_manage_operational_docs", False)),
             "register_secretariat_ids": list(
                 SecretariatMember.objects.filter(user=request.user, can_register=True)
                 .values_list("secretariat_id", flat=True)
@@ -749,3 +773,244 @@ def correspondence_delete(request, pk):
         return _fail(exc)
     message = f"نامه حذف شد و شمارهٔ {number} آزاد شد" if number else "نامه حذف شد"
     return success_response(data={"registration_number": number}, message=message)
+
+
+# ── Office Tags (General & Circular Categories) ──────────────────
+
+@api_view(["GET", "POST"])
+def office_tags(request):
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+    if request.method == "GET":
+        qs = OfficeTag.objects.filter(company=company)
+        cat = request.query_params.get("category")
+        if cat:
+            qs = qs.filter(category=cat)
+        return success_response(data=OfficeTagSerializer(qs, many=True).data)
+
+    name = (request.data.get("name") or "").strip()
+    category = request.data.get("category", "general")
+    color = (request.data.get("color") or "#3678F6").strip()
+    if not name:
+        return validation_error_response({"name": ["نام برچسب الزامی است."]})
+    if category not in ("general", "circular"):
+        return validation_error_response({"category": ["دسته‌بندی برچسب نامعتبر است."]})
+    if category == "circular" and not (
+        is_privileged(request.user)
+        or getattr(request.user, "can_manage_circulars", False)
+        or SecretariatMember.objects.filter(secretariat__company=company, user=request.user).exists()
+    ):
+        return forbidden_response("شما مجوز تعریف برچسب بخش‌نامه را ندارید.")
+
+    tag, created = OfficeTag.objects.get_or_create(
+        company=company,
+        category=category,
+        name=name,
+        defaults={"color": color},
+    )
+    if not created and color:
+        tag.color = color
+        tag.save(update_fields=["color"])
+    return success_response(
+        data=OfficeTagSerializer(tag).data,
+        message="برچسب ثبت شد" if created else "برچسب از قبل موجود بود",
+        http_status_code=201 if created else 200,
+    )
+
+
+@api_view(["DELETE", "PATCH"])
+def office_tag_detail(request, pk):
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+    tag = OfficeTag.objects.filter(pk=pk, company=company).first()
+    if tag is None:
+        return not_found_response("برچسب یافت نشد")
+    if not (
+        is_privileged(request.user)
+        or SecretariatMember.objects.filter(secretariat__company=company, user=request.user).exists()
+        or (tag.category == "circular" and getattr(request.user, "can_manage_circulars", False))
+    ):
+        return forbidden_response("شما مجوز ویرایش یا حذف این برچسب را ندارید.")
+
+    if request.method == "DELETE":
+        tag.delete()
+        return success_response(message="برچسب حذف شد")
+
+    if "name" in request.data and str(request.data["name"]).strip():
+        tag.name = str(request.data["name"]).strip()
+    if "color" in request.data and str(request.data["color"]).strip():
+        tag.color = str(request.data["color"]).strip()
+    tag.save()
+    return success_response(data=OfficeTagSerializer(tag).data, message="برچسب به‌روزرسانی شد")
+
+
+@api_view(["PUT", "POST"])
+def correspondence_tags(request, pk):
+    gate = _gate(request)
+    if gate:
+        return gate
+    letter, error = _letter(request, pk)
+    if error:
+        return error
+    if not (
+        is_privileged(request.user)
+        or letter.created_by_id == request.user.id
+        or letter.owner_id == request.user.id
+        or is_secretariat_member(request.user, letter.secretariat_id)
+    ):
+        return forbidden_response("شما مجوز برچسب‌گذاری این سند را ندارید.")
+
+    tag_ids = list(request.data.get("tag_ids") or [])
+    tag_names = list(request.data.get("tag_names") or [])
+    letter.tags.clear()
+    if tag_ids:
+        letter.tags.add(*OfficeTag.objects.filter(company=letter.company, pk__in=tag_ids))
+    if tag_names:
+        tag_cat = "circular" if letter.correspondence_type == "circular" else "general"
+        for raw_name in tag_names:
+            name = str(raw_name).strip()
+            if name:
+                tag_obj, _ = OfficeTag.objects.get_or_create(
+                    company=letter.company, category=tag_cat, name=name
+                )
+                letter.tags.add(tag_obj)
+
+    return success_response(
+        data=OfficeTagSerializer(letter.tags.all(), many=True).data,
+        message="برچسب‌های سند به‌روزرسانی شد",
+    )
+
+
+# ── Office Reminders ─────────────────────────────────────────────
+
+@api_view(["GET", "POST"])
+def office_reminders(request):
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+    if request.method == "GET":
+        qs = OfficeReminder.objects.filter(company=company).select_related("created_by", "target_user")
+        if not is_privileged(request.user):
+            qs = qs.filter(Q(created_by=request.user) | Q(target_user=request.user))
+        status_filter = request.query_params.get("status")
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        return success_response(data=OfficeReminderSerializer(qs.order_by("remind_at")[:200], many=True).data)
+
+    serializer = OfficeReminderCreateSerializer(data=request.data)
+    if not serializer.is_valid():
+        return validation_error_response(serializer.errors)
+    d = serializer.validated_data
+    target_user = request.user
+    if d.get("target_user_id"):
+        candidate = User.objects.filter(pk=d["target_user_id"], company=company, is_active=True).first()
+        if candidate is None:
+            return validation_error_response({"target_user_id": ["کاربر انتخاب‌شده معتبر نیست."]})
+        target_user = candidate
+
+    reminder = OfficeReminder.objects.create(
+        company=company,
+        title=d["title"].strip(),
+        description=d.get("description", ""),
+        remind_at=d["remind_at"],
+        remind_at_jalali=d.get("remind_at_jalali", ""),
+        created_by=request.user,
+        target_user=target_user,
+        linked_entity_type=d.get("linked_entity_type", ""),
+        linked_entity_id=str(d.get("linked_entity_id", "")),
+        linked_label=d.get("linked_label", ""),
+    )
+    return success_response(
+        data=OfficeReminderSerializer(reminder).data,
+        message="یادآور با موفقیت ثبت شد",
+        http_status_code=201,
+    )
+
+
+@api_view(["PATCH", "DELETE"])
+def office_reminder_detail(request, pk):
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+    reminder = OfficeReminder.objects.filter(pk=pk, company=company).first()
+    if reminder is None:
+        return not_found_response("یادآور یافت نشد")
+    if not (
+        is_privileged(request.user)
+        or reminder.created_by_id == request.user.id
+        or reminder.target_user_id == request.user.id
+    ):
+        return forbidden_response("شما مجوز دسترسی به این یادآور را ندارید.")
+
+    if request.method == "DELETE":
+        reminder.delete()
+        return success_response(message="یادآور حذف شد")
+
+    new_status = request.data.get("status")
+    if new_status in ("pending", "triggered", "done"):
+        reminder.status = new_status
+    if "title" in request.data and str(request.data["title"]).strip():
+        reminder.title = str(request.data["title"]).strip()
+    if "description" in request.data:
+        reminder.description = str(request.data["description"])
+    reminder.save()
+    return success_response(data=OfficeReminderSerializer(reminder).data, message="یادآور به‌روزرسانی شد")
+
+
+@api_view(["GET"])
+def reminder_link_candidates(request):
+    """Search correspondence, invoices, payments, or Orbit messages to attach to a reminder."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    entity_type = (request.query_params.get("type") or "").strip()
+    q = (request.query_params.get("q") or "").strip()
+    results = []
+
+    if entity_type == "correspondence":
+        qs = _base_queryset(request.user)
+        if q:
+            qs = qs.filter(Q(subject__icontains=q) | Q(registration_number__icontains=q))
+        for item in qs.order_by("-created_at")[:25]:
+            num = item.registration_number or "پیش‌نویس"
+            results.append({"id": str(item.id), "label": f"[{num}] {item.subject}"})
+    elif entity_type == "invoice":
+        if business.can_see_financials(request.user):
+            from apps.billing.models import Invoice
+            qs = Invoice.objects.filter(reversed_at__isnull=True)
+            if q:
+                qs = qs.filter(Q(letter_number__icontains=q) | Q(payer__icontains=q))
+            for inv in qs.order_by("-issue_date", "-id")[:25]:
+                results.append({"id": str(inv.id), "label": f"صورت‌حساب {inv.letter_number} — {inv.payer}"})
+    elif entity_type == "payment":
+        if business.can_see_financials(request.user):
+            from apps.billing.models import Payment
+            qs = Payment.objects.all()
+            if q:
+                qs = qs.filter(Q(tracking_number__icontains=q) | Q(payer__icontains=q))
+            for p in qs.order_by("-payment_date", "-id")[:25]:
+                results.append({"id": str(p.id), "label": f"پرداخت {p.tracking_number or p.id} — {p.payer}"})
+    elif entity_type == "orbit_message":
+        try:
+            from apps.messaging.models import Message
+            qs = Message.objects.filter(
+                conversation__company=request.user.company,
+                conversation__participants=request.user,
+                deleted_at__isnull=True,
+            ).select_related("sender", "conversation")
+            if q:
+                qs = qs.filter(Q(content__icontains=q) | Q(conversation__title__icontains=q))
+            for msg in qs.order_by("-created_at")[:25]:
+                snippet = (msg.content or "")[:60].replace("\n", " ")
+                sender = msg.sender.get_full_name() or msg.sender.username if msg.sender_id else ""
+                results.append({"id": str(msg.conversation_id), "label": f"پیام {sender}: {snippet}"})
+        except Exception:
+            pass
+
+    return success_response(data=results)

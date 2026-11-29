@@ -18,6 +18,37 @@ export interface OfficeMetaTeam { id: number; name: string; division: string }
 export interface OfficeMetaDivision { id: number; name: string }
 export interface OfficeOption { value: string; label: string }
 
+export interface OfficeTag {
+  id: number;
+  name: string;
+  category: 'general' | 'circular';
+  color: string;
+  created_at?: string;
+}
+
+export interface OfficeReminder {
+  id: number;
+  title: string;
+  description: string;
+  remind_at: string;
+  remind_at_jalali: string;
+  status: 'pending' | 'triggered' | 'done';
+  created_by: number;
+  created_by_name: string;
+  target_user: number | null;
+  target_user_name: string;
+  linked_entity_type: '' | 'correspondence' | 'invoice' | 'payment' | 'lead' | 'opportunity' | 'activity' | 'orbit_message';
+  linked_entity_id: string;
+  linked_label: string;
+  triggered_at: string | null;
+  created_at: string;
+}
+
+export interface ReminderCandidate {
+  id: string;
+  label: string;
+}
+
 export interface OfficeMeta {
   secretariats: { id: number; name: string; code: string; is_active: boolean }[];
   users: OfficeMetaUser[];
@@ -27,9 +58,13 @@ export interface OfficeMeta {
   statuses: OfficeOption[];
   priorities: OfficeOption[];
   confidentialities: OfficeOption[];
+  tags?: OfficeTag[];
   capabilities: {
     privileged: boolean;
     view_financials: boolean;
+    can_manage_circulars?: boolean;
+    can_view_operational_docs?: boolean;
+    can_manage_operational_docs?: boolean;
     register_secretariat_ids: number[];
   };
 }
@@ -68,6 +103,7 @@ export interface Letter {
   registration_number: string | null;
   registration_status: string;
   correspondence_type: string;
+  tags?: OfficeTag[];
   subject: string;
   priority: string;
   confidentiality: string;
@@ -120,7 +156,7 @@ export interface SecretariatInfo {
   number_pattern?: string;
   sequence_padding?: number;
   persian_digits?: boolean;
-  type_letters?: Partial<Record<'incoming' | 'outgoing' | 'internal' | 'contract', string>>;
+  type_letters?: Partial<Record<'incoming' | 'outgoing' | 'internal' | 'contract' | 'circular' | 'operational_doc', string>>;
   members: { id: number; user: number; user_name: string; can_register: boolean }[];
 }
 
@@ -176,6 +212,22 @@ export const officeApi = {
   getLetter: (id: number) => apiClient.get<{ data: Letter }>(`/office/correspondence/${id}/`),
   updateLetter: (id: number, payload: Record<string, unknown>) =>
     apiClient.patch<{ data: Letter }>(`/office/correspondence/${id}/`, payload),
+  setLetterTags: (id: number, payload: { tag_ids?: number[]; tag_names?: string[] }) =>
+    apiClient.put<{ data: OfficeTag[] }>(`/office/correspondence/${id}/tags/`, payload),
+  listTags: (category?: 'general' | 'circular') =>
+    apiClient.get<{ data: OfficeTag[] }>('/office/tags/', { params: category ? { category } : undefined }),
+  createTag: (payload: { name: string; category?: 'general' | 'circular'; color?: string }) =>
+    apiClient.post<{ data: OfficeTag }>('/office/tags/', payload),
+  deleteTag: (id: number) => apiClient.delete(`/office/tags/${id}/`),
+  listReminders: (status?: string) =>
+    apiClient.get<{ data: OfficeReminder[] }>('/office/reminders/', { params: status ? { status } : undefined }),
+  createReminder: (payload: Record<string, unknown>) =>
+    apiClient.post<{ data: OfficeReminder; message?: string }>('/office/reminders/', payload),
+  updateReminder: (id: number, payload: Record<string, unknown>) =>
+    apiClient.patch<{ data: OfficeReminder }>(`/office/reminders/${id}/`, payload),
+  deleteReminder: (id: number) => apiClient.delete(`/office/reminders/${id}/`),
+  getReminderCandidates: (type: string, q?: string) =>
+    apiClient.get<{ data: ReminderCandidate[] }>('/office/reminders/candidates/', { params: { type, q } }),
   registerLetter: (id: number) =>
     apiClient.post<{ data: Letter }>(`/office/correspondence/${id}/register/`, {}),
   deleteLetter: (id: number) =>
