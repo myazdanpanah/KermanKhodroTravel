@@ -132,7 +132,7 @@ export default function BillingInvoicesPage() {
   }
 
   const remove = async (invoice: Invoice) => {
-    if (!confirm(`صورت‌حساب ${invoice.letter_number} ابطال شود؟ ردیف و شمارهٔ نامه حفظ می‌شوند و شماره دوباره استفاده نمی‌شود.`)) return
+    if (!confirm(`آیا از حذف صورت‌حساب ${invoice.letter_number} و داده‌های مرتبط با آن مطمئن هستید؟ شماره نامه آزاد شده و در صدور بعدی قابل استفاده خواهد بود.`)) return
     try {
       await api.delete(`/billing/invoices/${invoice.id}/`)
       toast('صورت‌حساب حذف شد', 'success')
@@ -223,7 +223,7 @@ export default function BillingInvoicesPage() {
                   )}
                 </td>
                 <td className="px-4 py-3 text-slate-800 dark:text-nx-mist">
-                  {row.payer} <span className="text-[10px] text-slate-500 dark:text-nx-mist/60">({row.payer_code})</span>
+                  {row.payer}
                 </td>
                 <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{row.invoice_type}</td>
                 <td className="px-4 py-3 text-left font-semibold text-slate-900 dark:text-white">{rial(row.amount)}</td>

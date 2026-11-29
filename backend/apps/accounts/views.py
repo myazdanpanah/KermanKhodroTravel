@@ -123,19 +123,18 @@ def users_list_create_view(request):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
+        # Ensure new users belong to a company so messaging & ERP scoping work out of the box.
+        if user.company_id is None:
+            user.company = getattr(request.user, "company", None) or Company.objects.first()
+
         # Optional permission matrix supplied with the new user.
         nested = request.data.get("permissions")
         if isinstance(nested, dict):
-            flags = [
-                "can_view", "can_pay", "can_issue", "can_manage_users",
-                "can_manage_settings", "can_delete_history", "can_delete_payment",
-                "can_export", "can_manage_companies", "can_submit", "can_approve",
-                "can_edit_template",
-            ]
-            for flag in flags:
+            from apps.billing.permissions import PERMISSION_FLAGS
+            for flag in PERMISSION_FLAGS:
                 if flag in nested:
                     setattr(user, flag, bool(nested[flag]))
-            user.save()
+        user.save()
         return Response(
             UserSerializer(user).data,
             status=status.HTTP_201_CREATED,
@@ -161,12 +160,12 @@ def user_detail_view(request, pk):
 
     elif request.method in ("PUT", "PATCH"):
         # Enforce role hierarchy: can only assign roles at or below your level
-        ROLE_HIERARCHY = {"sales": 1, "finance": 2, "admin": 3, "ceo": 4}
+        ROLE_HIERARCHY = {"shareholder": 1, "sales": 1, "finance": 2, "deputy": 3, "admin": 4, "ceo": 4}
         requested_role = request.data.get("role")
         if requested_role and requested_role in ROLE_HIERARCHY:
             caller_level = ROLE_HIERARCHY.get(request.user.role, 0)
             target_level = ROLE_HIERARCHY.get(requested_role, 0)
-            if target_level > caller_level and not request.user.is_staff:
+            if target_level > caller_level and not (request.user.is_staff or getattr(request.user, "is_superuser", False)):
                 return Response(
                     {"error": "Cannot assign a role higher than your own"},
                     status=status.HTTP_403_FORBIDDEN,
@@ -181,17 +180,12 @@ def user_detail_view(request, pk):
         old_team = user.team_id
 
         # Extract only mutable fields (skip read-only computed fields)
+        from apps.billing.permissions import PERMISSION_FLAGS
         allowed_fields = [
             "username", "email", "first_name", "last_name", "role", "department",
             "company", "division", "team", "reports_to",
         ]
-        permission_flags = [
-            "can_view", "can_pay", "can_issue", "can_manage_users",
-            "can_manage_settings", "can_delete_history", "can_delete_payment",
-            "can_export", "can_manage_companies", "can_submit", "can_approve",
-            "can_edit_template",
-        ]
-        allowed_fields += permission_flags
+        allowed_fields += list(PERMISSION_FLAGS)
         for field in allowed_fields:
             if field in serializer.validated_data:
                 setattr(user, field, serializer.validated_data[field])
@@ -210,7 +204,7 @@ def user_detail_view(request, pk):
         # Nested `permissions: {flag: bool}` from the user editor.
         nested = request.data.get("permissions")
         if isinstance(nested, dict):
-            for flag in permission_flags:
+            for flag in PERMISSION_FLAGS:
                 if flag in nested:
                     setattr(user, flag, bool(nested[flag]))
 

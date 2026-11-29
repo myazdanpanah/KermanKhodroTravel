@@ -1574,7 +1574,30 @@ def generate_request(request_obj: ApprovalRequest) -> list[FinalFile]:
                         invoice.start_date = start_date
                     if end_date:
                         invoice.end_date = end_date
-                    invoice.save(update_fields=["payer", "amount", "issue_date", "file_path", "period_range", "start_date", "end_date"])
+                    invoice.save(update_fields=["payer", "amount", "issue_date", "file_path", "period_range", "start_date", "end_date", "requester", "payment_reminder_at"])
+
+                if invoice.payment_reminder_at:
+                    try:
+                        from apps.office.models import OfficeReminder
+                        from apps.accounts.models import Company
+
+                        reminder_user = invoice.requester or getattr(request_obj, "approved_by", None)
+                        if reminder_user and getattr(reminder_user, "company_id", None):
+                            OfficeReminder.objects.get_or_create(
+                                company_id=reminder_user.company_id,
+                                user=reminder_user,
+                                entity_type="invoice",
+                                entity_id=str(invoice.id),
+                                defaults={
+                                    "title": f"پیگیری پرداخت صورت‌حساب {invoice.letter_number} ({invoice.payer})",
+                                    "remind_at": invoice.payment_reminder_at,
+                                    "entity_label": f"صورت‌حساب {invoice.letter_number} - {invoice.payer}",
+                                    "notes": f"مبلغ صورت‌حساب: {invoice.amount:,} ریال",
+                                    "created_by": reminder_user,
+                                },
+                            )
+                    except Exception:
+                        pass
                 if not created and invoice.reversed_at is not None:
                     # Regenerating an aborted invoice would emit a document that
                     # never reaches the ledger; surface it instead.

@@ -16,6 +16,16 @@ class UserSerializer(serializers.ModelSerializer):
     permissions = serializers.SerializerMethodField()
     # Raw stored flags (not role-expanded) for the per-user permission editor.
     permission_flags = serializers.SerializerMethodField()
+    role = serializers.CharField(max_length=50, required=False)
+
+    def validate_role(self, value):
+        val = (value or "").strip()
+        if not val:
+            return "sales"
+        builtin = {c[0] for c in User.ROLE_CHOICES}
+        if val in builtin or CustomRole.objects.filter(value=val, is_active=True).exists():
+            return val
+        raise serializers.ValidationError("نقش انتخاب‌شده معتبر نیست.")
 
     class Meta:
         model = User
@@ -68,20 +78,24 @@ class UserSerializer(serializers.ModelSerializer):
             return ALL_MODULE_IDS
 
         if not obj.company:
-            raw_modules = [m for m in ("bi_dashboard", "finance", "crm", "office") if m in ALL_MODULE_IDS]
+            raw_modules = [m for m in ("bi_dashboard", "finance", "crm", "office", "orbit") if m in ALL_MODULE_IDS]
         else:
             raw_modules = list(obj.company.enabled_modules or [])
 
         # System Settings and DB Manager are strictly for System Administrator
         enabled = [m for m in raw_modules if m not in ("settings", "db_manager")]
 
-        # CEO has access to all company-enabled business modules
-        if obj.role == "ceo":
+        # CEO and Deputy have access to all company-enabled business modules
+        if obj.role in ("ceo", "deputy"):
             return enabled
 
-        # Shareholders only have access to BI Dashboards
+        # Shareholders have access to BI Dashboards + Messenger (restricted to senior managers)
         if obj.role == "shareholder":
-            return [m for m in enabled if m in ("bi_dashboard", "bi")] or ["bi_dashboard"]
+            allowed_sh = [m for m in enabled if m in ("bi_dashboard", "bi", "orbit", "messaging")]
+            for req in ("bi_dashboard", "orbit"):
+                if req not in allowed_sh:
+                    allowed_sh.append(req)
+            return allowed_sh
 
         # Per-module role and permission gating for other staff/users
         filtered = []
@@ -229,10 +243,18 @@ class LoginSerializer(serializers.Serializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+    role = serializers.CharField(max_length=50, required=False, default="sales")
 
     class Meta:
         model = User
         fields = ["username", "email", "password", "first_name", "last_name", "role", "department", "company", "division", "team", "reports_to"]
+
+    def validate_role(self, value):
+        val = (value or "").strip() or "sales"
+        builtin = {c[0] for c in User.ROLE_CHOICES}
+        if val in builtin or CustomRole.objects.filter(value=val, is_active=True).exists():
+            return val
+        raise serializers.ValidationError("نقش انتخاب‌شده معتبر نیست.")
 
     def create(self, validated_data):
         user = User.objects.create_user(**validated_data)

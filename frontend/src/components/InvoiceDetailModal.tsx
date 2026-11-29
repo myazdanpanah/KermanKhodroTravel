@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   X,
   Receipt,
@@ -9,9 +9,11 @@ import {
   Printer,
   FileText,
   Layers,
+  UserCheck,
 } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from './Toast'
+import { printCardElement } from '../utils/printCard'
 
 export interface InvoiceItemDetail {
   id: number
@@ -41,6 +43,7 @@ export interface InvoiceFullDetail {
   issue_date_jalali?: string
   period_range?: string
   description?: string
+  requester_name?: string
   items_count?: number
   items?: InvoiceItemDetail[]
   pdf_url?: string
@@ -74,6 +77,7 @@ export default function InvoiceDetailModal({
   const [data, setData] = useState<InvoiceFullDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const { toast } = useToast()
+  const cardPrintRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let active = true
@@ -162,6 +166,7 @@ export default function InvoiceDetailModal({
       style={{ fontFamily: 'Vazirmatn, system-ui, sans-serif' }}
     >
       <div
+        ref={cardPrintRef}
         className="bg-white dark:bg-nx-navy-elevated border border-slate-200 dark:border-nx-navy-border rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 font-sans"
         style={{ fontFamily: 'Vazirmatn, system-ui, sans-serif' }}
       >
@@ -188,8 +193,9 @@ export default function InvoiceDetailModal({
 
           <div className="relative z-10 flex items-center gap-2">
             <button
-              onClick={() => window.print()}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition hidden sm:inline-flex"
+              type="button"
+              onClick={() => printCardElement(cardPrintRef.current, `صورت‌حساب ${invoice?.letter_number || ''}`)}
+              className="print-hide p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition inline-flex"
               title="چاپ کارت"
             >
               <Printer className="w-4 h-4" />
@@ -230,6 +236,10 @@ export default function InvoiceDetailModal({
                       کد: {toPersianDigits(invoice.payer_code)}
                     </span>
                   )}
+                  <span className="text-[11px] text-slate-500 dark:text-nx-mist flex items-center gap-1 pt-0.5">
+                    <UserCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                    صادرکننده: <strong className="text-slate-700 dark:text-slate-200">{invoice?.requester_name || '—'}</strong>
+                  </span>
                 </div>
 
                 <div className="space-y-1">
@@ -299,7 +309,7 @@ export default function InvoiceDetailModal({
                             <th className="py-2.5 px-3">#</th>
                             <th className="py-2.5 px-3">نام مسافر / مهمان</th>
                             <th className="py-2.5 px-3">مقصد / هتل</th>
-                            <th className="py-2.5 px-3">شماره بلیط / اتاق</th>
+                            <th className="py-2.5 px-3">شماره بلیت / اتاق</th>
                             <th className="py-2.5 px-3">تاریخ خدمت</th>
                             <th className="py-2.5 px-3">شرح خدمت</th>
                             <th className="py-2.5 px-3 text-left">مبلغ (ریال)</th>

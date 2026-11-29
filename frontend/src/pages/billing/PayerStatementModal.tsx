@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../components/Toast';
 import { rial, num, toPersianDigits } from './shared';
+import { printCardElement } from '../../utils/printCard';
 import {
   X, Download, FileText, Wallet, ArrowUpRight, ArrowDownLeft,
-  Building2, Search, Loader2, Hash, ArrowDown, ArrowUp
+  Building2, Search, Loader2, Hash, ArrowDown, ArrowUp, Printer
 } from 'lucide-react';
 
 interface StatementRow {
@@ -63,6 +64,7 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
   const [kindFilter, setKindFilter] = useState<string>('all');
   const [dateSort, setDateSort] = useState<'desc' | 'asc'>('desc');
   const [exporting, setExporting] = useState(false);
+  const cardPrintRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!payerCode) return;
@@ -151,6 +153,7 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
       dir="rtl"
     >
       <div
+        ref={cardPrintRef}
         className="w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
@@ -175,7 +178,16 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="print-hide flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => printCardElement(cardPrintRef.current, `کاردکس حساب ${data?.payer.name || payerName || payerCode}`)}
+              disabled={loading || !data}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nx-navy-border dark:bg-nx-navy dark:text-slate-200 dark:hover:bg-white/5 transition shadow-xs disabled:opacity-50"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              چاپ کاردکس
+            </button>
             <button
               type="button"
               onClick={handleDownloadExcel}

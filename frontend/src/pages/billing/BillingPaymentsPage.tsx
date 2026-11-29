@@ -4,7 +4,8 @@ import api from '../../api/client'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
-import { CARD, INPUT, rial, type Payer, type Payment } from './shared'
+import { formatJalali } from '../../lib/jalali'
+import { CARD, INPUT, rial, toPersianDigits, type Payer, type Payment } from './shared'
 import { CreditCard, Plus, X, Trash2 } from 'lucide-react'
 
 // One token per opened form: retries and double clicks reuse it, so the server
@@ -198,7 +199,7 @@ export default function BillingPaymentsPage() {
             )}
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-slate-200 dark:border-nx-navy-border hover:bg-slate-50 dark:hover:bg-nx-navy/40">
-                <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{row.payment_date}</td>
+                <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{toPersianDigits(row.payment_date_jalali || formatJalali(row.payment_date))}</td>
                 <td className="px-4 py-3 text-slate-900 dark:text-white font-medium">{row.payer_name}</td>
                 <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{row.tracking_number || '—'}</td>
                 <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{row.description || '—'}</td>

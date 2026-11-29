@@ -8,7 +8,7 @@ import { isoToJalali, formatJalali, todayIso } from '../../lib/jalali'
 import { CARD, INPUT, rial, type Payer } from './shared'
 import {
   FileSpreadsheet, Plus, Send, CheckCircle2, XCircle, Download, Trash2,
-  PencilLine, X, Save,
+  PencilLine, X, Save, Eye,
 } from 'lucide-react'
 
 type ServiceKey = 'flight' | 'hotel' | 'service'
@@ -75,13 +75,21 @@ interface ApprovalFile {
 interface Approval {
   id: number
   requester_name: string
+  requester_username?: string
   payer_code: string
   payer_name: string
   service_type: string
   letter_number: string
+  letter_date?: string
   service_letters?: Record<string, string>
   service_category?: string
   period_range: string
+  service_data?: Record<string, any>[]
+  flight_data?: Record<string, any>[]
+  hotel_data?: Record<string, any>[]
+  payment_reminder_at?: string | null
+  created_at?: string
+  rejection_reason?: string
   status: 'pending' | 'approved' | 'rejected'
   status_display: string
   generation_error: string
@@ -115,6 +123,7 @@ export default function BillingIssuePage() {
   const [passengers, setPassengers] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [previewApproval, setPreviewApproval] = useState<Approval | null>(null)
 
   // Arriving from a notification: ?request=<id> points at the approval row.
   const [searchParams] = useSearchParams()
@@ -644,16 +653,26 @@ export default function BillingIssuePage() {
                   {approval.generation_error && <p className="text-[10px] text-rose-500 dark:text-rose-400 mt-1">{approval.generation_error}</p>}
                 </td>
                 <td className="px-4 py-3">
-                  {approval.status === 'pending' && canApprove && (
-                    <div className="flex gap-1">
-                      <button onClick={() => void act(approval.id, 'approve')} className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" title="تأیید و صدور">
-                        <CheckCircle2 className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => void act(approval.id, 'reject')} className="p-1.5 rounded-lg text-rose-500 dark:text-rose-400 hover:bg-rose-500/10" title="رد">
-                        <XCircle className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewApproval(approval)}
+                      className="p-1.5 rounded-lg text-nx-blue hover:bg-nx-blue/10"
+                      title="مشاهده ریز اطلاعات"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    {approval.status === 'pending' && canApprove && (
+                      <>
+                        <button onClick={() => void act(approval.id, 'approve')} className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" title="تأیید و صدور">
+                          <CheckCircle2 className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => void act(approval.id, 'reject')} className="p-1.5 rounded-lg text-rose-500 dark:text-rose-400 hover:bg-rose-500/10" title="رد">
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -740,13 +759,132 @@ export default function BillingIssuePage() {
           </div>
         </div>
       )}
+      {/* Approval Detail Preview Card Modal (before approve/reject) */}
+      {previewApproval && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" dir="rtl">
+          <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  جزئیات درخواست صدور صورت‌حساب — {previewApproval.payer_name}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-nx-mist mt-0.5">
+                  شماره نامه: <span className="font-mono">{previewApproval.letter_number || '—'}</span>
+                  {' • '}کد شرکت: <span className="font-mono">{previewApproval.payer_code}</span>
+                  {' • '}نوع خدمت: {previewApproval.service_type}
+                  {' • '}دوره: {previewApproval.period_range}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewApproval(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 dark:hover:text-white dark:hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
+                  <span className="text-slate-500 dark:text-nx-mist block">صادرکننده / درخواست‌کننده</span>
+                  <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
+                    {previewApproval.requester_name || previewApproval.requester_username || '—'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
+                  <span className="text-slate-500 dark:text-nx-mist block">تاریخ ثبت</span>
+                  <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
+                    {previewApproval.created_at ? formatJalali(previewApproval.created_at) : '—'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
+                  <span className="text-slate-500 dark:text-nx-mist block">یادآور پیگیری پرداخت</span>
+                  <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
+                    {previewApproval.payment_reminder_at ? formatJalali(previewApproval.payment_reminder_at) : 'تنظیم نشده'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
+                  <span className="text-slate-500 dark:text-nx-mist block">وضعیت</span>
+                  <span className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[11px] font-medium ${STATUS_STYLE[previewApproval.status] || ''}`}>
+                    {previewApproval.status_display}
+                  </span>
+                </div>
+              </div>
+
+              {(['flight_data', 'hotel_data', 'service_data'] as const).map((blockKey) => {
+                const rows = previewApproval[blockKey] || []
+                if (!rows.length) return null
+                const blockTitle = blockKey === 'flight_data' ? 'ردیف‌های پرواز' : blockKey === 'hotel_data' ? 'ردیف‌های هتل' : 'ردیف‌های خدمات'
+                const cols = Array.from(new Set(rows.flatMap((r) => Object.keys(r))))
+                return (
+                  <div key={blockKey} className="rounded-xl border border-slate-200 dark:border-nx-navy-border overflow-hidden">
+                    <div className="px-4 py-2 bg-slate-100 dark:bg-nx-navy-elevated text-xs font-bold text-slate-800 dark:text-white">
+                      {blockTitle} ({rows.length} ردیف)
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="bg-slate-50 dark:bg-nx-navy text-slate-600 dark:text-nx-mist">
+                          <tr>
+                            {cols.map((c) => (
+                              <th key={c} className="px-3 py-2 text-right font-semibold whitespace-nowrap">{c}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                          {rows.map((r, rIdx) => (
+                            <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-white/5">
+                              {cols.map((c) => (
+                                <td key={c} className="px-3 py-2 text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                  {r[c] != null && r[c] !== '' ? (typeof r[c] === 'number' ? rial(r[c]) : String(r[c])) : '—'}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {previewApproval.status === 'pending' && canApprove && (
+              <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = previewApproval.id
+                    setPreviewApproval(null)
+                    void act(id, 'reject')
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-400 dark:hover:bg-rose-500/10 text-xs font-medium"
+                >
+                  <XCircle className="w-4 h-4" /> رد درخواست
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = previewApproval.id
+                    setPreviewApproval(null)
+                    void act(id, 'approve')
+                  }}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-xs"
+                >
+                  <CheckCircle2 className="w-4 h-4" /> تأیید و صدور صورت‌حساب
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 function defaultColumns(service: ServiceKey): string[] {
   return {
-    flight: ['ردیف', 'قرارداد', 'نام مسافر', 'مسیر', 'شماره بلیط', 'تاریخ پرواز', 'بدهکار', 'بستانکار', 'مانده'],
+    flight: ['ردیف', 'قرارداد', 'نام مسافر', 'مسیر', 'شماره بلیت', 'تاریخ پرواز', 'بدهکار', 'بستانکار', 'مانده'],
     hotel: ['ردیف', 'قرارداد', 'نام مسافر', 'هتل', 'نوع اتاق', 'تعداد نفرات', 'تاریخ ورود و خروج', 'بدهکار', 'بستانکار', 'مانده'],
     service: ['ردیف', 'قرارداد', 'نام مسافر', 'شرح خدمات', 'تاریخ', 'توضیحات', 'بدهکار', 'بستانکار', 'مانده'],
   }[service]

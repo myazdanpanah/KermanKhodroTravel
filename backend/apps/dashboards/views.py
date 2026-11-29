@@ -223,7 +223,7 @@ def dashboard_create_from_template(request):
         description=tmpl["description"],
         owner=request.user,
         is_published=True,
-        allowed_roles=["ceo", "finance", "sales", "admin"],
+        allowed_roles=["ceo", "deputy", "finance", "sales", "shareholder", "admin"],
     )
 
     # Create pages and widgets
@@ -275,8 +275,8 @@ def dashboard_list(request):
     if gate:
         return gate
     if request.method == "GET":
-        if request.user.role in ("ceo", "admin") or request.user.is_staff:
-            # CEO/admin sees all published dashboards
+        if request.user.role in ("ceo", "admin", "deputy") or request.user.is_staff:
+            # CEO/admin/deputy sees all published dashboards
             dashboards = Dashboard.objects.filter(is_published=True)
         else:
             # Non-admin: role-based + explicitly assigned dashboards

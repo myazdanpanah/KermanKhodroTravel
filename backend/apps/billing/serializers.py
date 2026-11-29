@@ -66,6 +66,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     letter_file_id = serializers.SerializerMethodField()
     items_count = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
+    requester_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -74,15 +75,35 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "amount", "issue_date", "issue_date_jalali", "period_range", "start_date", "end_date",
             "file_path", "created_at", "file_id",
             "pdf_file_id", "letter_file_id", "items_count", "items",
+            "requester", "requester_name",
             "is_reversed", "reversed_at", "reversal_reason",
             "payment_reminder_at", "payment_reminder_sent",
         ]
         read_only_fields = [
             "id", "created_at", "issue_date_jalali", "period_range", "start_date", "end_date", "file_id",
             "pdf_file_id", "letter_file_id", "items_count", "items",
+            "requester", "requester_name",
             "is_reversed", "reversed_at", "reversal_reason",
             "payment_reminder_at", "payment_reminder_sent",
         ]
+
+    def get_requester_name(self, obj: Invoice) -> str:
+        if obj.requester_id:
+            return obj.requester.get_full_name() or obj.requester.username
+        req = ApprovalRequest.objects.filter(
+            letter_number=obj.letter_number
+        ).select_related("requester").first()
+        if req:
+            if req.requester_name:
+                return req.requester_name
+            if req.requester_id:
+                return req.requester.get_full_name() or req.requester.username
+        return ""
+
+    def to_representation(self, instance):
+        from .services.normalize import normalize_bilit
+
+        return normalize_bilit(super().to_representation(instance))
 
     def get_file_id(self, obj):
         file_map = self.context.get("file_map")
@@ -132,14 +153,20 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
 class PaymentSerializer(serializers.ModelSerializer):
     created_by_name = serializers.SerializerMethodField()
+    payment_date_jalali = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
         fields = [
-            "id", "payment_code", "payer_code", "payer_name", "payment_date",
+            "id", "payment_code", "payer_code", "payer_name", "payment_date", "payment_date_jalali",
             "amount", "tracking_number", "description", "created_at", "created_by_name",
         ]
-        read_only_fields = ["id", "created_at", "created_by_name"]
+        read_only_fields = ["id", "created_at", "created_by_name", "payment_date_jalali"]
+
+    def get_payment_date_jalali(self, obj: Payment) -> str:
+        from .services.normalize import gregorian_to_persian
+
+        return gregorian_to_persian(obj.payment_date) if obj.payment_date else ""
 
     def get_created_by_name(self, obj: Payment) -> str:
         return obj.created_by.username if obj.created_by_id else ""

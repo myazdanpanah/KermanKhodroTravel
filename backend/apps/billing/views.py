@@ -352,13 +352,47 @@ def invoice_detail(request, pk: int):
     if request.method == "GET":
         return Response(InvoiceSerializer(invoice, context={"include_items": True}).data)
     if not has_perm(request.user, "can_delete_history"):
-        return _error("شما مجوز حذف تاریخچه را ندارید.", status.HTTP_403_FORBIDDEN)
-    if invoice.reversed_at is not None:
-        return _error("این صورتحساب قبلاً ابطال شده است.")
+        return _error("شما مجوز حذف صورت‌حساب را ندارید.", status.HTTP_403_FORBIDDEN)
+
+    reason = str(request.data.get("reason") or "حذف صورت‌حساب توسط کاربر")
+    letter_number = invoice.letter_number
+    payer_code = invoice.payer_code
     with transaction.atomic():
-        reverse_invoice(invoice, request.user, str(request.data.get("reason") or ""))
+        record_deletion(request.user, "invoice", invoice, reason)
+        try:
+            from apps.audit_log.models import AuditLog
+
+            AuditLog.objects.create(
+                user=request.user,
+                company=getattr(request.user, "company", None),
+                action="delete",
+                resource_type="billing_invoice",
+                resource_id=str(invoice.id),
+                details={"letter_number": letter_number, "payer_code": payer_code, "amount": invoice.amount, "reason": reason},
+            )
+        except Exception:
+            pass
+
+        # Recycle letter number so it can be reused on next issuance
+        parts = (letter_number or "").split("/")
+        if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+            from .services.numbers import release_numbers
+
+            release_numbers(payer_code, parts[0], [int(parts[2])])
+
+        # Remove linked generated files & office reminders
+        FinalFile.objects.filter(letter_number=letter_number).delete()
+        try:
+            from apps.office.models import OfficeReminder
+
+            OfficeReminder.objects.filter(entity_type="invoice", entity_id=str(invoice.id)).delete()
+        except Exception:
+            pass
+
+        invoice.delete()
+
     invalidate_billing_caches()
-    return Response(InvoiceSerializer(invoice, context={"include_items": True}).data)
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _build_invoice_pdf_response(invoice: Invoice) -> HttpResponse:
@@ -1009,7 +1043,7 @@ def template_preview(request):
     payer = Payer.objects.first()
     sample_rows = [
         {"ردیف": 1, "قرارداد": "1201", "نام مسافر": "نمونه مسافر", "مسیر": "KER-MHD",
-         "شماره بلیط": "123456", "تاریخ پرواز": "1404/01/15", "بدهکار": 1500000,
+         "شماره بلیت": "123456", "تاریخ پرواز": "1404/01/15", "بدهکار": 1500000,
          "بستانکار": 0, "مانده": 1500000},
     ]
     from .services.excel import FLIGHT_COLUMNS
@@ -1177,9 +1211,12 @@ def next_letter(request):
 
 
 @api_view(["GET"])
-@perm_required("can_view")
 def dashboard_summary(request):
     """Compact aggregates for the preset BI dashboards with Redis caching."""
+    if not getattr(request.user, "is_authenticated", False):
+        return _error("برای دسترسی باید وارد شوید.", status.HTTP_401_UNAUTHORIZED)
+    if getattr(request.user, "role", "") == "shareholder":
+        return _error("دسترسی به این بخش مجاز نیست.", status.HTTP_403_FORBIDDEN)
     cache_key = "kkt:billing:dashboard_summary"
     cached = cache.get(cache_key)
     if cached is not None:
@@ -1603,9 +1640,17 @@ def statements_excel(request):
 
 
 @api_view(["GET"])
-@perm_required("can_view")
 def payer_statement_view(request, code: str):
-    """Detailed ledger and breakdown for a single payer/customer."""
+    """Detailed ledger and breakdown for a single payer/customer (internal managers only)."""
+    if not getattr(request.user, "is_authenticated", False):
+        return _error("برای دسترسی باید وارد شوید.", status.HTTP_401_UNAUTHORIZED)
+    role_val = (getattr(request.user, "role", "") or "").strip().lower()
+    is_internal_mgr = bool(
+        getattr(request.user, "is_superuser", False)
+        or role_val in ("admin", "ceo", "deputy", "finance", "financial_manager", "finance_manager", "vice_ceo", "deputy_ceo", "ghaem_magham")
+    )
+    if not is_internal_mgr:
+        return _error("مشاهده ریز پرداخت و دریافت تنها برای مدیران داخلی مجاز است.", status.HTTP_403_FORBIDDEN)
     from .services.statements import payer_breakdown, statement_rows
     from .services.normalize import gregorian_to_persian
 

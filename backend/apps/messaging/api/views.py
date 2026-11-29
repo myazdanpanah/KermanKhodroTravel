@@ -62,6 +62,29 @@ from apps.messaging.services.presence_service import (
 
 User = get_user_model()
 
+SENIOR_MANAGER_ROLES = (
+    "admin",
+    "ceo",
+    "deputy",
+    "finance",
+    "financial_manager",
+    "finance_manager",
+    "vice_ceo",
+    "deputy_ceo",
+    "ghaem_magham",
+)
+
+
+def _senior_manager_role_values():
+    from apps.accounts.models import CustomRole
+
+    values = set(SENIOR_MANAGER_ROLES)
+    for cr in CustomRole.objects.filter(is_active=True):
+        lbl = cr.label or ""
+        if any(kw in lbl for kw in ("مدیر", "قائم")):
+            values.add(cr.value)
+    return values
+
 
 class UserDirectoryView(APIView):
     """List searchable permitted users from the same company for starting conversations."""
@@ -71,6 +94,9 @@ class UserDirectoryView(APIView):
         company_id = request.user.company_id
         q = request.query_params.get("q", "").strip()
         qs = User.objects.filter(company_id=company_id, is_active=True).exclude(id=request.user.id)
+        if getattr(request.user, "role", "") == "shareholder":
+            mgr_roles = _senior_manager_role_values()
+            qs = qs.filter(Q(is_superuser=True) | Q(role__in=mgr_roles))
         if q:
             qs = qs.filter(
                 Q(username__icontains=q)
@@ -181,6 +207,14 @@ class DirectConversationCreateView(APIView):
 
         if not target_user:
             return Response({"detail": "کاربر مورد نظر یافت نشد."}, status=status.HTTP_404_NOT_FOUND)
+
+        if getattr(request.user, "role", "") == "shareholder":
+            mgr_roles = _senior_manager_role_values()
+            if not (target_user.is_superuser or (target_user.role or "") in mgr_roles):
+                return Response(
+                    {"detail": "سهامداران تنها مجاز به گفتگو با مدیرعامل، قائم مقام و مدیران ارشد هستند."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         try:
             conv, created = get_or_create_direct_conversation(

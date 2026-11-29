@@ -74,12 +74,15 @@ export interface Payment {
   payer_code: string
   payer_name: string
   payment_date: string
+  payment_date_jalali?: string
   amount: number
   tracking_number: string
   description: string
   created_at: string
   created_by_name: string
 }
+
+export const normalizeBilit = (text: string) => text.replace(/بلیط/g, 'بلیت')
 
 export const toPersianDigits = (input: string | number | undefined | null) =>
   String(input ?? '').replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])

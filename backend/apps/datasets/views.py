@@ -160,7 +160,7 @@ def dataset_detail(request, pk):
 
     # Role check
     if request.user.role not in ("ceo", "admin") and not request.user.is_staff:
-        if request.user.role not in dataset.allowed_roles:
+        if request.user.role not in dataset.allowed_roles and request.user.role not in ("shareholder", "deputy"):
             return Response(
                 {"error": "You do not have access to this dataset"},
                 status=status.HTTP_403_FORBIDDEN,
@@ -245,7 +245,7 @@ def dataset_query(request, pk):
                 {"error": "دسترسی مشاهده برای این کاربر غیرفعال است"},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        if request.user.role not in dataset.allowed_roles:
+        if request.user.role not in dataset.allowed_roles and request.user.role not in ("shareholder", "deputy"):
             return Response(
                 {"error": "You do not have access to this dataset"},
                 status=status.HTTP_403_FORBIDDEN,

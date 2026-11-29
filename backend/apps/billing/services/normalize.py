@@ -115,3 +115,14 @@ def jalali_year_two_digits(value: dt.date | None = None) -> str:
     """Two-digit Jalali year used by letter numbering (spec §5.1)."""
     value = value or dt.date.today()
     return f"{jdatetime.date.fromgregorian(date=value).year % 100:02d}"
+
+
+def normalize_bilit(value: Any) -> Any:
+    """Recursively replace 'بلیط' with standard Persian 'بلیت' in strings, lists, and dicts."""
+    if isinstance(value, str):
+        return value.replace("بلیط", "بلیت")
+    if isinstance(value, list):
+        return [normalize_bilit(item) for item in value]
+    if isinstance(value, dict):
+        return {normalize_bilit(k): normalize_bilit(v) for k, v in value.items()}
+    return value

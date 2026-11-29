@@ -496,7 +496,7 @@ class InvoiceItem(models.Model):
     passenger_name = models.CharField(max_length=150, blank=True, default="", db_index=True, verbose_name="نام مسافر")
     destination = models.CharField(max_length=150, blank=True, default="", db_index=True, verbose_name="مقصد / مسیر")
     hotel_name = models.CharField(max_length=150, blank=True, default="", db_index=True, verbose_name="نام هتل")
-    ticket_number = models.CharField(max_length=50, blank=True, default="", verbose_name="شماره بلیط")
+    ticket_number = models.CharField(max_length=50, blank=True, default="", verbose_name="شماره بلیت")
     room_type = models.CharField(max_length=50, blank=True, default="", verbose_name="نوع اتاق")
     contract_number = models.CharField(max_length=50, blank=True, default="", verbose_name="قرارداد")
     guest_count = models.IntegerField(default=1, verbose_name="تعداد نفرات")

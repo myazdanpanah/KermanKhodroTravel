@@ -35,7 +35,7 @@ const PERMISSION_ITEMS: { key: string; label: string }[] = [
   { key: 'can_approve', label: 'تأیید و رد درخواست' },
   { key: 'can_pay', label: 'ثبت پرداخت' },
   { key: 'can_delete_payment', label: 'حذف پرداخت' },
-  { key: 'can_delete_history', label: 'حذف تاریخچه' },
+  { key: 'can_delete_history', label: 'حذف صورت‌حساب و سوابق' },
   { key: 'can_manage_companies', label: 'مدیریت شرکت‌ها' },
   { key: 'can_manage_users', label: 'مدیریت کاربران' },
   { key: 'can_manage_settings', label: 'مدیریت تنظیمات' },

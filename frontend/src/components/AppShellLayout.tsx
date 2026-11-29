@@ -11,6 +11,7 @@ import ThemeToggle from './ThemeToggle'
 
 const ROLE_LABELS: Record<string, string> = {
   ceo: 'مدیرعامل',
+  deputy: 'قائم مقام',
   finance: 'مالی',
   sales: 'فروش',
   shareholder: 'سهامدار',

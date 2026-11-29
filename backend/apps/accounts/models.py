@@ -177,12 +177,13 @@ class User(AbstractUser):
     ROLE_CHOICES = [
         ("finance", "Finance"),
         ("sales", "Sales"),
+        ("deputy", "Deputy"),
         ("ceo", "CEO"),
         ("admin", "Admin"),
         ("shareholder", "Shareholder"),
     ]
 
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="sales")
+    role = models.CharField(max_length=50, choices=ROLE_CHOICES, default="sales")
     department = models.CharField(max_length=100, blank=True, default="")
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
 

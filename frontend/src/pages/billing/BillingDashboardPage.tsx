@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as echarts from 'echarts'
 import api from '../../api/client'
 import { useToast } from '../../components/Toast'
+import { useAuthStore } from '../../store/authStore'
 import { CARD, rial, num, toPersianDigits } from './shared'
 import PayerStatementModal from './PayerStatementModal'
 import {
@@ -36,6 +37,13 @@ const COLOR_PALETTE = ['#3678F6', '#24C6B2', '#F59E0B', '#8B5CF6', '#EC4899', '#
 
 export default function BillingDashboardPage() {
   const { toast } = useToast()
+  const user = useAuthStore((s) => s.user)
+  const canViewDetailedPayments = Boolean(
+    user?.is_superuser ||
+      ['admin', 'ceo', 'deputy', 'finance', 'financial_manager', 'finance_manager', 'vice_ceo', 'deputy_ceo', 'ghaem_magham'].includes(
+        (user?.role || '').toLowerCase()
+      )
+  )
   const [data, setData] = useState<Summary | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedPayer, setSelectedPayer] = useState<{ code: string; name: string } | null>(null)
@@ -381,6 +389,7 @@ export default function BillingDashboardPage() {
     })
 
     chart.on('click', (params: any) => {
+      if (!canViewDetailedPayments) return
       const match = top10Debtors.find((p) => p.payer === params.name)
       if (match) {
         setSelectedPayer({ code: match.payer_code, name: match.payer })
@@ -469,9 +478,17 @@ export default function BillingDashboardPage() {
                 {top10Debtors.map((row, idx) => (
                   <div
                     key={row.payer_code}
-                    onClick={() => setSelectedPayer({ code: row.payer_code, name: row.payer })}
-                    className="flex justify-between items-center py-1.5 px-2 rounded-lg border-b border-slate-50 dark:border-white/5 hover:bg-slate-100/70 dark:hover:bg-white/5 cursor-pointer transition-colors group"
-                    title="مشاهده ریز گردش و کاردکس حساب"
+                    onClick={() => {
+                      if (canViewDetailedPayments) {
+                        setSelectedPayer({ code: row.payer_code, name: row.payer })
+                      }
+                    }}
+                    className={`flex justify-between items-center py-1.5 px-2 rounded-lg border-b border-slate-50 dark:border-white/5 transition-colors group ${
+                      canViewDetailedPayments
+                        ? 'hover:bg-slate-100/70 dark:hover:bg-white/5 cursor-pointer'
+                        : 'cursor-default'
+                    }`}
+                    title={canViewDetailedPayments ? 'مشاهده ریز گردش و کاردکس حساب' : undefined}
                   >
                     <span className="flex items-center gap-1.5 text-slate-700 dark:text-nx-mist truncate group-hover:text-nx-blue dark:group-hover:text-blue-400 font-medium">
                       <span className="text-[10px] w-4 text-slate-400">{toPersianDigits(idx + 1)}.</span>
@@ -536,8 +553,8 @@ export default function BillingDashboardPage() {
           ))}
         </ul>
       </section>
-      {/* Statement Ledger Modal */}
-      {selectedPayer && (
+      {/* Statement Ledger Modal (internal managers only) */}
+      {canViewDetailedPayments && selectedPayer && (
         <PayerStatementModal
           payerCode={selectedPayer.code}
           payerName={selectedPayer.name}
