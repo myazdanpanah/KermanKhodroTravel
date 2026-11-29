@@ -2,7 +2,7 @@
  * Correspondence list — cartable buckets, search and the new-letter composer.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, Search, X, Inbox, Clock, Send, Eye, FileEdit, AlertTriangle, Archive, Paperclip,
@@ -76,6 +76,9 @@ export default function CorrespondenceListPage({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
+  const [tagQuery, setTagQuery] = useState('');
+  const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
+  const tagBoxRef = useRef<HTMLDivElement>(null);
   const [showForm, setShowForm] = useState(params.get('new') === '1');
   const defaultType = mode === 'circular' ? 'circular' : mode === 'operational_doc' ? 'operational_doc' : 'internal';
   const [form, setForm] = useState({ ...emptyForm, correspondence_type: defaultType });
@@ -125,6 +128,24 @@ export default function CorrespondenceListPage({
   };
 
   useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (tagBoxRef.current && !tagBoxRef.current.contains(event.target as Node)) {
+        setTagDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = tagQuery.trim();
+    const timer = window.setTimeout(() => {
+      setSelectedTag(trimmed);
+    }, trimmed ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [tagQuery]);
+
+  useEffect(() => {
     officeApi.getMeta().then((res) => setMeta(res.data.data)).catch(() => toast('خطا در دریافت تنظیمات', 'error'));
   }, [toast]);
 
@@ -153,6 +174,7 @@ export default function CorrespondenceListPage({
       const query: Record<string, string> = {};
       if (term) query.q = term;
       if (selectedTag) query.tag = selectedTag;
+      if (bucket === 'archived') query.archived = 'true';
       officeApi.getLetters(query)
         .then((res) => setLetters(res.data.data))
         .catch(() => toast('خطا در جستجوی نامه‌ها', 'error'))
@@ -274,6 +296,7 @@ export default function CorrespondenceListPage({
       setSelectedTagNames([]);
       setRecipients([]);
       clearUploads();
+      officeApi.getMeta().then((m) => setMeta(m.data.data)).catch(() => {});
       navigate(`/erp/office/correspondence/${letterId}`);
     } catch {
       toast('خطا در ایجاد نامه', 'error');
@@ -289,8 +312,113 @@ export default function CorrespondenceListPage({
         ? Boolean(meta?.capabilities?.privileged || meta?.capabilities?.can_manage_operational_docs)
         : true;
 
-  const availableTags = (meta?.tags || []).filter((t) =>
-    mode === 'circular' ? t.category === 'circular' : t.category === 'general'
+  const availableTags = useMemo(() => {
+    const all = meta?.tags || [];
+    if (mode === 'circular') return all.filter((t) => t.category === 'circular');
+    if (mode === 'letters') {
+      const seen = new Set<string>();
+      return all.filter((t) => {
+        const key = t.name.trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    return all.filter((t) => t.category === 'general');
+  }, [meta?.tags, mode]);
+
+  const normalizeTagText = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[ي]/g, 'ی')
+      .replace(/[ك]/g, 'ک')
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+  const filteredAvailableTags = useMemo(() => {
+    const q = normalizeTagText(tagQuery);
+    if (!q) return availableTags;
+    return availableTags.filter((t) => normalizeTagText(t.name).includes(q));
+  }, [availableTags, tagQuery]);
+
+  const selectTagValue = (tagName: string) => {
+    setTagQuery(tagName);
+    setSelectedTag(tagName);
+    setTagDropdownOpen(false);
+  };
+
+  const renderTagSearch = () => (
+    <div ref={tagBoxRef} className="relative">
+      <div
+        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+          selectedTag || tagDropdownOpen
+            ? 'border-nx-blue bg-nx-blue/5 text-nx-navy dark:border-nx-teal dark:text-white'
+            : 'border-nx-border bg-white text-nx-navy hover:border-nx-blue/40 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white'
+        }`}
+      >
+        <Tag className="h-3.5 w-3.5 shrink-0 text-nx-mist" />
+        <input
+          type="text"
+          value={tagQuery}
+          onFocus={() => setTagDropdownOpen(true)}
+          onChange={(e) => {
+            setTagQuery(e.target.value);
+            setTagDropdownOpen(true);
+          }}
+          placeholder="جستجوی برچسب..."
+          className="w-36 bg-transparent text-xs outline-none placeholder:text-nx-mist dark:text-white sm:w-44"
+        />
+        {(tagQuery || selectedTag) && (
+          <button
+            type="button"
+            onClick={() => selectTagValue('')}
+            title="پاک کردن فیلتر برچسب"
+            className="rounded p-0.5 text-nx-mist hover:bg-black/5 hover:text-nx-navy dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+
+      {tagDropdownOpen && (
+        <div className="absolute right-0 z-30 mt-1.5 max-h-60 w-60 overflow-y-auto rounded-xl border border-nx-border bg-white p-1 shadow-lg dark:border-nx-navy-border dark:bg-nx-navy-elevated">
+          {filteredAvailableTags.length === 0 ? (
+            <div className="px-3 py-2 text-xs text-nx-mist">
+              {tagQuery.trim()
+                ? `جستجو بر اساس «${tagQuery.trim()}»`
+                : 'برچسبی تعریف نشده است'}
+            </div>
+          ) : (
+            filteredAvailableTags.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => selectTagValue(selectedTag === t.name ? '' : t.name)}
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-right text-xs transition ${
+                  selectedTag === t.name
+                    ? 'bg-nx-blue/10 font-semibold text-nx-blue dark:text-nx-teal'
+                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5'
+                }`}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: t.color || '#3678F6' }}
+                  />
+                  <span className="truncate">{t.name}</span>
+                </span>
+                {t.category === 'circular' && mode === 'letters' && (
+                  <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-nx-mist dark:bg-white/10">
+                    بخش‌نامه
+                  </span>
+                )}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
   );
 
   const pageTitle =
@@ -322,11 +450,12 @@ export default function CorrespondenceListPage({
       </div>
 
       {mode === 'letters' && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {BUCKETS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               onClick={() => {
+                setTagQuery('');
                 setSelectedTag('');
                 setBucket(key);
               }}
@@ -340,40 +469,46 @@ export default function CorrespondenceListPage({
               <span className="rounded bg-black/5 px-1.5 dark:bg-white/10">{counts[key] ?? 0}</span>
             </button>
           ))}
+          {renderTagSearch()}
         </div>
       )}
 
-      {availableTags.length > 0 && (
+      {(mode === 'circular' || availableTags.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-xs font-medium text-nx-mist">
-            <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedTag('')}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-              !selectedTag
-                ? 'border-nx-blue bg-nx-blue text-white'
-                : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
-            }`}
-          >
-            همه
-          </button>
-          {availableTags.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSelectedTag(selectedTag === t.name ? '' : t.name)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                selectedTag === t.name
-                  ? 'border-nx-blue bg-nx-blue/15 text-nx-blue dark:border-nx-teal dark:text-nx-teal'
-                  : 'border-nx-border text-slate-700 hover:border-nx-blue/40 dark:border-nx-navy-border dark:text-slate-200'
-              }`}
-            >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
-              {t.name}
-            </button>
-          ))}
+          {mode !== 'letters' && renderTagSearch()}
+          {availableTags.length > 0 && (
+            <>
+              <span className="flex items-center gap-1 text-xs font-medium text-nx-mist">
+                <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
+              </span>
+              <button
+                type="button"
+                onClick={() => selectTagValue('')}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                  !selectedTag
+                    ? 'border-nx-blue bg-nx-blue text-white'
+                    : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
+                }`}
+              >
+                همه
+              </button>
+              {availableTags.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selectTagValue(selectedTag === t.name ? '' : t.name)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    selectedTag === t.name
+                      ? 'border-nx-blue bg-nx-blue/15 text-nx-blue dark:border-nx-teal dark:text-nx-teal'
+                      : 'border-nx-border text-slate-700 hover:border-nx-blue/40 dark:border-nx-navy-border dark:text-slate-200'
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
+                  {t.name}
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
 
@@ -413,7 +548,7 @@ export default function CorrespondenceListPage({
                           key={tag.id}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedTag(tag.name);
+                            selectTagValue(tag.name);
                           }}
                           className="inline-flex items-center gap-1 rounded-full border border-nx-border bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-200"
                         >

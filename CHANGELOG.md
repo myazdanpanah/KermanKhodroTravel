@@ -5,7 +5,8 @@ All notable changes to the Nexivo platform are documented here.
 ## [Unreleased] — November 29, 2026
 
 ### 🏢 Office Automation: Tags, Circulars, Operational Docs & Reminders
-- **Letter Tagging (`OfficeTag`)** — Added `OfficeTag` model and `tags` M2M on `Correspondence`; users can tag letters/documents during creation or on the detail page and filter/search by tag.
+- **Letter Tagging & Tag Search (`OfficeTag`)** — Added `OfficeTag` model and `tags` M2M on `Correspondence`; added a **Tag Search** combobox next to the **Archive (`بایگانی`)** tab on Letters and in the Circulars filter bar with Persian/Arabic normalization, partial tag matching, and automatic `meta.tags` refresh on creation.
+- **Unit-Scoped Tags & Circulars Access** — Restricted `OfficeTag` and `circular` visibility to the creator's unit/team (`same_unit_q`), while **CEO, Finance Manager, Deputy (`قائم مقام`), and Admins** retain full cross-unit access to all tags and circulars.
 - **Circulars (`بخش‌نامه‌ها`)** — Added `circular` correspondence type with default numbering letter **`ب`** (configurable per secretariat in Settings → Secretariats), definable circular category tags (airlines, hotels, heritage, etc.), and sorting by latest registration date.
 - **Operational Docs (`اسناد عملیاتی`)** — Added internal-only `operational_doc` type gated by dedicated user permissions (`can_view_operational_docs`, `can_manage_operational_docs`) and `OperationalDocsRoute`.
 - **Office Reminders (`یادآورها`)** — Added `OfficeReminder` model and `/erp/office/reminders` page with Jalali date/time scheduling and unified entity attachment via `EntityAttachmentModal`.

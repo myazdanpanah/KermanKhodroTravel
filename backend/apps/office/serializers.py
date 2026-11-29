@@ -153,7 +153,7 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
     secretariat_name = serializers.CharField(source="secretariat.name", read_only=True, default="")
     owner_name = serializers.SerializerMethodField()
     sender_display = serializers.SerializerMethodField()
-    tags = OfficeTagSerializer(many=True, read_only=True)
+    tags = serializers.SerializerMethodField()
 
     class Meta:
         model = Correspondence
@@ -163,6 +163,16 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
             "secretariat", "secretariat_name", "owner", "owner_name", "sender_display",
             "archived_at", "letter_date_jalali", "registered_at", "tags",
         ]
+
+    def get_tags(self, obj):
+        request = self.context.get("request")
+        qs = obj.tags.all()
+        if request and getattr(request, "user", None) and request.user.is_authenticated:
+            from .services import visible_tags
+
+            allowed_ids = set(visible_tags(request.user).values_list("id", flat=True))
+            qs = [t for t in qs if t.id in allowed_ids]
+        return OfficeTagSerializer(qs, many=True).data
 
     def get_owner_name(self, obj):
         return obj.owner.get_full_name() or obj.owner.username if obj.owner_id else ""

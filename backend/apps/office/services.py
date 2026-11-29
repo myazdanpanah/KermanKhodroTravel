@@ -30,6 +30,17 @@ from .models import (
 )
 
 PRIVILEGED_ROLES = ("admin", "ceo")
+ALL_TAGS_AND_CIRCULARS_ROLES = (
+    "admin",
+    "ceo",
+    "finance",
+    "financial_manager",
+    "finance_manager",
+    "deputy",
+    "vice_ceo",
+    "deputy_ceo",
+    "ghaem_magham",
+)
 
 
 class OfficeError(Exception):
@@ -46,6 +57,43 @@ def is_privileged(user):
     return bool(user.is_staff or getattr(user, "is_superuser", False) or getattr(user, "role", None) in PRIVILEGED_ROLES or getattr(user, "can_manage_settings", False))
 
 
+def can_view_all_tags_and_circulars(user):
+    """CEO, Finance Manager, Deputy (قائم مقام), and Admins see all tags & circulars across units."""
+    if is_privileged(user):
+        return True
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    if role_val in ALL_TAGS_AND_CIRCULARS_ROLES:
+        return True
+    if role_val:
+        from apps.accounts.models import CustomRole
+        custom = CustomRole.objects.filter(value__iexact=role_val, is_active=True).first()
+        if custom and any(kw in (custom.label or "") for kw in ("مالی", "قائم", "مدیرعامل", "مدیر عامل")):
+            return True
+    return False
+
+
+def same_unit_q(user, prefix="created_by"):
+    """Match records created by the user or teammates in the same unit (team / division / department)."""
+    q = Q(**{prefix: user})
+    if getattr(user, "team_id", None):
+        q |= Q(**{f"{prefix}__team_id": user.team_id})
+    elif getattr(user, "division_id", None):
+        q |= Q(**{f"{prefix}__division_id": user.division_id})
+    elif (getattr(user, "department", "") or "").strip():
+        q |= Q(**{f"{prefix}__department__iexact": user.department.strip()})
+    return q
+
+
+def visible_tags(user):
+    """Tags visible to the user: all tags for CEO/Finance/Deputy/Admin, own unit's tags otherwise."""
+    from .models import OfficeTag
+
+    qs = OfficeTag.objects.filter(company=user.company)
+    if can_view_all_tags_and_circulars(user):
+        return qs
+    return qs.filter(same_unit_q(user, prefix="created_by"))
+
+
 def visible_correspondence(user):
     """Letters the user may open, scoped to the user's company."""
     qs = Correspondence.objects.filter(company=user.company)
@@ -56,6 +104,10 @@ def visible_correspondence(user):
     if not can_view_ops:
         qs = qs.exclude(correspondence_type="operational_doc")
 
+    circular_q = Q(correspondence_type="circular", registration_status="registered")
+    if not can_view_all_tags_and_circulars(user):
+        circular_q &= same_unit_q(user, prefix="created_by")
+
     participation = (
         Q(created_by=user)
         | Q(owner=user)
@@ -63,7 +115,7 @@ def visible_correspondence(user):
         | Q(recipients__recipient_user=user)
         | Q(routes__to_user=user)
         | Q(secretariat__members__user=user)
-        | Q(correspondence_type="circular", registration_status="registered")
+        | circular_q
     )
     if can_view_ops:
         participation |= Q(correspondence_type="operational_doc")
@@ -218,6 +270,7 @@ def create_correspondence(user, data, recipients=None):
                     company=company,
                     category=tag_cat,
                     name=name,
+                    defaults={"created_by": user},
                 )
                 letter.tags.add(tag_obj)
 
@@ -654,7 +707,10 @@ def update_draft(letter, user, data):
                 name = str(raw_name).strip()
                 if name:
                     tag_obj, _ = OfficeTag.objects.get_or_create(
-                        company=letter.company, category=tag_cat, name=name
+                        company=letter.company,
+                        category=tag_cat,
+                        name=name,
+                        defaults={"created_by": user},
                     )
                     letter.tags.add(tag_obj)
 

@@ -42,6 +42,7 @@ from .services import (
     archive_correspondence,
     can_manage_attachments,
     can_open,
+    can_view_all_tags_and_circulars,
     create_contract,
     create_correspondence,
     delete_attachment,
@@ -55,6 +56,7 @@ from .services import (
     reply_to_correspondence,
     update_draft,
     visible_correspondence,
+    visible_tags,
 )
 
 _OfficePerm = RequireModule.for_module("office")()
@@ -164,7 +166,7 @@ def workbench_list(request):
         return gate
     bucket = request.query_params.get("bucket", "inbox")
     qs = _bucket(request.user, bucket).order_by("-created_at")[:200]
-    return success_response(data=CorrespondenceListSerializer(qs, many=True).data,
+    return success_response(data=CorrespondenceListSerializer(qs, many=True, context={"request": request}).data,
                             meta={"bucket": bucket})
 
 
@@ -184,12 +186,18 @@ def correspondence_list(request):
             qs = qs.filter(priority=params["priority"])
         if params.get("registration_status"):
             qs = qs.filter(registration_status=params["registration_status"])
+        allowed_tags = visible_tags(request.user)
         if params.get("tag"):
             tag_val = params["tag"].strip()
             if tag_val.isdigit():
-                qs = qs.filter(tags__id=int(tag_val))
+                qs = qs.filter(tags__in=allowed_tags, tags__id=int(tag_val))
             else:
-                qs = qs.filter(tags__name__iexact=tag_val)
+                t_latin = tag_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
+                t_persian = t_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+                t_cond = Q()
+                for tv in dict.fromkeys([tag_val, t_latin, t_persian]):
+                    t_cond |= Q(tags__name__icontains=tv)
+                qs = qs.filter(tags__in=allowed_tags).filter(t_cond)
         if params.get("archived") != "true":
             qs = qs.filter(archived_at__isnull=True)
         if params.get("q"):
@@ -202,13 +210,13 @@ def correspondence_list(request):
                     Q(subject__icontains=qv)
                     | Q(registration_number__icontains=qv)
                     | Q(body__icontains=qv)
-                    | Q(tags__name__icontains=qv)
+                    | Q(tags__in=allowed_tags, tags__name__icontains=qv)
                 )
             qs = qs.filter(q_cond)
         if params.get("due_before"):
             qs = qs.filter(due_at__lte=params["due_before"])
         qs = qs.distinct().order_by(F("registered_at").desc(nulls_last=True), "-created_at")[:200]
-        return success_response(data=CorrespondenceListSerializer(qs, many=True).data)
+        return success_response(data=CorrespondenceListSerializer(qs, many=True, context={"request": request}).data)
 
     serializer = CorrespondenceCreateSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -220,7 +228,7 @@ def correspondence_list(request):
         if exc.status == 403:
             return forbidden_response(exc.message)
         return business_rule_error(exc.message)
-    letter = CorrespondenceDetailSerializer(letter).data
+    letter = CorrespondenceDetailSerializer(letter, context={"request": request}).data
     return success_response(data=letter, message="پیش‌نویس نامه ایجاد شد", http_status_code=201)
 
 
@@ -235,7 +243,7 @@ def correspondence_detail(request, pk):
 
     if request.method == "GET":
         mark_read(letter, request.user)
-        payload = CorrespondenceDetailSerializer(letter).data
+        payload = CorrespondenceDetailSerializer(letter, context={"request": request}).data
         payload["business_links"] = business.links_for(letter.company, "correspondence", letter.id, request.user)
         payload["can_edit"] = can_edit_draft(letter, request.user)
         payload["can_manage_attachments"] = can_manage_attachments(request.user, letter)
@@ -253,7 +261,7 @@ def correspondence_detail(request, pk):
         letter = update_draft(letter, request.user, dict(serializer.validated_data))
     except OfficeError as exc:
         return _fail(exc)
-    return success_response(data=CorrespondenceDetailSerializer(letter).data, message="پیش‌نویس به‌روزرسانی شد")
+    return success_response(data=CorrespondenceDetailSerializer(letter, context={"request": request}).data, message="پیش‌نویس به‌روزرسانی شد")
 
 
 @api_view(["POST"])
@@ -271,7 +279,7 @@ def correspondence_register(request, pk):
     except OfficeError as exc:
         return _fail(exc)
     return success_response(
-        data=CorrespondenceDetailSerializer(letter).data,
+        data=CorrespondenceDetailSerializer(letter, context={"request": request}).data,
         message=f"نامه با شماره {letter.registration_number} ثبت شد",
     )
 
@@ -288,7 +296,7 @@ def correspondence_refer(request, pk):
         refer_correspondence(letter, request.user, request.data)
     except OfficeError as exc:
         return _fail(exc)
-    return success_response(data=CorrespondenceDetailSerializer(letter).data, message="نامه ارجاع شد")
+    return success_response(data=CorrespondenceDetailSerializer(letter, context={"request": request}).data, message="نامه ارجاع شد")
 
 
 @api_view(["POST"])
@@ -323,7 +331,7 @@ def correspondence_archive(request, pk):
         archive_correspondence(letter, request.user, request.data.get("note", ""))
     except OfficeError as exc:
         return _fail(exc)
-    return success_response(data=CorrespondenceDetailSerializer(letter).data, message="نامه بایگانی شد")
+    return success_response(data=CorrespondenceDetailSerializer(letter, context={"request": request}).data, message="نامه بایگانی شد")
 
 
 @api_view(["GET", "POST"])
@@ -475,7 +483,7 @@ def office_meta(request):
         "confidentialities": [
             {"value": value, "label": label} for value, label in Correspondence.CONFIDENTIALITY_CHOICES
         ],
-        "tags": OfficeTagSerializer(OfficeTag.objects.filter(company=company), many=True).data,
+        "tags": OfficeTagSerializer(visible_tags(request.user), many=True).data,
         "capabilities": {
             "privileged": is_privileged(request.user),
             "view_financials": business.can_see_financials(request.user),
@@ -784,7 +792,7 @@ def office_tags(request):
         return gate
     company = request.user.company
     if request.method == "GET":
-        qs = OfficeTag.objects.filter(company=company)
+        qs = visible_tags(request.user)
         cat = request.query_params.get("category")
         if cat:
             qs = qs.filter(category=cat)
@@ -808,11 +816,18 @@ def office_tags(request):
         company=company,
         category=category,
         name=name,
-        defaults={"color": color},
+        defaults={"color": color, "created_by": request.user},
     )
-    if not created and color:
-        tag.color = color
-        tag.save(update_fields=["color"])
+    if not created:
+        changed = []
+        if color and tag.color != color:
+            tag.color = color
+            changed.append("color")
+        if tag.created_by_id is None:
+            tag.created_by = request.user
+            changed.append("created_by")
+        if changed:
+            tag.save(update_fields=changed)
     return success_response(
         data=OfficeTagSerializer(tag).data,
         message="برچسب ثبت شد" if created else "برچسب از قبل موجود بود",
@@ -825,14 +840,13 @@ def office_tag_detail(request, pk):
     gate = _gate(request)
     if gate:
         return gate
-    company = request.user.company
-    tag = OfficeTag.objects.filter(pk=pk, company=company).first()
+    tag = visible_tags(request.user).filter(pk=pk).first()
     if tag is None:
         return not_found_response("برچسب یافت نشد")
     if not (
-        is_privileged(request.user)
-        or SecretariatMember.objects.filter(secretariat__company=company, user=request.user).exists()
-        or (tag.category == "circular" and getattr(request.user, "can_manage_circulars", False))
+        can_view_all_tags_and_circulars(request.user)
+        or tag.created_by_id == request.user.id
+        or visible_tags(request.user).filter(pk=tag.pk).exists()
     ):
         return forbidden_response("شما مجوز ویرایش یا حذف این برچسب را ندارید.")
 
@@ -866,21 +880,29 @@ def correspondence_tags(request, pk):
 
     tag_ids = list(request.data.get("tag_ids") or [])
     tag_names = list(request.data.get("tag_names") or [])
-    letter.tags.clear()
+    if can_view_all_tags_and_circulars(request.user):
+        letter.tags.clear()
+    else:
+        allowed_ids = list(visible_tags(request.user).values_list("id", flat=True))
+        letter.tags.remove(*letter.tags.filter(pk__in=allowed_ids))
     if tag_ids:
-        letter.tags.add(*OfficeTag.objects.filter(company=letter.company, pk__in=tag_ids))
+        letter.tags.add(*visible_tags(request.user).filter(pk__in=tag_ids))
     if tag_names:
         tag_cat = "circular" if letter.correspondence_type == "circular" else "general"
         for raw_name in tag_names:
             name = str(raw_name).strip()
             if name:
                 tag_obj, _ = OfficeTag.objects.get_or_create(
-                    company=letter.company, category=tag_cat, name=name
+                    company=letter.company,
+                    category=tag_cat,
+                    name=name,
+                    defaults={"created_by": request.user},
                 )
                 letter.tags.add(tag_obj)
 
+    visible_letter_tags = visible_tags(request.user).filter(pk__in=letter.tags.values_list("pk", flat=True))
     return success_response(
-        data=OfficeTagSerializer(letter.tags.all(), many=True).data,
+        data=OfficeTagSerializer(visible_letter_tags, many=True).data,
         message="برچسب‌های سند به‌روزرسانی شد",
     )
 

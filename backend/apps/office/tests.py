@@ -384,3 +384,71 @@ class DeleteLetterTests(OfficeTestBase):
         response = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
         self.assertEqual(response.status_code, 403)
         self.assertTrue(Correspondence.objects.filter(pk=letter.id).exists())
+
+
+class UnitScopedTagsAndCircularsTests(OfficeTestBase):
+    """Tags and circulars are scoped to the creator's unit except for CEO, Finance, and Deputy."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.accounts.models import CustomRole, Division, Team
+        from .models import OfficeTag
+
+        self.client = APIClient()
+        self.div = Division.objects.create(company=self.company, name="عملیات")
+        self.team_a = Team.objects.create(division=self.div, name="تیم الف")
+        self.team_b = Team.objects.create(division=self.div, name="تیم ب")
+
+        self.user_a1 = create_test_user(username="unit_a1", company=self.company, role="sales", division=self.div, team=self.team_a, can_manage_circulars=True)
+        self.user_a2 = create_test_user(username="unit_a2", company=self.company, role="sales", division=self.div, team=self.team_a)
+        self.user_b1 = create_test_user(username="unit_b1", company=self.company, role="sales", division=self.div, team=self.team_b, can_manage_circulars=True)
+
+        CustomRole.objects.get_or_create(value="deputy", defaults={"label": "قائم مقام"})
+        self.deputy = create_test_user(username="deputy_u", company=self.company, role="deputy")
+        self.finance_mgr = create_test_user(username="fin_u", company=self.company, role="finance")
+
+        self.tag_a = OfficeTag.objects.create(company=self.company, category="general", name="برچسب واحد الف", created_by=self.user_a1)
+        self.tag_b = OfficeTag.objects.create(company=self.company, category="general", name="برچسب واحد ب", created_by=self.user_b1)
+
+        self.circ_a = create_correspondence(
+            self.user_a1,
+            {"subject": "بخشنامه تیم الف", "correspondence_type": "circular", "secretariat_id": self.secretariat.id},
+        )
+        self.circ_a.registration_status = "registered"
+        self.circ_a.save(update_fields=["registration_status"])
+
+        self.circ_b = create_correspondence(
+            self.user_b1,
+            {"subject": "بخشنامه تیم ب", "correspondence_type": "circular", "secretariat_id": self.secretariat.id},
+        )
+        self.circ_b.registration_status = "registered"
+        self.circ_b.save(update_fields=["registration_status"])
+
+    def test_tags_are_unit_scoped_for_regular_users_and_global_for_ceo_finance_deputy(self):
+        self.client.force_authenticate(self.user_a2)
+        res_a = self.client.get("/api/v1/office/tags/")
+        self.assertEqual(res_a.status_code, 200)
+        names_a = [t["name"] for t in res_a.data["data"]]
+        self.assertIn("برچسب واحد الف", names_a)
+        self.assertNotIn("برچسب واحد ب", names_a)
+
+        for privileged_user in (self.ceo, self.finance_mgr, self.deputy):
+            self.client.force_authenticate(privileged_user)
+            res = self.client.get("/api/v1/office/tags/")
+            names = [t["name"] for t in res.data["data"]]
+            self.assertIn("برچسب واحد الف", names)
+            self.assertIn("برچسب واحد ب", names)
+
+    def test_circulars_are_unit_scoped_for_teammates_and_global_for_ceo_finance_deputy(self):
+        self.client.force_authenticate(self.user_a2)
+        res_a = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
+        subjects_a = [c["subject"] for c in res_a.data["data"]]
+        self.assertIn("بخشنامه تیم الف", subjects_a)
+        self.assertNotIn("بخشنامه تیم ب", subjects_a)
+
+        for privileged_user in (self.ceo, self.finance_mgr, self.deputy):
+            self.client.force_authenticate(privileged_user)
+            res = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
+            subjects = [c["subject"] for c in res.data["data"]]
+            self.assertIn("بخشنامه تیم الف", subjects)
+            self.assertIn("بخشنامه تیم ب", subjects)
