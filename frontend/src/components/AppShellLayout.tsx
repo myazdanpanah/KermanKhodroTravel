@@ -13,6 +13,7 @@ const ROLE_LABELS: Record<string, string> = {
   ceo: 'مدیرعامل',
   finance: 'مالی',
   sales: 'فروش',
+  shareholder: 'سهامدار',
   admin: 'مدیر سیستم',
 }
 

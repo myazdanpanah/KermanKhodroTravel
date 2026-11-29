@@ -226,33 +226,64 @@ export default function BillingDashboardPage() {
         {
           name: 'تفکیک خدمت',
           type: 'pie',
-          radius: ['42%', '70%'],
+          radius: ['42%', '66%'],
           center: ['50%', '42%'],
           avoidLabelOverlap: true,
+          minAngle: 4,
           padAngle: 3,
           itemStyle: {
             borderRadius: 8,
             borderColor: isDark ? '#0F1B2E' : '#FFFFFF',
             borderWidth: 2,
           },
+          labelLayout: {
+            hideOverlap: true,
+          },
           label: {
             show: true,
-            formatter: (p: any) => `${p.name}: ${toPersianDigits(Number(p.percent).toFixed(0))}٪`,
+            position: 'outer',
+            alignTo: 'none',
+            lineHeight: 14,
+            formatter: (p: any) => {
+              if (p.percent < 3) return ''
+              const name = String(p.name || '')
+              const shortName = name.length > 15 ? `${name.slice(0, 14)}…` : name
+              return `\u2067${shortName}: ${toPersianDigits(Number(p.percent).toFixed(0))}٪\u2069`
+            },
             color: textColor,
             fontFamily: 'Vazirmatn',
-            fontSize: 10,
+            fontSize: 10.5,
+          },
+          labelLine: {
+            show: true,
+            length: 10,
+            length2: 6,
+            smooth: true,
+            lineStyle: {
+              color: isDark ? '#475569' : '#CBD5E1',
+              width: 1,
+            },
           },
           emphasis: {
             label: { show: true, fontSize: 12, fontWeight: 'bold' },
           },
-          data: processedServices.map((item) => ({
-            name: item.invoice_type || 'بدون دسته‌بندی',
-            value: item.amount,
-            itemStyle:
-              item.invoice_type === 'بدون دسته‌بندی'
-                ? { color: '#F59E0B' }
-                : undefined,
-          })),
+          data: (() => {
+            const sorted = [...processedServices].sort((a, b) => b.amount - a.amount)
+            if (sorted.length <= 8) {
+              return sorted.map((item) => ({
+                name: item.invoice_type || 'بدون دسته‌بندی',
+                value: item.amount,
+                itemStyle: item.invoice_type === 'بدون دسته‌بندی' ? { color: '#F59E0B' } : undefined,
+              }))
+            }
+            const top = sorted.slice(0, 7).map((item) => ({
+              name: item.invoice_type || 'بدون دسته‌بندی',
+              value: item.amount,
+              itemStyle: item.invoice_type === 'بدون دسته‌بندی' ? { color: '#F59E0B' } : undefined,
+            }))
+            const others = sorted.slice(7).reduce((sum, item) => sum + item.amount, 0)
+            return [...top, { name: 'سایر', value: others, itemStyle: { color: isDark ? '#64748b' : '#94a3b8' } }]
+          })(),
         },
       ],
     })
@@ -295,29 +326,56 @@ export default function BillingDashboardPage() {
         {
           name: '۱۰ بدهکار برتر',
           type: 'pie',
-          radius: ['42%', '70%'],
+          radius: ['42%', '66%'],
           center: ['50%', '42%'],
           avoidLabelOverlap: true,
+          minAngle: 4,
           padAngle: 3,
           itemStyle: {
             borderRadius: 8,
             borderColor: isDark ? '#0F1B2E' : '#FFFFFF',
             borderWidth: 2,
           },
+          labelLayout: {
+            hideOverlap: true,
+          },
           label: {
             show: true,
-            formatter: (p: any) => `${p.name}: ${toPersianDigits(Number(p.percent).toFixed(0))}٪`,
+            position: 'outer',
+            alignTo: 'none',
+            lineHeight: 14,
+            formatter: (p: any) => {
+              if (p.percent < 3) return ''
+              const name = String(p.name || '')
+              const shortName = name.length > 15 ? `${name.slice(0, 14)}…` : name
+              return `\u2067${shortName}: ${toPersianDigits(Number(p.percent).toFixed(0))}٪\u2069`
+            },
             color: textColor,
             fontFamily: 'Vazirmatn',
-            fontSize: 10,
+            fontSize: 10.5,
+          },
+          labelLine: {
+            show: true,
+            length: 10,
+            length2: 6,
+            smooth: true,
+            lineStyle: {
+              color: isDark ? '#475569' : '#CBD5E1',
+              width: 1,
+            },
           },
           emphasis: {
             label: { show: true, fontSize: 12, fontWeight: 'bold' },
           },
-          data: top10Debtors.map((p) => ({
-            name: p.payer,
-            value: p.amount,
-          })),
+          data: (() => {
+            const sorted = [...top10Debtors].sort((a, b) => b.amount - a.amount)
+            if (sorted.length <= 8) {
+              return sorted.map((p) => ({ name: p.payer, value: p.amount }))
+            }
+            const top = sorted.slice(0, 7).map((p) => ({ name: p.payer, value: p.amount }))
+            const others = sorted.slice(7).reduce((sum, p) => sum + p.amount, 0)
+            return [...top, { name: 'سایر', value: others, itemStyle: { color: isDark ? '#64748b' : '#94a3b8' } }]
+          })(),
         },
       ],
     })

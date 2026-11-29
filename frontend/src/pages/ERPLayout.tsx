@@ -75,6 +75,10 @@ export default function ERPLayout() {
 
   // Dynamic route access control and root resolver
   useEffect(() => {
+    if (user?.role === 'shareholder') {
+      navigate('/dashboards', { replace: true })
+      return
+    }
     const path = location.pathname.replace(/\/$/, '')
     if (path === '/erp') {
       const defaultPath = getDefaultERPPath(user)

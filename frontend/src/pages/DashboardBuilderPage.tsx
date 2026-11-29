@@ -15,7 +15,7 @@ import ModuleSwitcherNav from '../components/ModuleSwitcherNav'
 import MobileAppNavBar from '../components/MobileAppNavBar'
 import { useBrandLogo, useBrandingStore } from '../store/brandingStore'
 import { useToast } from '../components/Toast'
-import { Plus, ArrowRight, Settings, Trash2, Share2, X, Undo2, Redo2, Filter, XCircle, Download, Maximize2, Minimize2, Play, FileText, Copy, RefreshCw, Clock, ChevronDown, Lock, Unlock, BarChart3, Monitor, Smartphone, EyeOff } from 'lucide-react'
+import { Plus, ArrowRight, Settings, Trash2, Share2, X, Undo2, Redo2, Filter, XCircle, Download, Maximize2, Minimize2, FileText, Copy, RefreshCw, Clock, ChevronDown, Lock, Unlock, BarChart3, Monitor, Smartphone, EyeOff } from 'lucide-react'
 import { ALL_ROLES } from '../utils/roles'
 import { useAuthStore } from '../store/authStore'
 import { computeResponsiveLayout } from '../utils/layoutUtils'
@@ -651,6 +651,7 @@ export default function DashboardBuilderPage() {
       setPdfProgress({ current: 0, total: 0 })
     }
   }
+  void handleExportPdf
 
   // Reusable widget card renderer (used in both edit mode and preview modes)
   const renderWidgetCard = (w: { id: string; title: string; chartType: string; datasetId: number | null; chartConfig: Record<string, unknown>; queryConfig: Record<string, unknown>; columnTypes?: Record<string, string> }) => {
@@ -1112,30 +1113,6 @@ export default function DashboardBuilderPage() {
                   </div>
                 )}
               </div>
-
-              {/* Presentation mode toggle */}
-              <button
-                onClick={() => setPresentMode(!presentMode)}
-                className={`flex items-center gap-2 px-3 py-1.5 border rounded-lg transition text-sm ${
-                  presentMode
-                    ? 'bg-nx-warning-500 text-white border-nx-warning-500 hover:bg-nx-warning-600'
-                    : 'bg-white dark:bg-nx-navy border-nx-border dark:border-nx-muted text-nx-navy dark:text-nx-mist hover:bg-white dark:hover:bg-nx-navy'
-                }`}
-                title={presentMode ? 'خروج از حالت ارائه' : 'حالت ارائه'}
-              >
-                <Play className="w-4 h-4" />
-                {presentMode ? 'خروج' : 'ارائه'}
-              </button>
-
-              {/* PDF Export */}
-              <button
-                onClick={handleExportPdf}
-                className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-muted text-nx-navy dark:text-nx-mist rounded-lg hover:bg-white dark:hover:bg-nx-navy transition text-sm"
-                title="خروجی PDF"
-              >
-                <FileText className="w-4 h-4" />
-                PDF
-              </button>
 
               {/* Design Lock Button */}
               {canEdit && (

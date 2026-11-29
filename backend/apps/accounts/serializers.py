@@ -79,6 +79,10 @@ class UserSerializer(serializers.ModelSerializer):
         if obj.role == "ceo":
             return enabled
 
+        # Shareholders only have access to BI Dashboards
+        if obj.role == "shareholder":
+            return [m for m in enabled if m in ("bi_dashboard", "bi")] or ["bi_dashboard"]
+
         # Per-module role and permission gating for other staff/users
         filtered = []
         for m in enabled:

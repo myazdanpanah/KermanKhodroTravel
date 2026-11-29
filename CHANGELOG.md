@@ -4,6 +4,13 @@ All notable changes to the Nexivo platform are documented here.
 
 ## [Unreleased] — November 29, 2026
 
+### 📊 BI Dashboards, Customer Summary Dataset & Shareholder Role
+- **Customer Purchase & Payment Summary Dataset (`billing_customer_financial_summary`)** — Added live PostgreSQL view (`billing.0016`) and BI Dataset matching `billing_payer` with `billing_invoice` + `billing_manualdebt` (`total_purchase`), `billing_payment` + `billing_credit` (`total_payment`), and `balance`.
+- **BI Pie/Donut & RTL Legend Fix** — Fixed `ChartWidget` initial mount during loading (`CARD_TYPES` guard), switched ECharts to `canvas` renderer with `dir="ltr"` and `\u2067...\u2069` Bidi isolation so outer labels, leader lines, `٪` signs, and legend swatches render cleanly without overlap; aligned `BillingDashboardPage` pie charts with Top-7 + `سایر` aggregation.
+- **BI Table Customization, Pivot Styling & Manager-Locked Statement View** — Added user-defined table column headers (`columnLabels` in `WidgetConfigPanel`), unified regular table styling with Pivot Table (search bar, sticky blurred header, striped rows, `toLocaleString()` Persian digits), removed Presentation & PDF toolbar buttons from `DashboardBuilderPage`, and added manager-locked click-to-open `PayerStatementModal` directly on BI customer cells.
+- **KPI Count-Up Pacing** — Tuned `AnimatedNumber` duration to `3300ms` with quartic ease-out for smooth, unhurried numeric reveals.
+- **Shareholder Role (`shareholder` / سهامدار)** — Added `shareholder` role (`accounts.0011`) restricted strictly to BI Dashboards (`accessible_modules`, ERP switcher hidden, `/erp` redirects to `/dashboards`).
+
 ### 🎨 Unified App Shell, Liquid Glass Navigation & Billing Statement UX
 - **Persistent Top Header (`AppShellLayout`)** — Unified the top header across Launcher, ERP, BI Dashboards, and Orbit Messenger to match the BI Dashboard design (`h-10` logo, consistent white/dark-navy surface, `z-50` fixed visibility during loading, and fixed brand-block width + `scrollbar-gutter: stable` so the module switcher never shifts position).
 - **Liquid Glass Module Switcher (`ModuleSwitcherNav`)** — Added an Apple Liquid Glass sliding indicator (`cubic-bezier(0.32, 0.72, 0, 1)`) and lower-content-only loading/entrance transitions (`animate-module-enter`) so switching modules never reloads the header.

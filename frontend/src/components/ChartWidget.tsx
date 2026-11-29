@@ -6,9 +6,31 @@ import { getChartDefaults } from '../utils/chartDefaults'
 import { formatKpiValue, toPersianDigits, type KpiFormat } from '../utils/kpiFormat'
 import { formatJalali } from '../lib/jalali'
 import { type DashboardFilter } from '../store/dashboardStore'
+import { useAuthStore } from '../store/authStore'
 import { isMapRegistered, registerMap } from '../utils/mapRegistry'
 import { getPaletteColors } from '../utils/palettes'
 import api from '../api/client'
+import PayerStatementModal from '../pages/billing/PayerStatementModal'
+
+const MANAGER_STATEMENT_ROLES = new Set([
+  'admin',
+  'ceo',
+  'finance',
+  'financial_manager',
+  'finance_manager',
+  'deputy',
+  'vice_ceo',
+  'deputy_ceo',
+  'ghaem_magham',
+])
+
+function canOpenCustomerStatement(user: ReturnType<typeof useAuthStore.getState>['user']): boolean {
+  if (!user) return false
+  if (user.is_superuser) return true
+  const role = (user.role || '').trim().toLowerCase()
+  if (role === 'shareholder') return false
+  return MANAGER_STATEMENT_ROLES.has(role)
+}
 
 /** Smooth count-up animation for KPI & Leader KPI numeric values */
 function AnimatedNumber({ value, format }: { value: number; format?: KpiFormat }) {
@@ -20,7 +42,7 @@ function AnimatedNumber({ value, format }: { value: number; format?: KpiFormat }
       setDisplay(0)
       return
     }
-    const duration = 850
+    const duration = 3300
     let startTime: number | null = null
     let rafId = 0
 
@@ -28,8 +50,8 @@ function AnimatedNumber({ value, format }: { value: number; format?: KpiFormat }
       if (startTime === null) startTime = ts
       const elapsed = ts - startTime
       const progress = Math.min(elapsed / duration, 1)
-      // Cubic ease-out
-      const eased = 1 - Math.pow(1 - progress, 3)
+      // Smooth quartic ease-out for refined deceleration
+      const eased = 1 - Math.pow(1 - progress, 4)
       setDisplay(target * eased)
       if (progress < 1) {
         rafId = requestAnimationFrame(step)
@@ -56,7 +78,7 @@ function AnimatedTypedText({ text }: { text: string }) {
       return
     }
     setLen(0)
-    const stepMs = Math.max(18, Math.min(45, Math.floor(650 / Math.max(1, full.length))))
+    const stepMs = Math.max(32, Math.min(70, Math.floor(1100 / Math.max(1, full.length))))
     const timer = window.setInterval(() => {
       setLen((prev) => {
         if (prev >= full.length) {
@@ -595,8 +617,8 @@ function buildChartOption(
       series: [
         {
           type: 'pie',
-          radius: chartType === 'donut' ? ['42%', '70%'] : ['0%', '70%'],
-          center: ['50%', '42%'],
+          radius: chartType === 'donut' ? ['40%', '62%'] : ['0%', '62%'],
+          center: ['50%', '43%'],
           avoidLabelOverlap: true,
           minAngle: 4,
           padAngle: 3,
@@ -617,27 +639,25 @@ function buildChartOption(
           label: {
             show: true,
             position: 'outer',
-            alignTo: 'none',
             formatter: (p: any) => {
               if (p.percent < 2.5) return ''
-              return `${p.name}: ${toPersianDigits(Number(p.percent).toFixed(0))}٪`
+              return `\u2067${p.name}: ${toPersianDigits(Number(p.percent).toFixed(0))}٪\u2069`
             },
             fontFamily: 'Vazirmatn',
-            fontSize: 10.5,
+            fontSize: 11,
             color: isDark ? '#e2e8f0' : '#334155',
             backgroundColor: 'transparent',
             borderColor: 'transparent',
             textBorderColor: 'transparent',
-            lineHeight: 14,
+            lineHeight: 15,
           },
           labelLine: {
             show: true,
-            length: 12,
-            length2: 8,
+            length: 14,
+            length2: 12,
             smooth: true,
             lineStyle: {
-              color: isDark ? '#475569' : '#cbd5e1',
-              width: 1,
+              width: 1.2,
             },
           },
           emphasis: {
@@ -1262,6 +1282,31 @@ export default function ChartWidget({
   const [pivotSearch, setPivotSearch] = useState('')
   const [kpiData, setKpiData] = useState<{ value: string; rawValue?: number; breakdown?: string } | null>(null)
   const [leaderData, setLeaderData] = useState<{ name: string; value: number } | null>(null)
+  const [statementPayer, setStatementPayer] = useState<{ code: string; name: string } | null>(null)
+  const { user } = useAuthStore()
+
+  const handleCustomerCellClick = async (row: Record<string, unknown>, col: string) => {
+    if (!canOpenCustomerStatement(user)) return
+    const rawCode = row.payer_code != null ? String(row.payer_code).trim() : ''
+    const rawName = String(row.payer_name ?? row.payer ?? row[col] ?? '').trim()
+    if (rawCode) {
+      setStatementPayer({ code: rawCode, name: rawName || rawCode })
+      return
+    }
+    if (!rawName) return
+    try {
+      const res = await api.get('/billing/payers/', { params: { search: rawName } })
+      const list = Array.isArray(res.data) ? res.data : (res.data?.results || [])
+      const match =
+        list.find((p: any) => String(p.name || '').trim() === rawName) ||
+        list[0]
+      if (match?.code) {
+        setStatementPayer({ code: String(match.code), name: String(match.name || rawName) })
+      }
+    } catch {
+      // ignore lookup error
+    }
+  }
 
   const usesECharts = !CARD_TYPES.has(widget.chartType)
   const chartBgColor = (widget.chartConfig as Record<string, unknown>)?.bgColor as string | undefined
@@ -1271,7 +1316,7 @@ export default function ChartWidget({
   useEffect(() => {
     if (!chartRef.current || !usesECharts) return
 
-    const chart = echarts.init(chartRef.current, undefined, { renderer: 'svg' })
+    const chart = echarts.init(chartRef.current, undefined, { renderer: 'canvas' })
     chartInstance.current = chart
 
     const resizeObserver = new ResizeObserver(() => {
@@ -1581,7 +1626,7 @@ export default function ChartWidget({
     return () => clearTimeout(timer)
   }, [fetchData])
 
-  if (loading) {
+  if (loading && CARD_TYPES.has(widget.chartType)) {
     return <WidgetLoadingSkeleton chartType={widget.chartType} />
   }
 
@@ -1740,11 +1785,53 @@ export default function ChartWidget({
   }
 
   if (widget.chartType === 'table' && tableData) {
+    const columnLabels = ((widget.chartConfig as Record<string, unknown>)?.columnLabels as Record<string, string>) || {}
+    const statementLockAllowed = canOpenCustomerStatement(user)
+    const hasCustomerCol = tableData.columns.some((c) => c === 'payer_code' || c === 'payer_name' || c === 'payer')
+    const statementClickEnabled =
+      (widget.chartConfig as Record<string, unknown>)?.enableCustomerStatementClick !== false && hasCustomerCol
+    const tableSearchTerm = pivotSearch.trim().toLowerCase()
+    const visibleRows = tableSearchTerm
+      ? tableData.rows.filter((row) =>
+          tableData.columns.some((col) =>
+            String(row[col] ?? '').toLowerCase().includes(tableSearchTerm)
+          )
+        )
+      : tableData.rows
+
     return (
-      <div className="h-full overflow-auto">
+      <div className="h-full flex flex-col overflow-hidden text-xs bg-white dark:bg-nx-navy" dir="rtl">
+        {/* Search bar & summary header — matches Pivot Table style */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-white/[0.03] shrink-0">
+          <div className="relative flex-1 min-w-[140px] max-w-xs">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={pivotSearch}
+              onChange={(e) => setPivotSearch(e.target.value)}
+              placeholder="جستجو در جدول..."
+              className="w-full pr-8 pl-6 py-1 text-xs rounded-lg border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-nx-blue"
+            />
+            {pivotSearch && (
+              <button
+                type="button"
+                onClick={() => setPivotSearch('')}
+                className="absolute left-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+              {toPersianDigits(visibleRows.length)} سطر
+            </span>
+          </div>
+        </div>
+
         {/* Drill-down breadcrumb */}
         {drillBreadcrumb.length > 0 && onDrillUp && (
-          <div className="flex items-center gap-1 px-3 py-1.5 bg-nx-blue/10 dark:bg-nx-blue/20 text-xs border-b dark:border-nx-navy-border">
+          <div className="flex items-center gap-1 px-3 py-1.5 bg-nx-blue/10 dark:bg-nx-blue/20 text-xs border-b border-slate-200 dark:border-nx-navy-border shrink-0">
             <button onClick={() => onDrillUp(-1)} className="text-nx-blue hover:text-nx-blue font-medium">
               همه
             </button>
@@ -1761,43 +1848,102 @@ export default function ChartWidget({
             ))}
           </div>
         )}
-        <table className="w-full text-xs border-collapse">
-          <thead>
-            <tr className="bg-white dark:bg-nx-navy">
-              {tableData.columns.map((col) => (
-                <th key={col} className="px-3 py-2 text-right font-medium text-nx-muted dark:text-nx-mist border-b dark:border-nx-navy-border">
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tableData.rows.map((row, idx) => (
-              <tr key={idx} className="hover:bg-white dark:hover:bg-nx-navy transition">
-                {tableData.columns.map((col) => {
-                  const cellVal = Number(row[col])
-                  const condBg = !Number.isNaN(cellVal)
-                    ? evalConditionalRules(readConditionalRules(widget.chartConfig || {}), cellVal)
-                    : null
-                  return (
-                    <td
-                      key={col}
-                      className={`px-3 py-1.5 text-right text-nx-navy dark:text-slate-100 border-b border-nx-border dark:border-nx-navy-border ${
-                        onDrillDown ? 'cursor-pointer hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30' : ''
-                      }`}
-                      style={condBg ? { backgroundColor: condBg } : undefined}
-                      onClick={onDrillDown ? () => onDrillDown(col, String(row[col] ?? '')) : undefined}
-                    >
-                      {row[col] != null
-                        ? (typeof row[col] === 'number' ? toPersianDigits(row[col] as number) : String(row[col]))
-                        : '-'}
-                    </td>
-                  )
-                })}
+
+        <div className="flex-1 overflow-auto touch-pan-x overscroll-contain select-text scrollbar-thin">
+          <table className="w-full min-w-max text-right border-collapse">
+            <thead className="sticky top-0 z-20 bg-slate-50/95 dark:bg-nx-navy-elevated/95 backdrop-blur-xs border-b border-slate-200 dark:border-nx-navy-border shadow-xs">
+              <tr>
+                {tableData.columns.map((col) => (
+                  <th
+                    key={col}
+                    className="py-2.5 px-3.5 text-right font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap text-xs border-b border-slate-200/80 dark:border-nx-navy-border"
+                  >
+                    {columnLabels[col]?.trim() || col}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+              {visibleRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={tableData.columns.length}
+                    className="py-10 text-center text-slate-400 dark:text-nx-mist text-xs"
+                  >
+                    موردی یافت نشد.
+                  </td>
+                </tr>
+              ) : (
+                visibleRows.map((row, idx) => (
+                  <tr
+                    key={idx}
+                    className="even:bg-slate-50/40 dark:even:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-colors"
+                  >
+                    {tableData.columns.map((col, colIdx) => {
+                      const raw = row[col]
+                      const isNumeric = typeof raw === 'number'
+                      const cellVal = Number(raw)
+                      const condBg = !Number.isNaN(cellVal)
+                        ? evalConditionalRules(readConditionalRules(widget.chartConfig || {}), cellVal)
+                        : null
+                      const isCustomerCol = col === 'payer_name' || col === 'payer' || col === 'payer_code'
+                      const canClickStatement = isCustomerCol && statementClickEnabled && statementLockAllowed
+                      const blockNonManagerCustomerClick = isCustomerCol && statementClickEnabled && !statementLockAllowed
+                      const cellClickable = canClickStatement || (!blockNonManagerCustomerClick && Boolean(onDrillDown))
+                      return (
+                        <td
+                          key={col}
+                          title={canClickStatement ? 'مشاهده کارت عملکرد مشتری' : undefined}
+                          className={`py-2 px-3.5 text-right whitespace-nowrap text-xs transition-colors ${
+                            canClickStatement
+                              ? 'font-semibold text-nx-blue dark:text-blue-400 hover:underline cursor-pointer'
+                              : colIdx === 0
+                                ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                : isNumeric
+                                  ? 'font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200'
+                                  : 'text-slate-700 dark:text-slate-200'
+                          } ${
+                            !canClickStatement && cellClickable
+                              ? 'cursor-pointer hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30'
+                              : ''
+                          }`}
+                          style={condBg ? { backgroundColor: condBg } : undefined}
+                          onClick={
+                            canClickStatement
+                              ? (e) => {
+                                  e.stopPropagation()
+                                  void handleCustomerCellClick(row, col)
+                                }
+                              : !blockNonManagerCustomerClick && onDrillDown
+                                ? () => onDrillDown(col, String(raw ?? ''))
+                                : undefined
+                          }
+                        >
+                          {raw != null && raw !== '' ? (
+                            isNumeric ? (
+                              toPersianDigits((raw as number).toLocaleString())
+                            ) : (
+                              String(raw)
+                            )
+                          ) : (
+                            <span className="text-slate-300 dark:text-slate-600 font-light select-none">—</span>
+                          )}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {statementPayer && (
+          <PayerStatementModal
+            payerCode={statementPayer.code}
+            payerName={statementPayer.name}
+            onClose={() => setStatementPayer(null)}
+          />
+        )}
       </div>
     )
   }
@@ -1927,6 +2073,7 @@ export default function ChartWidget({
       )}
       <div
         ref={chartRef}
+        dir="ltr"
         style={containerStyle}
         className={`w-full h-full flex-1 transition-opacity duration-500 ${loading ? 'opacity-20' : 'opacity-100'}`}
       />

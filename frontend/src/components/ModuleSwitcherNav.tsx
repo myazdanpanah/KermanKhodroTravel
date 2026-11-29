@@ -69,7 +69,10 @@ export default function ModuleSwitcherNav({
     user?.role === 'admin' ||
     Boolean(user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi'))
 
+  const isShareholder = user?.role === 'shareholder'
+
   const filteredModules = MODULES.filter((m) => {
+    if (isShareholder && m.id === 'erp') return false
     if (m.id === 'orbit') return isOrbitEnabled
     if (m.id === 'bi') return isBiEnabled
     return true

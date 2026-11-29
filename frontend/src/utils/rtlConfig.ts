@@ -23,11 +23,10 @@ export function applyRTL(option: EChartsOption, isRTL: boolean): EChartsOption {
     }
   }
 
-  // Adjust legend position
+  // Keep legend default icon-then-text alignment; forcing align:'left' overlaps RTL text
   if (rtlOption.legend && typeof rtlOption.legend === 'object') {
     rtlOption.legend = {
       ...rtlOption.legend,
-      align: 'left' as const,
     }
   }
 

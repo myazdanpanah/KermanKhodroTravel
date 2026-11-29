@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import { useDashboardStore } from '../store/dashboardStore'
 import api from '../api/client'
-import { X, BarChart3, PieChart, TrendingUp, Table, Hash, Circle, Target, GitBranch, Grid3x3, TreePine, ArrowRightLeft, Filter, Radar, Network, Map, Code2, Calculator, Play, CheckCircle2, AlertCircle, LayoutGrid, Database, Palette, Check, Monitor, Smartphone, Sliders } from 'lucide-react'
+import { X, BarChart3, PieChart, TrendingUp, Table, Hash, Circle, Target, GitBranch, Grid3x3, TreePine, ArrowRightLeft, Filter, Radar, Network, Map, Code2, Calculator, Play, CheckCircle2, AlertCircle, LayoutGrid, Database, Palette, Check, Monitor, Smartphone, Sliders, Lock } from 'lucide-react'
 import { formatKpiValue, DEFAULT_KPI_FORMAT, type KpiFormat } from '../utils/kpiFormat'
 import { PRESET_PALETTES } from '../utils/palettes'
 import { DEFAULT_WIDGET_STYLE, type WidgetStyle } from '../utils/themeConfig'
@@ -175,6 +175,12 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
   // Conditional formatting rules
   const [condRules, setCondRules] = useState<ConditionalRule[]>(
     ((widget?.chartConfig as Record<string, unknown>)?.conditionalRules as ConditionalRule[]) || []
+  )
+  const [columnLabels, setColumnLabels] = useState<Record<string, string>>(
+    ((widget?.chartConfig as Record<string, unknown>)?.columnLabels as Record<string, string>) || {}
+  )
+  const [enableCustomerStatementClick, setEnableCustomerStatementClick] = useState<boolean>(
+    (widget?.chartConfig as Record<string, unknown>)?.enableCustomerStatementClick !== false
   )
 
   // Custom SQL state for advanced users
@@ -464,6 +470,23 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
     // Conditional formatting rules
     if (condRules.length > 0) chartConfig.conditionalRules = condRules
     else delete chartConfig.conditionalRules
+
+    // Custom table column headers
+    const cleanedLabels = Object.fromEntries(
+      Object.entries(columnLabels)
+        .map(([k, v]) => [k, v.trim()])
+        .filter(([, v]) => v.length > 0)
+    )
+    if (chartType === 'table' && Object.keys(cleanedLabels).length > 0) {
+      chartConfig.columnLabels = cleanedLabels
+    } else {
+      delete chartConfig.columnLabels
+    }
+    if (chartType === 'table') {
+      chartConfig.enableCustomerStatementClick = enableCustomerStatementClick
+    } else {
+      delete chartConfig.enableCustomerStatementClick
+    }
 
     try {
       await api.put(`/dashboards/${dashboardId}/widgets/${widgetId}/`, {
@@ -955,7 +978,22 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         onChange={() => toggleColumn(col)}
                         className="w-4 h-4 text-nx-blue rounded border-nx-mist focus:ring-nx-blue"
                       />
-                      <span className="text-sm text-nx-navy dark:text-nx-mist flex-1">{col}</span>
+                      <span className="text-sm text-nx-navy dark:text-nx-mist flex-1 truncate">{col}</span>
+
+                      {chartType === 'table' && checked && (
+                        <input
+                          type="text"
+                          value={columnLabels[col] || ''}
+                          onChange={(e) =>
+                            setColumnLabels((prev) => ({
+                              ...prev,
+                              [col]: e.target.value,
+                            }))
+                          }
+                          placeholder="عنوان دلخواه ستون..."
+                          className="w-36 px-2 py-1 text-xs rounded-lg border border-nx-border dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy text-nx-navy dark:text-white placeholder:text-nx-mist outline-none focus:border-nx-blue"
+                        />
+                      )}
 
                       {/* Role badge + agg picker (only for non-table charts) */}
                       {chartType !== 'table' && checked && (
@@ -1015,6 +1053,18 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   حذف انتخاب
                 </button>
               </div>
+              {chartType === 'table' && (
+                <label className="mt-2.5 flex items-center gap-2 rounded-xl border border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-white/[0.03] px-3 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableCustomerStatementClick}
+                    onChange={(e) => setEnableCustomerStatementClick(e.target.checked)}
+                    className="w-4 h-4 text-nx-blue rounded border-nx-mist focus:ring-nx-blue"
+                  />
+                  <Lock className="w-3.5 h-3.5 text-nx-blue shrink-0" />
+                  <span>قفل کلیک روی نام مشتری (نمایش کارت عملکرد فقط برای مدیران داخلی سازمان)</span>
+                </label>
+              )}
             </div>
           )}
 

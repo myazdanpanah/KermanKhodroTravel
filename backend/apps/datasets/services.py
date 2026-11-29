@@ -48,6 +48,12 @@ ERP_TABLES_META = [
         "allowed_roles": ["ceo", "admin", "finance"],
     },
     {
+        "table_name": "billing_customer_financial_summary",
+        "name": "خلاصه خرید و پرداخت مشتریان (Customer Purchase & Payment Summary)",
+        "description": "تطبیق مشتریان با تجمیع خرید (صورت‌حساب‌ها + بدهی دستی)، مجموع پرداخت (پرداختی شرکت + بستانکاری) و مانده حساب",
+        "allowed_roles": ["ceo", "admin", "finance", "sales"],
+    },
+    {
         "table_name": "office_contract",
         "name": "قراردادهای اداری و تجاری (Contracts)",
         "description": "قراردادهای حقوقی و تجاری منعقد شده، مبالغ، طرفین قرارداد و وضعیت اجرای تعهدات",
