@@ -43,6 +43,9 @@ class JWTAuthentication(authentication.BaseAuthentication):
 
         return (user, token)
 
+    def authenticate_header(self, request):
+        return self.keyword
+
     @staticmethod
     def generate_token(user):
         """Generate a JWT token for a user."""

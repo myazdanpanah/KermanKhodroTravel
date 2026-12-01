@@ -20,6 +20,7 @@ All notable changes to the Nexivo platform are documented here.
 - **لاگ اعلانات کل سیستم مختص ادمین کل (`GET /api/v1/dashboards/notifications/system-log/`)** — افزودن تب و اندپوینت لاگ اعلانات تمامی کاربران منحصراً برای ادمین کل سیستم (`role='admin'` یا `is_superuser`).
 
 ### 💰 مالی و 💬 پیام‌رسان
+- **رفع خطای سراسری `403 Forbidden` هنگام انقضای توکن JWT (`authentication.py`, `settings.py`, `client.ts`)** — افزودن `authenticate_header` (`Bearer`) و قرار دادن `AuditedJWTAuthentication` پیش از `SessionAuthentication` در `DEFAULT_AUTHENTICATION_CLASSES` تا توکن منقضی/نامعتبر به جای `403` کد استاندارد `401 Unauthorized` برگرداند، و جلوگیری از ارسال هدر `Authorization` در مسیرهای عمومی مانند `/auth/branding/public/` به همراه خروج خودکار و هدایت به `/login`.
 - **کارت جمع کل / مبلغ نهایی در جزئیات صدور صورت‌حساب (`BillingIssuePage`)** — نمایش جمع کل ریالی ردیف‌ها در بالای مودال پیش‌نمایش درخواست صدور.
 - **نمایش درون‌حبابی تصاویر در پیام‌رسان (`MessageTimeline`)** — رندر مستقیم تصاویر پیوست‌شده در متن چت همراه با پیش‌نمایش تمام‌صفحه و پشتیبانی از `inline=1` در دانلود فایل.
 

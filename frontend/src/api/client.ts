@@ -27,8 +27,13 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (config.url && config.url.startsWith('/api/v1/')) {
     config.url = config.url.slice('/api/v1'.length)
   }
+  const reqUrl = config.url || ''
+  const isPublicAuth =
+    reqUrl.startsWith('/auth/branding/public') ||
+    reqUrl.startsWith('/auth/login') ||
+    reqUrl.startsWith('/auth/register')
   const token = useAuthStore.getState().token
-  if (token) {
+  if (token && !isPublicAuth) {
     config.headers.Authorization = `Bearer ${token}`
   }
   // A JSON content type on a multipart body hides the boundary from Django,
@@ -59,10 +64,17 @@ api.interceptors.response.use(
     return response
   },
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+    const detail = String(error.response?.data?.detail || '')
+    const isAuthFailure =
+      status === 401 ||
+      (status === 403 && /token has expired|invalid token|user not found|disabled/i.test(detail))
+    if (isAuthFailure) {
       clearApiCache()
       useAuthStore.getState().logout()
-      window.location.href = '/login'
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }
