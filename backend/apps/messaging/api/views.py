@@ -65,8 +65,8 @@ User = get_user_model()
 SENIOR_MANAGER_ROLES = (
     "admin",
     "ceo",
+    "chairman",
     "deputy",
-    "finance",
     "financial_manager",
     "finance_manager",
     "vice_ceo",
@@ -81,9 +81,29 @@ def _senior_manager_role_values():
     values = set(SENIOR_MANAGER_ROLES)
     for cr in CustomRole.objects.filter(is_active=True):
         lbl = cr.label or ""
-        if any(kw in lbl for kw in ("مدیر", "قائم")):
+        if any(kw in lbl for kw in ("مدیر", "قائم", "رئیس")):
             values.add(cr.value)
     return values
+
+
+def is_senior_manager_user(u):
+    """Check if user qualifies as a senior manager (for shareholder communication)."""
+    if not u or not u.is_active:
+        return False
+    if u.is_superuser or u.is_staff:
+        return True
+    role = (u.role or "").strip().lower()
+    mgr_roles = _senior_manager_role_values()
+    if role in mgr_roles:
+        return True
+    # If role is finance, only managers (approval authority or manager in department/title) qualify
+    dept = (u.department or "").strip()
+    title = (getattr(u, "title", "") or "").strip()
+    if role == "finance" and (getattr(u, "can_approve", False) or "مدیر" in dept or "مدیر" in title):
+        return True
+    if "مدیر" in dept or "مدیر" in title:
+        return True
+    return False
 
 
 class UserDirectoryView(APIView):
@@ -94,9 +114,15 @@ class UserDirectoryView(APIView):
         company_id = request.user.company_id
         q = request.query_params.get("q", "").strip()
         qs = User.objects.filter(company_id=company_id, is_active=True).exclude(id=request.user.id)
-        if getattr(request.user, "role", "") == "shareholder":
+        if getattr(request.user, "role", "") in ("shareholder", "chairman"):
             mgr_roles = _senior_manager_role_values()
-            qs = qs.filter(Q(is_superuser=True) | Q(role__in=mgr_roles))
+            qs = qs.filter(
+                Q(is_superuser=True)
+                | Q(is_staff=True)
+                | Q(role__in=mgr_roles)
+                | (Q(role="finance", can_approve=True))
+                | Q(department__icontains="مدیر")
+            )
         if q:
             qs = qs.filter(
                 Q(username__icontains=q)
@@ -208,9 +234,8 @@ class DirectConversationCreateView(APIView):
         if not target_user:
             return Response({"detail": "کاربر مورد نظر یافت نشد."}, status=status.HTTP_404_NOT_FOUND)
 
-        if getattr(request.user, "role", "") == "shareholder":
-            mgr_roles = _senior_manager_role_values()
-            if not (target_user.is_superuser or (target_user.role or "") in mgr_roles):
+        if getattr(request.user, "role", "") in ("shareholder", "chairman"):
+            if not is_senior_manager_user(target_user):
                 return Response(
                     {"detail": "سهامداران تنها مجاز به گفتگو با مدیرعامل، قائم مقام و مدیران ارشد هستند."},
                     status=status.HTTP_403_FORBIDDEN,
@@ -238,6 +263,16 @@ class GroupConversationCreateView(APIView):
         ser.is_valid(raise_exception=True)
 
         data = ser.validated_data
+
+        if getattr(request.user, "role", "") in ("shareholder", "chairman"):
+            for mid in data.get("member_ids", []):
+                tu = User.objects.filter(id=mid, company_id=request.user.company_id, is_active=True).first()
+                if not tu or not is_senior_manager_user(tu):
+                    return Response(
+                        {"detail": "سهامداران تنها مجاز به گفتگو با مدیرعامل، قائم مقام و مدیران ارشد هستند."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
         conv = create_group_conversation(
             company_id=request.user.company_id,
             creator=request.user,
@@ -494,6 +529,12 @@ class MessageListCreateView(APIView):
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
 
+        if getattr(request.user, "role", None) in ("shareholder", "chairman") and data.get("message_type") in ("ENTITY_LINK", "ANNOUNCEMENT"):
+            return Response(
+                {"detail": "سهام‌داران و رئیس هیئت مدیره امکان پیوست تراکنش و اسناد را در چت ندارند."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         try:
             msg = send_message(
                 company_id=request.user.company_id,
@@ -651,7 +692,12 @@ class AttachmentDownloadView(APIView):
             return Response({"detail": "دسترسی به این فایل ندارید."}, status=status.HTTP_403_FORBIDDEN)
 
         response = FileResponse(attachment.file.open("rb"), content_type=attachment.mime_type)
-        response["Content-Disposition"] = f'attachment; filename="{attachment.original_filename}"'
+        is_inline = (
+            request.query_params.get("inline") == "1"
+            or (attachment.mime_type and (attachment.mime_type.startswith("image/") or attachment.mime_type == "application/pdf"))
+        )
+        disposition = "inline" if is_inline else "attachment"
+        response["Content-Disposition"] = f'{disposition}; filename="{attachment.original_filename}"'
         return response
 
 
@@ -787,6 +833,9 @@ class EntitySearchView(APIView):
     permission_classes = [IsAuthenticated, IsActiveCompanyUser]
 
     def get(self, request):
+        if getattr(request.user, "role", None) in ("shareholder", "chairman"):
+            return Response([], status=status.HTTP_200_OK)
+
         entity_type = request.query_params.get("type", "correspondence").lower()
         q = request.query_params.get("q", "").strip()
         q_vars = _digit_variants(q)
@@ -965,6 +1014,9 @@ class EntityPreviewView(APIView):
     permission_classes = [IsAuthenticated, IsActiveCompanyUser]
 
     def get(self, request, entity_type, entity_id):
+        if getattr(request.user, "role", None) in ("shareholder", "chairman"):
+            return Response({"detail": "عدم دسترسی"}, status=status.HTTP_403_FORBIDDEN)
+
         if entity_type == "correspondence":
             from apps.office.models import Correspondence
             qs = Correspondence.objects.filter(id=entity_id)

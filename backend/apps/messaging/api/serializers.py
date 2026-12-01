@@ -14,9 +14,29 @@ from apps.messaging.models import (
 User = get_user_model()
 
 
+ROLE_FA_MAP = {
+    "admin": "مدیر سیستم",
+    "ceo": "مدیرعامل",
+    "deputy": "قائم‌مقام مدیرعامل",
+    "financial_manager": "مدیر بخش مالی",
+    "finance_manager": "مدیر بخش مالی",
+    "vice_ceo": "قائم‌مقام مدیرعامل",
+    "deputy_ceo": "قائم‌مقام مدیرعامل",
+    "ghaem_magham": "قائم‌مقام مدیرعامل",
+    "finance": "امور مالی",
+    "sales": "فروش و بازرگانی",
+    "shareholder": "سهام‌دار",
+    "chairman": "رئیس هیئت مدیره",
+    "office": "امور اداری",
+    "manager": "مدیر",
+}
+
+
 class UserMinimalSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
+    role_display = serializers.SerializerMethodField()
+    display_title = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -28,7 +48,9 @@ class UserMinimalSerializer(serializers.ModelSerializer):
             "full_name",
             "avatar_url",
             "role",
+            "role_display",
             "department",
+            "display_title",
             "last_seen_at",
         ]
 
@@ -42,6 +64,18 @@ class UserMinimalSerializer(serializers.ModelSerializer):
             except Exception:
                 return ""
         return ""
+
+    def get_role_display(self, obj):
+        role = (obj.role or "").strip().lower()
+        return ROLE_FA_MAP.get(role, obj.get_role_display() or role)
+
+    def get_display_title(self, obj):
+        if obj.department and obj.department.strip():
+            return obj.department.strip()
+        role = (obj.role or "").strip().lower()
+        if role == "finance" and getattr(obj, "can_approve", False):
+            return "مدیر بخش مالی"
+        return ROLE_FA_MAP.get(role, obj.get_role_display() or role)
 
 
 class AttachmentSerializer(serializers.ModelSerializer):

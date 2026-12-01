@@ -9,7 +9,14 @@ import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
 
 const ROLE_LABEL: Record<string, string> = {
-  admin: 'مدیر سیستم', ceo: 'مدیرعامل', finance: 'مالی', sales: 'فروش', hr: 'منابع انسانی',
+  admin: 'مدیر سیستم',
+  ceo: 'مدیرعامل',
+  chairman: 'رئیس هیئت مدیره',
+  deputy: 'قائم‌مقام مدیرعامل',
+  finance: 'مالی',
+  sales: 'فروش',
+  shareholder: 'سهام‌دار',
+  hr: 'منابع انسانی',
 };
 
 interface SecretariatPanelProps {
@@ -210,25 +217,112 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
   );
 }
 
+function TagManagerSection({
+  title,
+  placeholder,
+  emptyText,
+  tags,
+  onAdd,
+  onRemove,
+}: {
+  title: string;
+  placeholder: string;
+  emptyText: string;
+  tags: OfficeTag[];
+  onAdd: (name: string, color: string) => Promise<void>;
+  onRemove: (tagId: number) => Promise<void>;
+}) {
+  const [name, setName] = useState('');
+  const [color, setColor] = useState('#3678F6');
+
+  const submit = async () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    await onAdd(trimmed, color);
+    setName('');
+  };
+
+  return (
+    <div className="mt-6 rounded-xl border border-nx-border bg-slate-50/60 p-4 dark:border-nx-navy-border dark:bg-nx-navy-elevated/30">
+      <div className="mb-3 flex items-center gap-2">
+        <Tag className="h-4 w-4 text-nx-blue dark:text-nx-teal" />
+        <h3 className="text-xs font-bold text-slate-800 dark:text-white">
+          {title}
+        </h3>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void submit())}
+          placeholder={placeholder}
+          className="min-w-0 flex-1 rounded-lg border border-nx-border bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-nx-teal focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+        />
+        <input
+          type="color"
+          value={color}
+          onChange={(e) => setColor(e.target.value)}
+          title="رنگ برچسب"
+          className="h-8 w-10 cursor-pointer rounded border border-nx-border bg-white p-0.5 dark:border-nx-navy-border dark:bg-nx-navy"
+        />
+        <button
+          type="button"
+          onClick={() => void submit()}
+          className="flex items-center gap-1 rounded-lg bg-nx-teal px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nx-teal/90 active:scale-95"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          افزودن برچسب
+        </button>
+      </div>
+      {tags.length > 0 ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {tags.map((t) => (
+            <span
+              key={t.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-nx-border bg-white px-3 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
+              {t.name}
+              <button
+                type="button"
+                onClick={() => void onRemove(t.id)}
+                className="mr-0.5 text-slate-400 hover:text-rose-500"
+                title="حذف برچسب"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 text-[11px] text-slate-500 dark:text-nx-mist">
+          {emptyText}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function SecretariatPanel({ meta, onClose, embedded = false }: SecretariatPanelProps) {
   const { toast } = useToast();
   const [rows, setRows] = useState<SecretariatInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState({ name: '', code: '' });
   const [memberDraft, setMemberDraft] = useState<Record<number, { userId: string; canRegister: boolean }>>({});
+  const [generalTags, setGeneralTags] = useState<OfficeTag[]>([]);
   const [circularTags, setCircularTags] = useState<OfficeTag[]>([]);
-  const [newTagName, setNewTagName] = useState('');
-  const [newTagColor, setNewTagColor] = useState('#3678F6');
 
   const load = async () => {
     setLoading(true);
     try {
-      const [secRes, tagRes] = await Promise.all([
+      const [secRes, generalTagRes, circularTagRes] = await Promise.all([
         officeApi.getSecretariats(),
+        officeApi.listTags('general'),
         officeApi.listTags('circular'),
       ]);
       setRows(secRes.data.data);
-      setCircularTags(tagRes.data.data || []);
+      setGeneralTags(generalTagRes.data.data || []);
+      setCircularTags(circularTagRes.data.data || []);
     } catch {
       toast('خطا در دریافت دبیرخانه‌ها', 'error');
     } finally {
@@ -238,29 +332,25 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
 
   useEffect(() => { load(); }, []);
 
-  const addCircularTag = async () => {
-    if (!newTagName.trim()) return;
+  const addTag = async (category: 'general' | 'circular', name: string, color: string) => {
     try {
-      const res = await officeApi.createTag({
-        name: newTagName.trim(),
-        category: 'circular',
-        color: newTagColor,
-      });
-      setCircularTags((prev) => {
+      const res = await officeApi.createTag({ name, category, color });
+      const setter = category === 'general' ? setGeneralTags : setCircularTags;
+      setter((prev) => {
         if (prev.some((t) => t.id === res.data.data.id)) return prev;
         return [...prev, res.data.data];
       });
-      setNewTagName('');
-      toast('برچسب بخش‌نامه اضافه شد', 'success');
+      toast(category === 'general' ? 'برچسب عمومی اضافه شد' : 'برچسب بخش‌نامه اضافه شد', 'success');
     } catch (error) {
       toast(apiErrorMessage(error, 'افزودن برچسب انجام نشد'), 'error');
     }
   };
 
-  const removeCircularTag = async (tagId: number) => {
+  const removeTag = async (category: 'general' | 'circular', tagId: number) => {
     try {
       await officeApi.deleteTag(tagId);
-      setCircularTags((prev) => prev.filter((t) => t.id !== tagId));
+      const setter = category === 'general' ? setGeneralTags : setCircularTags;
+      setter((prev) => prev.filter((t) => t.id !== tagId));
       toast('برچسب حذف شد', 'success');
     } catch (error) {
       toast(apiErrorMessage(error, 'حذف برچسب انجام نشد'), 'error');
@@ -431,64 +521,25 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
           </ul>
         )}
 
+        {/* General Tags Management */}
+        <TagManagerSection
+          title="برچسب‌های عمومی نامه‌ها و مکاتبات (سازمان‌ها، پروژه‌ها، موضوعات و …)"
+          placeholder="نام برچسب عمومی جدید…"
+          emptyText="هنوز برچسب عمومی تعریف نشده است."
+          tags={generalTags}
+          onAdd={(name, color) => addTag('general', name, color)}
+          onRemove={(id) => removeTag('general', id)}
+        />
+
         {/* Circular Tags Management */}
-        <div className="mt-6 rounded-xl border border-nx-border bg-slate-50/60 p-4 dark:border-nx-navy-border dark:bg-nx-navy-elevated/30">
-          <div className="mb-3 flex items-center gap-2">
-            <Tag className="h-4 w-4 text-nx-blue dark:text-nx-teal" />
-            <h3 className="text-xs font-bold text-slate-800 dark:text-white">
-              دسته‌بندی و برچسب‌های بخش‌نامه‌ها (ایرلاین‌ها، هتل‌ها، میراث و …)
-            </h3>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={newTagName}
-              onChange={(e) => setNewTagName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void addCircularTag())}
-              placeholder="نام برچسب جدید بخش‌نامه…"
-              className="min-w-0 flex-1 rounded-lg border border-nx-border bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-nx-teal focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
-            />
-            <input
-              type="color"
-              value={newTagColor}
-              onChange={(e) => setNewTagColor(e.target.value)}
-              title="رنگ برچسب"
-              className="h-8 w-10 cursor-pointer rounded border border-nx-border bg-white p-0.5 dark:border-nx-navy-border dark:bg-nx-navy"
-            />
-            <button
-              type="button"
-              onClick={addCircularTag}
-              className="flex items-center gap-1 rounded-lg bg-nx-teal px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nx-teal/90 active:scale-95"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              افزودن برچسب
-            </button>
-          </div>
-          {circularTags.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {circularTags.map((t) => (
-                <span
-                  key={t.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-nx-border bg-white px-3 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
-                >
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
-                  {t.name}
-                  <button
-                    type="button"
-                    onClick={() => removeCircularTag(t.id)}
-                    className="mr-0.5 text-slate-400 hover:text-rose-500"
-                    title="حذف برچسب"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-2 text-[11px] text-slate-500 dark:text-nx-mist">
-              هنوز برچسبی برای بخش‌نامه‌ها تعریف نشده است.
-            </p>
-          )}
-        </div>
+        <TagManagerSection
+          title="دسته‌بندی و برچسب‌های بخش‌نامه‌ها (ایرلاین‌ها، هتل‌ها، میراث و …)"
+          placeholder="نام برچسب جدید بخش‌نامه…"
+          emptyText="هنوز برچسبی برای بخش‌نامه‌ها تعریف نشده است."
+          tags={circularTags}
+          onAdd={(name, color) => addTag('circular', name, color)}
+          onRemove={(id) => removeTag('circular', id)}
+        />
       </div>
     </div>
   );

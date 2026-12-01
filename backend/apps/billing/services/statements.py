@@ -25,6 +25,22 @@ def _debit_rows(payer_code: str | None = None) -> list[dict]:
     qs_invoices = Invoice.objects.filter(reversed_at__isnull=True)
     if payer_code:
         qs_invoices = qs_invoices.filter(payer_code=payer_code)
+
+    approval_map = {}
+    letters = [inv.letter_number for inv in qs_invoices if inv.letter_number]
+    if letters:
+        from ..models import ApprovalRequest
+        for ar in ApprovalRequest.objects.filter(letter_number__in=letters).select_related("approved_by", "requester"):
+            approver = ""
+            if ar.approved_by:
+                approver = ar.approved_by.get_full_name() or ar.approved_by.username
+            requester = ""
+            if ar.requester_name:
+                requester = ar.requester_name
+            elif ar.requester:
+                requester = ar.requester.get_full_name() or ar.requester.username
+            approval_map[ar.letter_number] = (approver, requester)
+
     for invoice in qs_invoices:
         desc_parts = [invoice.invoice_type]
         if invoice.letter_number:
@@ -32,6 +48,10 @@ def _debit_rows(payer_code: str | None = None) -> list[dict]:
         if invoice.description and invoice.description.strip():
             desc_parts.append(invoice.description.strip())
         description = " — ".join(desc_parts)
+
+        approver, req_name = approval_map.get(invoice.letter_number, ("", ""))
+        if not req_name and invoice.requester_id:
+            req_name = invoice.requester.get_full_name() or invoice.requester.username
 
         entries.append(
             {
@@ -43,6 +63,8 @@ def _debit_rows(payer_code: str | None = None) -> list[dict]:
                 "reference": invoice.letter_number,
                 "debit": int(invoice.amount or 0),
                 "credit": 0,
+                "approved_by": approver,
+                "requester": req_name,
             }
         )
 
@@ -63,6 +85,8 @@ def _debit_rows(payer_code: str | None = None) -> list[dict]:
                 "reference": debt.notes or "ثبت دستی",
                 "debit": int(debt.amount or 0),
                 "credit": 0,
+                "approved_by": "",
+                "requester": "",
             }
         )
     return entries
@@ -91,6 +115,8 @@ def _credit_rows(payer_code: str | None = None) -> list[dict]:
                 "reference": ref,
                 "debit": 0,
                 "credit": int(payment.amount or 0),
+                "approved_by": "",
+                "requester": "",
             }
         )
 
@@ -108,6 +134,8 @@ def _credit_rows(payer_code: str | None = None) -> list[dict]:
                 "reference": credit.invoice_number or "سند بستانکاری",
                 "debit": 0,
                 "credit": int(credit.amount or 0),
+                "approved_by": "",
+                "requester": "",
             }
         )
     return entries

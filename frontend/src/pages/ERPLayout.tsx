@@ -75,7 +75,7 @@ export default function ERPLayout() {
 
   // Dynamic route access control and root resolver
   useEffect(() => {
-    if (user?.role === 'shareholder') {
+    if (user?.role === 'shareholder' || user?.role === 'chairman') {
       navigate('/dashboards', { replace: true })
       return
     }

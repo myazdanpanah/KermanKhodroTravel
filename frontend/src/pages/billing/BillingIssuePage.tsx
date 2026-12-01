@@ -5,7 +5,7 @@ import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { isoToJalali, formatJalali, todayIso } from '../../lib/jalali'
-import { CARD, INPUT, rial, type Payer } from './shared'
+import { CARD, INPUT, rial, toPersianDigits, type Payer } from './shared'
 import {
   FileSpreadsheet, Plus, Send, CheckCircle2, XCircle, Download, Trash2,
   PencilLine, X, Save, Eye,
@@ -110,6 +110,54 @@ const STATUS_STYLE: Record<string, string> = {
   rejected: 'bg-rose-400/10 text-rose-400',
 }
 
+const isMoneyCol = (colName: string): boolean => {
+  const normalized = colName.trim().toLowerCase()
+  if (
+    normalized === 'ردیف' ||
+    normalized === 'row' ||
+    normalized === 'id' ||
+    normalized === 'index' ||
+    normalized.includes('شماره') ||
+    normalized.includes('کد') ||
+    normalized.includes('قرارداد') ||
+    normalized.includes('تعداد') ||
+    normalized.includes('بلیت') ||
+    normalized.includes('بلیط') ||
+    normalized.includes('اتاق') ||
+    normalized.includes('شناسه') ||
+    normalized.includes('تاریخ')
+  ) {
+    return false
+  }
+  return (
+    normalized.includes('بدهکار') ||
+    normalized.includes('بستانکار') ||
+    normalized.includes('مانده') ||
+    normalized.includes('مبلغ') ||
+    normalized.includes('قیمت') ||
+    normalized.includes('هزینه') ||
+    normalized.includes('خالص') ||
+    normalized.includes('ناخالص') ||
+    normalized.includes('مالیات') ||
+    normalized.includes('عوارض') ||
+    normalized.includes('تخفیف') ||
+    normalized.includes('کارمزد') ||
+    normalized.includes('کمیسیون') ||
+    normalized.includes('ریال')
+  )
+}
+
+const formatTableCell = (colName: string, val: unknown): string => {
+  if (val == null || val === '') return '—'
+  if (isMoneyCol(colName)) {
+    const numVal = typeof val === 'number' ? val : Number(String(val).replace(/,/g, ''))
+    if (!isNaN(numVal)) {
+      return rial(numVal)
+    }
+  }
+  return toPersianDigits(String(val))
+}
+
 export default function BillingIssuePage() {
   const { toast } = useToast()
   const user = useAuthStore((s) => s.user)
@@ -124,6 +172,30 @@ export default function BillingIssuePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [previewApproval, setPreviewApproval] = useState<Approval | null>(null)
+
+  const previewTotal = useMemo(() => {
+    if (!previewApproval) return 0
+    let totalDebt = 0
+    let totalCredit = 0
+    for (const blockKey of ['flight_data', 'hotel_data', 'service_data'] as const) {
+      const rows = (previewApproval[blockKey] as Record<string, any>[]) || []
+      for (const r of rows) {
+        const parseNum = (v: any) => {
+          if (typeof v === 'number') return v
+          if (!v) return 0
+          const s = String(v).replace(/[^\d.-]/g, '')
+          const n = Number(s)
+          return isNaN(n) ? 0 : n
+        }
+        const debt = parseNum(r['بدهکار'] ?? r['مانده'] ?? r['مبلغ'])
+        const credit = parseNum(r['بستانکار'])
+        totalDebt += debt
+        totalCredit += credit
+      }
+    }
+    const net = totalDebt - totalCredit
+    return net > 0 ? net : totalDebt
+  }, [previewApproval])
 
   // Arriving from a notification: ?request=<id> points at the approval row.
   const [searchParams] = useSearchParams()
@@ -565,7 +637,7 @@ export default function BillingIssuePage() {
                   <tr key={index} className="border-t border-slate-200 dark:border-nx-navy-border">
                     {(active.columns.length ? active.columns : defaultColumns(activeService)).map((column) => (
                       <td key={column} className="px-3 py-2 text-slate-700 dark:text-nx-mist whitespace-nowrap">
-                        {typeof row[column] === 'number' ? rial(row[column] as number) : String(row[column] ?? '')}
+                        {formatTableCell(column, row[column])}
                       </td>
                     ))}
                     <td className="px-3 py-2">
@@ -639,16 +711,20 @@ export default function BillingIssuePage() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
-                    {approval.files.map((file) => (
-                      <button
-                        key={file.id}
-                        onClick={() => void downloadFile(file)}
-                        className="inline-flex items-center gap-1 text-[11px] text-nx-blue hover:underline"
-                      >
-                        <Download className="w-3 h-3" /> {file.file_name}
-                      </button>
-                    ))}
-                    {approval.files.length === 0 && <span className="text-[11px] text-slate-400 dark:text-nx-mist/60">—</span>}
+                    {approval.files
+                      .filter((file) => !file.file_name.toLowerCase().startsWith('invoice_'))
+                      .map((file) => (
+                        <button
+                          key={file.id}
+                          onClick={() => void downloadFile(file)}
+                          className="inline-flex items-center gap-1 text-[11px] text-nx-blue hover:underline"
+                        >
+                          <Download className="w-3 h-3" /> {file.file_name}
+                        </button>
+                      ))}
+                    {approval.files.filter((file) => !file.file_name.toLowerCase().startsWith('invoice_')).length === 0 && (
+                      <span className="text-[11px] text-slate-400 dark:text-nx-mist/60">—</span>
+                    )}
                   </div>
                   {approval.generation_error && <p className="text-[10px] text-rose-500 dark:text-rose-400 mt-1">{approval.generation_error}</p>}
                 </td>
@@ -785,7 +861,7 @@ export default function BillingIssuePage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
                   <span className="text-slate-500 dark:text-nx-mist block">صادرکننده / درخواست‌کننده</span>
                   <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
@@ -802,6 +878,12 @@ export default function BillingIssuePage() {
                   <span className="text-slate-500 dark:text-nx-mist block">یادآور پیگیری پرداخت</span>
                   <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
                     {previewApproval.payment_reminder_at ? formatJalali(previewApproval.payment_reminder_at) : 'تنظیم نشده'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
+                  <span className="text-slate-500 dark:text-nx-mist block">جمع کل / مبلغ نهایی</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
+                    {rial(previewTotal)}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
@@ -836,7 +918,7 @@ export default function BillingIssuePage() {
                             <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-white/5">
                               {cols.map((c) => (
                                 <td key={c} className="px-3 py-2 text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                                  {r[c] != null && r[c] !== '' ? (typeof r[c] === 'number' ? rial(r[c]) : String(r[c])) : '—'}
+                                  {formatTableCell(c, r[c])}
                                 </td>
                               ))}
                             </tr>

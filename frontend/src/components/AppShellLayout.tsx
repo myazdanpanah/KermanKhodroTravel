@@ -14,6 +14,7 @@ const ROLE_LABELS: Record<string, string> = {
   deputy: 'قائم مقام',
   finance: 'مالی',
   sales: 'فروش',
+  chairman: 'رئیس هیئت مدیره',
   shareholder: 'سهامدار',
   admin: 'مدیر سیستم',
 }

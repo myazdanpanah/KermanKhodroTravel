@@ -37,16 +37,22 @@ interface OrgCompany {
 
 const ROLE_COLORS: Record<string, string> = {
   ceo: 'bg-nx-warning-100 text-nx-warning-700 border-nx-warning-200',
+  chairman: 'bg-purple-100 text-purple-700 border-purple-200',
+  deputy: 'bg-indigo-100 text-indigo-700 border-indigo-200',
   admin: 'bg-nx-blue/10 text-nx-blue border-nx-blue/10',
   finance: 'bg-nx-blue/10 text-nx-blue border-nx-blue/10',
   sales: 'bg-nx-teal/10 text-nx-teal border-nx-teal/10',
+  shareholder: 'bg-amber-100 text-amber-700 border-amber-200',
 }
 
 const ROLE_LABELS: Record<string, string> = {
   ceo: 'مدیرعامل',
+  chairman: 'رئیس هیئت مدیره',
+  deputy: 'قائم‌مقام مدیرعامل',
   admin: 'مدیر سیستم',
   finance: 'مالی',
   sales: 'فروش',
+  shareholder: 'سهام‌دار',
 }
 
 function MemberCard({ member, compact = false }: { member: OrgMember; compact?: boolean }) {

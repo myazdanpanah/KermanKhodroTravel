@@ -299,6 +299,25 @@ class CompanySettings(models.Model):
         default="",
         verbose_name="قالب Word اعلامیه بستانکاری",
     )
+    letterhead_path = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        verbose_name="تصویر سربرگ نامه اداری",
+        help_text="تصویر سربرگ رسمی باکیفیت برای پس‌زمینه چاپ نامه‌های اداری و مکاتبات صادره.",
+    )
+    letterhead_docx_path = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        verbose_name="قالب Word سربرگ اداری",
+    )
+    letterhead_config = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name="پیکربندی موقعیت سربرگ",
+        help_text="مختصات قرارگیری شماره، تاریخ و پیوست و حاشیه‌های متن روی سربرگ.",
+    )
     legal_note = models.TextField(
         blank=True,
         default="",

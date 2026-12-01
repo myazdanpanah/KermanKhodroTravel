@@ -223,7 +223,7 @@ def dashboard_create_from_template(request):
         description=tmpl["description"],
         owner=request.user,
         is_published=True,
-        allowed_roles=["ceo", "deputy", "finance", "sales", "shareholder", "admin"],
+        allowed_roles=["ceo", "deputy", "finance", "sales", "shareholder", "chairman", "admin"],
     )
 
     # Create pages and widgets
@@ -1470,6 +1470,48 @@ def notification_list(request):
             "created_at": n.created_at.isoformat(),
         })
     return Response({"notifications": data, "unread_count": unread_count})
+
+
+@api_view(["GET"])
+def notification_system_log(request):
+    """List notification logs across all users — strictly System Administrator only."""
+    user = request.user
+    if not (getattr(user, "role", "") == "admin" or getattr(user, "is_superuser", False)):
+        return Response(
+            {"error": "فقط مدیر کل سیستم به لاگ اعلانات تمام کاربران دسترسی دارد."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    q = (request.query_params.get("q") or "").strip()
+    qs = Notification.objects.select_related("recipient").order_by("-created_at")
+    if q:
+        qs = qs.filter(
+            models.Q(title__icontains=q)
+            | models.Q(message__icontains=q)
+            | models.Q(recipient__username__icontains=q)
+            | models.Q(recipient__first_name__icontains=q)
+            | models.Q(recipient__last_name__icontains=q)
+        )
+    logs = qs[:200]
+    data = [
+        {
+            "id": n.id,
+            "recipient_id": n.recipient_id,
+            "recipient_username": n.recipient.username if n.recipient_id else "",
+            "recipient_name": (
+                (n.recipient.get_full_name() or n.recipient.username) if n.recipient_id else "—"
+            ),
+            "type": n.notification_type,
+            "title": n.title,
+            "message": n.message,
+            "target_type": n.target_type,
+            "target_id": n.target_id,
+            "is_read": n.is_read,
+            "created_at": n.created_at.isoformat(),
+        }
+        for n in logs
+    ]
+    return Response({"logs": data, "total": len(data)})
 
 
 @api_view(["POST"])

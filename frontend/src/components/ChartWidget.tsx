@@ -28,7 +28,7 @@ function canOpenCustomerStatement(user: ReturnType<typeof useAuthStore.getState>
   if (!user) return false
   if (user.is_superuser) return true
   const role = (user.role || '').trim().toLowerCase()
-  if (role === 'shareholder') return false
+  if (role === 'shareholder' || role === 'chairman') return false
   return MANAGER_STATEMENT_ROLES.has(role)
 }
 

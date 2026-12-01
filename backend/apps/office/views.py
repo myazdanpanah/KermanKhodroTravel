@@ -17,7 +17,7 @@ from apps.core.responses import (
 )
 
 from . import business
-from .models import Contract, Correspondence, OfficeReminder, OfficeTag, Secretariat, SecretariatMember
+from .models import Contract, Correspondence, LetterTemplate, OfficeReminder, OfficeTag, Secretariat, SecretariatMember
 from .serializers import (
     AttachmentSerializer,
     CommentSerializer,
@@ -27,6 +27,7 @@ from .serializers import (
     CorrespondenceDetailSerializer,
     CorrespondenceListSerializer,
     DraftUpdateSerializer,
+    LetterTemplateSerializer,
     OfficeReminderCreateSerializer,
     OfficeReminderSerializer,
     OfficeTagSerializer,
@@ -362,22 +363,48 @@ def correspondence_timeline(request, pk):
     if error:
         return error
     events = []
+    seen_downloads = set()
     for action in letter.actions.select_related("actor"):
         # A referral is already represented by its route; do not show it twice.
         if action.action == "referred":
             continue
+        if action.action == "attachment_downloaded":
+            att_id = (action.metadata or {}).get("attachment_id")
+            if att_id:
+                if att_id in seen_downloads:
+                    continue
+                seen_downloads.add(att_id)
         events.append({
             "kind": "action", "action": action.action,
             "actor": action.actor.get_full_name() if action.actor_id else "",
             "note": action.note, "metadata": action.metadata, "at": action.created_at,
         })
-    for route in letter.routes.select_related("from_user", "to_user"):
+    for route in letter.routes.select_related("from_user", "to_user", "to_team", "to_division"):
+        from_name = (route.from_user.get_full_name() or route.from_user.username) if route.from_user else "سیستم"
+        to_name = ""
+        if route.to_user:
+            to_name = route.to_user.get_full_name() or route.to_user.username
+        elif route.to_team:
+            to_name = f"تیم {route.to_team.name}"
+        elif route.to_division:
+            to_name = f"واحد {route.to_division.name}"
+
         events.append({
-            "kind": "route", "action": f"ارجاع ({route.get_route_type_display()})",
-            "actor": route.from_user.get_full_name() if route.from_user_id else "",
+            "kind": "route",
+            "action": f"ارجاع ({route.get_route_type_display()})",
+            "operation": route.get_route_type_display(),
+            "route_type": route.route_type,
+            "actor": from_name,
+            "from_user": from_name,
+            "to_user": to_name,
             "note": route.instruction,
-            "metadata": {"to": route.to_user.get_full_name() if route.to_user_id else "",
-                         "status": route.route_status},
+            "metadata": {
+                "from": from_name,
+                "to": to_name,
+                "operation": route.get_route_type_display(),
+                "status": route.route_status,
+                "status_display": route.get_route_status_display(),
+            },
             "at": route.assigned_at,
         })
     for comment in letter.comments.select_related("author"):
@@ -715,10 +742,24 @@ def correspondence_attachment_download(request, pk, attachment_id):
     # itself: it is a download, not a page.
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     response["X-Frame-Options"] = "DENY"
-    log_action(
-        letter, request.user, "attachment_downloaded",
-        metadata={"attachment_id": attachment.id},
-    )
+    # Log only the first download per attachment to keep timeline clean
+    already_downloaded = letter.actions.filter(
+        action="attachment_downloaded",
+        metadata__attachment_id=attachment.id,
+    ).exists()
+    if not already_downloaded:
+        actor_name = (request.user.get_full_name() or request.user.username) if request.user else "کاربر"
+        log_action(
+            letter,
+            request.user,
+            "attachment_downloaded",
+            note=attachment.original_name,
+            metadata={
+                "attachment_id": attachment.id,
+                "filename": attachment.original_name,
+                "actor": actor_name,
+            },
+        )
     return response
 
 
@@ -916,9 +957,12 @@ def office_reminders(request):
         return gate
     company = request.user.company
     if request.method == "GET":
-        qs = OfficeReminder.objects.filter(company=company).select_related("created_by", "target_user")
-        if not is_privileged(request.user):
-            qs = qs.filter(Q(created_by=request.user) | Q(target_user=request.user))
+        # Every user's reminders are strictly private/personal to themselves
+        qs = (
+            OfficeReminder.objects.filter(company=company)
+            .filter(Q(target_user=request.user) | Q(target_user__isnull=True, created_by=request.user))
+            .select_related("created_by", "target_user")
+        )
         status_filter = request.query_params.get("status")
         if status_filter:
             qs = qs.filter(status=status_filter)
@@ -928,12 +972,8 @@ def office_reminders(request):
     if not serializer.is_valid():
         return validation_error_response(serializer.errors)
     d = serializer.validated_data
+    # Personal reminder: always assign strictly to the creator/owner
     target_user = request.user
-    if d.get("target_user_id"):
-        candidate = User.objects.filter(pk=d["target_user_id"], company=company, is_active=True).first()
-        if candidate is None:
-            return validation_error_response({"target_user_id": ["کاربر انتخاب‌شده معتبر نیست."]})
-        target_user = candidate
 
     reminder = OfficeReminder.objects.create(
         company=company,
@@ -963,11 +1003,11 @@ def office_reminder_detail(request, pk):
     reminder = OfficeReminder.objects.filter(pk=pk, company=company).first()
     if reminder is None:
         return not_found_response("یادآور یافت نشد")
-    if not (
-        is_privileged(request.user)
-        or reminder.created_by_id == request.user.id
-        or reminder.target_user_id == request.user.id
-    ):
+    is_owner = (
+        reminder.target_user_id == request.user.id
+        or (reminder.target_user_id is None and reminder.created_by_id == request.user.id)
+    )
+    if not is_owner:
         return forbidden_response("شما مجوز دسترسی به این یادآور را ندارید.")
 
     if request.method == "DELETE":
@@ -1036,3 +1076,388 @@ def reminder_link_candidates(request):
             pass
 
     return success_response(data=results)
+
+
+# ── Letter Templates & Official Print Data ─────────────────────────────
+
+DEFAULT_TEMPLATES_SEED = [
+    {
+        "title": "معرفی‌نامه مسافر به هتل و تأییدیه اقامت",
+        "template_type": "outgoing",
+        "subject_template": "معرفی مسافر و تأییدیه رزرو اقامت",
+        "body_template": (
+            "مدیریت محترم هتل ...\n\n"
+            "با سلام و احترام،\n"
+            "بدین‌وسیله مسافر(ین) محترم به شرح ذیل جهت اقامت و بهره‌مندی از خدمات در آن هتل گرامی معرفی می‌گردند:\n\n"
+            "• نام و نام خانوادگی مسافر: {{نام_مسافر}}\n"
+            "• تاریخ ورود (Check-in): {{تاریخ_ورود}}\n"
+            "• تاریخ خروج (Check-out): {{تاریخ_خروج}}\n"
+            "• تعداد شب اقامت: {{تعداد_شب}}\n"
+            "• نوع اتاق و خدمات: {{نوع_اتاق}}\n"
+            "• شماره واچر / رفرنس رزرواسیون: {{شماره_واچر}}\n\n"
+            "خواهشمند است دستور فرمایید همکاری‌های لازم جهت پذیرش و تکریم مسافرین گرامی معمول و خدمات به بهترین نحو ارائه گردد. شایان ذکر است کلیه هزینه‌های اقامت بر اساس قرارداد فی‌مابین توسط این شرکت پرداخت و تسویه خواهد شد.\n\n"
+            "پیشاپیش از حسن همکاری و مساعدت جنابعالی و همکاران محترم کمال تشکر را داریم."
+        ),
+        "is_default": True,
+    },
+    {
+        "title": "اعلام صورت‌حساب و درخواست تسویه مالی",
+        "template_type": "outgoing",
+        "subject_template": "ارسال صورت‌حساب و درخواست واریز بدهی",
+        "body_template": (
+            "مدیریت محترم امور مالی شرکت ...\n\n"
+            "با سلام و احترام،\n"
+            "بدین‌وسیله به پیوست صورت‌حساب شماره {{شماره_صورتحساب}} مربوط به خدمات مسافرتی و پروازی ارائه شده در بازه زمانی {{بازه_زمانی}} به مبلغ {{مبلغ}} ریال جهت استحضار و صدور دستور پرداخت ایفاد می‌گردد.\n\n"
+            "خواهشمند است دستور فرمایید پس از بررسی اسناد مالی، نسبت به واریز مبلغ مذکور به شماره حساب بانکی این شرکت نزد بانک ... اقدام نموده و تصویر حواله بانکی را جهت ثبت در سوابق حسابداری ارسال فرمایید.\n\n"
+            "پیشاپیش از بذل توجه و همکاری همیشگی آن مجموعه سپاسگزاریم."
+        ),
+        "is_default": True,
+    },
+    {
+        "title": "استعلام نرخ و ظرفیت پرواز / تور گروهی",
+        "template_type": "outgoing",
+        "subject_template": "استعلام نرخ و درخواست مسدودی ظرفیت پروازی",
+        "body_template": (
+            "مدیریت محترم رزرواسیون و بازرگانی هواپیمایی ...\n\n"
+            "با سلام و احترام،\n"
+            "احتراماً پیرو مذاکرات قبلی، این شرکت متقاضی استعلام نرخ رقابتی و رزرو سهمیه جهت یک گروه مسافرتی با شرایط زیر می‌باشد:\n\n"
+            "• مسیر پروازی: {{مسیر_پرواز}}\n"
+            "• تاریخ پرواز رفت: {{تاریخ_رفت}}\n"
+            "• تاریخ پرواز برگشت: {{تاریخ_برگشت}}\n"
+            "• تعداد مسافرین: {{تعداد_نفرات}} نفر\n"
+            "• کلاس پروازی درخواستی: {{کلاس_پروازی}}\n\n"
+            "خواهشمند است دستور فرمایید مناسب‌ترین نرخ گروهی، مهلت زمانی صدور بلیت (Time Limit) و شرایط کنسلی به این شرکت اعلام گردد."
+        ),
+        "is_default": True,
+    },
+    {
+        "title": "گواهی رسمی حسن انجام خدمات مسافرتی",
+        "template_type": "outgoing",
+        "subject_template": "گواهی و تأییدیه حسن انجام خدمات مسافرتی و گردشگری",
+        "body_template": (
+            "به: سازمان‌ها، نهادها و مراجع ذی‌ربط\n\n"
+            "با سلام و احترام،\n"
+            "بدین‌وسیله گواهی می‌شود شرکت خدمات مسافرت هوایی، جهانگردی و زیارتی کرمان خودرو بر اساس تعهدات قراردادی، کلیه خدمات مسافرتی شامل رزرو بلیت هواپیما، ترانسفر فرودگاهی و هماهنگی اقامت هتل مسافرین محترم را در کمال دقت، انضباط و رعایت استانداردهای عالی گردشگری به انجام رسانیده است.\n\n"
+            "این گواهی بر اساس درخواست نامبرده صادر گردیده و فاقد هرگونه ارزش قانونی دیگر می‌باشد."
+        ),
+        "is_default": True,
+    },
+    {
+        "title": "نامه اداری عمومی صادره به سازمان‌ها",
+        "template_type": "outgoing",
+        "subject_template": "موضوع نامه اداری",
+        "body_template": (
+            "مدیریت محترم ...\n\n"
+            "با سلام و احترام،\n"
+            "احتراماً به استحضار می‌رساند ...\n\n"
+            "خواهشمند است دستور فرمایید در خصوص موضوع مطروحه بررسی لازم معمول و نتیجه را جهت اقدامات بعدی به این شرکت اعلام فرمایند.\n\n"
+            "با تشکر و تجدید احترام"
+        ),
+        "is_default": True,
+    },
+    {
+        "title": "درخواست تغییر تاریخ یا استرداد بلیت",
+        "template_type": "outgoing",
+        "subject_template": "درخواست استرداد / تغییر تاریخ پرواز",
+        "body_template": (
+            "واحد محترم فروش و استرداد بلیت هواپیمایی ...\n\n"
+            "با سلام و احترام،\n"
+            "احتراماً با عنایت به تغییر برنامه سفر مسافر گرامی به نام {{نام_مسافر}} دارنده بلیت الکترونیکی شماره {{شماره_بلیت}} در مسیر {{مسیر}} مورخ {{تاریخ_پرواز}}، خواهشمند است دستور فرمایید نسبت به {{درخواست_استرداد_یا_تغییر}} بر اساس ضوابط و مقررات جاری اقدام مقتضی معمول فرمایید.\n\n"
+            "با تشکر از همکاری شایسته شما"
+        ),
+        "is_default": True,
+    },
+]
+
+
+@api_view(["GET", "POST"])
+def letter_templates(request):
+    """List or create letter templates; auto-seeds default templates if empty."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+
+    if request.method == "POST":
+        title = (request.data.get("title") or "").strip()
+        if not title:
+            return validation_error_response("عنوان قالب الزامی است.")
+        template = LetterTemplate.objects.create(
+            company=company,
+            title=title,
+            template_type=request.data.get("template_type") or "outgoing",
+            subject_template=request.data.get("subject_template") or "",
+            body_template=request.data.get("body_template") or "",
+            is_default=False,
+        )
+        return success_response(
+            data=LetterTemplateSerializer(template).data, message="قالب نامه ایجاد شد"
+        )
+
+    # Seed default templates for company if none exist
+    if not LetterTemplate.objects.filter(company=company).exists():
+        for item in DEFAULT_TEMPLATES_SEED:
+            LetterTemplate.objects.create(company=company, **item)
+
+    qs = LetterTemplate.objects.filter(company=company)
+    ttype = request.query_params.get("type")
+    if ttype:
+        qs = qs.filter(Q(template_type=ttype) | Q(template_type="outgoing"))
+
+    data = LetterTemplateSerializer(qs, many=True).data
+    return success_response(data=data)
+
+
+@api_view(["GET", "PUT", "DELETE"])
+def letter_template_detail(request, pk):
+    """Retrieve, update or delete a letter template."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+    template = LetterTemplate.objects.filter(pk=pk, company=company).first()
+    if template is None:
+        return not_found_response("قالب نامه یافت نشد")
+
+    if request.method == "DELETE":
+        template.delete()
+        return success_response(message="قالب نامه حذف شد")
+
+    if request.method == "PUT":
+        serializer = LetterTemplateSerializer(template, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return validation_error_response("داده‌های ارسالی نامعتبر است", details=serializer.errors)
+        serializer.save()
+        return success_response(data=serializer.data, message="قالب نامه به‌روزرسانی شد")
+
+    return success_response(data=LetterTemplateSerializer(template).data)
+
+
+@api_view(["GET"])
+def correspondence_print_data(request, pk):
+    """Retrieve full official print context for a letter on official letterhead."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    letter, error = _letter(request, pk)
+    if error:
+        return error
+
+    from apps.billing.models import CompanySettings
+    from apps.billing.services.generation import _data_uri
+    from apps.billing.services.normalize import gregorian_to_persian, to_persian_digits
+
+    company_settings = CompanySettings.load()
+
+    # Formatted Persian registration number
+    reg_num = letter.registration_number or "پیش‌نویس"
+    reg_num_persian = to_persian_digits(reg_num)
+
+    # Date
+    letter_date_j = letter.letter_date_jalali or (
+        gregorian_to_persian(letter.letter_date)
+        if letter.letter_date
+        else gregorian_to_persian(letter.created_at.date())
+    )
+    letter_date_persian = to_persian_digits(letter_date_j)
+
+    recipients_list = []
+    for r in letter.recipients.select_related("recipient_user", "recipient_team", "recipient_division").all():
+        name = ""
+        if r.recipient_user:
+            name = r.recipient_user.get_full_name() or r.recipient_user.username
+        elif r.recipient_team:
+            name = f"تیم {r.recipient_team.name}"
+        elif r.recipient_division:
+            name = f"بخش {r.recipient_division.name}"
+        else:
+            name = r.external_name or ""
+        recipients_list.append({
+            "id": r.id,
+            "name": name,
+            "delivery_type": r.delivery_type,
+            "delivery_type_display": r.get_delivery_type_display(),
+        })
+
+    primary_recipient = next((r["name"] for r in recipients_list if r["delivery_type"] == "primary"), "")
+    if not primary_recipient and recipients_list:
+        primary_recipient = recipients_list[0]["name"]
+
+    cc_recipients = [
+        r["name"] for r in recipients_list if r["delivery_type"] in ("cc", "action_required", "information")
+    ]
+
+    attachments_count = letter.attachments.count()
+
+    from .letter_pdf import normalize_letter_design, resolve_org_signatories
+
+    cfg = normalize_letter_design(company_settings.letterhead_config)
+    ceo_name, org_signatories = resolve_org_signatories(letter, company_settings)
+
+    data = {
+        "letter": {
+            "id": letter.id,
+            "subject": letter.subject,
+            "body": letter.body,
+            "registration_number": reg_num,
+            "registration_number_persian": reg_num_persian,
+            "letter_date_jalali": letter_date_j,
+            "letter_date_persian": letter_date_persian,
+            "correspondence_type": letter.correspondence_type,
+            "correspondence_type_display": letter.get_correspondence_type_display(),
+            "confidentiality": letter.confidentiality,
+            "confidentiality_display": letter.get_confidentiality_display(),
+            "priority": letter.priority,
+            "priority_display": letter.get_priority_display(),
+            "sender_name": letter.sender_name or (
+                letter.sender_user.get_full_name() or letter.sender_user.username if letter.sender_user else ""
+            ),
+            "sender_organization": letter.sender_organization or "",
+            "primary_recipient": primary_recipient,
+            "cc_recipients": cc_recipients,
+            "attachments_count": attachments_count,
+            "attachments_count_persian": to_persian_digits(attachments_count),
+        },
+        "company": {
+            "name": company_settings.company_name or "شرکت خدمات مسافرت هوایی، جهانگردی و زیارتی کرمان خودرو",
+            "national_id": to_persian_digits(company_settings.national_id),
+            "economic_code": to_persian_digits(company_settings.economic_code),
+            "registration_number": to_persian_digits(company_settings.registration_number),
+            "address": company_settings.address,
+            "postal_code": to_persian_digits(company_settings.postal_code),
+            "phone": to_persian_digits(company_settings.phone),
+            "manager_name": ceo_name,
+            "manager_position": company_settings.manager_position or "مدیرعامل",
+            "logo_data_uri": _data_uri(company_settings.logo_path),
+            "signature_data_uri": _data_uri(company_settings.signature_path),
+            "stamp_data_uri": _data_uri(company_settings.stamp_path),
+            "letterhead_data_uri": _data_uri(company_settings.letterhead_path),
+            "letterhead_config": cfg,
+        },
+        "signatories": org_signatories,
+    }
+    return success_response(data=data)
+
+
+class _AutoDeleteTempFile:
+    """File-like wrapper that removes the temporary server PDF immediately after streaming closes."""
+
+    def __init__(self, path: str):
+        self.path = path
+        self._fp = open(path, "rb")
+
+    def read(self, size: int = -1):
+        return self._fp.read(size)
+
+    def close(self):
+        try:
+            self._fp.close()
+        finally:
+            try:
+                import os
+                if os.path.exists(self.path):
+                    os.unlink(self.path)
+            except OSError:
+                pass
+
+    def __getattr__(self, name):
+        return getattr(self._fp, name)
+
+
+@api_view(["POST", "GET"])
+def correspondence_export_pdf(request, pk):
+    """Render official letter on letterhead as a temporary PDF file, stream it, then delete it from disk."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    letter, error = _letter(request, pk)
+    if error:
+        return error
+
+    import os
+    import tempfile
+    from apps.billing.services.generation import GenerationError
+    from .letter_pdf import render_letter_pdf_bytes
+
+    payload = request.data if request.method == "POST" and isinstance(request.data, dict) else {}
+    mode = str(payload.get("mode") or request.query_params.get("mode") or "download").lower()
+
+    try:
+        pdf_bytes = render_letter_pdf_bytes(letter, overrides=payload)
+    except GenerationError as exc:
+        return business_rule_error(str(exc))
+
+    tmp_fd, tmp_path = tempfile.mkstemp(prefix=f"letter_{letter.id}_", suffix=".pdf")
+    try:
+        with os.fdopen(tmp_fd, "wb") as f:
+            f.write(pdf_bytes)
+        handle = _AutoDeleteTempFile(tmp_path)
+    except Exception:
+        try:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+    slug = (letter.registration_number or f"draft_{letter.id}").replace("/", "-")
+    response = FileResponse(
+        handle,
+        as_attachment=(mode != "temp_print"),
+        filename=f"letter_{slug}.pdf",
+        content_type="application/pdf",
+    )
+    response["Cache-Control"] = "private, no-store"
+    response["X-Temp-Pdf-Path-Cleaned"] = "true"
+    return response
+
+
+def _can_edit_letterhead_design(user):
+    if is_privileged(user):
+        return True
+    if getattr(user, "can_manage_settings", False):
+        return True
+    return SecretariatMember.objects.filter(secretariat__company=user.company, user=user).exists()
+
+
+@api_view(["GET", "PUT"])
+def office_letterhead_design(request):
+    """Get or update the drag-and-drop letterhead design (CompanySettings.letterhead_config)."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    from apps.billing.models import CompanySettings
+    from .letter_pdf import normalize_letter_design
+
+    company_settings = CompanySettings.load()
+    if request.method == "GET":
+        return success_response(data=normalize_letter_design(company_settings.letterhead_config))
+
+    if not _can_edit_letterhead_design(request.user):
+        return forbidden_response("شما مجوز ویرایش قالب سربرگ را ندارید.")
+
+    payload = request.data if isinstance(request.data, dict) else {}
+    normalized = normalize_letter_design({**(company_settings.letterhead_config or {}), **payload})
+    company_settings.letterhead_config = normalized
+    company_settings.save(update_fields=["letterhead_config"])
+    return success_response(data=normalized, message="چیدمان سربرگ با موفقیت ذخیره شد")
+
+
+@api_view(["POST"])
+def office_letterhead_design_reset(request):
+    """Reset the drag-and-drop letterhead design back to defaults."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    if not _can_edit_letterhead_design(request.user):
+        return forbidden_response("شما مجوز بازنشانی قالب سربرگ را ندارید.")
+
+    from apps.billing.models import CompanySettings
+    from .letter_pdf import normalize_letter_design
+
+    company_settings = CompanySettings.load()
+    normalized = normalize_letter_design({})
+    company_settings.letterhead_config = normalized
+    company_settings.save(update_fields=["letterhead_config"])
+    return success_response(data=normalized, message="چیدمان سربرگ به حالت پیش‌فرض بازگشت")
+

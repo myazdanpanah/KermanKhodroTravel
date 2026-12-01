@@ -5,7 +5,7 @@ import { rial, num, toPersianDigits } from './shared';
 import { printCardElement } from '../../utils/printCard';
 import {
   X, Download, FileText, Wallet, ArrowUpRight, ArrowDownLeft,
-  Building2, Search, Loader2, Hash, ArrowDown, ArrowUp, Printer
+  Building2, Search, Loader2, Hash, ArrowDown, ArrowUp, Printer, CheckCircle2
 } from 'lucide-react';
 
 interface StatementRow {
@@ -19,6 +19,8 @@ interface StatementRow {
   debit: number;
   credit: number;
   balance: number;
+  approved_by?: string;
+  requester?: string;
 }
 
 interface StatementData {
@@ -321,8 +323,9 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                             )}
                           </button>
                         </th>
-                        <th className="py-2.5 px-3 text-right w-32 font-semibold">نوع سند</th>
+                        <th className="py-2.5 px-3 text-right w-28 font-semibold">نوع سند</th>
                         <th className="py-2.5 px-3 text-right w-36 font-semibold">شماره مرجع / نامه</th>
+                        <th className="py-2.5 px-3 text-right w-36 font-semibold">تأییدکننده</th>
                         <th className="py-2.5 px-3 text-right font-semibold">شرح و توضیحات</th>
                         <th className="py-2.5 px-3 text-left w-32 font-semibold">بدهکار</th>
                         <th className="py-2.5 px-3 text-left w-32 font-semibold">بستانکار</th>
@@ -332,7 +335,7 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                     <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                       {filteredRows.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="py-12 text-center text-slate-400 dark:text-nx-mist">
+                          <td colSpan={9} className="py-12 text-center text-slate-400 dark:text-nx-mist">
                             تراکنشی مطابق با فیلتر انتخابی یافت نشد.
                           </td>
                         </tr>
@@ -364,6 +367,27 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                               <td className="py-2 px-3 text-[11px] text-slate-700 dark:text-slate-300 truncate max-w-[160px]" title={row.reference}>
                                 {toPersianDigits(row.reference) || '—'}
                               </td>
+                              <td className="py-2 px-3 text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                {row.approved_by ? (
+                                  <div className="flex flex-col">
+                                    <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1">
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                      {row.approved_by}
+                                    </span>
+                                    {row.requester && row.requester !== row.approved_by && (
+                                      <span className="text-[10px] text-slate-400 dark:text-nx-mist">
+                                        صادرکننده: {row.requester}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : row.requester ? (
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    صادرکننده: {row.requester}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400 dark:text-slate-500">—</span>
+                                )}
+                              </td>
                               <td className="py-2 px-3 text-slate-700 dark:text-slate-300 max-w-xs truncate" title={row.description}>
                                 {row.description || '—'}
                               </td>
@@ -390,7 +414,7 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                     {filteredRows.length > 0 && (
                       <tfoot className="bg-slate-50 dark:bg-nx-navy-elevated font-semibold text-slate-800 dark:text-white border-t border-slate-200 dark:border-nx-navy-border">
                         <tr>
-                          <td colSpan={5} className="py-2.5 px-3 text-left text-xs">
+                          <td colSpan={6} className="py-2.5 px-3 text-left text-xs">
                             مجموع صفحه ({num(filteredRows.length)} مورد):
                           </td>
                           <td className="py-2.5 px-3 text-left text-rose-600 dark:text-rose-400 whitespace-nowrap">

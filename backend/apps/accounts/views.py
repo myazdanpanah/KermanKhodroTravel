@@ -160,7 +160,7 @@ def user_detail_view(request, pk):
 
     elif request.method in ("PUT", "PATCH"):
         # Enforce role hierarchy: can only assign roles at or below your level
-        ROLE_HIERARCHY = {"shareholder": 1, "sales": 1, "finance": 2, "deputy": 3, "admin": 4, "ceo": 4}
+        ROLE_HIERARCHY = {"shareholder": 1, "chairman": 1, "sales": 1, "finance": 2, "deputy": 3, "admin": 4, "ceo": 4}
         requested_role = request.data.get("role")
         if requested_role and requested_role in ROLE_HIERARCHY:
             caller_level = ROLE_HIERARCHY.get(request.user.role, 0)

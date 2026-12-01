@@ -8,6 +8,32 @@ interface Props {
   onClose: () => void
 }
 
+const ROLE_FA_MAP: Record<string, string> = {
+  admin: 'مدیر سیستم',
+  ceo: 'مدیرعامل',
+  deputy: 'قائم‌مقام مدیرعامل',
+  vice_ceo: 'قائم‌مقام مدیرعامل',
+  deputy_ceo: 'قائم‌مقام مدیرعامل',
+  ghaem_magham: 'قائم‌مقام مدیرعامل',
+  finance: 'امور مالی',
+  financial_manager: 'مدیر بخش مالی',
+  finance_manager: 'مدیر بخش مالی',
+  sales: 'فروش و بازرگانی',
+  chairman: 'رئیس هیئت مدیره',
+  shareholder: 'سهام‌دار',
+  office: 'امور اداری',
+  manager: 'مدیر',
+}
+
+function getUserTitle(u: UserSummary): string {
+  if (u.display_title && u.display_title.trim()) return u.display_title.trim()
+  if (u.department && u.department.trim()) return u.department.trim()
+  const key = (u.role || '').toLowerCase().trim()
+  if (ROLE_FA_MAP[key]) return ROLE_FA_MAP[key]
+  if (u.role_display && u.role_display.trim()) return u.role_display.trim()
+  return u.role || `@${u.username}`
+}
+
 export default function NewConversationModal({ isOpen, onClose }: Props) {
   const [tab, setTab] = useState<'direct' | 'group'>('direct')
   const [search, setSearch] = useState('')
@@ -165,7 +191,7 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
                             {u.full_name}
                           </div>
                           <div className="text-xs text-slate-400 dark:text-nx-mist">
-                            {u.department || u.role || `@${u.username}`}
+                            {getUserTitle(u)}
                           </div>
                         </div>
                       </div>
@@ -230,7 +256,8 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
                           <div className="h-6 w-6 rounded-full bg-slate-200 dark:bg-nx-navy-elevated flex items-center justify-center font-bold text-[10px]">
                             {u.first_name?.[0] || u.username[0].toUpperCase()}
                           </div>
-                          <span>{u.full_name}</span>
+                          <span className="font-medium">{u.full_name}</span>
+                          <span className="text-[11px] text-slate-400 dark:text-nx-mist">({getUserTitle(u)})</span>
                         </div>
                         {selected && <Check className="h-4 w-4 text-nx-blue dark:text-nx-teal" />}
                       </div>

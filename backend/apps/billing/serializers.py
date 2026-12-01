@@ -67,6 +67,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     items_count = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
     requester_name = serializers.SerializerMethodField()
+    approved_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -75,14 +76,14 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "amount", "issue_date", "issue_date_jalali", "period_range", "start_date", "end_date",
             "file_path", "created_at", "file_id",
             "pdf_file_id", "letter_file_id", "items_count", "items",
-            "requester", "requester_name",
+            "requester", "requester_name", "approved_by_name",
             "is_reversed", "reversed_at", "reversal_reason",
             "payment_reminder_at", "payment_reminder_sent",
         ]
         read_only_fields = [
             "id", "created_at", "issue_date_jalali", "period_range", "start_date", "end_date", "file_id",
             "pdf_file_id", "letter_file_id", "items_count", "items",
-            "requester", "requester_name",
+            "requester", "requester_name", "approved_by_name",
             "is_reversed", "reversed_at", "reversal_reason",
             "payment_reminder_at", "payment_reminder_sent",
         ]
@@ -98,6 +99,14 @@ class InvoiceSerializer(serializers.ModelSerializer):
                 return req.requester_name
             if req.requester_id:
                 return req.requester.get_full_name() or req.requester.username
+        return ""
+
+    def get_approved_by_name(self, obj: Invoice) -> str:
+        req = ApprovalRequest.objects.filter(
+            letter_number=obj.letter_number
+        ).select_related("approved_by").first()
+        if req and req.approved_by:
+            return req.approved_by.get_full_name() or req.approved_by.username
         return ""
 
     def to_representation(self, instance):
@@ -223,7 +232,7 @@ class FinalFileSerializer(serializers.ModelSerializer):
 
 
 class ApprovalRequestSerializer(serializers.ModelSerializer):
-    files = FinalFileSerializer(many=True, read_only=True)
+    files = serializers.SerializerMethodField()
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     requester_username = serializers.CharField(source="requester.username", read_only=True)
 
@@ -242,6 +251,10 @@ class ApprovalRequestSerializer(serializers.ModelSerializer):
             "approved_by", "approved_at", "generation_completed_at", "generation_error",
             "created_at", "reserved_numbers", "service_letters",
         ]
+
+    def get_files(self, obj):
+        files = obj.files.exclude(file_name__istartswith="invoice_")
+        return FinalFileSerializer(files, many=True).data
 
     def validate_payer_code(self, value: str) -> str:
         if not Payer.objects.filter(code=value).exists():

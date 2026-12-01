@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight, Archive, BadgeCheck, Building2, Download, Eye, FileText, Link2, MessageSquare,
-  Paperclip, Pencil, Send, Tag, Trash2, Upload, Users, X,
+  Paperclip, Pencil, Plus, Printer, Send, Tag, Trash2, Upload, Users, X,
 } from 'lucide-react';
 import { Select } from 'antd';
 import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent } from '../../api/office';
@@ -15,6 +15,10 @@ import DocumentPreviewModal from '../../components/document-preview/DocumentPrev
 import type { PreviewSource } from '../../components/document-preview/types';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
+import OfficialLetterPrintModal from './OfficialLetterPrintModal';
+import LetterTemplateSelector from './LetterTemplateSelector';
+import { EntityAttachmentModal } from '../messaging/components/EntityAttachmentModal';
+import type { EntityItem } from '../../api/messaging';
 
 const TYPE_LABEL: Record<string, string> = {
   incoming: 'وارده',
@@ -33,12 +37,14 @@ const CONF_LABEL: Record<string, string> = {
   normal: 'عادی', confidential: 'محرمانه', highly_confidential: 'خیلی محرمانه', restricted: 'محدود',
 };
 const ENTITY_LABEL: Record<string, string> = {
-  customer: 'مشتری', invoice: 'صورت‌حساب', receipt: 'رسید', payment: 'پرداخت', opportunity: 'فرصت CRM',
+  customer: 'مشتری / شرکت', invoice: 'صورت‌حساب', receipt: 'رسید', payment: 'پرداخت',
+  opportunity: 'فرصت CRM', lead: 'سرنخ CRM', activity: 'فعالیت CRM', correspondence: 'نامه اداری',
 };
 const ACTION_LABEL: Record<string, string> = {
   created: 'ایجاد پیش‌نویس', registered: 'ثبت در دبیرخانه', referred: 'ارجاع',
   replied: 'پاسخ', archived: 'بایگانی', read: 'خوانده‌شده', updated: 'ویرایش پیش‌نویس',
   attachment_added: 'افزودن پیوست', attachment_deleted: 'حذف پیوست',
+  attachment_downloaded: 'دانلود پیوست',
 };
 const RELATION_LABEL: Record<string, string> = {
   about: 'درباره', concerns: 'مربوط به', invoice_for: 'صورت‌حساب مربوط', payment_for: 'پرداخت مربوط',
@@ -102,6 +108,21 @@ export default function CorrespondenceDetailPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ attachment: Attachment; source: PreviewSource } | null>(null);
   const [upload, setUpload] = useState<{ name: string; progress: number } | null>(null);
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [entityModalOpen, setEntityModalOpen] = useState(false);
+
+  const handleAttachEntity = async (entity: EntityItem) => {
+    if (!letterId) return;
+    await act(
+      () =>
+        officeApi.addBusinessLink(letterId, {
+          entity_type: entity.entity_type,
+          source_record_id: entity.entity_id,
+          relationship_type: 'concerns',
+        }),
+      'سند با موفقیت پیوند شد',
+    );
+  };
 
   const load = useCallback(async () => {
     try {
@@ -324,6 +345,13 @@ export default function CorrespondenceDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setPrintModalOpen(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-nx-blue/40 bg-nx-blue/10 px-3 py-2 text-xs font-bold text-nx-blue hover:bg-nx-blue/20 transition shadow-xs"
+          >
+            <Printer className="h-4 w-4 text-nx-blue" /> چاپ نامه با سربرگ
+          </button>
           {letter.can_edit && !editing && (
             <button onClick={startEdit}
               className="flex items-center gap-1.5 rounded-lg border border-nx-border px-3 py-2 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white">
@@ -388,9 +416,26 @@ export default function CorrespondenceDetailPage() {
 
       {editing && (
         <div className={CARD}>
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
-            <Pencil className="h-4 w-4 text-nx-blue" /> ویرایش پیش‌نویس
-          </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-nx-border pb-3 dark:border-nx-navy-border">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+              <Pencil className="h-4 w-4 text-nx-blue" /> ویرایش پیش‌نویس
+            </h2>
+            <LetterTemplateSelector
+              correspondenceType={letter.correspondence_type}
+              onSelect={(tpl) => {
+                setEditForm((prev) => ({
+                  ...prev,
+                  subject: tpl.subject_template || prev.subject,
+                  body: tpl.body_template || prev.body,
+                }));
+              }}
+              onSaveCurrentAsTemplate={() => ({
+                title: editForm.subject || 'قالب بدون عنوان',
+                subject: editForm.subject,
+                body: editForm.body,
+              })}
+            />
+          </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <input value={editForm.subject}
               onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })}
@@ -612,13 +657,57 @@ export default function CorrespondenceDetailPage() {
               <p className="text-xs text-nx-mist">رویدادی ثبت نشده است.</p>
             ) : (
               <ol className="space-y-3 border-r border-nx-border pr-4 dark:border-nx-navy-border">
-                {timeline.map((event, index) => (
-                  <li key={`${event.at}-${index}`} className="relative text-xs text-nx-mist">
-                    <span className="absolute -right-[21px] top-1 h-2 w-2 rounded-full bg-nx-blue" />
-                    <p className="text-sm text-nx-navy dark:text-white">{ACTION_LABEL[event.action] || event.action}</p>
-                    <p>{event.actor} · {formatJalali(event.at)}{event.note ? ` · ${event.note}` : ''}</p>
-                  </li>
-                ))}
+                {timeline.map((event, index) => {
+                  const isRoute = event.kind === 'route' || event.action?.startsWith('ارجاع');
+                  const fromUser = event.from_user || event.actor || (event.metadata?.from as string);
+                  const toUser = event.to_user || (event.metadata?.to as string);
+                  const operation = event.operation || (event.metadata?.operation as string);
+
+                  return (
+                    <li key={`${event.at}-${index}`} className="relative text-xs text-nx-mist">
+                      <span className="absolute -right-[21px] top-1.5 h-2 w-2 rounded-full bg-nx-blue" />
+                      {isRoute ? (
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm text-nx-navy dark:text-white">
+                              ارجاع نامه
+                            </span>
+                            {operation && (
+                              <span className="rounded bg-nx-blue/10 px-2 py-0.5 text-[11px] font-medium text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal">
+                                عملیات: {operation}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600 dark:text-nx-mist">
+                            <span>
+                              <strong className="text-slate-800 dark:text-slate-200">ارجاع‌دهنده:</strong> {fromUser || 'سیستم'}
+                            </span>
+                            <span>←</span>
+                            <span>
+                              <strong className="text-slate-800 dark:text-slate-200">به:</strong> {toUser || '—'}
+                            </span>
+                            <span className="text-slate-400">· {formatJalali(event.at)}</span>
+                          </div>
+                          {event.note && (
+                            <p className="mt-1 rounded-lg bg-slate-50 p-2 text-xs text-slate-700 dark:bg-nx-navy dark:text-slate-200 border border-slate-200/80 dark:border-nx-navy-border">
+                              <span className="font-medium text-slate-500 dark:text-nx-mist">دستور: </span>
+                              {event.note}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div>
+                          <p className="text-sm font-semibold text-nx-navy dark:text-white">
+                            {ACTION_LABEL[event.action] || event.action}
+                          </p>
+                          <p className="mt-0.5 text-slate-500 dark:text-nx-mist">
+                            {event.actor} · {formatJalali(event.at)}{event.note ? ` · ${event.note}` : ''}
+                          </p>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             )}
             <div className="mt-4 flex gap-2">
@@ -686,39 +775,58 @@ export default function CorrespondenceDetailPage() {
           </div>
 
           <div className={CARD}>
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
-              <Link2 className="h-4 w-4 text-nx-blue" /> رکوردهای مالی مرتبط
-            </h2>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+                <Link2 className="h-4 w-4 text-nx-blue" /> رکوردهای مالی مرتبط
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEntityModalOpen(true)}
+                className="flex items-center gap-1 rounded-lg bg-nx-blue px-2.5 py-1 text-xs font-medium text-white hover:bg-nx-blue/90 transition shadow-sm"
+                title="انتخاب سند از طریق انتخاب‌گر یکپارچه سیستم"
+              >
+                <Plus className="h-3.5 w-3.5" /> انتخاب سند
+              </button>
+            </div>
 
             {links.length === 0 ? (
               <p className="text-xs text-nx-mist">رکوردی پیوند نشده است.</p>
             ) : (
               <ul className="space-y-3">
                 {links.map((link) => (
-                  <li key={link.id} className="rounded-lg border border-nx-border p-2 text-xs dark:border-nx-navy-border">
+                  <li key={link.id} className="rounded-lg border border-nx-border p-2.5 text-xs dark:border-nx-navy-border bg-slate-50/50 dark:bg-nx-surface-raised/40">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-[10px] text-nx-mist">
-                          {ENTITY_LABEL[link.entity_type]} · {RELATION_LABEL[link.relationship_type] || link.relationship_type}
+                          {ENTITY_LABEL[link.entity_type] || link.entity_type} · {RELATION_LABEL[link.relationship_type] || link.relationship_type}
                         </p>
                         {link.state === 'ok' && link.record ? (
                           <>
-                            <p className="font-medium text-nx-navy dark:text-white">
-                              {String(link.record.display.name || link.record.display.invoice_number ||
-                                link.record.display.receipt_number || link.record.display.payment_number || '')}
+                            <p className="font-semibold text-sm text-nx-navy dark:text-white mt-0.5">
+                              {String(link.record.display.invoice_number || link.record.display.payment_number || link.record.display.name || '')}
                             </p>
-                            <p className="mt-0.5 text-nx-mist">
-                              {typeof link.record.display.outstanding_amount === 'number'
-                                ? `مانده: ${money(link.record.display.outstanding_amount)}`
-                                : typeof link.record.display.balance === 'number'
-                                  ? `مانده حساب: ${money(link.record.display.balance)}`
-                                  : typeof link.record.display.amount === 'number'
-                                    ? money(link.record.display.amount)
-                                    : String(link.record.display.customer_name || link.record.display.status || '')}
+                            {link.record.display.customer_name && (
+                              <p className="text-xs text-slate-600 dark:text-nx-mist">
+                                {String(link.record.display.customer_name)}
+                              </p>
+                            )}
+                            <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                              {typeof link.record.display.amount === 'number'
+                                ? money(link.record.display.amount)
+                                : typeof link.record.display.total_amount === 'number'
+                                  ? money(link.record.display.total_amount)
+                                  : typeof link.record.display.balance === 'number'
+                                    ? `مانده حساب: ${money(link.record.display.balance)}`
+                                    : ''}
                             </p>
-                            <div className="mt-1 flex gap-2 text-[11px] text-nx-blue">
+                            {link.record.display.period_range && (
+                              <p className="text-[11px] text-slate-400 dark:text-nx-mist">
+                                بازه: {String(link.record.display.period_range)}
+                              </p>
+                            )}
+                            <div className="mt-1.5 flex gap-2 text-[11px] text-nx-blue">
                               {Object.entries(link.record.links).map(([key, href]) => (
-                                <button key={key} onClick={() => navigate(href)} className="hover:underline">
+                                <button key={key} onClick={() => navigate(href)} className="hover:underline font-medium">
                                   {key === 'customer' ? 'مشتری' : key === 'invoice' ? 'صورت‌حساب' : 'پرداخت‌ها'}
                                 </button>
                               ))}
@@ -730,7 +838,7 @@ export default function CorrespondenceDetailPage() {
                       </div>
                       <button
                         onClick={() => act(() => officeApi.deleteBusinessLink(letter.id, link.id), 'پیوند حذف شد')}
-                        className="text-nx-mist hover:text-nx-danger" title="حذف پیوند">
+                        className="text-nx-mist hover:text-nx-danger p-1" title="حذف پیوند">
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -785,6 +893,21 @@ export default function CorrespondenceDetailPage() {
       {preview && (
         <DocumentPreviewModal source={preview.source} onClose={closePreview} />
       )}
+
+      {printModalOpen && letter && (
+        <OfficialLetterPrintModal
+          letterId={letter.id}
+          isOpen={printModalOpen}
+          onClose={() => setPrintModalOpen(false)}
+          onLetterUpdated={load}
+        />
+      )}
+
+      <EntityAttachmentModal
+        isOpen={entityModalOpen}
+        onClose={() => setEntityModalOpen(false)}
+        onSelect={(entity) => void handleAttachEntity(entity)}
+      />
     </div>
   );
 }

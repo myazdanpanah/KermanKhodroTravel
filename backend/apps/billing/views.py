@@ -378,14 +378,14 @@ def invoice_detail(request, pk: int):
         if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
             from .services.numbers import release_numbers
 
-            release_numbers(payer_code, parts[0], [int(parts[2])])
+            release_numbers(payer_code, parts[0][-2:], [int(parts[2])])
 
         # Remove linked generated files & office reminders
         FinalFile.objects.filter(letter_number=letter_number).delete()
         try:
             from apps.office.models import OfficeReminder
 
-            OfficeReminder.objects.filter(entity_type="invoice", entity_id=str(invoice.id)).delete()
+            OfficeReminder.objects.filter(linked_entity_type="invoice", linked_entity_id=str(invoice.id)).delete()
         except Exception:
             pass
 
@@ -410,7 +410,7 @@ def _build_invoice_pdf_response(invoice: Invoice) -> HttpResponse:
             letter_number=invoice.letter_number, file_name__endswith=".pdf"
         ).order_by("-id").first()
         save_final_file(
-            final_file.request if final_file else None,
+            None,
             final_file.service_type if final_file else "finance",
             file_name,
             pdf_bytes,
@@ -877,7 +877,8 @@ def approval_files(request, pk: int):
     if approval is None:
         return _error("درخواست یافت نشد.", status.HTTP_404_NOT_FOUND)
     purge_expired_files()
-    return Response(FinalFileSerializer(approval.files.all(), many=True).data)
+    files = approval.files.exclude(file_name__istartswith="invoice_")
+    return Response(FinalFileSerializer(files, many=True).data)
 
 
 # ── files ────────────────────────────────────────────────────────────────
@@ -1125,8 +1126,8 @@ def company_settings_view(request):
 @perm_required("can_manage_settings")
 def company_settings_asset(request):
     asset_type = str(request.query_params.get("type") or "")
-    if asset_type not in {"logo", "signature", "stamp"}:
-        return _error("نوع فایل نامعتبر است (logo|signature|stamp).")
+    if asset_type not in {"logo", "signature", "stamp", "letterhead"}:
+        return _error("نوع فایل نامعتبر است (logo|signature|stamp|letterhead).")
     uploaded = request.FILES.get("file")
     if uploaded is None:
         return _error("فایلی ارسال نشده است.")
@@ -1162,6 +1163,7 @@ WORD_TEMPLATE_FIELDS = {
     "debt": "word_template_path",
     "subsidiary": "word_template_subsidiary_path",
     "credit": "word_template_credit_path",
+    "letterhead": "letterhead_docx_path",
 }
 
 
@@ -1215,7 +1217,7 @@ def dashboard_summary(request):
     """Compact aggregates for the preset BI dashboards with Redis caching."""
     if not getattr(request.user, "is_authenticated", False):
         return _error("برای دسترسی باید وارد شوید.", status.HTTP_401_UNAUTHORIZED)
-    if getattr(request.user, "role", "") == "shareholder":
+    if getattr(request.user, "role", "") in ("shareholder", "chairman"):
         return _error("دسترسی به این بخش مجاز نیست.", status.HTTP_403_FORBIDDEN)
     cache_key = "kkt:billing:dashboard_summary"
     cached = cache.get(cache_key)
@@ -1675,6 +1677,8 @@ def payer_statement_view(request, code: str):
             "debit": r.get("debit", 0),
             "credit": r.get("credit", 0),
             "balance": r.get("balance", 0),
+            "approved_by": r.get("approved_by", ""),
+            "requester": r.get("requester", ""),
         })
 
     return Response({

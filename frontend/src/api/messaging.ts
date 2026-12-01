@@ -8,7 +8,9 @@ export interface UserSummary {
   full_name: string
   avatar_url: string
   role: string
+  role_display?: string
   department: string
+  display_title?: string
   presence?: 'online' | 'away' | 'offline'
   last_seen_at?: string | null
 }

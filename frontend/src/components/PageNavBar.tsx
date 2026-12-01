@@ -7,8 +7,11 @@ import api from '../api/client'
 
 const ROLE_OPTIONS = [
   { value: 'ceo', label: 'مدیرعامل' },
+  { value: 'chairman', label: 'رئیس هیئت مدیره' },
+  { value: 'deputy', label: 'قائم‌مقام' },
   { value: 'finance', label: 'مالی' },
   { value: 'sales', label: 'فروش' },
+  { value: 'shareholder', label: 'سهام‌دار' },
   { value: 'admin', label: 'مدیر سیستم' },
 ]
 

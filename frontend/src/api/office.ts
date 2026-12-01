@@ -49,6 +49,101 @@ export interface ReminderCandidate {
   label: string;
 }
 
+export interface LetterTemplate {
+  id: number;
+  title: string;
+  template_type: string;
+  template_type_display?: string;
+  subject_template: string;
+  body_template: string;
+  is_default: boolean;
+  created_at?: string;
+}
+
+export interface LetterheadConfig {
+  number_top_mm?: number;
+  number_left_mm?: number;
+  date_top_mm?: number;
+  date_left_mm?: number;
+  attachment_top_mm?: number;
+  attachment_left_mm?: number;
+  body_margin_top_mm?: number;
+  body_margin_bottom_mm?: number;
+  body_margin_side_mm?: number;
+  font_family?: string;
+  font_size_pt?: number;
+  line_height?: number;
+  show_header_banner?: boolean;
+  show_footer_banner?: boolean;
+  elements?: LetterDesignElement[];
+}
+
+export interface LetterDesignElement {
+  id: string;
+  type: 'bismillah' | 'header_info' | 'reg_number' | 'letter_date' | 'attachments' | 'line' | 'rect' | 'subject' | 'body' | 'signatory' | 'footer_info' | 'text';
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  show: boolean;
+  fontSize?: number;
+  bold?: boolean;
+  align?: 'right' | 'center' | 'left' | 'justify';
+  color?: string;
+  bg?: string;
+  lineHeight?: number;
+  thickness?: number;
+  text?: string;
+}
+
+export interface LetterPrintData {
+  letter: {
+    id: number;
+    subject: string;
+    body: string;
+    registration_number: string;
+    registration_number_persian: string;
+    letter_date_jalali: string;
+    letter_date_persian: string;
+    correspondence_type: string;
+    correspondence_type_display: string;
+    confidentiality: string;
+    confidentiality_display: string;
+    priority: string;
+    priority_display: string;
+    sender_name: string;
+    sender_organization: string;
+    primary_recipient: string;
+    cc_recipients: string[];
+    attachments_count: number;
+    attachments_count_persian: string;
+  };
+  company: {
+    name: string;
+    national_id: string;
+    economic_code: string;
+    registration_number: string;
+    address: string;
+    postal_code: string;
+    phone: string;
+    manager_name: string;
+    manager_position: string;
+    logo_data_uri: string;
+    signature_data_uri: string;
+    stamp_data_uri: string;
+    letterhead_data_uri: string;
+    letterhead_config: LetterheadConfig;
+  };
+  signatories?: Array<{
+    key: string;
+    title: string;
+    name: string;
+    position: string;
+    user_id?: number | null;
+  }>;
+}
+
 export interface OfficeMeta {
   secretariats: { id: number; name: string; code: string; is_active: boolean }[];
   users: OfficeMetaUser[];
@@ -191,6 +286,10 @@ export interface TimelineEvent {
   action: string;
   actor: string;
   note: string;
+  operation?: string;
+  route_type?: string;
+  from_user?: string;
+  to_user?: string;
   metadata: Record<string, unknown>;
   at: string;
 }
@@ -267,6 +366,23 @@ export const officeApi = {
       '/office/integrations/business/search/',
       { params: { entity_type: entityType, q } },
     ),
+  getTemplates: (type?: string) =>
+    apiClient.get<{ data: LetterTemplate[] }>('/office/templates/', { params: type ? { type } : undefined }),
+  createTemplate: (payload: { title: string; template_type?: string; subject_template?: string; body_template?: string }) =>
+    apiClient.post<{ data: LetterTemplate }>('/office/templates/', payload),
+  updateTemplate: (id: number, payload: Partial<LetterTemplate>) =>
+    apiClient.put<{ data: LetterTemplate }>(`/office/templates/${id}/`, payload),
+  deleteTemplate: (id: number) => apiClient.delete(`/office/templates/${id}/`),
+  getPrintData: (id: number) =>
+    apiClient.get<{ data: LetterPrintData }>(`/office/correspondence/${id}/print-data/`),
+  exportPdf: (id: number, payload: Record<string, unknown>) =>
+    apiClient.post<Blob>(`/office/correspondence/${id}/pdf/`, payload, {
+      responseType: 'blob',
+    }),
+  saveLetterheadDesign: (payload: LetterheadConfig) =>
+    apiClient.put<{ data: LetterheadConfig }>('/office/letterhead-design/', payload),
+  resetLetterheadDesign: () =>
+    apiClient.post<{ data: LetterheadConfig }>('/office/letterhead-design/reset/', {}),
   getIntegrationHealth: () => apiClient.get('/office/integrations/business/health/'),
   getSecretariats: () => apiClient.get<{ data: SecretariatInfo[] }>('/office/secretariats/'),
   createSecretariat: (payload: { name: string; code: string }) =>

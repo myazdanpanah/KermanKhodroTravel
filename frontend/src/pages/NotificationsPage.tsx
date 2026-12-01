@@ -9,9 +9,12 @@ import {
   Search,
   ExternalLink,
   Inbox,
+  ShieldAlert,
+  User,
 } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
+import { useAuthStore } from '../store/authStore'
 import { resolveNotificationRoute } from '../utils/notificationNavigation'
 import { toPersianDigits } from '../utils/kpiFormat'
 
@@ -24,12 +27,18 @@ interface NotificationItem {
   target_id: string
   is_read: boolean
   created_at: string
+  recipient_id?: number
+  recipient_username?: string
+  recipient_name?: string
 }
 
 export default function NotificationsPage() {
+  const user = useAuthStore((s) => s.user)
+  const isSystemAdmin = user?.role === 'admin' || Boolean(user?.is_superuser)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [systemLogs, setSystemLogs] = useState<NotificationItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'read'>('all')
+  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'read' | 'system_log'>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -39,6 +48,10 @@ export default function NotificationsPage() {
     try {
       const res = await api.get('/dashboards/notifications/')
       setNotifications(res.data.notifications || [])
+      if (isSystemAdmin) {
+        const logRes = await api.get('/dashboards/notifications/system-log/')
+        setSystemLogs(logRes.data.logs || [])
+      }
     } catch {
       toast('خطا در دریافت فهرست اعلانات', 'error')
     } finally {
@@ -106,18 +119,20 @@ export default function NotificationsPage() {
   const readCount = useMemo(() => notifications.filter((n) => n.is_read).length, [notifications])
 
   const filteredNotifications = useMemo(() => {
-    return notifications.filter((n) => {
+    const source = activeTab === 'system_log' ? systemLogs : notifications
+    return source.filter((n) => {
       if (activeTab === 'unread' && n.is_read) return false
       if (activeTab === 'read' && !n.is_read) return false
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase()
         const titleMatch = (n.title || '').toLowerCase().includes(q)
         const msgMatch = (n.message || '').toLowerCase().includes(q)
-        if (!titleMatch && !msgMatch) return false
+        const recMatch = (n.recipient_name || n.recipient_username || '').toLowerCase().includes(q)
+        if (!titleMatch && !msgMatch && !recMatch) return false
       }
       return true
     })
-  }, [notifications, activeTab, searchQuery])
+  }, [notifications, systemLogs, activeTab, searchQuery])
 
   const getTypeBadge = (n: NotificationItem) => {
     const type = (n.target_type || n.type || '').toLowerCase()
@@ -251,6 +266,19 @@ export default function NotificationsPage() {
           >
             خوانده‌شده ({toPersianDigits(readCount)})
           </button>
+          {isSystemAdmin && (
+            <button
+              onClick={() => setActiveTab('system_log')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                activeTab === 'system_log'
+                  ? 'bg-nx-blue text-white shadow-xs'
+                  : 'text-slate-600 dark:text-nx-mist hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>لاگ اعلانات کل سیستم ({toPersianDigits(systemLogs.length)})</span>
+            </button>
+          )}
         </div>
 
         {/* Search */}
@@ -309,6 +337,12 @@ export default function NotificationsPage() {
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${badge.color}`}>
                         {badge.label}
                       </span>
+                      {activeTab === 'system_log' && n.recipient_name && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                          <User className="w-3 h-3" />
+                          {n.recipient_name}
+                        </span>
+                      )}
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                         {n.title}
                       </h3>
@@ -323,48 +357,54 @@ export default function NotificationsPage() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  {(targetRoute || n.target_id) && (
+                {activeTab !== 'system_log' ? (
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    {(targetRoute || n.target_id) && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openTarget(n)
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-nx-blue/10 hover:bg-nx-blue/20 text-nx-blue dark:bg-nx-blue/20 dark:hover:bg-nx-blue/30 dark:text-blue-300 transition"
+                        title="مشاهده جزئیات مربوطه"
+                      >
+                        <span>مشاهده</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {!n.is_read && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          markAsRead(n.id)
+                        }}
+                        className="p-1.5 rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:text-nx-mist dark:hover:text-emerald-400 dark:hover:bg-emerald-500/10 transition"
+                        title="علامت‌گذاری به‌عنوان خوانده‌شده"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        openTarget(n)
+                        deleteNotification(n.id)
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-nx-blue/10 hover:bg-nx-blue/20 text-nx-blue dark:bg-nx-blue/20 dark:hover:bg-nx-blue/30 dark:text-blue-300 transition"
-                      title="مشاهده جزئیات مربوطه"
+                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition"
+                      title="حذف اعلان"
                     >
-                      <span>مشاهده</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
-                  )}
-
-                  {!n.is_read && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        markAsRead(n.id)
-                      }}
-                      className="p-1.5 rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:text-nx-mist dark:hover:text-emerald-400 dark:hover:bg-emerald-500/10 transition"
-                      title="علامت‌گذاری به‌عنوان خوانده‌شده"
-                    >
-                      <Check className="w-4 h-4" />
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      deleteNotification(n.id)
-                    }}
-                    className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition"
-                    title="حذف اعلان"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                  </div>
+                ) : (
+                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${n.is_read ? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'}`}>
+                    {n.is_read ? 'خوانده‌شده' : 'خوانده‌نشده'}
+                  </span>
+                )}
               </div>
             )
           })}

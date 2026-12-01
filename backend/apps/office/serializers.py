@@ -10,6 +10,7 @@ from .models import (
     CorrespondenceComment,
     CorrespondenceRecipient,
     CorrespondenceRoute,
+    LetterTemplate,
     OfficeReminder,
     OfficeTag,
     Secretariat,
@@ -333,3 +334,16 @@ class OfficeReminderCreateSerializer(serializers.Serializer):
     )
     linked_entity_id = serializers.CharField(required=False, allow_blank=True, default="", max_length=64)
     linked_label = serializers.CharField(required=False, allow_blank=True, default="", max_length=250)
+
+
+class LetterTemplateSerializer(serializers.ModelSerializer):
+    template_type_display = serializers.CharField(source="get_template_type_display", read_only=True)
+
+    class Meta:
+        model = LetterTemplate
+        fields = [
+            "id", "title", "template_type", "template_type_display",
+            "subject_template", "body_template", "is_default", "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+

@@ -515,3 +515,37 @@ class OfficeReminder(BaseModel):
 
     def __str__(self):
         return f"{self.title} ({self.remind_at_jalali or self.remind_at})"
+
+
+class LetterTemplate(BaseModel):
+    """Pre-defined or user-uploaded templates for outgoing/internal letters."""
+
+    TYPE_CHOICES = [
+        ("outgoing", "صادره"),
+        ("internal", "داخلی"),
+        ("circular", "بخش‌نامه"),
+        ("contract", "قرارداد"),
+        ("operational_doc", "اسناد عملیاتی"),
+    ]
+
+    title = models.CharField(max_length=200, verbose_name="عنوان قالب")
+    template_type = models.CharField(
+        max_length=50, choices=TYPE_CHOICES, default="outgoing", verbose_name="نوع نامه"
+    )
+    subject_template = models.CharField(
+        max_length=300, blank=True, default="", verbose_name="قالب موضوع"
+    )
+    body_template = models.TextField(blank=True, default="", verbose_name="قالب متن")
+    is_default = models.BooleanField(default=False, verbose_name="پیش‌فرض سیستم")
+
+    class Meta:
+        ordering = ["-is_default", "title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "title"], name="uniq_letter_template_title_per_company"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.get_template_type_display()})"
+

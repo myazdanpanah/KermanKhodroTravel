@@ -293,21 +293,6 @@ export default function RemindersPage() {
                   />
                 </label>
               </div>
-              <label className="block text-xs text-nx-mist">
-                یادآوری برای کاربر (اختیاری)
-                <select
-                  value={form.target_user_id}
-                  onChange={(e) => setForm({ ...form, target_user_id: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
-                >
-                  <option value="">خودم</option>
-                  {meta?.users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <div className="rounded-lg border border-nx-border p-3 space-y-2 dark:border-nx-navy-border">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-nx-navy dark:text-white">

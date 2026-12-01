@@ -1579,25 +1579,32 @@ def generate_request(request_obj: ApprovalRequest) -> list[FinalFile]:
                 if invoice.payment_reminder_at:
                     try:
                         from apps.office.models import OfficeReminder
-                        from apps.accounts.models import Company
+                        import jdatetime
 
-                        reminder_user = invoice.requester or getattr(request_obj, "approved_by", None)
-                        if reminder_user and getattr(reminder_user, "company_id", None):
+                        reminder_user = invoice.requester or getattr(request_obj, "requester", None)
+                        if reminder_user:
+                            cid = getattr(reminder_user, "company_id", None) or getattr(invoice, "company_id", None) or 1
+                            dt = invoice.payment_reminder_at
+                            jd = jdatetime.datetime.fromgregorian(datetime=dt)
+                            remind_at_j = f"{jd.year:04d}/{jd.month:02d}/{jd.day:02d} {jd.hour:02d}:{jd.minute:02d}"
+
                             OfficeReminder.objects.get_or_create(
-                                company_id=reminder_user.company_id,
-                                user=reminder_user,
-                                entity_type="invoice",
-                                entity_id=str(invoice.id),
+                                company_id=cid,
+                                target_user=reminder_user,
+                                linked_entity_type="invoice",
+                                linked_entity_id=str(invoice.id),
                                 defaults={
                                     "title": f"پیگیری پرداخت صورت‌حساب {invoice.letter_number} ({invoice.payer})",
+                                    "description": f"مبلغ صورت‌حساب: {invoice.amount:,} ریال",
                                     "remind_at": invoice.payment_reminder_at,
-                                    "entity_label": f"صورت‌حساب {invoice.letter_number} - {invoice.payer}",
-                                    "notes": f"مبلغ صورت‌حساب: {invoice.amount:,} ریال",
+                                    "remind_at_jalali": remind_at_j,
+                                    "linked_label": f"صورت‌حساب {invoice.letter_number} - {invoice.payer}",
                                     "created_by": reminder_user,
+                                    "status": "pending",
                                 },
                             )
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.exception("Failed to create OfficeReminder for invoice: %s", e)
                 if not created and invoice.reversed_at is not None:
                     # Regenerating an aborted invoice would emit a document that
                     # never reaches the ledger; surface it instead.

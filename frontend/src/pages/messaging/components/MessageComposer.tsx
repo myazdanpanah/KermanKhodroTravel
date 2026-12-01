@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { Send, Paperclip, X, File, Loader2, Link2, FileText, Receipt, CreditCard } from 'lucide-react'
 import { messagingApi, AttachmentItem, EntityItem } from '../../../api/messaging'
 import { useMessagingStore } from '../../../store/messagingStore'
+import { useAuthStore } from '../../../store/authStore'
 import { EntityAttachmentModal } from './EntityAttachmentModal'
 import { toPersianDigits } from '../presenceUtils'
 
@@ -10,6 +11,9 @@ interface Props {
 }
 
 export default function MessageComposer({ conversationId }: Props) {
+  const user = useAuthStore((s) => s.user)
+  const isShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
+
   const [content, setContent] = useState('')
   const [attachments, setAttachments] = useState<AttachmentItem[]>([])
   const [selectedEntity, setSelectedEntity] = useState<EntityItem | null>(null)
@@ -164,19 +168,21 @@ export default function MessageComposer({ conversationId }: Props) {
           )}
         </button>
 
-        {/* Cross-System Entity Attachment Button */}
-        <button
-          type="button"
-          onClick={() => setIsEntityModalOpen(true)}
-          className={`rounded-xl p-2.5 transition-colors ${
-            selectedEntity
-              ? 'bg-nx-blue/15 text-nx-blue dark:bg-nx-blue/25 dark:text-nx-teal'
-              : 'text-slate-400 hover:bg-slate-100 hover:text-nx-blue dark:hover:bg-nx-navy-elevated dark:hover:text-nx-teal'
-          }`}
-          title="پیوست نامه اداری، صورت‌حساب مالی یا پرداخت"
-        >
-          <Link2 className="h-5 w-5" />
-        </button>
+        {/* Cross-System Entity Attachment Button - Hidden for shareholders */}
+        {!isShareholder && (
+          <button
+            type="button"
+            onClick={() => setIsEntityModalOpen(true)}
+            className={`rounded-xl p-2.5 transition-colors ${
+              selectedEntity
+                ? 'bg-nx-blue/15 text-nx-blue dark:bg-nx-blue/25 dark:text-nx-teal'
+                : 'text-slate-400 hover:bg-slate-100 hover:text-nx-blue dark:hover:bg-nx-navy-elevated dark:hover:text-nx-teal'
+            }`}
+            title="پیوست نامه اداری، صورت‌حساب مالی یا پرداخت"
+          >
+            <Link2 className="h-5 w-5" />
+          </button>
+        )}
 
         {/* Text Area */}
         <div className="relative flex-1">
@@ -207,12 +213,14 @@ export default function MessageComposer({ conversationId }: Props) {
         </button>
       </div>
 
-      {/* Entity Attachment Picker Modal */}
-      <EntityAttachmentModal
-        isOpen={isEntityModalOpen}
-        onClose={() => setIsEntityModalOpen(false)}
-        onSelect={(entity) => setSelectedEntity(entity)}
-      />
+      {/* Entity Attachment Picker Modal - Disabled for shareholders */}
+      {!isShareholder && (
+        <EntityAttachmentModal
+          isOpen={isEntityModalOpen}
+          onClose={() => setIsEntityModalOpen(false)}
+          onSelect={(entity) => setSelectedEntity(entity)}
+        />
+      )}
     </div>
   )
 }

@@ -14,6 +14,7 @@ urlpatterns = [
     path("clear-all/", views.dashboard_clear_all, name="dashboard-clear-all"),
     path("audit-log/", views.audit_log_list, name="audit-log-list"),
     path("notifications/", views.notification_list, name="notification-list"),
+    path("notifications/system-log/", views.notification_system_log, name="notification-system-log"),
     path("notifications/<int:pk>/read/", views.notification_mark_read, name="notification-mark-read"),
     path("notifications/read-all/", views.notification_mark_all_read, name="notification-mark-all-read"),
     path("notifications/clear-read/", views.notification_clear_read, name="notification-clear-read"),

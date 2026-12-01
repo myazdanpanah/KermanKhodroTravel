@@ -10,6 +10,7 @@ import {
   FileText,
   Layers,
   UserCheck,
+  CheckCircle2,
 } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from './Toast'
@@ -44,6 +45,7 @@ export interface InvoiceFullDetail {
   period_range?: string
   description?: string
   requester_name?: string
+  approved_by_name?: string
   items_count?: number
   items?: InvoiceItemDetail[]
   pdf_url?: string
@@ -240,6 +242,12 @@ export default function InvoiceDetailModal({
                     <UserCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                     صادرکننده: <strong className="text-slate-700 dark:text-slate-200">{invoice?.requester_name || '—'}</strong>
                   </span>
+                  {invoice?.approved_by_name && (
+                    <span className="text-[11px] text-slate-500 dark:text-nx-mist flex items-center gap-1 pt-0.5">
+                      <CheckCircle2 className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                      تأییدکننده: <strong className="text-slate-700 dark:text-slate-200">{invoice.approved_by_name}</strong>
+                    </span>
+                  )}
                 </div>
 
                 <div className="space-y-1">

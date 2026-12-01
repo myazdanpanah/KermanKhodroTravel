@@ -14,6 +14,7 @@ import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
 import { apiErrorMessage } from '../../lib/apiError';
+import LetterTemplateSelector from './LetterTemplateSelector';
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -678,6 +679,24 @@ export default function CorrespondenceListPage({
                     ))}
                   </ul>
                 )}
+              </div>
+              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-nx-border pb-2 dark:border-nx-navy-border">
+                <span className="text-xs font-medium text-nx-mist">قالب‌های آماده نامه اداری:</span>
+                <LetterTemplateSelector
+                  correspondenceType={form.correspondence_type}
+                  onSelect={(tpl) => {
+                    setForm((prev) => ({
+                      ...prev,
+                      subject: tpl.subject_template || prev.subject,
+                      body: tpl.body_template || prev.body,
+                    }));
+                  }}
+                  onSaveCurrentAsTemplate={() => ({
+                    title: form.subject || 'قالب بدون عنوان',
+                    subject: form.subject,
+                    body: form.body,
+                  })}
+                />
               </div>
               <label className="sm:col-span-2 text-xs text-nx-mist">
                 متن نامه

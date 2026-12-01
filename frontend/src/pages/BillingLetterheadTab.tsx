@@ -3,7 +3,8 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useBrandingStore } from '../store/brandingStore'
-import { Save, Upload, FileText, Image as ImageIcon, PenTool, Stamp, Building2, CreditCard, User, FolderOpen } from 'lucide-react'
+import { Save, Upload, FileText, Image as ImageIcon, PenTool, Stamp, Building2, CreditCard, User, FolderOpen, Eye, X, LayoutTemplate } from 'lucide-react'
+import { toPersianDigits } from '../utils/kpiFormat'
 
 /**
  * Settings → سربرگ و اطلاعات نامه
@@ -34,6 +35,9 @@ interface BillingSettings {
   word_template_path: string
   word_template_subsidiary_path: string
   word_template_credit_path: string
+  letterhead_path: string
+  letterhead_docx_path: string
+  letterhead_config: Record<string, number | boolean | string>
   legal_note: string
   manager_name: string
   manager_position: string
@@ -60,6 +64,19 @@ const EMPTY: BillingSettings = {
   word_template_path: '',
   word_template_subsidiary_path: '',
   word_template_credit_path: '',
+  letterhead_path: '',
+  letterhead_docx_path: '',
+  letterhead_config: {
+    number_top_mm: 26,
+    number_left_mm: 22,
+    date_top_mm: 34,
+    date_left_mm: 22,
+    attachment_top_mm: 42,
+    attachment_left_mm: 22,
+    body_margin_top_mm: 65,
+    body_margin_bottom_mm: 35,
+    body_margin_side_mm: 25,
+  },
   legal_note: '',
   manager_name: '',
   manager_position: '',
@@ -195,6 +212,17 @@ export default function BillingLetterheadTab() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState<string | null>(null)
+  const [previewModalOpen, setPreviewModalOpen] = useState(false)
+
+  const setCfg = (key: string, value: number) => {
+    setForm((prev) => ({
+      ...prev,
+      letterhead_config: {
+        ...(prev.letterhead_config || {}),
+        [key]: value,
+      },
+    }))
+  }
 
   const load = async () => {
     try {
@@ -230,9 +258,9 @@ export default function BillingLetterheadTab() {
     }
   }
 
-  const uploadAsset = async (type: 'logo' | 'signature' | 'stamp', file: File) => {
-    if (file.size > 3 * 1024 * 1024) {
-      toast('حجم فایل باید کمتر از ۳ مگابایت باشد', 'error')
+  const uploadAsset = async (type: 'logo' | 'signature' | 'stamp' | 'letterhead', file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      toast('حجم فایل باید کمتر از ۵ مگابایت باشد', 'error')
       return
     }
     setUploading(type)
@@ -256,7 +284,7 @@ export default function BillingLetterheadTab() {
     }
   }
 
-  const uploadWordTemplate = async (kind: 'debt' | 'subsidiary' | 'credit', file: File) => {
+  const uploadWordTemplate = async (kind: 'debt' | 'subsidiary' | 'credit' | 'letterhead', file: File) => {
     if (!file.name.toLowerCase().endsWith('.docx')) {
       toast('فقط فایل Word با پسوند .docx پذیرفته می‌شود', 'error')
       return
@@ -268,9 +296,16 @@ export default function BillingLetterheadTab() {
       const res = await api.post(`/billing/settings/upload-template/?kind=${kind}`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      const field = kind === 'debt' ? 'word_template_path' : kind === 'subsidiary' ? 'word_template_subsidiary_path' : 'word_template_credit_path'
+      const field =
+        kind === 'debt'
+          ? 'word_template_path'
+          : kind === 'subsidiary'
+            ? 'word_template_subsidiary_path'
+            : kind === 'credit'
+              ? 'word_template_credit_path'
+              : 'letterhead_docx_path'
       setForm((prev) => ({ ...prev, [field]: res.data.path }))
-      toast('قالب Word بارگذاری شد و از این پس برای این اعلامیه استفاده می‌شود', 'success')
+      toast('قالب Word بارگذاری شد و از این پس در سامانه استفاده می‌شود', 'success')
     } catch (err: unknown) {
       const apiError = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
       toast(apiError || 'خطا در بارگذاری قالب Word', 'error')
@@ -431,6 +466,161 @@ export default function BillingLetterheadTab() {
             imagePreview={false}
             onUpload={(file) => uploadWordTemplate('credit', file)}
           />
+          <AssetUpload
+            title="تصویر سربرگ رسمی نامه اداری (A4)"
+            hint="تصویر سربرگ رسمی آژانس کرمان خودرو با رزولوشن بالا (PNG یا JPG تا ۵ مگابایت). متن، تاریخ و شماره نامه روی این سربرگ چاپ می‌شوند."
+            icon={FileText}
+            currentPath={form.letterhead_path}
+            accept="image/png,image/jpeg,image/webp"
+            canEdit={canEdit}
+            uploading={uploading === 'letterhead'}
+            onUpload={(file) => uploadAsset('letterhead', file)}
+          />
+          <AssetUpload
+            title="قالب Word — سربرگ نامه رسمی اداری"
+            hint="فایل .docx با placeholderهای {{ letter_date }}، {{ letter_number }}، {{ recipient }} و {{ body }}."
+            icon={FileText}
+            currentPath={form.letterhead_docx_path}
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            canEdit={canEdit}
+            uploading={uploading === 'word-letterhead'}
+            imagePreview={false}
+            onUpload={(file) => uploadWordTemplate('letterhead', file)}
+          />
+        </div>
+      </section>
+
+      {/* Letterhead Coordinates & Placeholders Config */}
+      <section className="rounded-xl border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <LayoutTemplate className="w-4 h-4 text-nx-blue" />
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              تنظیمات جانمایی شماره، تاریخ و حاشیه‌های سربرگ نامه (A4)
+            </h4>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-nx-blue/40 bg-nx-blue/10 text-xs font-bold text-nx-blue hover:bg-nx-blue/20 transition shadow-xs"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>پیش‌نمایش زنده سربرگ روی ابعاد A4</span>
+          </button>
+        </div>
+        <p className="text-xs text-slate-600 dark:text-nx-mist mb-4 leading-6">
+          موقعیت دقیق قرارگیری شماره نامه، تاریخ، پیوست و حاشیه‌های شروع و پایان متن نامه را بر حسب میلی‌متر (mm) متناسب با طراحی سربرگ رسمی آژانس تنظیم فرمایید.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <div>
+            <label className={LABEL}>فاصله شماره نامه از بالای برگه (mm):</label>
+            <input
+              type="number"
+              min={5}
+              max={100}
+              value={Number(form.letterhead_config?.number_top_mm ?? 26)}
+              onChange={(e) => setCfg('number_top_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>فاصله شماره نامه از سمت چپ برگه (mm):</label>
+            <input
+              type="number"
+              min={5}
+              max={150}
+              value={Number(form.letterhead_config?.number_left_mm ?? 22)}
+              onChange={(e) => setCfg('number_left_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>فاصله تاریخ نامه از بالای برگه (mm):</label>
+            <input
+              type="number"
+              min={5}
+              max={100}
+              value={Number(form.letterhead_config?.date_top_mm ?? 34)}
+              onChange={(e) => setCfg('date_top_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>فاصله تاریخ نامه از سمت چپ برگه (mm):</label>
+            <input
+              type="number"
+              min={5}
+              max={150}
+              value={Number(form.letterhead_config?.date_left_mm ?? 22)}
+              onChange={(e) => setCfg('date_left_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>فاصله پیوست از بالای برگه (mm):</label>
+            <input
+              type="number"
+              min={5}
+              max={120}
+              value={Number(form.letterhead_config?.attachment_top_mm ?? 42)}
+              onChange={(e) => setCfg('attachment_top_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>فاصله پیوست از سمت چپ برگه (mm):</label>
+            <input
+              type="number"
+              min={5}
+              max={150}
+              value={Number(form.letterhead_config?.attachment_left_mm ?? 22)}
+              onChange={(e) => setCfg('attachment_left_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>حاشیه شروع متن نامه از بالا (Margin Top mm):</label>
+            <input
+              type="number"
+              min={30}
+              max={150}
+              value={Number(form.letterhead_config?.body_margin_top_mm ?? 65)}
+              onChange={(e) => setCfg('body_margin_top_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>حاشیه انتهای متن نامه از پایین (Margin Bottom mm):</label>
+            <input
+              type="number"
+              min={15}
+              max={100}
+              value={Number(form.letterhead_config?.body_margin_bottom_mm ?? 35)}
+              onChange={(e) => setCfg('body_margin_bottom_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
+          <div>
+            <label className={LABEL}>حاشیه طرفین برگه (Side Margin mm):</label>
+            <input
+              type="number"
+              min={10}
+              max={60}
+              value={Number(form.letterhead_config?.body_margin_side_mm ?? 25)}
+              onChange={(e) => setCfg('body_margin_side_mm', Number(e.target.value))}
+              disabled={!canEdit}
+              className={INPUT}
+            />
+          </div>
         </div>
       </section>
 
@@ -460,6 +650,157 @@ export default function BillingLetterheadTab() {
             <Save className="w-4 h-4" />
             {saving ? 'در حال ذخیره…' : 'ذخیرهٔ اطلاعات سربرگ'}
           </button>
+        </div>
+      )}
+
+      {/* Live A4 Letterhead Preview Modal */}
+      {previewModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm animate-fadeIn overflow-y-auto"
+          dir="rtl"
+        >
+          <div className="flex max-h-[95vh] w-full max-w-4xl flex-col rounded-2xl bg-slate-100 dark:bg-nx-surface border border-slate-300 dark:border-nx-border shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-nx-border bg-white dark:bg-nx-surface-raised">
+              <div className="flex items-center gap-2">
+                <LayoutTemplate className="w-4 h-4 text-nx-blue" />
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  پیش‌نمایش زنده جانمایی سربرگ رسمی روی برگه A4
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-nx-surface"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-300/80 dark:bg-slate-950 flex justify-center">
+              <div
+                className="relative bg-white text-slate-900 shadow-2xl"
+                style={{
+                  width: '210mm',
+                  minHeight: '297mm',
+                  fontFamily: 'Vazirmatn, Tahoma, sans-serif',
+                  boxSizing: 'border-box',
+                  paddingTop: `${form.letterhead_config?.body_margin_top_mm ?? 65}mm`,
+                  paddingBottom: `${form.letterhead_config?.body_margin_bottom_mm ?? 35}mm`,
+                  paddingLeft: `${form.letterhead_config?.body_margin_side_mm ?? 25}mm`,
+                  paddingRight: `${form.letterhead_config?.body_margin_side_mm ?? 25}mm`,
+                }}
+              >
+                {/* Background image preview if uploaded */}
+                {form.letterhead_path && (
+                  <div
+                    className="absolute inset-0 pointer-events-none z-0"
+                    style={{
+                      backgroundImage: `url(/media/${form.letterhead_path})`,
+                      backgroundSize: '100% 100%',
+                      backgroundPosition: 'center',
+                      backgroundRepeat: 'no-repeat',
+                    }}
+                  />
+                )}
+
+                {/* Default Header if no background uploaded */}
+                {!form.letterhead_path && (
+                  <header
+                    className="absolute top-0 left-0 right-0 border-b-2 border-slate-800 pb-3"
+                    style={{
+                      paddingTop: '16mm',
+                      paddingLeft: `${form.letterhead_config?.body_margin_side_mm ?? 25}mm`,
+                      paddingRight: `${form.letterhead_config?.body_margin_side_mm ?? 25}mm`,
+                    }}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        {form.logo_path && (
+                          <img
+                            src={`/media/${form.logo_path}`}
+                            alt="لوگو"
+                            className="h-14 w-auto max-w-[120px] object-contain"
+                          />
+                        )}
+                        <div>
+                          <h1 className="text-sm font-black text-slate-900">
+                            {form.company_name || 'شرکت خدمات مسافرت هوایی، جهانگردی و زیارتی کرمان خودرو'}
+                          </h1>
+                          <p className="text-[10px] font-semibold text-slate-600 mt-0.5">
+                            سامانه اتوماسیون و مکاتبات اداری
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-center pt-2">
+                        <span className="text-xs font-bold text-slate-700">« به نام خدا »</span>
+                      </div>
+                      <div className="w-24" />
+                    </div>
+                  </header>
+                )}
+
+                {/* Simulated Meta Box Positioned by Coordinates */}
+                <div
+                  className="absolute z-10 text-xs"
+                  style={{
+                    top: `${form.letterhead_config?.number_top_mm ?? 26}mm`,
+                    left: `${form.letterhead_config?.number_left_mm ?? 22}mm`,
+                    minWidth: '55mm',
+                    direction: 'rtl',
+                    lineHeight: '1.8',
+                  }}
+                >
+                  <div className="flex items-center justify-between text-[11pt]">
+                    <span className="font-bold text-slate-800 ml-2">شماره:</span>
+                    <span
+                      dir="ltr"
+                      className="font-mono font-bold text-slate-900"
+                      style={{ unicodeBidi: 'isolate', display: 'inline-block' }}
+                    >
+                      {toPersianDigits('1405/ص/000041')}
+                    </span>
+                  </div>
+                  <div
+                    className="flex items-center justify-between text-[11pt]"
+                    style={{
+                      marginTop: `${Math.max(
+                        0,
+                        (Number(form.letterhead_config?.date_top_mm ?? 34)) -
+                          (Number(form.letterhead_config?.number_top_mm ?? 26)) -
+                          6,
+                      )}mm`,
+                    }}
+                  >
+                    <span className="font-bold text-slate-800 ml-2">تاریخ:</span>
+                    <span className="font-semibold text-slate-900">{toPersianDigits('1405/09/08')}</span>
+                  </div>
+                  <div
+                    className="flex items-center justify-between text-[11pt]"
+                    style={{
+                      marginTop: `${Math.max(
+                        0,
+                        (Number(form.letterhead_config?.attachment_top_mm ?? 42)) -
+                          (Number(form.letterhead_config?.date_top_mm ?? 34)) -
+                          6,
+                      )}mm`,
+                    }}
+                  >
+                    <span className="font-bold text-slate-800 ml-2">پیوست:</span>
+                    <span className="font-semibold text-slate-900">دارد ({toPersianDigits('1')} برگ)</span>
+                  </div>
+                </div>
+
+                {/* Simulated Body */}
+                <div className="relative z-10 space-y-4 text-justify text-[12pt] leading-[2.1] text-slate-900">
+                  <p className="font-bold">به: مدیریت محترم سازمان / شرکت ...</p>
+                  <p className="font-bold border-b border-slate-300 pb-1">موضوع: معرفی‌نامه و اعلام خدمات مسافرتی</p>
+                  <p style={{ textIndent: '12mm' }}>
+                    با سلام و احترام، بدین‌وسیله به استحضار می‌رساند این متن جهت نمونه‌گیری و سنجش دقت جانمایی حاشیه‌ها، سربرگ و فیلدهای شماره و تاریخ روی ابعاد استاندارد برگه A4 طراحی گردیده است. شما می‌توانید با تغییر اعداد در فرم تنظیمات، موقعیت قرارگیری را دقیقاً منطبق بر سربرگ چاپی خود تراز فرمایید.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

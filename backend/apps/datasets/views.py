@@ -26,7 +26,7 @@ def _check_datasets_module(request):
     user = getattr(request, "user", None)
     if not user or not user.is_authenticated:
         return Response({"error": "احراز هویت الزامی است"}, status=status.HTTP_401_UNAUTHORIZED)
-    if user.is_staff or getattr(user, "role", "") in ("ceo", "admin"):
+    if user.is_staff or getattr(user, "role", "") in ("ceo", "admin", "deputy", "shareholder", "chairman"):
         return None
     company = getattr(user, "company", None)
     if company:
@@ -46,14 +46,10 @@ logger = logging.getLogger(__name__)
 
 @api_view(["GET"])
 def dataset_list(request):
-    """List datasets accessible to the current user's role and operational levels."""
+    """List datasets accessible to the current user's role."""
     gate = _check_datasets_module(request)
     if gate:
         return gate
-
-    # Check operational permission
-    if not getattr(request.user, "can_view", True) and not request.user.is_staff and request.user.role not in ("ceo", "admin"):
-        return Response([])
 
     datasets = Dataset.objects.filter(status="ready")
     if not datasets.exists():
@@ -61,9 +57,9 @@ def dataset_list(request):
         sync_erp_tables_as_datasets()
         datasets = Dataset.objects.filter(status="ready")
 
-    # Role-based filtering: users only see datasets for their role
-    if request.user.role in ("ceo", "admin") or request.user.is_staff:
-        pass  # CEO/Admin see everything
+    # Role-based filtering: privileged roles see everything
+    if request.user.role in ("ceo", "admin", "deputy", "shareholder", "chairman") or request.user.is_staff:
+        pass  # CEO/Admin/Deputy/Shareholder see everything
     else:
         datasets = datasets.filter(allowed_roles__contains=request.user.role)
 
@@ -159,8 +155,8 @@ def dataset_detail(request, pk):
         return Response(status=status.HTTP_404_NOT_FOUND)
 
     # Role check
-    if request.user.role not in ("ceo", "admin") and not request.user.is_staff:
-        if request.user.role not in dataset.allowed_roles and request.user.role not in ("shareholder", "deputy"):
+    if request.user.role not in ("ceo", "admin", "deputy", "shareholder", "chairman") and not request.user.is_staff:
+        if request.user.role not in dataset.allowed_roles:
             return Response(
                 {"error": "You do not have access to this dataset"},
                 status=status.HTTP_403_FORBIDDEN,
@@ -237,19 +233,32 @@ def dataset_query(request, pk):
     except Dataset.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
-    # Role check (mirrors dataset_detail): a non-CEO/staff user may only
-    # query datasets shared with their role.
-    if request.user.role not in ("ceo", "admin") and not request.user.is_staff:
-        if not getattr(request.user, "can_view", True):
-            return Response(
-                {"error": "دسترسی مشاهده برای این کاربر غیرفعال است"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        if request.user.role not in dataset.allowed_roles and request.user.role not in ("shareholder", "deputy"):
-            return Response(
-                {"error": "You do not have access to this dataset"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+    # In BI dashboards, chart querying must be independent of ERP operational view flags (can_view).
+    # Privileged roles, roles in dataset.allowed_roles, or users viewing an accessible dashboard are allowed.
+    has_access = False
+    if request.user.is_staff or request.user.role in ("ceo", "admin", "deputy", "shareholder", "chairman"):
+        has_access = True
+    elif request.user.role in (dataset.allowed_roles or []):
+        has_access = True
+    else:
+        dashboard_id = request.data.get("dashboardId")
+        if dashboard_id:
+            from apps.dashboards.models import Dashboard
+            try:
+                db = Dashboard.objects.get(pk=dashboard_id)
+                if (
+                    request.user.role in (db.allowed_roles or [])
+                    or db.assignments.filter(assigned_to=request.user, is_active=True).exists()
+                ):
+                    has_access = True
+            except Dashboard.DoesNotExist:
+                pass
+
+    if not has_access:
+        return Response(
+            {"error": "You do not have access to this dataset"},
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
     # Check for direct custom SQL query from advanced user
     custom_sql = (request.data.get("custom_sql") or "").strip()

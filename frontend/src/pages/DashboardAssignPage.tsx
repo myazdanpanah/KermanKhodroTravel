@@ -66,8 +66,11 @@ const FILTER_OPERATORS = [
 
 const ROLE_LABELS: Record<string, string> = {
   ceo: 'مدیرعامل',
+  chairman: 'رئیس هیئت مدیره',
+  deputy: 'قائم‌مقام',
   finance: 'مالی',
   sales: 'فروش',
+  shareholder: 'سهام‌دار',
   admin: 'مدیر سیستم',
 }
 

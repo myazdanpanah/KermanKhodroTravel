@@ -32,7 +32,7 @@ export function printCardElement(el: HTMLElement | null, title = 'چاپ سند'
       color: #0f172a !important;
       height: auto !important;
       overflow: visible !important;
-      font-family: Vazirmatn, sans-serif !important;
+      font-family: 'B Nazanin', 'BNazanin', 'KKT Vazirmatn', Vazirmatn, Tahoma, sans-serif !important;
     }
     .overflow-y-auto, .overflow-auto, .overflow-x-auto {
       overflow: visible !important;

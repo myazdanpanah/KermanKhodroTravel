@@ -41,6 +41,98 @@ interface Props {
 
 const QUICK_EMOJIS = ['👍', '❤️', '👏', '😂', '🎉', '🚀', '✅']
 
+const isImageAttachment = (att: AttachmentItem) => {
+  if (att.mime_type && att.mime_type.startsWith('image/')) return true
+  const ext = (att.original_filename || '').split('.').pop()?.toLowerCase()
+  return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext || '')
+}
+
+function ChatImageAttachment({
+  att,
+  onOpenPreview,
+  onDownload,
+}: {
+  att: AttachmentItem
+  onOpenPreview: (att: AttachmentItem) => void
+  onDownload: (att: AttachmentItem) => void
+}) {
+  const [src, setSrc] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    api
+      .get(att.download_url, { responseType: 'blob' })
+      .then((res) => {
+        if (active) {
+          const url = URL.createObjectURL(new Blob([res.data], { type: att.mime_type || 'image/jpeg' }))
+          setSrc(url)
+          setLoading(false)
+        }
+      })
+      .catch(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [att.download_url, att.mime_type])
+
+  return (
+    <div className="group relative my-1 max-w-[280px] sm:max-w-[340px] overflow-hidden rounded-xl border border-black/10 dark:border-white/10 shadow-sm transition hover:shadow-md">
+      {loading ? (
+        <div className="flex h-44 w-full items-center justify-center bg-slate-100 dark:bg-zinc-800">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-nx-blue border-t-transparent" />
+        </div>
+      ) : src ? (
+        <img
+          src={src}
+          alt={att.original_filename}
+          onClick={() => onOpenPreview(att)}
+          className="max-h-80 w-full cursor-pointer object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          loading="lazy"
+        />
+      ) : (
+        <div
+          onClick={() => onOpenPreview(att)}
+          className="flex h-28 cursor-pointer items-center justify-center bg-slate-100 p-3 text-xs text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
+        >
+          <span>کلیک جهت مشاهده تصویر: {att.original_filename}</span>
+        </div>
+      )}
+
+      {/* Floating Action Overlay on Hover */}
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-2 text-white text-[11px]">
+        <span className="truncate max-w-[190px] drop-shadow">{att.original_filename}</span>
+        <div className="pointer-events-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onOpenPreview(att)
+            }}
+            className="rounded p-1 bg-black/40 hover:bg-black/70 backdrop-blur-sm transition"
+            title="مشاهده تصویر در اندازه اصلی"
+          >
+            <Eye className="h-3.5 w-3.5 text-white" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDownload(att)
+            }}
+            className="rounded p-1 bg-black/40 hover:bg-black/70 backdrop-blur-sm transition"
+            title="دانلود تصویر"
+          >
+            <Download className="h-3.5 w-3.5 text-white" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function MessageTimeline({ messages }: Props) {
   const navigate = useNavigate()
   const { user: currentUser } = useAuthStore()
@@ -472,10 +564,21 @@ export default function MessageTimeline({ messages }: Props) {
                           )
                         )}
 
-                        {/* Attachments with In-App Preview */}
+                        {/* Attachments: Images rendered inline like Telegram/Slack, files as chips */}
                         {msg.attachments && msg.attachments.length > 0 && (
                           <div className={`mt-2 space-y-1.5 pt-2 border-t ${isMe ? 'border-white/20' : 'border-slate-200/80 dark:border-zinc-600'}`}>
-                            {msg.attachments.map((att) => (
+                            {/* Inline Images */}
+                            {msg.attachments.filter(isImageAttachment).map((att) => (
+                              <ChatImageAttachment
+                                key={att.id}
+                                att={att}
+                                onOpenPreview={openAttachmentPreview}
+                                onDownload={handleDownloadFile}
+                              />
+                            ))}
+
+                            {/* Document Files */}
+                            {msg.attachments.filter((att) => !isImageAttachment(att)).map((att) => (
                               <div
                                 key={att.id}
                                 className={`flex items-center justify-between gap-3 rounded-xl p-2 text-xs transition-colors ${

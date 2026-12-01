@@ -836,10 +836,11 @@ def dispatch_due_reminders():
 
     now = timezone.now()
 
-    # 1. Due Office Reminders
+    # 1. Due Office Reminders (strictly personal to each reminder's owner)
+    triggered_invoice_ids = set()
     with transaction.atomic():
         due_reminders = list(
-            OfficeReminder.objects.select_for_update(skip_locked=True)
+            OfficeReminder.objects.select_for_update(of=("self",), skip_locked=True)
             .filter(status="pending", remind_at__lte=now)
             .select_related("target_user", "created_by")[:50]
         )
@@ -847,6 +848,9 @@ def dispatch_due_reminders():
             rem.status = "triggered"
             rem.triggered_at = now
             rem.save(update_fields=["status", "triggered_at"])
+
+            if rem.linked_entity_type == "invoice" and rem.linked_entity_id:
+                triggered_invoice_ids.add(str(rem.linked_entity_id))
 
             recipient = rem.target_user or rem.created_by
             if recipient:
@@ -872,15 +876,14 @@ def dispatch_due_reminders():
                     target_id=rem.linked_entity_id or str(rem.id),
                 )
 
-    # 2. Due Invoice Payment Reminders
+    # 2. Due Invoice Payment Reminders (strictly for the issuer/requester only)
     try:
         from apps.billing.models import Invoice
         from apps.billing.services.balance import payer_balance
 
-        User = get_user_model()
         with transaction.atomic():
             due_invoices = list(
-                Invoice.objects.select_for_update(skip_locked=True)
+                Invoice.objects.select_for_update(of=("self",), skip_locked=True)
                 .filter(
                     payment_reminder_at__isnull=False,
                     payment_reminder_at__lte=now,
@@ -889,37 +892,33 @@ def dispatch_due_reminders():
                 )
                 .select_related("requester")[:30]
             )
-            if due_invoices:
-                finance_user_ids = set(
-                    User.objects.filter(is_active=True)
-                    .filter(Q(role="finance") | Q(can_approve=True))
-                    .values_list("id", flat=True)
+            for inv in due_invoices:
+                inv.payment_reminder_sent = True
+                inv.save(update_fields=["payment_reminder_sent"])
+
+                # Avoid duplicate notification if an OfficeReminder already fired for this invoice
+                if str(inv.id) in triggered_invoice_ids or OfficeReminder.objects.filter(
+                    linked_entity_type="invoice",
+                    linked_entity_id=str(inv.id),
+                ).exists():
+                    continue
+
+                if not inv.requester_id:
+                    continue
+
+                # Only notify if the customer still has outstanding balance
+                bal = payer_balance(inv.payer_code).get("balance", 0)
+                if bal <= 0:
+                    continue
+
+                Notification.objects.create(
+                    recipient_id=inv.requester_id,
+                    notification_type="system",
+                    title=f"یادآور پیگیری پرداخت صورت‌حساب {inv.letter_number}",
+                    message=f"بدهی مشتری {inv.payer} با صورت‌حساب شماره {inv.letter_number} را پیگیری کنید.",
+                    target_type="billing_invoice",
+                    target_id=str(inv.id),
                 )
-                for inv in due_invoices:
-                    inv.payment_reminder_sent = True
-                    inv.save(update_fields=["payment_reminder_sent"])
-
-                    # Only notify if the customer still has outstanding balance
-                    bal = payer_balance(inv.payer_code).get("balance", 0)
-                    if bal <= 0:
-                        continue
-
-                    recipient_ids = set(finance_user_ids)
-                    if inv.requester_id:
-                        recipient_ids.add(inv.requester_id)
-
-                    if recipient_ids:
-                        Notification.objects.bulk_create([
-                            Notification(
-                                recipient_id=uid,
-                                notification_type="system",
-                                title=f"یادآور پیگیری پرداخت صورت‌حساب {inv.letter_number}",
-                                message=f"بدهی مشتری {inv.payer} با صورت‌حساب شماره {inv.letter_number} را پیگیری کنید.",
-                                target_type="billing_invoice",
-                                target_id=str(inv.id),
-                            )
-                            for uid in recipient_ids
-                        ])
     except Exception:
         # Never break notification polling if billing app isn't ready
         pass

@@ -23,6 +23,13 @@ urlpatterns = [
     path("correspondence/<int:pk>/business-links/", views.correspondence_business_links),
     path("correspondence/<int:pk>/business-links/<int:link_id>/", views.correspondence_business_link_delete),
     path("correspondence/<int:pk>/tags/", views.correspondence_tags, name="office-correspondence-tags"),
+    path("correspondence/<int:pk>/print-data/", views.correspondence_print_data, name="office-correspondence-print-data"),
+    path("correspondence/<int:pk>/pdf/", views.correspondence_export_pdf, name="office-correspondence-pdf"),
+    path("letterhead-design/", views.office_letterhead_design, name="office-letterhead-design"),
+    path("letterhead-design/reset/", views.office_letterhead_design_reset, name="office-letterhead-design-reset"),
+
+    path("templates/", views.letter_templates, name="office-letter-templates"),
+    path("templates/<int:pk>/", views.letter_template_detail, name="office-letter-template-detail"),
 
     path("tags/", views.office_tags, name="office-tags"),
     path("tags/<int:pk>/", views.office_tag_detail, name="office-tag-detail"),

@@ -8,7 +8,7 @@ interface User {
   first_name: string
   last_name: string
   full_name?: string
-  role: 'finance' | 'sales' | 'deputy' | 'ceo' | 'admin' | 'shareholder'
+  role: 'finance' | 'sales' | 'deputy' | 'ceo' | 'admin' | 'shareholder' | 'chairman'
   department: string
   isStaff?: boolean
   is_superuser?: boolean

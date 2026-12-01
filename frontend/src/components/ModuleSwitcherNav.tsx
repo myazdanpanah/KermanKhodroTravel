@@ -69,7 +69,7 @@ export default function ModuleSwitcherNav({
     user?.role === 'admin' ||
     Boolean(user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi'))
 
-  const isShareholder = user?.role === 'shareholder'
+  const isShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
 
   const filteredModules = MODULES.filter((m) => {
     if (isShareholder && m.id === 'erp') return false

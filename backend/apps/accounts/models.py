@@ -181,6 +181,7 @@ class User(AbstractUser):
         ("ceo", "CEO"),
         ("admin", "Admin"),
         ("shareholder", "Shareholder"),
+        ("chairman", "Chairman"),
     ]
 
     role = models.CharField(max_length=50, choices=ROLE_CHOICES, default="sales")
