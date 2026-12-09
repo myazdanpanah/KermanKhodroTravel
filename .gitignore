@@ -88,3 +88,14 @@ tokens.txt
 
 # Base64 embeds (fonts, logos) — regenerated on demand, can hold large or private assets
 *_b64.txt
+
+# Local agent tooling (project skills, MCP config) — machine-specific, never shared
+.agents/
+.claude/
+
+# One-off local scripts (report and certificate builders, scratch experiments)
+/generate_report.py
+/build_landscape_cert.py
+/original_cert_step192.py
+/test_and_generate_pdf.js
+/frontend/d4.mjs
