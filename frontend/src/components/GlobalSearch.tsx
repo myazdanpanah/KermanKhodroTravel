@@ -9,12 +9,11 @@
  * - Contracts
  * - System navigation destinations
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText,
   Search,
-  X,
   CreditCard,
   Building2,
   Users,
@@ -24,6 +23,7 @@ import {
   Compass,
 } from 'lucide-react';
 import api from '../api/client';
+import { SearchInput } from './ui';
 
 const DESTINATIONS = [
   { label: 'داشبورد مدیریتی ERP', to: '/erp', category: 'page' },
@@ -34,6 +34,7 @@ const DESTINATIONS = [
   { label: 'پرداخت‌ها و تراکنش‌ها', to: '/erp/billing/payments', category: 'page' },
   { label: 'طرف‌های حساب و شرکت‌ها', to: '/erp/billing/payers', category: 'page' },
   { label: 'مشتریان مالی', to: '/erp/customers', category: 'page' },
+  { label: 'تأمین‌کنندگان', to: '/erp/billing/suppliers', category: 'page' },
   { label: 'میزکار اداری و کارتابل', to: '/erp/office', category: 'page' },
   { label: 'فهرست نامه‌ها و مکاتبات', to: '/erp/office/correspondence', category: 'page' },
   { label: 'ثبت و پیش‌نویس نامه جدید', to: '/erp/office/correspondence?new=1', category: 'page' },
@@ -73,14 +74,12 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
   const [serverResults, setServerResults] = useState<ServerSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     setQuery('');
     setServerResults([]);
     setActive(0);
-    window.setTimeout(() => inputRef.current?.focus(), 30);
   }, [open]);
 
   // Execute search against backend
@@ -198,11 +197,12 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
       >
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 border-b border-nx-border px-4 py-1 dark:border-nx-navy-border">
-          <Search className="h-5 w-5 text-nx-blue shrink-0" />
-          <input
-            ref={inputRef}
+          <SearchInput
+            size="lg"
+            className="min-w-0 flex-1 !max-w-none"
+            autoFocus
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={setQuery}
             onKeyDown={(event) => {
               if (event.key === 'Escape') onClose();
               if (event.key === 'ArrowDown') {
@@ -222,20 +222,8 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
               }
             }}
             placeholder="جستجوی همه‌جانبه: موضوع یا شماره نامه، صورت‌حساب، پرداخت، شرکت، مشتری، سرنخ یا صفحه…"
-            className="min-w-0 flex-1 bg-transparent py-3.5 text-sm text-nx-navy outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-nx-mist"
           />
           {loading && <RefreshCw className="h-4 w-4 text-nx-blue animate-spin shrink-0" />}
-          {query && !loading && (
-            <button
-              onClick={() => {
-                setQuery('');
-                setServerResults([]);
-              }}
-              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
           <kbd className="hidden sm:inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-medium text-slate-500 dark:bg-slate-800 dark:text-nx-mist">
             ESC
           </kbd>

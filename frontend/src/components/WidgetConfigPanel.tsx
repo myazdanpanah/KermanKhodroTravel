@@ -7,6 +7,7 @@ import { formatKpiValue, DEFAULT_KPI_FORMAT, type KpiFormat } from '../utils/kpi
 import { PRESET_PALETTES } from '../utils/palettes'
 import { DEFAULT_WIDGET_STYLE, type WidgetStyle } from '../utils/themeConfig'
 import type { FontConfig } from '../utils/chartDefaults'
+import { Select } from './ui'
 
 interface WidgetFilter {
   col: string
@@ -673,7 +674,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
           {/* Dataset */}
           <div>
             <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">مجموعه داده</label>
-            <select
+            <Select
               value={selectedDatasetId || ''}
               onChange={(e) => setSelectedDatasetId(e.target.value ? parseInt(e.target.value) : null)}
               className="w-full px-4 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
@@ -684,7 +685,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   {ds.name} ({ds.column_names.length} ستون)
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Custom SQL Query Editor (Advanced Users) */}
@@ -836,7 +837,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       بُعد سطرها (ردیف‌های یکتا - مثلاً مشتری):
                       <span className="text-rose-500 mr-1">*</span>
                     </label>
-                    <select
+                    <Select
                       value={pivotConfig.rowDimension}
                       onChange={(e) => setPivotConfig({ ...pivotConfig, rowDimension: e.target.value })}
                       className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
@@ -845,7 +846,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       {selectedDataset.column_names.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
-                    </select>
+                    </Select>
                     <p className="text-[10px] text-slate-400 dark:text-nx-mist mt-0.5">
                       هر مقدار یکتا از این ستون، یک سطر از جدول را تشکیل می‌دهد (مانند نام طرف‌حساب یا مشتری).
                     </p>
@@ -857,7 +858,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       بُعد ستون‌ها (عناوین ستون‌های پویا - مثلاً نوع خدمت/فاکتور):
                       <span className="text-rose-500 mr-1">*</span>
                     </label>
-                    <select
+                    <Select
                       value={pivotConfig.colDimension}
                       onChange={(e) => setPivotConfig({ ...pivotConfig, colDimension: e.target.value })}
                       className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
@@ -866,7 +867,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       {selectedDataset.column_names.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
-                    </select>
+                    </Select>
                     <p className="text-[10px] text-slate-400 dark:text-nx-mist mt-0.5">
                       مقادیر این ستون به عنوان ستون‌های جدول چیده می‌شوند (مانند پرواز، هتل، قطار).
                     </p>
@@ -878,7 +879,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-nx-mist mb-1">
                         ستون مقدار (محاسبه):
                       </label>
-                      <select
+                      <Select
                         value={pivotConfig.metricCol}
                         onChange={(e) => setPivotConfig({ ...pivotConfig, metricCol: e.target.value })}
                         className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
@@ -887,14 +888,14 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         {selectedDataset.column_names.map((c) => (
                           <option key={c} value={c}>{c}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-nx-mist mb-1">
                         تابع تجمیع:
                       </label>
-                      <select
+                      <Select
                         value={pivotConfig.aggFunc || 'COUNT'}
                         onChange={(e) => setPivotConfig({ ...pivotConfig, aggFunc: e.target.value as any })}
                         className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
@@ -905,7 +906,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         <option value="COUNT_DISTINCT">تعداد یکتا (COUNT DISTINCT)</option>
                         <option value="MIN">حداقل (MIN)</option>
                         <option value="MAX">حداکثر (MAX)</option>
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -1000,16 +1001,16 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         <div className="flex items-center gap-1">
                           {metric ? (
                             <div className="flex items-center gap-0.5">
-                              <select
+                              <Select
                                 value={metrics[col]}
                                 onChange={(e) => setAggFunc(col, e.target.value)}
-                                className="text-[10px] px-1 py-0.5 bg-nx-warning-100 dark:bg-nx-warning-900/40 text-nx-warning-700 dark:text-nx-warning-300 rounded-full border-0 outline-none cursor-pointer font-medium"
-                                title="تابع تجمیع"
+                                size="sm"
+                                ariaLabel="تابع تجمیع"
                               >
                                 {AGG_OPTIONS.map((f) => (
                                   <option key={f} value={f}>{f}</option>
                                 ))}
-                              </select>
+                              </Select>
                               <button
                                 onClick={() => toggleMetric(col)}
                                 className="text-[10px] w-3.5 h-3.5 flex items-center justify-center text-nx-warning-500 hover:text-nx-warning-700 hover:bg-nx-warning-200 rounded-full transition"
@@ -1086,7 +1087,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   .map((col) => (
                     <div key={col} className="flex items-center gap-2 px-2 py-1.5 bg-white dark:bg-nx-navy-elevated rounded-lg">
                       <span className="text-sm text-nx-navy dark:text-nx-mist flex-1">{col}</span>
-                      <select
+                      <Select
                         value={dateTruncs[col] || ''}
                         onChange={(e) => {
                           setDateTruncs((prev) => {
@@ -1107,7 +1108,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         <option value="month">ماه</option>
                         <option value="week">هفته</option>
                         <option value="day">روز</option>
-                      </select>
+                      </Select>
                     </div>
                   ))}
               </div>
@@ -1150,7 +1151,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-nx-mist mb-1">
                         میزان اول (شاخص A):
                       </label>
-                      <select
+                      <Select
                         value={kpiFormula.metricA.col}
                         onChange={(e) => setKpiFormula({
                           ...kpiFormula,
@@ -1162,13 +1163,13 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         {selectedDataset.column_names.map((col) => (
                           <option key={col} value={col}>{col}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-nx-mist mb-1">
                         تابع تجمیعی A:
                       </label>
-                      <select
+                      <Select
                         value={kpiFormula.metricA.agg}
                         onChange={(e) => setKpiFormula({
                           ...kpiFormula,
@@ -1179,7 +1180,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         {AGG_OPTIONS.map((agg) => (
                           <option key={agg} value={agg}>{agg}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -1234,7 +1235,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-nx-mist mb-1">
                         میزان دوم (شاخص B):
                       </label>
-                      <select
+                      <Select
                         value={kpiFormula.metricB.col}
                         onChange={(e) => setKpiFormula({
                           ...kpiFormula,
@@ -1246,13 +1247,13 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         {selectedDataset.column_names.map((col) => (
                           <option key={col} value={col}>{col}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-nx-mist mb-1">
                         تابع تجمیعی B:
                       </label>
-                      <select
+                      <Select
                         value={kpiFormula.metricB.agg}
                         onChange={(e) => setKpiFormula({
                           ...kpiFormula,
@@ -1263,7 +1264,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         {AGG_OPTIONS.map((agg) => (
                           <option key={agg} value={agg}>{agg}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -1307,7 +1308,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 {widgetFilters.map((f, idx) => (
                   <div key={idx} className="flex items-center gap-1.5 bg-white dark:bg-nx-navy-elevated rounded-lg p-2">
                     {/* Column */}
-                    <select
+                    <Select
                       value={f.col}
                       onChange={(e) => {
                         const next = [...widgetFilters]
@@ -1319,10 +1320,10 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       {selectedDataset.column_names.map((col) => (
                         <option key={col} value={col}>{col}</option>
                       ))}
-                    </select>
+                    </Select>
 
                     {/* Operator */}
-                    <select
+                    <Select
                       value={f.op}
                       onChange={(e) => {
                         const next = [...widgetFilters]
@@ -1340,7 +1341,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       <option value="lte">کوچکتر مساوی</option>
                       <option value="starts_with">شروع با</option>
                       <option value="ends_with">پایان با</option>
-                    </select>
+                    </Select>
 
                     {/* Value */}
                     <input
@@ -1375,7 +1376,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               <div className="flex gap-3">
                 <div className="flex-1">
                   <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">مرتب‌سازی</label>
-                  <select
+                  <Select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
@@ -1383,7 +1384,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     <option value="none">بدون مرتب‌سازی</option>
                     <option value="asc">صعودی (کم به زیاد)</option>
                     <option value="desc">نزولی (زیاد به کم)</option>
-                  </select>
+                  </Select>
                 </div>
                 <div className="flex-1">
                   <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">تعداد نمایش (محدودیت)</label>
@@ -1533,7 +1534,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               {/* Format type */}
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">نوع قالب</label>
-                <select
+                <Select
                   value={kpiFormat.type}
                   onChange={(e) => setKpiFormat({ ...kpiFormat, type: e.target.value as KpiFormat['type'] })}
                   className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
@@ -1542,7 +1543,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   <option value="number">عدد</option>
                   <option value="currency">ارز</option>
                   <option value="percentage">درصد</option>
-                </select>
+                </Select>
               </div>
 
               {/* Currency symbol (only for currency) */}
@@ -1653,7 +1654,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               {/* Legend Position */}
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">موقعیت راهنما</label>
-                <select
+                <Select
                   value={widgetStyle.legendPosition}
                   onChange={(e) => setWidgetStyle({ ...widgetStyle, legendPosition: e.target.value as WidgetStyle['legendPosition'] })}
                   className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
@@ -1663,7 +1664,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   <option value="left">چپ</option>
                   <option value="right">راست</option>
                   <option value="hidden">مخفی</option>
-                </select>
+                </Select>
               </div>
 
               {/* Tooltip Style */}
@@ -1770,7 +1771,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     }}
                     className="w-7 h-7 rounded-lg border border-nx-mist dark:border-nx-muted cursor-pointer"
                   />
-                  <select
+                  <Select
                     value={rule.column}
                     onChange={(e) => {
                       const next = [...condRules]
@@ -1783,8 +1784,8 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     {selectedColumns.map((col) => (
                       <option key={col} value={col}>{col}</option>
                     ))}
-                  </select>
-                  <select
+                  </Select>
+                  <Select
                     value={rule.op}
                     onChange={(e) => {
                       const next = [...condRules]
@@ -1799,7 +1800,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     <option value="lte">≤</option>
                     <option value="eq">=</option>
                     <option value="between">بین</option>
-                  </select>
+                  </Select>
                   <input
                     type="number"
                     value={rule.value}

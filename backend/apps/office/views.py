@@ -559,11 +559,32 @@ def office_meta(request):
         except Exception:
             pass
 
+    # Organizations the letter filter offers: the suppliers section, plus the
+    # custom names the secretariat allows (its general tags).
+    organizations = set()
+    if not board_or_sh:
+        try:
+            from apps.finance.models import Supplier
+            for sname in (
+                Supplier.objects.filter(company=company, is_active=True)
+                .values_list("name", flat=True)[:500]
+            ):
+                v = str(sname or "").strip()
+                if v:
+                    organizations.add(v)
+        except Exception:
+            pass
+    for tname in OfficeTag.objects.filter(company=company, category="general").values_list("name", flat=True):
+        v = str(tname or "").strip()
+        if v:
+            organizations.add(v)
+
     return success_response(data={
         "secretariats": SecretariatSerializer(
             Secretariat.objects.filter(company=company, is_active=True), many=True).data,
         "users": flat_users,
         "user_groups": user_groups,
+        "organizations": sorted(organizations),
         "counterparty_organizations": sorted(logged_orgs),
         "customers": customers_list,
         "teams": [] if board_or_sh else [

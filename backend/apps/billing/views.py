@@ -253,6 +253,64 @@ def payer_balance_view(request, code: str):
     return Response(payer_balance(code))
 
 
+# ── suppliers ────────────────────────────────────────────────────────────
+
+
+def _supplier_payload(supplier) -> dict:
+    from apps.finance.serializers import SupplierSerializer
+
+    return dict(SupplierSerializer(supplier).data)
+
+
+@api_view(["GET", "POST"])
+@perm_required("can_view")
+def supplier_list_create(request):
+    """Suppliers of the company: the same records the finance module keeps."""
+    from apps.finance.models import Supplier
+    from apps.finance.serializers import SupplierSerializer
+
+    company = request.user.company
+    if request.method == "GET":
+        queryset = Supplier.objects.filter(company=company)
+        search = (request.query_params.get("search") or "").strip()
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search)
+                | Q(national_id__icontains=search)
+                | Q(service_type__icontains=search)
+            )
+        return Response([_supplier_payload(s) for s in queryset[:500]])
+
+    if not has_perm(request.user, "can_manage_companies"):
+        return _error("شما مجوز مدیریت تأمین‌کنندگان را ندارید.", status.HTTP_403_FORBIDDEN)
+    serializer = SupplierSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    supplier = serializer.save(company=company)
+    return Response(_supplier_payload(supplier), status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET", "PUT", "PATCH", "DELETE"])
+@perm_required("can_view")
+def supplier_detail(request, pk: int):
+    from apps.finance.models import Supplier
+    from apps.finance.serializers import SupplierSerializer
+
+    supplier = Supplier.objects.filter(pk=pk, company=request.user.company).first()
+    if supplier is None:
+        return _error("تأمین‌کننده یافت نشد.", status.HTTP_404_NOT_FOUND)
+    if request.method == "GET":
+        return Response(_supplier_payload(supplier))
+    if not has_perm(request.user, "can_manage_companies"):
+        return _error("شما مجوز مدیریت تأمین‌کنندگان را ندارید.", status.HTTP_403_FORBIDDEN)
+    if request.method == "DELETE":
+        supplier.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    serializer = SupplierSerializer(supplier, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(_supplier_payload(supplier))
+
+
 @api_view(["GET"])
 @perm_required("can_view")
 def aging_report_view(request):

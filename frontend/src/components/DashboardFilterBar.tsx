@@ -3,6 +3,7 @@ import { useDashboardStore, controlFiltersToQuery, type DashboardFilterControl }
 import { X, Plus, Filter, ChevronDown, ChevronUp, Calendar, Search, CheckSquare, Sliders, Trash2, Shield, RotateCcw } from 'lucide-react'
 import api from '../api/client'
 import { useAuthStore } from '../store/authStore'
+import { SearchInput, Select } from './ui'
 
 interface Dataset {
   id: number
@@ -381,41 +382,44 @@ export default function DashboardFilterBar() {
                 <div className="text-xs font-medium text-nx-navy dark:text-nx-mist">فیلتر جدید</div>
 
                 {/* Dataset selector */}
-                <select
+                <Select
+                  size="sm"
+                  ariaLabel="مجموعه داده"
                   value={newControlDatasetId || ''}
                   onChange={(e) => setNewControlDatasetId(e.target.value ? parseInt(e.target.value) : null)}
-                  className="w-full px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
                 >
                   <option value="">مجموعه داده...</option>
                   {datasets.filter((d) => datasetIds.includes(d.id)).map((ds) => (
                     <option key={ds.id} value={ds.id}>{ds.name}</option>
                   ))}
-                </select>
+                </Select>
 
                 {/* Column selector */}
                 {dsForNewControl && (
-                  <select
+                  <Select
+                    size="sm"
+                    ariaLabel="ستون داده"
                     value={newControlCol}
                     onChange={(e) => setNewControlCol(e.target.value)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
                   >
                     <option value="">ستون...</option>
                     {dsForNewControl.column_names.map((col) => (
                       <option key={col} value={col}>{col}</option>
                     ))}
-                  </select>
+                  </Select>
                 )}
 
                 {/* Type selector */}
-                <select
+                <Select
+                  size="sm"
+                  ariaLabel="نوع فیلتر"
                   value={newControlType}
                   onChange={(e) => setNewControlType(e.target.value as DashboardFilterControl['type'])}
-                  className="w-full px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
                 >
                   {CONTROL_TYPES.map((ct) => (
                     <option key={ct.value} value={ct.value}>{ct.label}</option>
                   ))}
-                </select>
+                </Select>
 
                 {/* Label */}
                 <input
@@ -487,27 +491,17 @@ function FilterControlWidget({
     return (
       <div className="min-w-[160px]">
         <label className="block text-[10px] text-nx-muted mb-0.5 font-medium">{control.label}</label>
-        <div className="relative">
-          <select
-            value={String(control.value || '')}
-            onChange={(e) => onChange(e.target.value || null)}
-            className="w-full px-2 py-1.5 pr-6 rounded-lg border border-nx-mist dark:border-nx-muted text-xs bg-white dark:bg-nx-navy dark:text-slate-100 focus:ring-1 focus:ring-nx-blue outline-none appearance-none"
-          >
-            <option value="">همه</option>
-            {(control.options || []).map((opt) => (
-              <option key={opt} value={opt}>{opt}</option>
-            ))}
-          </select>
-          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-nx-mist pointer-events-none" />
-          {control.value && (
-            <button
-              onClick={() => onChange(null)}
-              className="absolute left-5 top-1/2 -translate-y-1/2 text-nx-mist hover:text-nx-muted"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </div>
+        <Select
+          size="sm"
+          ariaLabel={control.label}
+          value={String(control.value || '')}
+          onChange={(e) => onChange(e.target.value || null)}
+        >
+          <option value="">همه</option>
+          {(control.options || []).map((opt) => (
+            <option key={opt} value={opt}>{opt}</option>
+          ))}
+        </Select>
       </div>
     )
   }
@@ -550,24 +544,13 @@ function FilterControlWidget({
     return (
       <div className="min-w-[160px]">
         <label className="block text-[10px] text-nx-muted mb-0.5 font-medium">{control.label}</label>
-        <div className="relative">
-          <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-nx-mist pointer-events-none" />
-          <input
-            type="text"
-            value={String(control.value || '')}
-            onChange={(e) => onChange(e.target.value || null)}
-            placeholder="جستجو..."
-            className="w-full pr-7 pl-6 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted text-xs focus:ring-1 focus:ring-nx-blue outline-none"
-          />
-          {control.value && (
-            <button
-              onClick={() => onChange(null)}
-              className="absolute left-2 top-1/2 -translate-y-1/2 text-nx-mist hover:text-nx-muted"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          size="sm"
+          value={String(control.value || '')}
+          onChange={(next) => onChange(next || null)}
+          placeholder="جستجو..."
+          ariaLabel={control.label}
+        />
       </div>
     )
   }

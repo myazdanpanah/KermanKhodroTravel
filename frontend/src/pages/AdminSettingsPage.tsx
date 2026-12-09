@@ -434,8 +434,10 @@ export default function AdminSettingsPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 mb-6">
+        <div className="flex flex-col gap-2 mb-6 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1 sm:max-w-md">
           <SegmentedTabs
+            fit
             label="بخش‌های مدیریت کاربران"
             value={activeTab}
             onChange={(next) => setActiveTab(next as typeof activeTab)}
@@ -445,6 +447,7 @@ export default function AdminSettingsPage() {
               { value: 'roles', label: <><Tag className="h-4 w-4" /> مدیریت نقش‌ها</> },
             ]}
           />
+          </div>
           <Link to="/admin/superset" className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy">
             <Database className="w-4 h-4" /> وضعیت Superset
           </Link>

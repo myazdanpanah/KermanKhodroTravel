@@ -8,7 +8,7 @@ import {
   ArrowRight, Archive, BadgeCheck, Building2, Download, Eye, FileText, Link2, Maximize2, MessageSquare,
   Minimize2, Paperclip, Pencil, Plus, Printer, Send, Tag, Trash2, Upload, Users, X,
 } from 'lucide-react';
-import { Select as AntDSelect } from 'antd';
+
 import { Button, SearchInput } from '../../components/ui';
 import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
@@ -29,7 +29,7 @@ import { EntityAttachmentModal } from '../messaging/components/EntityAttachmentM
 import type { EntityItem } from '../../api/messaging';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select } from '../../components/ui'
+import { Select, TagPicker } from '../../components/ui'
 
 const TYPE_LABEL: Record<string, string> = {
   incoming: 'وارده',
@@ -423,17 +423,15 @@ export default function CorrespondenceDetailPage() {
           <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
         </span>
         <div className="min-w-[220px] flex-1">
-          <AntDSelect
-            mode={letter.correspondence_type === 'circular' ? 'multiple' : 'tags'}
-            allowClear
-            size="small"
-            style={{ width: '100%' }}
+          <TagPicker
+            ariaLabel="برچسب‌های نامه"
+            allowCreate={letter.correspondence_type !== 'circular'}
             placeholder="افزودن برچسب…"
             value={(letter.tags || []).map((t) => t.name)}
-            options={(meta?.tags || [])
+            items={(meta?.tags || [])
               .filter((t) => (letter.correspondence_type === 'circular' ? t.category === 'circular' : t.category === 'general'))
               .map((t) => ({ value: t.name, label: t.name }))}
-            onChange={async (names: string[]) => {
+            onChange={async (names) => {
               try {
                 const res = await officeApi.setLetterTags(letter.id, { tag_names: names });
                 setLetter({ ...letter, tags: res.data.data });

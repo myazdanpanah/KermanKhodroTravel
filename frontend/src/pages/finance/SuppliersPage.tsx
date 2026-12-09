@@ -12,6 +12,7 @@ interface SupplierItem {
   national_id: string
   phone: string
   mobile: string
+  service_type: string
   balance: number
   is_active: boolean
 }
@@ -25,7 +26,7 @@ export default function SuppliersPage() {
   const [search, setSearch] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({
-    name: '', national_id: '', phone: '', mobile: '', email: '', address: '',
+    name: '', national_id: '', phone: '', mobile: '', email: '', address: '', service_type: '',
   })
 
   useEffect(() => { fetchSuppliers() }, [])
@@ -47,7 +48,7 @@ export default function SuppliersPage() {
       await createSupplier(form)
       toast('تأمین‌کننده ایجاد شد', 'success')
       setShowCreate(false)
-      setForm({ name: '', national_id: '', phone: '', mobile: '', email: '', address: '' })
+      setForm({ name: '', national_id: '', phone: '', mobile: '', email: '', address: '', service_type: '' })
       fetchSuppliers()
     } catch {
       toast('خطا در ایجاد تأمین‌کننده', 'error')
@@ -118,6 +119,7 @@ export default function SuppliersPage() {
                   <th className="px-5 py-3 text-right text-nx-mist font-medium">نام</th>
                   <th className="px-5 py-3 text-right text-nx-mist font-medium">کد ملی</th>
                   <th className="px-5 py-3 text-right text-nx-mist font-medium">تلفن</th>
+                  <th className="px-5 py-3 text-right text-nx-mist font-medium">نوع خدمات</th>
                   <th className="px-5 py-3 text-right text-nx-mist font-medium">مانده حساب</th>
                   <th className="px-5 py-3 text-center text-nx-mist font-medium">عملیات</th>
                 </tr>
@@ -128,6 +130,7 @@ export default function SuppliersPage() {
                     <td className="px-5 py-3 text-white font-medium">{s.name}</td>
                     <td className="px-5 py-3 text-nx-mist font-mono">{s.national_id || '—'}</td>
                     <td className="px-5 py-3 text-nx-mist">{s.phone || s.mobile || '—'}</td>
+                    <td className="px-5 py-3 text-nx-mist">{s.service_type || '—'}</td>
                     <td className="px-5 py-3 text-nx-warning-400 font-bold">{formatIRR(s.balance)}</td>
                     <td className="px-5 py-3 text-center">
                       <button onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-400 transition disabled:opacity-40">
@@ -192,6 +195,13 @@ export default function SuppliersPage() {
                 <label className="block text-sm text-nx-mist mb-1">آدرس</label>
                 <input type="text" value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
+              </div>
+              <div>
+                <label className="block text-sm text-nx-mist mb-1">نوع خدمات</label>
+                <input type="text" value={form.service_type} onChange={e => setForm(f => ({ ...f, service_type: e.target.value }))}
+                  placeholder="این تأمین‌کننده چه خدمتی به ما می‌دهد؟"
+                  className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
+                <p className="mt-1 text-[11px] text-nx-mist">فعلاً دستی پر می‌شود؛ بعد از ساخت جدول خدمات، چندگانه می‌شود.</p>
               </div>
         </div>
       </Dialog>

@@ -718,9 +718,9 @@ export default function SettingsPage() {
 
   const tabs = [
     { id: 'modules' as const, label: 'مدیریت ماژول‌ها', icon: Puzzle },
-    { id: 'users' as const, label: 'کاربران و دسترسی‌ها', icon: Users },
+    { id: 'users' as const, label: 'کاربران و دسترسی', icon: Users },
     { id: 'branding' as const, label: 'برندینگ', icon: Palette },
-    { id: 'letterhead' as const, label: 'سربرگ و اطلاعات نامه', icon: FileText },
+    { id: 'letterhead' as const, label: 'سربرگ نامه', icon: FileText },
     { id: 'org' as const, label: 'ساختار سازمانی', icon: Building2 },
     { id: 'secretariats' as const, label: 'دبیرخانه‌ها', icon: Inbox },
     { id: 'sms' as const, label: 'تنظیمات پیامک', icon: MessageSquare },
@@ -736,8 +736,9 @@ export default function SettingsPage() {
           <p className="mt-1 text-sm text-slate-500 dark:text-nx-mist">مدیریت ماژول‌ها، کاربران و ساختار سازمانی</p>
         </div>
         {/* Tabs */}
-        <div className="mb-6 overflow-x-auto pb-1">
+        <div className="mb-6 min-w-0">
           <SegmentedTabs
+            fit
             label="بخش‌های تنظیمات"
             value={activeTab}
             onChange={(next) => setActiveTab(next as typeof activeTab)}
@@ -748,7 +749,7 @@ export default function SettingsPage() {
                 value: tab.id,
                 label: (
                   <>
-                    <Icon className="h-4 w-4" /> {tab.label}
+                    <Icon className="h-4 w-4 me-1.5" />{tab.label}
                   </>
                 ),
               }

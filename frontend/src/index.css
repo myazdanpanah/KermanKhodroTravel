@@ -1106,6 +1106,72 @@ html.dark,
   line-height: 1;
 }
 
+/* A segment's label is one word or a short phrase, never two lines: a wrapped
+   label made the strip taller than the row it sits in and pushed the page's
+   content down. */
+.nx-segmented .lg-tab-text {
+  white-space: nowrap;
+}
+
+/* ─── Tab strip that fits the page ────────────────────────────────────
+   Glisse sizes every segment from `--lg-tab-width` (84px) and steps the
+   thumb by the same number. A Persian label is often wider than 84px, so it
+   wrapped onto a second line and the strip grew past its column, which put a
+   scrollbar under the tabs. The fit variant gives each segment one equal
+   share of the bar: one line per label, every option on screen, and no
+   sideways scroll. */
+.nx-segmented-fit {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.nx-segmented-fit .lg-segmented {
+  display: flex;
+  width: 100%;
+  --lg-tab-width: calc(100% / var(--nx-seg-count, 1));
+}
+
+/* The labels row carries a negative margin and matching padding so a lifted
+   lens has room to paint outside the bar. Here that room made the row 32px
+   narrower than the bar, so each segment sat closer than the thumb's own
+   step. Dropping the side room lines the row up with the bar exactly. */
+.nx-segmented-fit .lg-tab-labels {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.nx-segmented-fit :is(.lg-tab, .lg-tab-copy) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 0 3px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.nx-segmented-fit .lg-tab-text {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* Between a laptop and a wide screen the shares get narrow, and the glyph in
+   front of each word costs the room the word needs. The words are the label. */
+@media (max-width: 1279px) {
+  .nx-segmented-fit .lg-tab-text svg {
+    display: none;
+  }
+}
+
+/* The thumb already steps by `--lg-tab-width`, so feeding it a share of the
+   bar above puts it on the selected segment with no extra rule. */
+.nx-segmented-fit .lg-segmented-thumb {
+  width: calc(100% / var(--nx-seg-count, 1) - var(--lg-thumb-inset) * 2);
+}
+
 /* The lock screen owns the window: the app shell underneath is not painted. */
 body.nx-session-locked #root {
   display: none;

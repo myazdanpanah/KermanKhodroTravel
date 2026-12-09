@@ -192,6 +192,13 @@ class Supplier(models.Model):
     email = models.EmailField(blank=True, default="")
     address = models.TextField(blank=True, default="")
     postal_code = models.CharField(max_length=10, blank=True, default="")
+    service_type = models.CharField(
+        max_length=200,
+        blank=True,
+        default="",
+        verbose_name="نوع خدمات",
+        help_text="تأمین‌کننده چه خدمتی به ما می‌دهد (موقتاً دستی)",
+    )
     balance = models.BigIntegerField(default=0, help_text="مانده حساب (ریال)")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -221,6 +221,8 @@ export interface OfficeMeta {
   users: OfficeMetaUser[];
   user_groups?: OfficeMetaUserGroup[];
   counterparty_organizations?: string[];
+  /** Suppliers plus the custom names the secretariat allows. */
+  organizations?: string[];
   customers?: OfficeCustomerOption[];
   teams: OfficeMetaTeam[];
   divisions: OfficeMetaDivision[];

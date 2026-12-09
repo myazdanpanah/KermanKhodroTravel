@@ -6,9 +6,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, X, Inbox, Clock, Send, Eye, FileEdit, AlertTriangle, Archive, Paperclip,
-  CheckCircle2, AlertCircle, Loader2, FileText, Tag, Building2, Maximize2, Minimize2,
+  CheckCircle2, AlertCircle, Loader2, FileText, Building2, Maximize2, Minimize2,
 } from 'lucide-react';
-import { Select as AntDSelect } from 'antd';
 import { officeApi, Letter, OfficeMeta, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
@@ -21,7 +20,7 @@ import HotelReservationForm, {
   formatHotelReservationBody,
 } from './HotelReservationForm';
 import CounterpartyOrgInput from './CounterpartyOrgInput';
-import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput } from '../../components/ui'
+import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput, ComboBox, TagPicker } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -85,9 +84,6 @@ export default function CorrespondenceListPage({
   const [search, setSearch] = useState('');
   const [selectedOrg, setSelectedOrg] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
-  const [tagQuery, setTagQuery] = useState('');
-  const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
-  const tagBoxRef = useRef<HTMLDivElement>(null);
   const [showForm, setShowForm] = useState(params.get('new') === '1');
   const [bodyExpanded, setBodyExpanded] = useState(false);
   const defaultType = mode === 'circular' ? 'circular' : mode === 'operational_doc' ? 'operational_doc' : 'internal';
@@ -137,24 +133,6 @@ export default function CorrespondenceListPage({
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (tagBoxRef.current && !tagBoxRef.current.contains(event.target as Node)) {
-        setTagDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    const trimmed = tagQuery.trim();
-    const timer = window.setTimeout(() => {
-      setSelectedTag(trimmed);
-    }, trimmed ? 250 : 0);
-    return () => window.clearTimeout(timer);
-  }, [tagQuery]);
 
   useEffect(() => {
     officeApi.getMeta().then((res) => setMeta(res.data.data)).catch(() => toast('خطا در دریافت تنظیمات', 'error'));
@@ -349,98 +327,7 @@ export default function CorrespondenceListPage({
     return all.filter((t) => t.category === 'general');
   }, [meta?.tags, mode]);
 
-  const normalizeTagText = (value: string) =>
-    value
-      .trim()
-      .toLowerCase()
-      .replace(/[ي]/g, 'ی')
-      .replace(/[ك]/g, 'ک')
-      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-
-  const filteredAvailableTags = useMemo(() => {
-    const q = normalizeTagText(tagQuery);
-    if (!q) return availableTags;
-    return availableTags.filter((t) => normalizeTagText(t.name).includes(q));
-  }, [availableTags, tagQuery]);
-
-  const selectTagValue = (tagName: string) => {
-    setTagQuery(tagName);
-    setSelectedTag(tagName);
-    setTagDropdownOpen(false);
-  };
-
-  const renderTagSearch = () => (
-    <div ref={tagBoxRef} className="relative">
-      <div
-        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-          selectedTag || tagDropdownOpen
-            ? 'border-nx-blue bg-nx-blue/5 text-nx-navy dark:border-nx-teal dark:text-white'
-            : 'border-nx-border bg-white text-nx-navy hover:border-nx-blue/40 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white'
-        }`}
-      >
-        <Tag className="h-3.5 w-3.5 shrink-0 text-nx-mist" />
-        <input
-          type="text"
-          value={tagQuery}
-          onFocus={() => setTagDropdownOpen(true)}
-          onChange={(e) => {
-            setTagQuery(e.target.value);
-            setTagDropdownOpen(true);
-          }}
-          placeholder="جستجوی برچسب..."
-          className="w-36 bg-transparent text-xs outline-none placeholder:text-nx-mist dark:text-white sm:w-44"
-        />
-        {(tagQuery || selectedTag) && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            icon={X}
-            onClick={() => selectTagValue('')}
-            title="پاک کردن فیلتر برچسب"
-            aria-label="پاک کردن فیلتر برچسب"
-          />
-        )}
-      </div>
-
-      {tagDropdownOpen && (
-        <div className="absolute right-0 z-30 mt-1.5 max-h-60 w-60 overflow-y-auto rounded-xl border border-nx-border bg-white p-1 shadow-lg dark:border-nx-navy-border dark:bg-nx-navy-elevated">
-          {filteredAvailableTags.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-nx-mist">
-              {tagQuery.trim()
-                ? `جستجو بر اساس «${tagQuery.trim()}»`
-                : 'برچسبی تعریف نشده است'}
-            </div>
-          ) : (
-            filteredAvailableTags.map((t) => (
-              <Button
-                key={t.id}
-                type="button"
-                variant={selectedTag === t.name ? 'primary' : 'ghost'}
-                size="sm"
-                className="!w-full !justify-between"
-                onClick={() => selectTagValue(selectedTag === t.name ? '' : t.name)}
-              >
-                <span className="flex items-center gap-2 truncate">
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: t.color || '#3678F6' }}
-                  />
-                  <span className="truncate">{t.name}</span>
-                </span>
-                {t.category === 'circular' && mode === 'letters' && (
-                  <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-nx-mist dark:bg-white/10">
-                    بخش‌نامه
-                  </span>
-                )}
-              </Button>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
+  const selectTagValue = (tagName: string) => setSelectedTag(tagName);
 
   const pageTitle =
     mode === 'circular' ? 'بخش‌نامه‌ها' : mode === 'operational_doc' ? 'اسناد عملیاتی' : 'نامه‌ها';
@@ -472,7 +359,6 @@ export default function CorrespondenceListPage({
             className="min-w-0"
             value={selectedTag ? null : bucket}
             onChange={(next) => {
-              setTagQuery('');
               setSelectedTag('');
               setBucket(next);
             }}
@@ -489,13 +375,11 @@ export default function CorrespondenceListPage({
               ),
             }))}
           />
-          {renderTagSearch()}
         </FilterBar>
       )}
 
       {(mode === 'circular' || availableTags.length > 0) && (
         <FilterBar label="برچسب‌ها">
-          {mode !== 'letters' && renderTagSearch()}
           {availableTags.length > 0 && (
             <FilterTabs
               label="برچسب‌ها"
@@ -529,26 +413,20 @@ export default function CorrespondenceListPage({
             className="min-w-[220px] flex-1"
             value={search}
             onChange={setSearch}
-            placeholder="جستجو در موضوع، شماره، سازمان یا فرستنده..."
+            placeholder="جستجو در شماره نامه، موضوع، سازمان، فرستنده یا برچسب..."
           />
-          {((meta?.counterparty_organizations && meta.counterparty_organizations.length > 0) ||
-            (meta?.customers && meta.customers.length > 0)) && (
+          {(meta?.organizations?.length ?? 0) > 0 && (
             <div className="w-full sm:w-64">
-              <AntDSelect
-                showSearch
-                allowClear
-                style={{ width: '100%' }}
-                size="small"
-                placeholder="فیلتر سازمان / ایرلاین / هتل / مشتری"
-                value={selectedOrg || undefined}
-                onChange={(val) => setSelectedOrg(val || '')}
-                optionFilterProp="label"
-                options={Array.from(
-                  new Set([
-                    ...(meta?.counterparty_organizations || []),
-                    ...(meta?.customers || []).map((c) => c.name),
-                  ]),
-                ).map((orgName) => ({ value: orgName, label: orgName }))}
+              <ComboBox
+                size="md"
+                ariaLabel="فیلتر سازمان"
+                placeholder="فیلتر سازمان"
+                value={selectedOrg}
+                onChange={setSelectedOrg}
+                items={[
+                  { value: '', label: 'همه سازمان‌ها' },
+                  ...(meta?.organizations || []).map((name) => ({ value: name, label: name })),
+                ]}
               />
             </div>
           )}
@@ -698,14 +576,13 @@ export default function CorrespondenceListPage({
                 <span className="block mb-1">
                   {mode === 'circular' ? 'برچسب / دسته‌بندی بخش‌نامه' : 'برچسب‌ها (برای جستجو و دسته‌بندی)'}
                 </span>
-                <AntDSelect
-                  mode={mode === 'circular' ? 'multiple' : 'tags'}
-                  allowClear
-                  style={{ width: '100%' }}
+                <TagPicker
+                  ariaLabel="برچسب‌ها"
+                  allowCreate={mode !== 'circular'}
                   placeholder={mode === 'circular' ? 'انتخاب برچسب‌های بخش‌نامه (تعریف‌شده در تنظیمات دبیرخانه)...' : 'برچسب‌ها را انتخاب یا تایپ کنید...'}
                   value={selectedTagNames}
-                  onChange={(vals: string[]) => setSelectedTagNames(vals)}
-                  options={availableTags.map((t) => ({ value: t.name, label: t.name }))}
+                  onChange={setSelectedTagNames}
+                  items={availableTags.map((t) => ({ value: t.name, label: t.name }))}
                 />
               </div>
               <div className="space-y-2 rounded-lg border border-nx-border p-3 sm:col-span-2 dark:border-nx-navy-border">

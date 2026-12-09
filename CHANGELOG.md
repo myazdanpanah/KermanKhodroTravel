@@ -11,6 +11,15 @@ All notable changes to the Nexivo platform are documented here.
 - **نوار فیلتر تک‌خطی (`FilterBar` و `FilterTabs`)** — یکسان‌سازی نوار جستجو و فیلترهای CRM و اتوماسیون اداری در یک ردیف واحد با اسکرول افقی در عرض موبایل.
 - **حذف تمام دکمه‌های خارج از کیت** — `OfficialLetterPrintModal` (۲۵ دکمه)، `LetterTemplateSelector` (۳ دکمه)، `CorrespondenceListPage` (ردیف نامه با `bare`) و `WorkbenchPage` (کارت‌های آماری و ردیف نامه) به `Button` کیت منتقل شدند؛ هیچ تگ `<button>` دست‌ساز در این صفحات نمانده است.
 
+### 🚚 بخش تأمین‌کنندگان در ماژول صورت‌حساب‌ها و یکدست‌سازی جستجو و سلکتورها
+- **صفحهٔ تأمین‌کنندگان داخل ماژول صورت‌حساب‌ها (`BillingSuppliersPage`)** — مسیر جدید `/erp/billing/suppliers` در بخش مالی، دقیقاً کنار صفحهٔ پرداخت‌کنندگان (payers). این صفحه همان رکوردهای `finance.Supplier` را می‌خواند و مدیریت می‌کند، با مجوز ماژول صورت‌حساب‌ها (نه ماژول مالی).
+- **اندپوینت‌های اختصاصی (`billing/urls.py`)** — `GET/POST /api/v1/billing/suppliers/` و `GET/PUT/PATCH/DELETE /api/v1/billing/suppliers/<pk>/`؛ جستجو روی نام، شناسه ملی و نوع خدمات؛ تغییر و حذف فقط برای دارندهٔ `can_manage_companies`.
+- **فیلد «نوع خدمات» (`Supplier.service_type`)** — فیلد متنی جدید روی مدل تأمین‌کننده با مهاجرت `finance.0006_supplier_service_type` (اعمال‌شده) و حضور در سریالایزر، فرم و جدول هر دو صفحهٔ تأمین‌کنندگان. فعلاً دستی پر می‌شود و بعد از ساخت جدول خدمات به سلکتور چندگانه تبدیل می‌شود.
+- **یکدست‌سازی همهٔ جستجوها روی کیت** — جستجوی سراسری (⌘K)، جستجوی جدول محوری داشبورد و جستجوی صفحهٔ نامه‌ها به `SearchInput` کیت منتقل شدند؛ هیچ باکس جستجوی دست‌ساز باقی نمانده است.
+- **یکدست‌سازی همهٔ سلکتورها روی کیت** — هر ۳۳ سلکتور صفحه‌ها (فیلتر داشبوردها، پیکربندی ویجت، انتساب داشبورد و فیلتر سازمان) به `Select` کیت روی Glisse `Combobox` منتقل شدند؛ هیچ `<select>` بومی و هیچ `AntDSelect` در فرانت‌اند نمانده است. کامپوننت جدید `TagPicker` برای فیلدهای چندمقداری و پراپ `size` برای `ComboBox` اضافه شد.
+- **حذف باکس جستجوی اضافه در صفحهٔ نامه‌ها** — باکس جداگانهٔ برچسب حذف شد چون اندپوینت از قبل نام برچسب را می‌جوید؛ به جای آن فیلتر «سازمان» از تأمین‌کنندگان فعال و برچسب‌های عمومی دبیرخانه پر می‌شود.
+- **رفع خطای حذف تأمین‌کننده (۴۰۴)** — اگر رکورد پیش‌تر در تب یا نشست دیگری حذف شده باشد، صفحه دیگر روی خطا گیر نمی‌کند: پیام «این تأمین‌کننده از قبل حذف شده بود» نشان می‌دهد، ردیف کهنه را برمی‌دارد و فهرست را دوباره از سرور می‌خواند.
+
 ### 🏠 بازطراحی لانچر و ورود یکپارچه
 - **لانچر جدید (`LauncherPage` و `pages/launcher.css`)** — چیدمان هیرو با آسمان آبی و تصویر مقصد (`public/launcher/`)، تایلهای ماژول شیشه‌ای، انتخاب‌گر ماژول، و نسخهٔ موبایل و تم تاریک هماهنگ با هویت سازمانی.
 - **هدر و پوستهٔ یکپارچه (`AppShellLayout` و `AccountMenu`)** — هدر ثابت با منوی حساب کاربری (`AccountMenu`)، آواتار (`UserAvatar`) و شمارندهٔ کاربران آنلاین (`GET /api/v1/auth/online-users/`).
@@ -36,6 +45,7 @@ All notable changes to the Nexivo platform are documented here.
 - `accounts.0014_user_signature`، `accounts.0015_user_is_office_manager`، `accounts.0016_user_phone`.
 - `office.0008_correspondence_extra_data`، `office.0009_correspondence_draft_alert_sent_and_more`، `office.0010_staffrequest_staffrequestapproval_and_more`.
 - `messaging.0002_conversation_kind_channel`.
+- `finance.0006_supplier_service_type`.
 - بررسی وضعیت: `manage.py migrate` → «No migrations to apply»؛ `manage.py makemigrations --check` → «No changes detected».
 
 ## [Unreleased] — December 1, 2026

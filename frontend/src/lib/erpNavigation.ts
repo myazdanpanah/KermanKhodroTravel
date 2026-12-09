@@ -31,6 +31,7 @@ import {
   Wallet,
   Star,
   UserPlus,
+  Truck,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -64,6 +65,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
       { to: '/erp/billing/payments', icon: CreditCard, label: 'پرداخت‌ها' },
       { to: '/erp/billing/performance', icon: Gauge, label: 'عملکرد' },
       { to: '/erp/billing/payers', icon: Users, label: 'مشتریان' },
+      { to: '/erp/billing/suppliers', icon: Truck, label: 'تأمین‌کنندگان' },
       { to: '/erp/billing/services', icon: Briefcase, label: 'خدمات' },
     ],
   },
@@ -209,7 +211,8 @@ export function getFilteredNavSections(user: any): NavSection[] {
       { to: '/erp/billing/invoices', icon: FileText, label: 'صورت‌حساب‌ها' },
       { to: '/erp/billing/payments', icon: CreditCard, label: 'پرداخت‌ها' },
       { to: '/erp/billing/performance', icon: Gauge, label: 'عملکرد' },
-      { to: '/erp/billing/payers', icon: Users, label: 'مشتریان' }
+      { to: '/erp/billing/payers', icon: Users, label: 'مشتریان' },
+      { to: '/erp/billing/suppliers', icon: Truck, label: 'تأمین‌کنندگان' }
     )
     if (canManageFinanceSettings) {
       financeItems.push({ to: '/erp/billing/services', icon: Briefcase, label: 'خدمات' })

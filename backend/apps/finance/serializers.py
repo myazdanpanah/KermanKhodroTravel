@@ -76,7 +76,7 @@ class SupplierSerializer(serializers.ModelSerializer):
         fields = [
             "id", "tafzili", "tafzili_code", "name", "name_en",
             "national_id", "economic_code", "phone", "mobile",
-            "email", "address", "postal_code", "balance", "is_active",
+            "email", "address", "postal_code", "service_type", "balance", "is_active",
         ]
 
 

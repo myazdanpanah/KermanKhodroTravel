@@ -5,6 +5,7 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { ArrowRight, UserPlus, Trash2, Pencil, X, Shield, Filter, Eye, ChevronDown, ChevronUp, Users, Check } from 'lucide-react'
 import ThemeToggle from '../components/ThemeToggle'
+import { Select } from '../components/ui'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 
@@ -501,29 +502,29 @@ export default function DashboardAssignPage() {
               {/* Dashboard selector */}
               <div>
                 <label className="block text-xs font-medium text-nx-navy mb-2">داشبورد *</label>
-                <select
+                <Select
+                  ariaLabel="داشبورد"
                   value={form.dashboard || ''}
                   onChange={(e) => {
                     const dashId = Number(e.target.value)
                     setForm((prev) => ({ ...prev, dashboard: dashId, visible_pages: [] }))
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none"
                   disabled={!!editingAssignment}
                 >
                   <option value="">انتخاب داشبورد...</option>
                   {dashboards.map((d) => (
                     <option key={d.id} value={d.id}>{d.name}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* User selector */}
               <div>
                 <label className="block text-xs font-medium text-nx-navy mb-2">کاربر *</label>
-                <select
+                <Select
+                  ariaLabel="کاربر"
                   value={form.assigned_to || ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, assigned_to: Number(e.target.value) }))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none"
                   disabled={!!editingAssignment}
                 >
                   <option value="">انتخاب کاربر...</option>
@@ -533,7 +534,7 @@ export default function DashboardAssignPage() {
                       {' '}(@{u.username}) - {ROLE_LABELS[u.role] || u.role}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Page Visibility */}
@@ -590,15 +591,18 @@ export default function DashboardAssignPage() {
                           placeholder="نام ستون"
                           className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none"
                         />
-                        <select
-                          value={filter.op}
-                          onChange={(e) => updateDataFilter(index, 'op', e.target.value)}
-                          className="px-3 py-2 rounded-lg border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none"
-                        >
-                          {FILTER_OPERATORS.map((op) => (
-                            <option key={op.value} value={op.value}>{op.label}</option>
-                          ))}
-                        </select>
+                        <div className="w-40 shrink-0">
+                          <Select
+                            size="sm"
+                            ariaLabel="عملگر فیلتر"
+                            value={filter.op}
+                            onChange={(e) => updateDataFilter(index, 'op', e.target.value)}
+                          >
+                            {FILTER_OPERATORS.map((op) => (
+                              <option key={op.value} value={op.value}>{op.label}</option>
+                            ))}
+                          </Select>
+                        </div>
                         <input
                           type="text"
                           value={filter.val}
@@ -684,10 +688,10 @@ export default function DashboardAssignPage() {
               <p className="text-xs text-nx-muted">تخصیص یک داشبورد به تمام اعضای یک واحد یا تیم به‌صورت خودکار</p>
               <div>
                 <label className="block text-xs font-medium text-nx-navy mb-1">داشبورد *</label>
-                <select value={bulkForm.dashboard || ''} onChange={(e) => setBulkForm({ ...bulkForm, dashboard: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                <Select ariaLabel="داشبورد" value={bulkForm.dashboard || ''} onChange={(e) => setBulkForm({ ...bulkForm, dashboard: Number(e.target.value) })}>
                   <option value="">انتخاب داشبورد...</option>
                   {dashboards.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-nx-navy mb-1">نوع هدف *</label>
@@ -700,28 +704,28 @@ export default function DashboardAssignPage() {
               {bulkForm.target_type === 'company' && (
                 <div>
                   <label className="block text-xs font-medium text-nx-navy mb-1">شرکت *</label>
-                  <select value={bulkForm.company_id || ''} onChange={(e) => setBulkForm({ ...bulkForm, company_id: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                  <Select ariaLabel="شرکت" value={bulkForm.company_id || ''} onChange={(e) => setBulkForm({ ...bulkForm, company_id: Number(e.target.value) })}>
                     <option value="">انتخاب شرکت...</option>
                     {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
               )}
               {bulkForm.target_type === 'team' && (
                 <div>
                   <label className="block text-xs font-medium text-nx-navy mb-1">تیم *</label>
-                  <select value={bulkForm.team_id || ''} onChange={(e) => setBulkForm({ ...bulkForm, team_id: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                  <Select ariaLabel="تیم" value={bulkForm.team_id || ''} onChange={(e) => setBulkForm({ ...bulkForm, team_id: Number(e.target.value) })}>
                     <option value="">انتخاب تیم...</option>
                     {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
               )}
               {bulkForm.target_type === 'division' && (
                 <div>
                   <label className="block text-xs font-medium text-nx-navy mb-1">واحد *</label>
-                  <select value={bulkForm.division_id || ''} onChange={(e) => setBulkForm({ ...bulkForm, division_id: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                  <Select ariaLabel="واحد" value={bulkForm.division_id || ''} onChange={(e) => setBulkForm({ ...bulkForm, division_id: Number(e.target.value) })}>
                     <option value="">انتخاب واحد...</option>
                     {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
               )}
               <div>
@@ -735,9 +739,11 @@ export default function DashboardAssignPage() {
                     {bulkForm.data_filters.map((f, idx) => (
                       <div key={idx} className="flex items-center gap-2">
                         <input type="text" value={f.col} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], col: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="ستون" className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm outline-none" />
-                        <select value={f.op} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], op: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} className="px-2 py-2 rounded-lg border border-nx-mist text-sm outline-none">
-                          {FILTER_OPERATORS.map((op) => <option key={op.value} value={op.value}>{op.label}</option>)}
-                        </select>
+                        <div className="w-36 shrink-0">
+                          <Select size="sm" ariaLabel="عملگر فیلتر" value={f.op} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], op: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }}>
+                            {FILTER_OPERATORS.map((op) => <option key={op.value} value={op.value}>{op.label}</option>)}
+                          </Select>
+                        </div>
                         <input type="text" value={f.val} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], val: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="مقدار" className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm outline-none" />
                         <button onClick={() => setBulkForm({ ...bulkForm, data_filters: bulkForm.data_filters.filter((_, i) => i !== idx) })} className="p-2 text-nx-mist hover:text-nx-danger-500"><Trash2 className="w-4 h-4" /></button>
                       </div>

@@ -20,6 +20,7 @@ const BillingInvoicesPage = lazy(() => import('./pages/billing/BillingInvoicesPa
 const BillingPaymentsPage = lazy(() => import('./pages/billing/BillingPaymentsPage'))
 const BillingPerformancePage = lazy(() => import('./pages/billing/BillingPerformancePage'))
 const BillingPayersPage = lazy(() => import('./pages/billing/BillingPayersPage'))
+const BillingSuppliersPage = lazy(() => import('./pages/billing/BillingSuppliersPage'))
 const BillingServicesPage = lazy(() => import('./pages/billing/BillingServicesPage'))
 const ChartOfAccountsPage = lazy(() => import('./pages/finance/ChartOfAccountsPage'))
 const InvoicesPage = lazy(() => import('./pages/finance/InvoicesPage'))
@@ -294,6 +295,7 @@ export default function App() {
           <Route path="billing/payments" element={<FinanceRoute><BillingPaymentsPage /></FinanceRoute>} />
           <Route path="billing/performance" element={<FinanceRoute><BillingPerformancePage /></FinanceRoute>} />
           <Route path="billing/payers" element={<FinanceRoute><BillingPayersPage /></FinanceRoute>} />
+          <Route path="billing/suppliers" element={<FinanceRoute><BillingSuppliersPage /></FinanceRoute>} />
           <Route path="billing/services" element={<SystemAdminRoute><BillingServicesPage /></SystemAdminRoute>} />
           <Route path="chart-of-accounts" element={<ChartOfAccountsPage />} />
           <Route path="invoices" element={<InvoicesPage />} />

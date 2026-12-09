@@ -522,8 +522,10 @@ export default function SSOSettingsPage() {
       )}
 
       {/* Tabs */}
-      <div className="overflow-x-auto">
+      <div className="mb-6 min-w-0">
         <SegmentedTabs
+          fit
+          className="max-w-xl"
           label="بخش‌های SSO"
           value={tab}
           onChange={(next) => setTab(next as typeof tab)}

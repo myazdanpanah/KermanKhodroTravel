@@ -15,6 +15,8 @@ interface RtlSegmentedProps {
   size?: 'sm' | 'md' | 'lg'
   className?: string
   style?: CSSProperties
+  /** Spread the segments over the full width, one equal share each. */
+  fit?: boolean
 }
 
 /**
@@ -35,11 +37,16 @@ export default function RtlSegmented({
   size = 'md',
   className = '',
   style,
+  fit = false,
 }: RtlSegmentedProps) {
   const ordered = [...items].reverse()
 
   return (
-    <div dir="ltr" className={`nx-segmented ${className}`.trim()}>
+    <div
+      dir="ltr"
+      className={`nx-segmented ${fit ? 'nx-segmented-fit' : ''} ${className}`.trim()}
+      style={fit ? ({ '--nx-seg-count': items.length, ...style } as CSSProperties) : style}
+    >
       <SegmentedControl
         aria-label={label}
         size={size}

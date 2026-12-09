@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import * as echarts from 'echarts'
-import { Search, X, MoveHorizontal } from 'lucide-react'
+import { MoveHorizontal } from 'lucide-react'
 import { applyRTL } from '../utils/rtlConfig'
 import { getChartDefaults } from '../utils/chartDefaults'
 import { formatKpiValue, toPersianDigits, type KpiFormat } from '../utils/kpiFormat'
@@ -1645,25 +1645,13 @@ export default function ChartWidget({
       <div className="h-full flex flex-col overflow-hidden text-xs bg-white dark:bg-nx-navy" dir="rtl">
         {/* Search bar & summary header — ERP Card Style */}
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200/80 dark:border-nx-navy-border bg-slate-50/80 dark:bg-nx-navy-elevated/60 shrink-0">
-          <div className="relative flex-1 max-w-[220px] sm:max-w-xs">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={pivotSearch}
-              onChange={(e) => setPivotSearch(e.target.value)}
-              placeholder={`جستجو در ${pivotData.rowDimension}…`}
-              className="w-full text-xs pr-8 pl-6 py-1.5 rounded-xl border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-800 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-nx-blue/30 focus:border-nx-blue transition-all"
-            />
-            {pivotSearch && (
-              <button
-                onClick={() => setPivotSearch('')}
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"
-                title="پاک کردن جستجو"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            size="sm"
+            className="min-w-[140px] max-w-xs flex-1"
+            value={pivotSearch}
+            onChange={setPivotSearch}
+            placeholder={`جستجو در ${pivotData.rowDimension}…`}
+          />
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
               {toPersianDigits(filteredRows.length)} سطر

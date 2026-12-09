@@ -28,6 +28,7 @@ import {
   Spinner,
   Switch,
 } from 'glisse'
+import { X } from 'lucide-react'
 import RtlSegmented, { type SegmentedOption } from '../RtlSegmented'
 
 /* Glisse's own primitives, re-exported so a screen imports its loading,
@@ -98,6 +99,7 @@ export function ComboBox({
   ariaLabel,
   className,
   disabled,
+  size = 'lg',
 }: {
   items: ComboBoxOption[]
   value: string
@@ -108,11 +110,13 @@ export function ComboBox({
   ariaLabel: string
   className?: string
   disabled?: boolean
+  /** Its field's height, to match the field it sits beside. */
+  size?: 'sm' | 'md' | 'lg'
 }) {
   return (
     <Combobox
       aria-label={ariaLabel}
-      size="lg"
+      size={size}
       items={items}
       value={value || null}
       onValueChange={(next) => onChange(next ?? '')}
@@ -226,6 +230,85 @@ export function Select({
       className={clsx('w-full', layout)}
       disabled={disabled}
     />
+  )
+}
+
+/* ── Several chosen values ───────────────────────────────────────────────── */
+
+/**
+ * A field for several named values, such as the tags of a letter: Glisse's
+ * Combobox adds one, and the chosen names sit under it as chips that can be
+ * removed. With `allowCreate`, a name the list does not offer yet is typed and
+ * added with Enter.
+ */
+export function TagPicker({
+  value,
+  onChange,
+  items,
+  allowCreate = false,
+  placeholder,
+  ariaLabel,
+  className,
+}: {
+  value: string[]
+  onChange: (next: string[]) => void
+  items: SelectOption[]
+  /** Lets the person add a name that is not in the list yet. */
+  allowCreate?: boolean
+  placeholder?: string
+  ariaLabel: string
+  className?: string
+}) {
+  const [typed, setTyped] = useState('')
+  const offered = items.filter((item) => !value.includes(item.value))
+  const newName = typed.trim()
+  const canAddTyped = allowCreate && newName !== '' && !value.includes(newName)
+
+  const add = (next: string) => {
+    const name = next.trim()
+    if (!name || value.includes(name)) return
+    onChange([...value, name])
+    setTyped('')
+  }
+
+  return (
+    <div className={clsx('w-full space-y-1.5', className)}>
+      <Combobox
+        aria-label={ariaLabel}
+        size="md"
+        items={offered}
+        value={null}
+        inputValue={typed}
+        onInputValueChange={setTyped}
+        onValueChange={(next) => add(next ?? '')}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && canAddTyped) {
+            event.preventDefault()
+            add(typed)
+          }
+        }}
+        placeholder={placeholder}
+        empty={canAddTyped ? `افزودن «${newName}» با Enter` : 'موردی یافت نشد'}
+        className="w-full"
+      />
+      {value.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {value.map((name) => (
+            <Chip key={name} className="gap-1">
+              {name}
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((item) => item !== name))}
+                aria-label={`حذف ${name}`}
+                className="text-nx-mist transition hover:text-nx-danger-500"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Chip>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -561,13 +644,21 @@ export function StatusPill({
 
 /* ── Segmented tabs ──────────────────────────────────────────────────────── */
 
-/** The only tab strip of the system (RTL-correct Glisse segmented control). */
+/**
+ * The only tab strip of the system (RTL-correct Glisse segmented control).
+ *
+ * `fit` spreads the options over the full width, one equal share each, so a
+ * long label stays on one line and the strip never scrolls sideways. Without
+ * it a segment keeps Glisse's fixed width, which suits a short strip that
+ * sits beside other controls.
+ */
 export function SegmentedTabs({
   items,
   value,
   onChange,
   label,
   size = 'sm',
+  fit = false,
   className,
   style,
 }: {
@@ -576,9 +667,38 @@ export function SegmentedTabs({
   onChange: (value: string) => void
   label: string
   size?: 'sm' | 'md' | 'lg'
+  fit?: boolean
   className?: string
   style?: CSSProperties
 }) {
+  if (fit) {
+    // A wide strip cannot stay on one line on a phone or a small tablet: nine
+    // equal shares leave no room for a word. There the same options arrive as
+    // the kit's combobox, one line and no sideways scroll, as on FilterTabs.
+    return (
+      <div className={className} style={style}>
+        <div className="hidden lg:block">
+          <RtlSegmented
+            label={label}
+            size={size}
+            fit
+            value={value}
+            onValueChange={onChange}
+            items={items}
+          />
+        </div>
+        <div className="lg:hidden">
+          <ComboBox
+            ariaLabel={label}
+            value={value ?? ''}
+            onChange={onChange}
+            items={items.map((item) => ({ value: item.value, label: flattenText(item.label) }))}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <RtlSegmented
       label={label}
@@ -615,7 +735,15 @@ export function FilterTabs({
   return (
     <div className={className}>
       <div className="hidden sm:block">
-        <SegmentedTabs items={items} value={value} onChange={onChange} label={label} />
+        <SegmentedTabs
+          items={items}
+          value={value}
+          onChange={onChange}
+          label={label}
+          /* A filter carries a figure or a count, so its label is wider than
+             Glisse's 84px slot. At 112px every bucket name stays on one line. */
+          style={{ '--lg-tab-width': '112px' } as CSSProperties}
+        />
       </div>
       {/* One line on a phone too: the combobox names its filter for assistive
           tech and shows the current choice, so no label sits above it. */}
@@ -639,9 +767,10 @@ export function FilterTabs({
 /* ── Filter bar ──────────────────────────────────────────────────────────── */
 
 /**
- * The row of filters above a list: search, selects and tab strips sit on one
- * line and scroll sideways instead of wrapping onto a second, which used to
- * push the table half a screen down.
+ * The row of filters above a list. Items keep their own width and the row
+ * wraps onto a second control line when the space runs out: a sideways
+ * scrollbar cut into the last filter and hid the ones past the edge, so every
+ * filter is on screen instead.
  */
 export function FilterBar({
   children,
@@ -657,10 +786,7 @@ export function FilterBar({
     <div
       role="group"
       aria-label={label}
-      className={clsx(
-        'flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [&>*]:shrink-0',
-        className
-      )}
+      className={clsx('flex flex-wrap items-center gap-2', className)}
     >
       {children}
     </div>

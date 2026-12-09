@@ -10,6 +10,9 @@ urlpatterns = [
     path("payers/<str:code>/balance/", views.payer_balance_view, name="payer-balance"),
     path("payers/<str:code>/statement/", views.payer_statement_view, name="payer-statement"),
     path("aging/", views.aging_report_view, name="aging-report"),
+    # Suppliers: the same records as the finance module, managed from invoices
+    path("suppliers/", views.supplier_list_create, name="supplier-list"),
+    path("suppliers/<int:pk>/", views.supplier_detail, name="supplier-detail"),
     path("payers/<str:code>/", views.payer_detail, name="payer-detail"),
     # Invoices (spec 6.4)
     path("invoices/", views.invoice_list, name="invoice-list"),
