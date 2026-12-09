@@ -74,3 +74,17 @@ backups/
 mssql_export/
 run_*.ps1
 run_import.py
+
+# Local scratch artifacts (never commit: screenshots, load tests, tokens, generated output)
+screenshots/
+loadtests/
+tokens.txt
+
+# Generated reports and certificates (build output, not source)
+/KermanKhodroTravel_Executive_Report.html
+/KermanKhodroTravel_Report.pdf
+/NEXIVO_*.html
+/report_preview*.png
+
+# Base64 embeds (fonts, logos) — regenerated on demand, can hold large or private assets
+*_b64.txt
