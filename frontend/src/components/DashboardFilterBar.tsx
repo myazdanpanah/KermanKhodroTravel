@@ -3,7 +3,7 @@ import { useDashboardStore, controlFiltersToQuery, type DashboardFilterControl }
 import { X, Plus, Filter, ChevronDown, ChevronUp, Calendar, Search, CheckSquare, Sliders, Trash2, Shield, RotateCcw } from 'lucide-react'
 import api from '../api/client'
 import { useAuthStore } from '../store/authStore'
-import { SearchInput, Select } from './ui'
+import { SearchInput, Select, inputClass } from './ui'
 
 interface Dataset {
   id: number
@@ -522,7 +522,7 @@ function FilterControlWidget({
               if (start !== null && val) onChange([start, val[1]])
               else if (start !== null) onChange([start, Date.now()])
             }}
-            className="flex-1 px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+            className={`${inputClass} min-h-0 flex-1 px-2 py-1.5 text-xs`}
           />
           <span className="text-nx-mist text-xs">تا</span>
           <input
@@ -533,7 +533,7 @@ function FilterControlWidget({
               if (end !== null && val) onChange([val[0], end])
               else if (end !== null) onChange([0, end])
             }}
-            className="flex-1 px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+            className={`${inputClass} min-h-0 flex-1 px-2 py-1.5 text-xs`}
           />
         </div>
       </div>

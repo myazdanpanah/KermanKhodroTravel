@@ -20,7 +20,7 @@ import HotelReservationForm, {
   formatHotelReservationBody,
 } from './HotelReservationForm';
 import CounterpartyOrgInput from './CounterpartyOrgInput';
-import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput, ComboBox, TagPicker } from '../../components/ui'
+import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput, ComboBox, TagPicker, inputClass } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -509,7 +509,7 @@ export default function CorrespondenceListPage({
               <label className="sm:col-span-2 text-xs text-nx-mist">
                 موضوع *
                 <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+                  className={`mt-1 ${inputClass}`} />
               </label>
               <label className="text-xs text-nx-mist">
                 نوع نامه
@@ -704,7 +704,7 @@ export default function CorrespondenceListPage({
                     onChange={(e) => setForm({ ...form, body: e.target.value })}
                     rows={bodyExpanded ? 20 : 12}
                     placeholder="متن کامل نامه را اینجا بنویسید…"
-                    className="w-full min-h-[280px] resize-y rounded-lg border border-nx-border bg-transparent p-3.5 text-sm leading-7 outline-none focus:border-nx-blue dark:border-nx-navy-border dark:text-white"
+                    className={`${inputClass} min-h-[280px] resize-y leading-7`}
                   />
                 </div>
               )}
