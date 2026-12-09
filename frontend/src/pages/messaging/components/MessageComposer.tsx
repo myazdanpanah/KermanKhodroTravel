@@ -30,6 +30,15 @@ export default function MessageComposer({ conversationId }: Props) {
     textareaRef.current?.focus()
   }, [conversationId])
 
+  // The box grows with the draft and never clips a wrapped line: `rows={1}` plus a
+  // fixed min-height used to cut the second line of the placeholder on a phone.
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`
+  }, [content])
+
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setContent(e.target.value)
 
@@ -194,10 +203,11 @@ export default function MessageComposer({ conversationId }: Props) {
             onKeyDown={handleKeyDown}
             placeholder={
               selectedEntity
-                ? 'توضیحات اختیاری درباره این سند را بنویسید...'
-                : 'پیام خود را بنویسید... (Enter برای ارسال، Shift+Enter برای خط جدید)'
+                ? 'توضیحات اختیاری درباره این سند…'
+                : 'پیام خود را بنویسید…'
             }
-            className="max-h-32 min-h-[42px] w-full resize-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-sm text-slate-800 placeholder-slate-400 focus:border-nx-blue focus:bg-white focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 dark:focus:border-nx-teal"
+            title="Enter برای ارسال، Shift+Enter برای خط جدید"
+            className="max-h-32 min-h-[42px] w-full resize-none overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-sm leading-5 text-slate-800 placeholder-slate-400 focus:border-nx-blue focus:bg-white focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 dark:focus:border-nx-teal"
           />
         </div>
 

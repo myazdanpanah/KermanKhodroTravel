@@ -73,7 +73,7 @@ class SecretariatMemberSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SecretariatMember
-        fields = ["id", "user", "user_name", "can_register", "created_at"]
+        fields = ["id", "user", "user_name", "can_register", "is_manager", "created_at"]
 
     def get_user_name(self, obj):
         return obj.user.get_full_name() or obj.user.username
@@ -162,7 +162,7 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
             "id", "registration_number", "registration_status", "correspondence_type", "subject",
             "priority", "confidentiality", "current_status", "due_at", "created_at", "updated_at",
             "secretariat", "secretariat_name", "owner", "owner_name", "sender_display",
-            "archived_at", "letter_date_jalali", "registered_at", "tags",
+            "sender_organization", "archived_at", "letter_date_jalali", "registered_at", "tags",
         ]
 
     def get_tags(self, obj):
@@ -195,7 +195,7 @@ class CorrespondenceDetailSerializer(CorrespondenceListSerializer):
 
     class Meta(CorrespondenceListSerializer.Meta):
         fields = CorrespondenceListSerializer.Meta.fields + [
-            "body", "sender_type", "sender_user", "sender_name", "sender_organization", "sender_email",
+            "body", "extra_data", "sender_type", "sender_user", "sender_name", "sender_organization", "sender_email",
             "letter_date", "received_at", "registered_at", "registered_by", "registered_by_name",
             "registration_year", "registration_sequence", "parent_correspondence", "parent_subject",
             "recipients", "routes", "comments", "actions", "attachments",
@@ -222,6 +222,7 @@ class DraftUpdateSerializer(serializers.Serializer):
     sender_name = serializers.CharField(max_length=200, allow_blank=True, required=False)
     sender_organization = serializers.CharField(max_length=200, allow_blank=True, required=False)
     sender_email = serializers.EmailField(allow_blank=True, required=False)
+    extra_data = serializers.DictField(required=False)
     recipients = serializers.ListField(child=serializers.DictField(), required=False)
     tag_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
     tag_names = serializers.ListField(child=serializers.CharField(max_length=100), required=False)
@@ -257,6 +258,7 @@ class CorrespondenceCreateSerializer(serializers.Serializer):
     letter_date_jalali = serializers.CharField(required=False, allow_blank=True, max_length=10, default="")
     due_at = serializers.DateTimeField(required=False, allow_null=True)
     owner_id = serializers.IntegerField(required=False, allow_null=True)
+    extra_data = serializers.DictField(required=False, default=dict)
     recipients = serializers.ListField(child=serializers.DictField(), required=False, default=list)
     tag_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
     tag_names = serializers.ListField(child=serializers.CharField(max_length=100), required=False, default=list)

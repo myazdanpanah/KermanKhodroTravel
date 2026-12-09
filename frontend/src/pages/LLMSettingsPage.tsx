@@ -7,8 +7,11 @@ import {
 import { useToast } from '../components/Toast'
 import {
   ArrowRight, Bot, Plus, Trash2, Check, Zap,
-  Server, Activity, X
+  Server, Activity
 } from 'lucide-react'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
+import { Spinner, Button, Dialog } from '../components/ui'
 
 interface LLMProvider {
   id: number
@@ -120,8 +123,9 @@ export default function LLMSettingsPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف این ارائه‌دهنده مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این ارائه‌دهنده مطمئن هستید؟' }))) return
     try {
       await deleteLLMProvider(id)
       toast('حذف شد', 'success')
@@ -129,12 +133,12 @@ export default function LLMSettingsPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-blue border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -151,9 +155,9 @@ export default function LLMSettingsPage() {
           <Link to="/settings" className="flex items-center gap-2 px-4 py-2 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl text-sm transition">
             <ArrowRight className="w-4 h-4" /> بازگشت
           </Link>
-          <button onClick={() => setShowCreate(true)} className="flex items-center gap-2 px-4 py-2.5 bg-nx-blue hover:bg-nx-blue text-white rounded-xl font-medium transition">
-            <Plus className="w-4 h-4" /> ارائه‌دهنده جدید
-          </button>
+          <Button icon={Plus} onClick={() => setShowCreate(true)}>
+            ارائه‌دهنده جدید
+          </Button>
         </div>
       </div>
 
@@ -221,20 +225,19 @@ export default function LLMSettingsPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {!p.is_active && (
-                        <button onClick={() => handleActivate(p.id)} className="px-3 py-1.5 bg-nx-teal/10 text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition">
-                          <Check className="w-3.5 h-3.5 inline ml-1" /> فعال‌سازی
-                        </button>
+                        <Button size="sm" variant="secondary" icon={Check} onClick={() => handleActivate(p.id)}>
+                          فعال‌سازی
+                        </Button>
                       )}
-                      <button
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={testing === p.id}
                         onClick={() => handleTest(p.id)}
-                        disabled={testing === p.id}
-                        className="px-3 py-1.5 bg-nx-blue/10 text-nx-blue rounded-lg text-xs font-medium hover:bg-nx-blue/20 transition disabled:opacity-50"
                       >
-                        {testing === p.id ? '...' : 'تست'}
-                      </button>
-                      <button onClick={() => handleDelete(p.id)} className="p-1.5 text-nx-mist hover:text-nx-danger-400 transition">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        تست
+                      </Button>
+                      <Button variant="danger" size="sm" icon={Trash2} onClick={() => handleDelete(p.id)} disabled={busy} title="حذف ارائه‌دهنده" aria-label="حذف ارائه‌دهنده" />
                     </div>
                   </div>
                   {/* Test result */}
@@ -251,31 +254,37 @@ export default function LLMSettingsPage() {
       </div>
 
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-lg p-6" dir="rtl">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-white">ارائه‌دهنده جدید</h2>
-              <button onClick={() => setShowCreate(false)} className="p-1 text-nx-mist hover:text-white"><X className="w-5 h-5" /></button>
-            </div>
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="ارائه‌دهنده جدید"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد ارائه‌دهنده
+            </Button>
+          </>
+        }
+      >
             <div className="space-y-4">
               {/* Provider Type */}
               <div>
                 <label className="block text-sm text-nx-mist mb-2">نوع ارائه‌دهنده</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {Object.entries(PROVIDER_INFO).map(([key, info]) => (
-                    <button
+                    <Button
                       key={key}
+                      variant={form.provider_type === key ? 'primary' : 'secondary'}
+                      className="!h-auto !flex-col !items-start !gap-1 !py-2"
                       onClick={() => handleTypeChange(key)}
-                      className={`p-3 rounded-xl border-2 text-right transition ${
-                        form.provider_type === key
-                          ? 'border-nx-blue bg-nx-blue/10'
-                          : 'border-nx-navy-border hover:border-nx-muted'
-                      }`}
                     >
                       <span className="text-lg">{info.icon}</span>
-                      <p className="text-xs text-white mt-1">{info.label}</p>
-                    </button>
+                      <span className="text-xs">{info.label}</span>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -317,18 +326,8 @@ export default function LLMSettingsPage() {
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-blue" />
                 </div>
               </div>
-              <div className="flex items-center gap-3 pt-2">
-                <button onClick={handleCreate} className="flex-1 px-4 py-2.5 bg-nx-blue hover:bg-nx-blue text-white rounded-xl font-medium transition">
-                  ایجاد ارائه‌دهنده
-                </button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition">
-                  انصراف
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   )
 }

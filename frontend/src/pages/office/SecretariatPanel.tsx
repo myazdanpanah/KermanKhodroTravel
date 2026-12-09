@@ -3,10 +3,13 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, X, Tag } from 'lucide-react';
-import { officeApi, OfficeMeta, OfficeTag, SecretariatInfo } from '../../api/office';
+import { Plus, Trash2, X, Tag, Upload, PenTool, ShieldCheck, FileText, Pencil, Save } from 'lucide-react';
+import { officeApi, LetterTemplate, OfficeMeta, OfficeTag, OfficeUserSignature, SecretariatInfo } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Button, Dialog, Select } from '../../components/ui'
 
 const ROLE_LABEL: Record<string, string> = {
   admin: 'مدیر سیستم',
@@ -142,13 +145,9 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
         <p className="text-xs text-slate-600 dark:text-nx-mist">
           شمارهٔ بعدی: <span className="font-mono font-medium text-slate-900 dark:text-white" data-digits="latin">{renderPreview(row.code, form)}</span>
         </p>
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className="rounded-lg border border-nx-border bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white dark:hover:bg-nx-navy-elevated"
-        >
+        <Button variant="secondary" size="sm" onClick={() => setOpen((value) => !value)}>
           {open ? 'بستن تنظیمات شماره‌گذاری' : 'تنظیمات شماره‌گذاری'}
-        </button>
+        </Button>
       </div>
       {open && (
         <div className="mt-3 space-y-3 border-t border-nx-border pt-3 dark:border-nx-navy-border">
@@ -202,14 +201,9 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
             نمایش اعداد شماره با ارقام فارسی (۰۱۲۳۴۵۶۷۸۹)
           </label>
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="flex items-center gap-1.5 rounded-lg bg-nx-teal px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-nx-teal/90 active:scale-95 disabled:opacity-50"
-            >
-              {saving ? 'در حال ذخیره…' : 'ذخیرهٔ تنظیمات'}
-            </button>
+            <Button onClick={save} loading={saving}>
+              ذخیرهٔ تنظیمات
+            </Button>
           </div>
         </div>
       )}
@@ -265,14 +259,9 @@ function TagManagerSection({
           title="رنگ برچسب"
           className="h-8 w-10 cursor-pointer rounded border border-nx-border bg-white p-0.5 dark:border-nx-navy-border dark:bg-nx-navy"
         />
-        <button
-          type="button"
-          onClick={() => void submit()}
-          className="flex items-center gap-1 rounded-lg bg-nx-teal px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nx-teal/90 active:scale-95"
-        >
-          <Plus className="h-3.5 w-3.5" />
+        <Button size="sm" icon={Plus} onClick={() => void submit()}>
           افزودن برچسب
-        </button>
+        </Button>
       </div>
       {tags.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -283,14 +272,15 @@ function TagManagerSection({
             >
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
               {t.name}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={X}
+                className="!h-5 !w-5"
                 onClick={() => void onRemove(t.id)}
-                className="mr-0.5 text-slate-400 hover:text-rose-500"
                 title="حذف برچسب"
-              >
-                <X className="h-3 w-3" />
-              </button>
+                aria-label="حذف برچسب"
+              />
             </span>
           ))}
         </div>
@@ -308,27 +298,91 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   const [rows, setRows] = useState<SecretariatInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState({ name: '', code: '' });
-  const [memberDraft, setMemberDraft] = useState<Record<number, { userId: string; canRegister: boolean }>>({});
+  const [memberDraft, setMemberDraft] = useState<
+    Record<number, { userId: string; canRegister: boolean; isManager: boolean }>
+  >({});
   const [generalTags, setGeneralTags] = useState<OfficeTag[]>([]);
   const [circularTags, setCircularTags] = useState<OfficeTag[]>([]);
+  const [signatures, setSignatures] = useState<OfficeUserSignature[]>([]);
+  const [sigUploadingId, setSigUploadingId] = useState<number | null>(null);
+  const [templates, setTemplates] = useState<LetterTemplate[]>([]);
+  const [editingTpl, setEditingTpl] = useState<{
+    id: number | null;
+    title: string;
+    template_type: string;
+    subject_template: string;
+    body_template: string;
+  } | null>(null);
+  const [savingTpl, setSavingTpl] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [secRes, generalTagRes, circularTagRes] = await Promise.all([
+      const [secRes, generalTagRes, circularTagRes, sigRes, tplRes] = await Promise.all([
         officeApi.getSecretariats(),
         officeApi.listTags('general'),
         officeApi.listTags('circular'),
+        officeApi.getUserSignatures().catch(() => ({ data: { data: [] as OfficeUserSignature[] } })),
+        officeApi.getTemplates().catch(() => ({ data: { data: [] as LetterTemplate[] } })),
       ]);
       setRows(secRes.data.data);
       setGeneralTags(generalTagRes.data.data || []);
       setCircularTags(circularTagRes.data.data || []);
+      setSignatures(sigRes.data.data || []);
+      setTemplates(tplRes.data.data || []);
     } catch {
       toast('خطا در دریافت دبیرخانه‌ها', 'error');
     } finally {
       setLoading(false);
     }
   };
+
+  const handleSaveTemplate = async () => {
+    if (!editingTpl || !editingTpl.title.trim()) {
+      toast('عنوان قالب الزامی است', 'error');
+      return;
+    }
+    setSavingTpl(true);
+    try {
+      if (editingTpl.id) {
+        const res = await officeApi.updateTemplate(editingTpl.id, {
+          title: editingTpl.title.trim(),
+          template_type: editingTpl.template_type,
+          subject_template: editingTpl.subject_template,
+          body_template: editingTpl.body_template,
+        });
+        setTemplates((prev) => prev.map((t) => (t.id === editingTpl.id ? res.data.data : t)));
+        toast('قالب با موفقیت ویرایش شد', 'success');
+      } else {
+        const res = await officeApi.createTemplate({
+          title: editingTpl.title.trim(),
+          template_type: editingTpl.template_type,
+          subject_template: editingTpl.subject_template,
+          body_template: editingTpl.body_template,
+        });
+        setTemplates((prev) => [...prev, res.data.data]);
+        toast('قالب جدید ایجاد شد', 'success');
+      }
+      setEditingTpl(null);
+    } catch (error) {
+      toast(apiErrorMessage(error, 'ذخیره قالب انجام نشد'), 'error');
+    } finally {
+      setSavingTpl(false);
+    }
+  };
+
+  const { busy, runOnce } = useActionLock()
+  const handleDeleteTemplate = (tplId: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این قالب آماده اطمینان دارید؟' }))) return;
+    try {
+      await officeApi.deleteTemplate(tplId);
+      setTemplates((prev) => prev.filter((t) => t.id !== tplId));
+      if (editingTpl?.id === tplId) setEditingTpl(null);
+      toast('قالب حذف شد', 'success');
+    } catch (error) {
+      toast(apiErrorMessage(error, 'حذف قالب انجام نشد'), 'error');
+    }
+  });
 
   useEffect(() => { load(); }, []);
 
@@ -380,13 +434,73 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
     }
     try {
       await officeApi.addSecretariatMember(secretariatId, {
-        user_id: Number(entry.userId), can_register: entry.canRegister,
+        user_id: Number(entry.userId),
+        can_register: entry.canRegister,
+        is_manager: Boolean(entry.isManager),
       });
-      setMemberDraft((prev) => ({ ...prev, [secretariatId]: { userId: '', canRegister: true } }));
+      setMemberDraft((prev) => ({
+        ...prev,
+        [secretariatId]: { userId: '', canRegister: true, isManager: false },
+      }));
       toast('عضو دبیرخانه ثبت شد', 'success');
       await load();
     } catch {
       toast('ثبت عضو انجام نشد', 'error');
+    }
+  };
+
+  const toggleMemberRole = async (
+    secretariatId: number,
+    memberId: number,
+    patch: { can_register?: boolean; is_manager?: boolean },
+  ) => {
+    try {
+      await officeApi.updateSecretariatMember(secretariatId, { member_id: memberId, ...patch });
+      toast('دسترسی عضو دبیرخانه به‌روزرسانی شد', 'success');
+      await load();
+    } catch (error) {
+      toast(apiErrorMessage(error, 'به‌روزرسانی دسترسی عضو انجام نشد'), 'error');
+    }
+  };
+
+  const handleUploadUserSig = async (userId: number, file?: File) => {
+    if (!file) return;
+    setSigUploadingId(userId);
+    try {
+      const res = await officeApi.uploadUserSignature(userId, file);
+      setSignatures((prev) =>
+        prev.map((s) =>
+          s.user_id === userId
+            ? {
+                ...s,
+                has_signature: true,
+                signature_data_uri: res.data.data.signature_data_uri,
+              }
+            : s,
+        ),
+      );
+      toast('اسکن امضای کاربر ذخیره شد', 'success');
+    } catch (error) {
+      toast(apiErrorMessage(error, 'ذخیره امضا انجام نشد'), 'error');
+    } finally {
+      setSigUploadingId(null);
+    }
+  };
+
+  const handleDeleteUserSig = async (userId: number) => {
+    setSigUploadingId(userId);
+    try {
+      await officeApi.deleteUserSignature(userId);
+      setSignatures((prev) =>
+        prev.map((s) =>
+          s.user_id === userId ? { ...s, has_signature: false, signature_data_uri: '' } : s,
+        ),
+      );
+      toast('امضای کاربر حذف شد', 'success');
+    } catch (error) {
+      toast(apiErrorMessage(error, 'حذف امضا انجام نشد'), 'error');
+    } finally {
+      setSigUploadingId(null);
     }
   };
 
@@ -400,29 +514,16 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
     }
   };
 
-  return (
-    <div
-      className={embedded ? '' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'}
-      onClick={embedded ? undefined : onClose}
-    >
-      <div
-        className={
-          embedded
-            ? 'rounded-xl border border-nx-border bg-white p-5 dark:border-nx-navy-border dark:bg-nx-navy'
-            : 'max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 dark:bg-nx-navy'
-        }
-        onClick={(event) => event.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
+  const content = (
+    <>
+        {embedded && (
+          <div className="mb-4">
             <h2 className="text-lg font-bold text-nx-navy dark:text-white">دبیرخانه‌ها و ثبت‌کنندگان</h2>
             <p className="mt-1 text-xs text-nx-mist">
               کاربران از فهرست مرکزی کاربران شرکت انتخاب می‌شوند؛ فقط اعضای دارای حق «ثبت» می‌توانند برای نامه شماره رسمی بگیرند.
             </p>
           </div>
-          {onClose && (
-            <button onClick={onClose} className="text-nx-mist hover:text-nx-danger"><X className="h-5 w-5" /></button>
-          )}
-        </div>
+        )}
 
         <div className="mb-4 grid gap-2 rounded-lg border border-nx-border bg-slate-50/50 p-3 sm:grid-cols-3 dark:border-nx-navy-border dark:bg-nx-navy-elevated/20">
           <input
@@ -437,13 +538,7 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
             placeholder="کد (مثلاً CEN)"
             className="rounded-lg border border-nx-border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
           />
-          <button
-            type="button"
-            onClick={create}
-            className="flex items-center justify-center gap-1 rounded-lg bg-nx-teal px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-nx-teal/90 active:scale-95"
-          >
-            <Plus className="h-4 w-4" /> ایجاد
-          </button>
+          <Button icon={Plus} onClick={create}>ایجاد</Button>
         </div>
 
         {loading ? (
@@ -466,15 +561,47 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                 ) : (
                   <ul className="mt-2 space-y-1">
                     {row.members.map((member) => (
-                      <li key={member.id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-nx-navy dark:text-white">{member.user_name}</span>
-                        <span className="flex items-center gap-2">
-                          <span className={member.can_register ? 'text-nx-teal' : 'text-nx-mist'}>
-                            {member.can_register ? 'حق ثبت' : 'بدون حق ثبت'}
-                          </span>
-                          <button onClick={() => removeMember(row.id, member.id)} className="text-nx-mist hover:text-nx-danger">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                      <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 text-nx-navy dark:text-white">
+                          {member.user_name}
+                          {member.is_manager && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                              <ShieldCheck className="h-3 w-3" /> مدیر دبیرخانه (مجاز به حذف)
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <label className="flex items-center gap-1 cursor-pointer text-[11px] text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(member.is_manager)}
+                              onChange={(e) =>
+                                void toggleMemberRole(row.id, member.id, { is_manager: e.target.checked })
+                              }
+                              className="rounded border-nx-border text-amber-600"
+                            />
+                            مدیر دبیرخانه
+                          </label>
+                          <label className="flex items-center gap-1 cursor-pointer text-[11px] text-nx-teal">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(member.can_register)}
+                              onChange={(e) =>
+                                void toggleMemberRole(row.id, member.id, { can_register: e.target.checked })
+                              }
+                              className="rounded border-nx-border text-nx-teal"
+                            />
+                            حق ثبت
+                          </label>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={Trash2}
+                            className="text-nx-danger-600 dark:text-nx-danger-300"
+                            onClick={() => removeMember(row.id, member.id)}
+                            title="حذف عضو"
+                            aria-label="حذف عضو"
+                          />
                         </span>
                       </li>
                     ))}
@@ -482,10 +609,15 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                 )}
 
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <select
+                  <Select
                     value={memberDraft[row.id]?.userId || ''}
                     onChange={(e) => setMemberDraft((prev) => ({
-                      ...prev, [row.id]: { ...prev[row.id], userId: e.target.value, canRegister: prev[row.id]?.canRegister ?? true },
+                      ...prev,
+                      [row.id]: {
+                        userId: e.target.value,
+                        canRegister: prev[row.id]?.canRegister ?? true,
+                        isManager: prev[row.id]?.isManager ?? false,
+                      },
                     }))}
                     className="min-w-0 flex-1 rounded-lg border border-nx-border bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white">
                     <option value="">افزودن عضو…</option>
@@ -496,20 +628,36 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                         {user.role && ROLE_LABEL[user.role] ? ` (${ROLE_LABEL[user.role]})` : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                     <input type="checkbox"
                       checked={memberDraft[row.id]?.canRegister ?? true}
                       onChange={(e) => setMemberDraft((prev) => ({
-                        ...prev, [row.id]: { ...prev[row.id], canRegister: e.target.checked, userId: prev[row.id]?.userId || '' },
+                        ...prev,
+                        [row.id]: {
+                          userId: prev[row.id]?.userId || '',
+                          canRegister: e.target.checked,
+                          isManager: prev[row.id]?.isManager ?? false,
+                        },
                       }))}
                       className="rounded border-nx-border text-nx-teal focus:ring-nx-teal dark:border-nx-navy-border" />
                     حق ثبت
                   </label>
-                  <button type="button" onClick={() => addMember(row.id)}
-                    className="rounded-lg border border-nx-border bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white dark:hover:bg-nx-navy-elevated">
-                    افزودن
-                  </button>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                    <input type="checkbox"
+                      checked={memberDraft[row.id]?.isManager ?? false}
+                      onChange={(e) => setMemberDraft((prev) => ({
+                        ...prev,
+                        [row.id]: {
+                          userId: prev[row.id]?.userId || '',
+                          canRegister: prev[row.id]?.canRegister ?? true,
+                          isManager: e.target.checked,
+                        },
+                      }))}
+                      className="rounded border-nx-border text-amber-600 focus:ring-amber-500 dark:border-nx-navy-border" />
+                    مدیر دبیرخانه
+                  </label>
+                  <Button variant="secondary" size="sm" onClick={() => addMember(row.id)}>افزودن</Button>
                 </div>
 
                 <NumberingEditor
@@ -540,7 +688,253 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
           onAdd={(name, color) => addTag('circular', name, color)}
           onRemove={(id) => removeTag('circular', id)}
         />
+
+        {/* Digital Signatures Management for Office Letters & Issued Invoices */}
+        {signatures.length > 0 && (
+          <div className="mt-6 rounded-xl border border-nx-border bg-slate-50/60 p-4 dark:border-nx-navy-border dark:bg-nx-navy-elevated/30">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <PenTool className="h-4 w-4 text-nx-blue dark:text-nx-teal" />
+                <h3 className="text-xs font-bold text-slate-800 dark:text-white">
+                  امضاهای دیجیتال کاربران (مکاتبات اداری، صورت‌حساب‌ها و نامه اعلام بدهی)
+                </h3>
+              </div>
+              <span className="text-[11px] text-nx-mist">
+                امضای مدیر مالی به‌طور خودکار زیر صورت‌حساب‌های صادرشده و نامه‌های اعلام بدهی با سمت «مدیر مالی و اداری» درج می‌شود.
+              </span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {signatures.map((sig) => (
+                <div
+                  key={sig.user_id}
+                  className={`flex items-center justify-between gap-3 rounded-lg border p-2.5 text-xs ${
+                    sig.is_finance_manager
+                      ? 'border-emerald-300 bg-emerald-50/50 dark:border-emerald-700/60 dark:bg-emerald-950/20'
+                      : 'border-nx-border bg-white dark:border-nx-navy-border dark:bg-nx-navy'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                      <span className="truncate">{sig.name}</span>
+                      {sig.is_finance_manager && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          مدیر مالی (امضاکننده صورت‌حساب و اعلام بدهی)
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-nx-mist">
+                      {sig.department || ROLE_LABEL[sig.role] || sig.role}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {sig.signature_data_uri ? (
+                      <img
+                        src={sig.signature_data_uri}
+                        alt={`امضای ${sig.name}`}
+                        className="h-9 w-20 rounded border border-slate-200 bg-white object-contain p-0.5"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-nx-mist">بدون امضا</span>
+                    )}
+                    <label className="cursor-pointer rounded-lg border border-nx-border bg-white px-2.5 py-1 text-[11px] font-medium text-nx-blue hover:bg-nx-blue/5 dark:border-nx-navy-border dark:bg-nx-navy">
+                      <span className="inline-flex items-center gap-1">
+                        <Upload className="h-3 w-3" />
+                        {sigUploadingId === sig.user_id ? '…' : sig.has_signature ? 'تغییر' : 'آپلود'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        disabled={sigUploadingId === sig.user_id}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          void handleUploadUserSig(sig.user_id, f);
+                        }}
+                      />
+                    </label>
+                    {sig.has_signature && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={Trash2}
+                        className="text-nx-danger-600 dark:text-nx-danger-300"
+                        disabled={sigUploadingId === sig.user_id}
+                        onClick={() => void handleDeleteUserSig(sig.user_id)}
+                        title="حذف امضا"
+                        aria-label="حذف امضا"
+                      />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Ready Letter Templates Management */}
+        <div className="mt-6 rounded-xl border border-nx-border bg-slate-50/60 p-4 dark:border-nx-navy-border dark:bg-nx-navy-elevated/30">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-nx-blue dark:text-nx-teal" />
+              <h3 className="text-xs font-bold text-slate-800 dark:text-white">
+                تمپلت‌ها و قالب‌های آماده نامه اداری
+              </h3>
+            </div>
+            <Button
+              icon={Plus}
+              onClick={() =>
+                setEditingTpl({
+                  id: null,
+                  title: '',
+                  template_type: 'outgoing',
+                  subject_template: '',
+                  body_template: '',
+                })
+              }
+            >
+              افزودن تمپلت جدید
+            </Button>
+          </div>
+
+          {editingTpl && (
+            <div className="mb-4 space-y-3 rounded-xl border border-nx-blue/30 bg-white p-4 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-nx-blue">
+                  {editingTpl.id ? `ویرایش قالب: ${editingTpl.title}` : 'ایجاد قالب آماده جدید'}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={X}
+                  onClick={() => setEditingTpl(null)}
+                  title="بستن قالب"
+                  aria-label="بستن قالب"
+                />
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                <input
+                  type="text"
+                  placeholder="عنوان قالب (نمایش در لیست)"
+                  value={editingTpl.title}
+                  onChange={(e) => setEditingTpl({ ...editingTpl, title: e.target.value })}
+                  className="sm:col-span-2 rounded-lg border border-nx-border bg-transparent px-3 py-2 text-xs text-slate-900 dark:border-nx-navy-border dark:text-white"
+                />
+                <Select
+                  value={editingTpl.template_type}
+                  onChange={(e) => setEditingTpl({ ...editingTpl, template_type: e.target.value })}
+                  className="rounded-lg border border-nx-border bg-transparent px-2.5 py-2 text-xs text-slate-900 dark:border-nx-navy-border dark:text-white"
+                >
+                  <option value="outgoing">نامه صادره</option>
+                  <option value="internal">نامه داخلی</option>
+                  <option value="incoming">نامه وارده</option>
+                  <option value="circular">بخش‌نامه</option>
+                  <option value="operational_doc">سند عملیاتی</option>
+                </Select>
+              </div>
+              <input
+                type="text"
+                placeholder="موضوع پیش‌فرض نامه"
+                value={editingTpl.subject_template}
+                onChange={(e) => setEditingTpl({ ...editingTpl, subject_template: e.target.value })}
+                className="w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-xs text-slate-900 dark:border-nx-navy-border dark:text-white"
+              />
+              <textarea
+                rows={8}
+                placeholder="متن قالب آماده…"
+                value={editingTpl.body_template}
+                onChange={(e) => setEditingTpl({ ...editingTpl, body_template: e.target.value })}
+                className="w-full resize-y rounded-lg border border-nx-border bg-transparent p-3 text-xs leading-6 text-slate-900 dark:border-nx-navy-border dark:text-white"
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setEditingTpl(null)}>انصراف</Button>
+                <Button size="sm" icon={Save} loading={savingTpl} onClick={() => void handleSaveTemplate()}>
+                  ذخیره تغییرات تمپلت
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {templates.length === 0 ? (
+            <p className="text-[11px] text-slate-500 dark:text-nx-mist">هنوز قالبی ثبت نشده است.</p>
+          ) : (
+            <div className="space-y-2">
+              {templates.map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-nx-border bg-white px-3 py-2 text-xs dark:border-nx-navy-border dark:bg-nx-navy"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                      <span>{tpl.title}</span>
+                      {tpl.is_default && (
+                        <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700">
+                          پیش‌فرض
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-nx-mist">
+                      موضوع: {tpl.subject_template || '—'}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Pencil}
+                      onClick={() =>
+                        setEditingTpl({
+                          id: tpl.id,
+                          title: tpl.title,
+                          template_type: tpl.template_type || 'outgoing',
+                          subject_template: tpl.subject_template || '',
+                          body_template: tpl.body_template || '',
+                        })
+                      }
+                    >
+                      ویرایش
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={Trash2}
+                      className="text-nx-danger-600 dark:text-nx-danger-300"
+                      disabled={busy}
+                      onClick={() => void handleDeleteTemplate(tpl.id)}
+                      title="حذف قالب"
+                      aria-label="حذف قالب"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="rounded-xl border border-nx-border bg-white p-5 dark:border-nx-navy-border dark:bg-nx-navy">
+        {content}
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => { if (!next) onClose?.() }}
+      size="lg"
+      className="nx-dialog-wide"
+      title="دبیرخانه‌ها و ثبت‌کنندگان"
+      footer={
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onClose}>بستن</Button>
+        </div>
+      }
+    >
+      {content}
+    </Dialog>
   );
 }

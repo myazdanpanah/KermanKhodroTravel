@@ -3,19 +3,24 @@
  */
 
 import { useRef, useState, useEffect } from 'react';
-import { LayoutGrid, List, Plus, Search, TrendingUp } from 'lucide-react';
+import { LayoutGrid, List, Plus, TrendingUp } from 'lucide-react';
 import { crmApi, Opportunity } from '../../api/crm';
 import OpportunityRecordPanel from './OpportunityRecordPanel';
 import { useToast } from '../../components/Toast';
 import { useAuthStore } from '../../store/authStore';
+import { confirmWithNote } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import {
+  Button, EmptyState, Field, FilterBar, FilterTabs, PageHeader, SearchInput, Spinner, StatusPill, Surface, inputClass,
+} from '../../components/ui'
 
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  prospecting: { label: 'جستجو', color: 'bg-nx-blue/10 text-nx-blue' },
-  qualification: { label: 'تایید', color: 'bg-nx-blue/10 text-nx-blue' },
-  proposal: { label: 'پیشنهاد', color: 'bg-nx-warning-100 text-nx-warning-700' },
-  negotiation: { label: 'مذاکره', color: 'bg-nx-blue/10 text-nx-blue' },
-  closed_won: { label: 'برده شده', color: 'bg-nx-teal/10 text-nx-teal' },
-  closed_lost: { label: 'از دست رفته', color: 'bg-nx-danger-100 text-nx-danger-700' },
+const STATUS_MAP: Record<string, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' }> = {
+  prospecting: { label: 'جستجو', tone: 'info' },
+  qualification: { label: 'تایید', tone: 'info' },
+  proposal: { label: 'پیشنهاد', tone: 'warning' },
+  negotiation: { label: 'مذاکره', tone: 'info' },
+  closed_won: { label: 'برده شده', tone: 'success' },
+  closed_lost: { label: 'از دست رفته', tone: 'danger' },
 };
 
 // Twenty-style pipeline: the four open funnel stages, left to right.
@@ -31,6 +36,9 @@ const STAGE_LABELS: Record<string, string> = {
   verbal_agreement: 'توافق شفاهی', contract_sent: 'قرارداد ارسال شده', closed: 'بسته شده',
 };
 
+const TH = 'px-4 py-2.5 text-right text-[11px] font-semibold text-nx-muted dark:text-nx-mist'
+const TD = 'px-4 py-3 text-[13px] text-nx-navy dark:text-white'
+
 export default function OpportunitiesPage() {
   const { toast } = useToast();
   const [opps, setOpps] = useState<Opportunity[]>([]);
@@ -39,6 +47,7 @@ export default function OpportunitiesPage() {
   const [onlyMine, setOnlyMine] = useState(false);
   const userId = useAuthStore(state => state.user?.id);
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', estimated_value: 0, probability: 0, description: '' });
   const [view, setView] = useState<'board' | 'list'>('board');
   const [dragOver, setDragOver] = useState<string | null>(null);
@@ -55,14 +64,15 @@ export default function OpportunitiesPage() {
   );
 
   const handleCreate = async () => {
-    if (!form.name) return;
+    if (!form.name || saving) return;
+    setSaving(true);
     try {
       const res = await crmApi.createOpportunity(form);
       setOpps(prev => [res.data.data, ...prev]);
       setShowForm(false);
       setForm({ name: '', estimated_value: 0, probability: 0, description: '' });
       toast('فرصت ایجاد شد', 'success');
-    } catch { toast('خطا در ایجاد فرصت', 'error'); }
+    } catch { toast('خطا در ایجاد فرصت', 'error'); } finally { setSaving(false); }
   };
 
   const moveCard = async (opp: Opportunity, status: string) => {
@@ -80,6 +90,7 @@ export default function OpportunitiesPage() {
     }
   };
 
+  const { runOnce } = useActionLock()
   const handleCloseWon = async (id: number) => {
     try {
       const res = await crmApi.closeWon(id);
@@ -88,168 +99,169 @@ export default function OpportunitiesPage() {
     } catch { toast('خطا در بستن فرصت', 'error'); }
   };
 
-  const handleCloseLost = async (id: number) => {
-    const reason = window.confirm('دلیل از دست رفتن؟');
+  const handleCloseLost = (id: number) => runOnce(async () => {
+    const { ok, value: reason } = await confirmWithNote({
+      title: 'بستن فرصت به‌عنوان باخت',
+      message: 'این فرصت به‌عنوان از دست رفته بسته شود؟',
+      confirmText: 'ببند',
+      tone: 'primary',
+      input: {
+        label: 'دلیل از دست رفتن (اختیاری)',
+        placeholder: 'مثلاً قیمت بالاتر رقیب',
+      },
+    });
+    if (!ok) return;
     try {
-      const res = await crmApi.closeLost(id, reason ? 'User confirmed' : '');
+      const res = await crmApi.closeLost(id, reason);
       setOpps(prev => prev.map(o => o.id === id ? res.data.data : o));
       toast('فرصت بسته شد (باخت)', 'success');
     } catch { toast('خطا در بستن فرصت', 'error'); }
-  };
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <TrendingUp className="h-6 w-6 text-nx-teal" /> فرصت‌ها
-          </h1>
-          <p className="text-sm text-slate-300 mt-1">{filtered.length} فرصت</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex rounded-lg border border-nx-border dark:border-nx-navy-border overflow-hidden">
-            <button
-              onClick={() => setView('board')}
-              className={`flex items-center gap-1.5 px-3 py-2 text-sm ${view === 'board' ? 'bg-nx-blue text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-nx-mist/40'}`}
-            >
-              <LayoutGrid className="h-4 w-4" /> برد
-            </button>
-            <button
-              onClick={() => setView('list')}
-              className={`flex items-center gap-1.5 px-3 py-2 text-sm ${view === 'list' ? 'bg-nx-blue text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-nx-mist/40'}`}
-            >
-              <List className="h-4 w-4" /> فهرست
-            </button>
-          </div>
-          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue transition-colors">
-            <Plus className="h-4 w-4" /> فرصت جدید
-          </button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="فرصت‌ها"
+        subtitle={`${filtered.length} فرصت`}
+        icon={TrendingUp}
+        actions={
+          <>
+            <FilterTabs
+              label="نمایش"
+              value={view}
+              onChange={(next) => setView(next as 'board' | 'list')}
+              items={[
+                { value: 'board', label: <><LayoutGrid className="h-3.5 w-3.5" /> برد</>, searchLabel: 'برد' },
+                { value: 'list', label: <><List className="h-3.5 w-3.5" /> فهرست</>, searchLabel: 'فهرست' },
+              ]}
+            />
+            <Button icon={Plus} onClick={() => setShowForm(value => !value)}>فرصت جدید</Button>
+          </>
+        }
+      />
 
       {showForm && (
-        <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">نام *</label>
-              <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">ارزش تخمینی</label>
-              <input type="number" value={form.estimated_value} onChange={e => setForm({ ...form, estimated_value: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">احتمال %</label>
-              <input type="number" value={form.probability} onChange={e => setForm({ ...form, probability: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+        <Surface padding="md" className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <Field label="نام" required>
+              <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
+            </Field>
+            <Field label="ارزش تخمینی">
+              <input type="number" value={form.estimated_value} onChange={e => setForm({ ...form, estimated_value: Number(e.target.value) })} className={inputClass} />
+            </Field>
+            <Field label="احتمال">
+              <input type="number" value={form.probability} onChange={e => setForm({ ...form, probability: Number(e.target.value) })} className={inputClass} />
+            </Field>
           </div>
-          <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
-            <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setShowForm(false)}>انصراف</Button>
+            <Button onClick={() => void handleCreate()} loading={saving} disabled={!form.name}>ایجاد</Button>
           </div>
-        </div>
+        </Surface>
       )}
 
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-            className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-        </div>
-        <button
-          onClick={() => setOnlyMine(value => !value)}
-          className={`flex-shrink-0 px-3 py-2 rounded-lg text-sm border ${
-            onlyMine
-              ? 'bg-nx-blue text-white border-nx-blue'
-              : 'bg-white dark:bg-nx-navy text-nx-navy dark:text-white border-nx-mist dark:border-nx-muted'
-          }`}
-        >
-          فقط فرصت‌های من
-        </button>
-      </div>
+      <FilterBar label="فیلتر فرصت‌ها">
+        <SearchInput value={search} onChange={setSearch} placeholder="جستجوی نام فرصت…" className="min-w-[200px] max-w-sm flex-1" />
+        <FilterTabs
+          label="مالکیت"
+          value={onlyMine ? 'mine' : 'all'}
+          onChange={(next) => setOnlyMine(next === 'mine')}
+          items={[
+            { value: 'all', label: 'همهٔ فرصت‌ها' },
+            { value: 'mine', label: 'فقط فرصت‌های من' },
+          ]}
+        />
+      </FilterBar>
 
       {view === 'board' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {BOARD_COLUMNS.map(col => {
               const cards = filtered.filter(o => o.status === col.key);
               const total = cards.reduce((sum, o) => sum + Number(o.estimated_value || 0), 0);
               return (
-                <div
+                <Surface
                   key={col.key}
-                  onDragOver={e => { e.preventDefault(); setDragOver(col.key); }}
-                  onDragLeave={() => setDragOver(current => (current === col.key ? null : current))}
-                  onDrop={e => {
-                    e.preventDefault();
-                    setDragOver(null);
-                    const id = Number(e.dataTransfer.getData('text/plain') || draggingId || 0);
-                    const card = opps.find(o => o.id === id);
-                    setDraggingId(null);
-                    if (card) void moveCard(card, col.key);
-                  }}
-                  className={`rounded-xl border bg-white dark:bg-nx-navy p-3 min-h-[8rem] transition-shadow ${
-                    dragOver === col.key
-                      ? 'border-nx-blue ring-2 ring-nx-blue/30'
-                      : 'border-nx-border dark:border-nx-navy-border'
+                  padding="sm"
+                  className={`min-h-[8rem] transition-shadow ${
+                    dragOver === col.key ? 'ring-2 ring-nx-blue/30' : ''
                   }`}
+                  onClick={undefined}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-semibold text-nx-navy dark:text-white">{col.label}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-nx-mist/50 dark:bg-nx-navy-border text-slate-600 dark:text-slate-200">
-                      {cards.length.toLocaleString('fa-IR')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-300 mb-3">
-                    {total.toLocaleString('fa-IR')} ریال
-                  </p>
-                  <div className="space-y-2">
-                    {cards.map(opp => (
-                      <div
-                        key={opp.id}
-                        draggable
-                        onMouseDown={() => { draggedRef.current = false; }}
-                        onDragStart={e => {
-                          draggedRef.current = true;
-                          setDraggingId(opp.id);
-                          e.dataTransfer.setData('text/plain', String(opp.id));
-                          e.dataTransfer.effectAllowed = 'move';
-                        }}
-                        onDragEnd={() => setDraggingId(null)}
-                        onClick={() => {
-                          // A drop can end with a click in some browsers; it must
-                          // not also open the record panel.
-                          if (draggedRef.current) {
-                            draggedRef.current = false;
-                            return;
-                          }
-                          setSelected(opp);
-                        }}
-                        className={`rounded-lg border border-nx-border dark:border-nx-navy-border bg-nx-mist/20 dark:bg-nx-navy-border/40 p-3 cursor-pointer active:cursor-grabbing hover:border-nx-blue/60 ${
-                          draggingId === opp.id ? 'opacity-50' : ''
-                        }`}
-                      >
-                        <p className="text-sm font-medium text-nx-navy dark:text-white">{opp.name}</p>
-                        <p className="text-xs text-slate-500 dark:text-slate-300 mt-1">{opp.customer_name || 'بدون مشتری'}</p>
-                        <div className="flex items-center justify-between mt-2 text-xs text-slate-600 dark:text-slate-200">
-                          <span>{Number(opp.estimated_value).toLocaleString('fa-IR')} ریال</span>
-                          <span>{opp.probability.toLocaleString('fa-IR')}٪</span>
+                  <div
+                    onDragOver={e => { e.preventDefault(); setDragOver(col.key); }}
+                    onDragLeave={() => setDragOver(current => (current === col.key ? null : current))}
+                    onDrop={e => {
+                      e.preventDefault();
+                      setDragOver(null);
+                      const id = Number(e.dataTransfer.getData('text/plain') || draggingId || 0);
+                      const card = opps.find(o => o.id === id);
+                      setDraggingId(null);
+                      if (card) void moveCard(card, col.key);
+                    }}
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-sm font-semibold text-nx-navy dark:text-white">{col.label}</span>
+                      <StatusPill tone="neutral">{cards.length.toLocaleString('fa-IR')}</StatusPill>
+                    </div>
+                    <p className="mb-3 text-xs text-nx-muted dark:text-nx-mist">
+                      {total.toLocaleString('fa-IR')} ریال
+                    </p>
+                    <div className="space-y-2">
+                      {cards.map(opp => (
+                        <div
+                          key={opp.id}
+                          draggable
+                          onMouseDown={() => { draggedRef.current = false; }}
+                          onDragStart={e => {
+                            draggedRef.current = true;
+                            setDraggingId(opp.id);
+                            e.dataTransfer.setData('text/plain', String(opp.id));
+                            e.dataTransfer.effectAllowed = 'move';
+                          }}
+                          onDragEnd={() => setDraggingId(null)}
+                          onClick={() => {
+                            // A drop can end with a click in some browsers; it must
+                            // not also open the record panel.
+                            if (draggedRef.current) {
+                              draggedRef.current = false;
+                              return;
+                            }
+                            setSelected(opp);
+                          }}
+                          className={`cursor-pointer rounded-lg border border-nx-border bg-nx-cream/60 p-3 hover:border-nx-blue/60 active:cursor-grabbing dark:border-nx-navy-border dark:bg-nx-navy-elevated ${
+                            draggingId === opp.id ? 'opacity-50' : ''
+                          }`}
+                        >
+                          <p className="text-sm font-medium text-nx-navy dark:text-white">{opp.name}</p>
+                          <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">{opp.customer_name || 'بدون مشتری'}</p>
+                          <div className="mt-2 flex items-center justify-between text-xs text-nx-muted dark:text-nx-mist">
+                            <span>{Number(opp.estimated_value).toLocaleString('fa-IR')} ریال</span>
+                            <span>{opp.probability.toLocaleString('fa-IR')}٪</span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                    {cards.length === 0 && (
-                      <p className="text-xs text-center text-slate-400 dark:text-slate-400 py-6">کارت را اینجا رها کنید</p>
-                    )}
+                      ))}
+                      {cards.length === 0 && (
+                        <p className="py-6 text-center text-xs text-nx-mist">کارت را اینجا رها کنید</p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </Surface>
               );
             })}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(['closed_won', 'closed_lost'] as const).map(key => {
               const cards = filtered.filter(o => o.status === key);
               const total = cards.reduce((sum, o) => sum + Number(o.estimated_value || 0), 0);
               return (
-                <div key={key} className="rounded-xl border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy px-4 py-3 flex items-center justify-between">
+                <Surface key={key} padding="sm" className="flex items-center justify-between px-4 py-3">
                   <span className="text-sm text-nx-navy dark:text-white">{STATUS_MAP[key].label}</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-300">
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">
                     {cards.length.toLocaleString('fa-IR')} فرصت · {total.toLocaleString('fa-IR')} ریال
                   </span>
-                </div>
+                </Surface>
               );
             })}
           </div>
@@ -257,55 +269,52 @@ export default function OpportunitiesPage() {
       )}
 
       {view === 'list' && (
-      <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
-        {loading ? (
-          <div className="flex items-center justify-center h-48"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" /></div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-12 text-slate-600 dark:text-slate-200"><TrendingUp className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ فرصتی یافت نشد</p></div>
-        ) : (
-          <div className="overflow-x-auto">
+        <Surface padding="none" className="overflow-x-auto">
+          {loading ? (
+            <div className="flex h-40 items-center justify-center"><Spinner size="lg" /></div>
+          ) : filtered.length === 0 ? (
+            <EmptyState icon={TrendingUp} title="هیچ فرصتی یافت نشد" className="border-0 bg-transparent" />
+          ) : (
             <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">نام</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">مشتری</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">مرحله</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">وضعیت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">ارزش</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">احتمال</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">عملیات</th>
+              <thead className="border-b border-nx-border dark:border-nx-navy-border">
+                <tr>
+                  <th className={TH}>نام</th>
+                  <th className={TH}>مشتری</th>
+                  <th className={TH}>مرحله</th>
+                  <th className={TH}>وضعیت</th>
+                  <th className={TH}>ارزش</th>
+                  <th className={TH}>احتمال</th>
+                  <th className={TH}>عملیات</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(opp => (
-                  <tr key={opp.id} className="border-b border-nx-border dark:border-nx-navy-border hover:bg-white dark:hover:bg-nx-navy">
-                    <td className="px-4 py-3 font-medium">
-                      <button onClick={() => setSelected(opp)} className="hover:text-nx-blue">{opp.name}</button>
-                    </td>
-                    <td className="px-4 py-3 text-nx-mist">{opp.customer_name || '—'}</td>
-                    <td className="px-4 py-3 text-xs">{STAGE_LABELS[opp.stage] || opp.stage}</td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${(STATUS_MAP[opp.status] || STATUS_MAP.prospecting).color}`}>
-                        {(STATUS_MAP[opp.status] || STATUS_MAP.prospecting).label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs">{opp.estimated_value.toLocaleString('fa-IR')}</td>
-                    <td className="px-4 py-3 text-xs">{opp.probability}%</td>
-                    <td className="px-4 py-3 flex gap-2">
-                      {opp.status !== 'closed_won' && opp.status !== 'closed_lost' && (
-                        <>
-                          <button onClick={() => handleCloseWon(opp.id)} className="text-nx-teal hover:text-nx-teal text-xs">برد</button>
-                          <button onClick={() => handleCloseLost(opp.id)} className="text-nx-danger-500 hover:text-nx-danger-700 text-xs">باخت</button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map(opp => {
+                  const status = STATUS_MAP[opp.status] || STATUS_MAP.prospecting
+                  return (
+                    <tr key={opp.id} className="border-b border-nx-border last:border-0 hover:bg-nx-cream/60 dark:border-nx-navy-border dark:hover:bg-white/5">
+                      <td className={`${TD} font-medium`}>
+                        <Button variant="ghost" size="sm" onClick={() => setSelected(opp)}>{opp.name}</Button>
+                      </td>
+                      <td className={`${TD} text-nx-muted dark:text-nx-mist`}>{opp.customer_name || '—'}</td>
+                      <td className={`${TD} text-xs`}>{STAGE_LABELS[opp.stage] || opp.stage}</td>
+                      <td className={TD}><StatusPill tone={status.tone}>{status.label}</StatusPill></td>
+                      <td className={`${TD} text-xs`}>{opp.estimated_value.toLocaleString('fa-IR')}</td>
+                      <td className={`${TD} text-xs`}>{opp.probability}%</td>
+                      <td className={TD}>
+                        {opp.status !== 'closed_won' && opp.status !== 'closed_lost' && (
+                          <div className="flex gap-1">
+                            <Button variant="ghost" size="sm" onClick={() => void handleCloseWon(opp.id)}>برد</Button>
+                            <Button variant="ghost" size="sm" className="text-nx-danger-600 dark:text-nx-danger-300" onClick={() => handleCloseLost(opp.id)}>باخت</Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
-          </div>
-        )}
-      </div>
+          )}
+        </Surface>
       )}
 
       {selected && (

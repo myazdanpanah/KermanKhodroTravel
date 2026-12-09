@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { getVouchers, createVoucher, confirmVoucher, deleteVoucher, getKolAccounts, getFiscalYears } from '../../api/finance'
 import { useToast } from '../../components/Toast'
 import { Plus, Calculator, Check, Trash2, ChevronDown, ChevronRight } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, Button, Dialog } from '../../components/ui'
 
 interface JournalEntry {
   id: number
@@ -112,8 +115,9 @@ export default function VouchersPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف این سند مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این سند مطمئن هستید؟' }))) return
     try {
       await deleteVoucher(id)
       toast('سند حذف شد', 'success')
@@ -121,7 +125,7 @@ export default function VouchersPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   const handleCreate = async () => {
     const today = new Date().toISOString().split('T')[0]
@@ -163,7 +167,7 @@ export default function VouchersPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -262,8 +266,8 @@ export default function VouchersPage() {
                         <Check className="w-3.5 h-3.5" /> تأیید سند
                       </button>
                     )}
-                    <button onClick={() => handleDelete(v.id)}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-nx-danger-500/10 text-nx-danger-400 rounded-lg text-xs font-medium hover:bg-nx-danger-500/20 transition mr-auto">
+                    <button onClick={() => handleDelete(v.id)} disabled={busy}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-nx-danger-500/10 text-nx-danger-400 rounded-lg text-xs font-medium hover:bg-nx-danger-500/20 transition mr-auto disabled:opacity-40">
                       <Trash2 className="w-3.5 h-3.5" /> حذف
                     </button>
                   </div>
@@ -275,22 +279,34 @@ export default function VouchersPage() {
       )}
 
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6" dir="rtl">
-            <h2 className="text-xl font-bold text-white mb-6">سند حسابداری جدید</h2>
-            <div className="space-y-4">
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="سند حسابداری جدید"
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد سند
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">سال مالی</label>
-                  <select value={selectedFY} onChange={e => setSelectedFY(e.target.value)}
+                  <Select value={selectedFY} onChange={e => setSelectedFY(e.target.value)}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                     {fiscalYears.map(fy => (
                       <option key={fy.id} value={fy.id}>
                         سال مالی {fy.name}{fy.is_closed ? ' (بسته)' : ' (باز)'}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">تاریخ</label>
@@ -310,13 +326,13 @@ export default function VouchersPage() {
                 <label className="block text-sm text-nx-mist mb-2">سطرهای سند</label>
                 {form.entries.map((entry, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 mb-2">
-                    <select value={entry.kol} onChange={e => {
+                    <Select value={entry.kol} onChange={e => {
                       const entries = [...form.entries]; entries[idx].kol = e.target.value; setForm(f => ({ ...f, entries }))
                     }}
                       className="col-span-3 bg-nx-navy border border-nx-navy-border rounded-lg px-2 py-2 text-white text-xs focus:outline-none focus:border-nx-teal">
                       <option value="">حساب کل...</option>
                       {kolAccounts.map(k => <option key={k.id} value={k.id}>{k.code} - {k.name}</option>)}
-                    </select>
+                    </Select>
                     <input placeholder="شرح" value={entry.description} onChange={e => {
                       const entries = [...form.entries]; entries[idx].description = e.target.value; setForm(f => ({ ...f, entries }))
                     }}
@@ -352,19 +368,8 @@ export default function VouchersPage() {
                   </span>
                 </span>
               </div>
-
-              <div className="flex items-center gap-3 pt-2">
-                <button onClick={handleCreate} className="flex-1 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
-                  ایجاد سند
-                </button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition">
-                  انصراف
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   )
 }

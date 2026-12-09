@@ -55,6 +55,10 @@ class SecretariatMember(models.Model):
         "accounts.User", on_delete=models.CASCADE, related_name="office_secretariats",
     )
     can_register = models.BooleanField(default=True)
+    is_manager = models.BooleanField(
+        default=False,
+        help_text="مدیر دبیرخانه (مجاز به حذف نامه ثبت‌شده)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -193,6 +197,8 @@ class Correspondence(BaseModel):
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="replies",
     )
     tags = models.ManyToManyField(OfficeTag, blank=True, related_name="correspondences")
+    extra_data = models.JSONField(default=dict, blank=True)
+    draft_alert_sent = models.BooleanField(default=False)
     archived_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -549,3 +555,180 @@ class LetterTemplate(BaseModel):
     def __str__(self):
         return f"{self.title} ({self.get_template_type_display()})"
 
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# مرخصی و ماموریت کارکنان (با زنجیرهٔ تأیید: سرپرست تیم → مدیر واحد → مدیر اداری)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class StaffRequest(BaseModel):
+    """درخواست مرخصی یا ماموریت یک کارمند همراه با وضعیت گردش تأیید."""
+
+    KIND_LEAVE = "leave"
+    KIND_MISSION = "mission"
+    KIND_CHOICES = [
+        (KIND_LEAVE, "مرخصی"),
+        (KIND_MISSION, "ماموریت"),
+    ]
+
+    MODE_DAILY = "daily"
+    MODE_HOURLY = "hourly"
+    MODE_CHOICES = [
+        (MODE_DAILY, "روزانه"),
+        (MODE_HOURLY, "ساعتی"),
+    ]
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "در انتظار تأیید"),
+        (STATUS_APPROVED, "تأیید و ثبت شده"),
+        (STATUS_REJECTED, "رد شده"),
+        (STATUS_CANCELLED, "لغو شده"),
+    ]
+
+    TRANSPORT_CHOICES = [
+        ("personal", "وسیلهٔ شخصی"),
+        ("company", "خودروی شرکت"),
+        ("taxi", "تاکسی / آژانس"),
+        ("public", "حمل‌ونقل عمومی"),
+        ("other", "سایر"),
+    ]
+
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="office_staff_requests",
+        verbose_name="درخواست‌کننده",
+    )
+    request_type = models.CharField(
+        max_length=20, choices=KIND_CHOICES, verbose_name="نوع درخواست"
+    )
+    mode = models.CharField(
+        max_length=20, choices=MODE_CHOICES, default=MODE_DAILY, verbose_name="روزانه / ساعتی"
+    )
+    start_date = models.DateField(verbose_name="تاریخ شروع")
+    end_date = models.DateField(verbose_name="تاریخ پایان")
+    start_time = models.TimeField(null=True, blank=True, verbose_name="ساعت شروع")
+    end_time = models.TimeField(null=True, blank=True, verbose_name="ساعت پایان")
+
+    reason = models.TextField(blank=True, default="", verbose_name="توضیحات / علت")
+
+    # فقط برای ماموریت
+    mission_description = models.TextField(blank=True, default="", verbose_name="شرح ماموریت")
+    mission_location = models.CharField(
+        max_length=200, blank=True, default="", verbose_name="محل ماموریت"
+    )
+    transport = models.CharField(
+        max_length=20, choices=TRANSPORT_CHOICES, blank=True, default="", verbose_name="نوع ایاب و ذهاب"
+    )
+
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, verbose_name="وضعیت"
+    )
+    registered_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان ثبت نهایی")
+    registered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="ثبت‌کننده",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "درخواست مرخصی / ماموریت"
+        verbose_name_plural = "درخواست‌های مرخصی و ماموریت"
+        indexes = [
+            models.Index(fields=["company", "request_type", "status"]),
+            models.Index(fields=["company", "requester"]),
+        ]
+
+    def __str__(self):
+        return f"{self.get_request_type_display()} {self.start_date} — {self.requester}"
+
+    # ── محاسبات ────────────────────────────────────────────────────────────
+    @property
+    def days(self):
+        if not (self.start_date and self.end_date):
+            return 0
+        return (self.end_date - self.start_date).days + 1
+
+    @property
+    def hours(self):
+        if self.mode != self.MODE_HOURLY or not (self.start_time and self.end_time):
+            return 0
+        start = self.start_time.hour * 60 + self.start_time.minute
+        end = self.end_time.hour * 60 + self.end_time.minute
+        diff = end - start
+        if diff < 0:
+            diff += 24 * 60
+        return round(diff / 60, 2)
+
+    @property
+    def current_approval(self):
+        return self.approvals.filter(status=StaffRequestApproval.STATUS_PENDING).order_by("step").first()
+
+    @property
+    def current_step_display(self):
+        approval = self.current_approval
+        if not approval:
+            return self.get_status_display()
+        return approval.get_role_display()
+
+
+class StaffRequestApproval(models.Model):
+    """یک مرحله از گردش تأیید درخواست مرخصی/ماموریت."""
+
+    ROLE_TEAM_LEAD = "team_lead"
+    ROLE_DIVISION_MANAGER = "division_manager"
+    ROLE_OFFICE_MANAGER = "office_manager"
+    ROLE_CHOICES = [
+        (ROLE_TEAM_LEAD, "سرپرست تیم"),
+        (ROLE_DIVISION_MANAGER, "مدیر واحد"),
+        (ROLE_OFFICE_MANAGER, "مدیر اداری"),
+    ]
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "در انتظار"),
+        (STATUS_APPROVED, "تأیید شده"),
+        (STATUS_REJECTED, "رد شده"),
+    ]
+
+    request = models.ForeignKey(
+        StaffRequest, on_delete=models.CASCADE, related_name="approvals", verbose_name="درخواست"
+    )
+    step = models.PositiveSmallIntegerField(default=1, verbose_name="ترتیب")
+    role = models.CharField(max_length=30, choices=ROLE_CHOICES, verbose_name="نقش تأییدکننده")
+    approver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="office_staff_approvals",
+        verbose_name="تأییدکننده",
+    )
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, verbose_name="وضعیت"
+    )
+    note = models.CharField(max_length=300, blank=True, default="", verbose_name="یادداشت")
+    acted_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان اقدام")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["step"]
+        verbose_name = "مرحلهٔ تأیید"
+        verbose_name_plural = "مراحل تأیید"
+        constraints = [
+            models.UniqueConstraint(fields=["request", "step"], name="uniq_staff_request_step"),
+        ]
+
+    def __str__(self):
+        return f"{self.request_id} · {self.get_role_display()} · {self.get_status_display()}"

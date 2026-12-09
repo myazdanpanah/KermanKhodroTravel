@@ -3,6 +3,8 @@ import { Lock, Unlock, KeyRound, Eye, EyeOff, ShieldAlert, CheckCircle2, X } fro
 import { useDashboardStore } from '../store/dashboardStore'
 import { useToast } from './Toast'
 import api from '../api/client'
+import { confirmAction } from './ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
 
 interface DesignLockModalProps {
   isOpen: boolean
@@ -136,8 +138,15 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   }
 
   // Handler: Remove password and lock completely
-  const handleRemoveLock = async () => {
-    if (!window.confirm('آیا مطمئن هستید که می‌خواهید قفل طراحی و رمز آن را به طور کامل حذف کنید؟')) {
+  const { busy, runOnce } = useActionLock()
+  const handleRemoveLock = () => runOnce(async () => {
+    if (
+      !(await confirmAction({
+        title: 'حذف قفل طراحی',
+        message: 'آیا مطمئن هستید که می‌خواهید قفل طراحی و رمز آن را به طور کامل حذف کنید؟',
+        confirmText: 'حذف قفل',
+      }))
+    ) {
       return
     }
     setLoading(true)
@@ -157,7 +166,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
     } finally {
       setLoading(false)
     }
-  }
+  })
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" dir="rtl">
@@ -280,7 +289,8 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                     </button>
                     <button
                       onClick={handleRemoveLock}
-                      className="py-2 px-3 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl text-xs font-medium transition"
+                      disabled={busy}
+                      className="py-2 px-3 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl text-xs font-medium transition disabled:opacity-40"
                     >
                       حذف کامل قفل
                     </button>

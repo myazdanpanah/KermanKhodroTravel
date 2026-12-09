@@ -7,6 +7,9 @@ import {
   Info,
   Megaphone,
   ChevronRight,
+  Pin,
+  BellOff,
+  Archive,
 } from 'lucide-react'
 import { useMessagingStore } from '../../store/messagingStore'
 import { useAuthStore } from '../../store/authStore'
@@ -17,6 +20,10 @@ import MessageComposer from './components/MessageComposer'
 import ConversationDetailsDrawer from './components/ConversationDetailsDrawer'
 import NewConversationModal from './components/NewConversationModal'
 import AnnouncementModal from './components/AnnouncementModal'
+import UserAvatar from '../../components/UserAvatar'
+import { Button, ContextMenuArea } from '../../components/ui'
+import AccountMenu from '../../components/AccountMenu'
+import { useLogout } from '../../hooks/useLogout'
 
 export default function MessagingPage() {
   const {
@@ -30,6 +37,9 @@ export default function MessagingPage() {
     typingMap,
     presenceMap,
     lastSeenMap,
+    togglePin,
+    toggleArchive,
+    muteConversation,
   } = useMessagingStore()
 
   const { conversationId } = useParams<{ conversationId?: string }>()
@@ -38,6 +48,9 @@ export default function MessagingPage() {
   const [newModalOpen, setNewModalOpen] = useState(false)
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false)
   const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false)
+  // The app bar is hidden while a conversation is open on a phone, so the
+  // account avatar has to live in the chat's own header there.
+  const handleLogout = useLogout()
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(true)
 
   // Auto-open new conversation modal when navigated via ?new=1
@@ -74,6 +87,18 @@ export default function MessagingPage() {
   const isOnline = isDirect && activeConversation?.other_user && presenceMap[activeConversation.other_user.id] === 'online'
   const activeTypingUserIds = activeConversationId ? typingMap[activeConversationId] || [] : []
 
+  // A channel broadcasts: only its managers (or a company admin) write in it.
+  const isChannel = activeConversation?.kind === 'CHANNEL'
+  const isChannelAdmin =
+    !isChannel ||
+    user?.role === 'admin' ||
+    user?.role === 'ceo' ||
+    Boolean(
+      activeConversation?.members?.some(
+        (m) => m.user.id === user?.id && (m.role === 'OWNER' || m.role === 'MODERATOR')
+      )
+    )
+
   return (
     <div className={`relative flex h-full w-full overflow-hidden bg-slate-50 dark:bg-nx-navy ${
       activeConversation ? 'pb-0' : 'pb-16 lg:pb-0'
@@ -93,27 +118,56 @@ export default function MessagingPage() {
           <>
             {/* Conversation Header — with Notch safe-area on mobile */}
             <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-3 sm:px-4 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated h-[calc(3.75rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] md:h-16 md:pt-0">
-              <div className="flex items-center gap-2.5 sm:gap-3">
+              {/* The chat's own summary gets the same menu as its row in the list */}
+              <ContextMenuArea
+                label={`گزینه‌های ${activeConversation.title || 'گفتگو'}`}
+                className="min-w-0 flex-1"
+                items={[
+                  {
+                    label: activeConversation.is_pinned ? 'حذف سنجاق' : 'سنجاق به بالای فهرست',
+                    icon: Pin,
+                    onSelect: () => void togglePin(activeConversation.id),
+                  },
+                  {
+                    label: activeConversation.is_muted ? 'فعال‌کردن اعلان‌ها' : 'بی‌صدا کردن',
+                    icon: BellOff,
+                    onSelect: () => void muteConversation(activeConversation.id, activeConversation.is_muted ? 0 : 1440),
+                  },
+                  {
+                    label: 'ارسال به آرشیو',
+                    icon: Archive,
+                    onSelect: () => void toggleArchive(activeConversation.id),
+                  },
+                ]}
+              >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                 {/* Mobile Back / Exit Conversation Button */}
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={ChevronRight}
+                  className="md:hidden"
                   onClick={() => {
                     setMobileSidebarOpen(true)
                     selectConversation(null)
                   }}
-                  className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:hover:bg-nx-navy dark:text-slate-200 md:hidden flex items-center justify-center active:scale-95"
                   aria-label="بازگشت به لیست گفتگوها"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
+                />
 
-                <div className="relative">
+                <div className="relative shrink-0">
                   {isDirect ? (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-nx-blue to-nx-teal text-sm font-bold text-white shadow-sm">
-                      {activeConversation.other_user?.first_name?.[0] || 'U'}
-                    </div>
+                    <UserAvatar
+                      src={activeConversation.other_user?.avatar_url || activeConversation.avatar}
+                      name={activeConversation.other_user?.full_name || activeConversation.title}
+                      className="h-10 w-10 text-sm"
+                    />
                   ) : activeConversation.kind === 'DEPARTMENT' ? (
                     <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
                       <Building className="h-5 w-5" />
+                    </div>
+                  ) : activeConversation.kind === 'CHANNEL' ? (
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/20">
+                      <Megaphone className="h-5 w-5" />
                     </div>
                   ) : (
                     <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal">
@@ -126,24 +180,30 @@ export default function MessagingPage() {
                   )}
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                    {(() => {
-                      if (!isDirect) return activeConversation.title
-                      const raw = activeConversation.other_user?.full_name || activeConversation.title
-                      if (raw && raw.includes(' & ')) {
-                        const parts = raw.split(' & ')
-                        const myName = (user ? user.full_name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username : '').trim()
-                        if (parts.length === 2 && myName) {
-                          return parts[0].trim() === myName ? parts[1].trim() : parts[0].trim()
+                <div className="min-w-0">
+                  <h3 className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+                    <span className="truncate">
+                      {(() => {
+                        if (!isDirect) return activeConversation.title
+                        const raw = activeConversation.other_user?.full_name || activeConversation.title
+                        if (raw && raw.includes(' & ')) {
+                          const parts = raw.split(' & ')
+                          const myName = (user ? user.full_name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username : '').trim()
+                          if (parts.length === 2 && myName) {
+                            return parts[0].trim() === myName ? parts[1].trim() : parts[0].trim()
+                          }
+                          if (parts.length === 2) return parts[1].trim()
                         }
-                        if (parts.length === 2) return parts[1].trim()
-                      }
-                      return raw
-                    })()}
+                        return raw
+                      })()}
+                    </span>
                     {activeConversation.kind !== 'DIRECT' && (
-                      <span className="rounded-md bg-nx-blue/10 px-1.5 py-0.5 text-[10px] font-medium text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal">
-                        {activeConversation.kind === 'DEPARTMENT' ? 'دپارتمان' : 'گروه'}
+                      <span className="hidden shrink-0 rounded-md bg-nx-blue/10 px-1.5 py-0.5 text-[10px] font-medium text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal sm:inline">
+                        {activeConversation.kind === 'DEPARTMENT'
+                          ? 'دپارتمان'
+                          : activeConversation.kind === 'CHANNEL'
+                            ? 'کانال'
+                            : 'گروه'}
                       </span>
                     )}
                   </h3>
@@ -166,39 +226,51 @@ export default function MessagingPage() {
                   </div>
                 </div>
               </div>
+              </ContextMenuArea>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {!isDirect && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={Megaphone}
                     onClick={() => setAnnouncementModalOpen(true)}
-                    className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300 transition-colors"
                     title="انتشار اطلاعیه رسمی"
+                    aria-label="انتشار اطلاعیه رسمی"
                   >
-                    <Megaphone className="h-3.5 w-3.5 text-amber-500" />
+                    {/* On a phone the label would squeeze the title to nothing */}
                     <span className="hidden sm:inline">اطلاعیه رسمی</span>
-                  </button>
+                  </Button>
                 )}
 
-                <button
+                <Button
+                  variant={detailsDrawerOpen ? 'primary' : 'ghost'}
+                  size="sm"
+                  icon={Info}
                   onClick={() => setDetailsDrawerOpen(!detailsDrawerOpen)}
-                  className={`rounded-xl p-2 transition-colors ${
-                    detailsDrawerOpen
-                      ? 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal'
-                      : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-nx-navy dark:text-nx-mist'
-                  }`}
                   title="مشخصات گفتگو"
-                >
-                  <Info className="h-5 w-5" />
-                </button>
+                  aria-label="مشخصات گفتگو"
+                />
+
+                <span className="md:hidden">
+                  <AccountMenu onLogout={handleLogout} />
+                </span>
               </div>
             </div>
 
             {/* Timeline */}
             <MessageTimeline messages={currentMessages} />
 
-            {/* Composer */}
-            <MessageComposer conversationId={activeConversation.id} />
+            {/* Composer — a channel's readers get a note instead of a field */}
+            {isChannel && !isChannelAdmin ? (
+              <div className="flex shrink-0 items-center justify-center gap-2 border-t border-slate-200 bg-slate-50 px-3 py-4 text-center text-[11px] text-slate-500 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-nx-mist">
+                <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                این کانال اطلاع‌رسانی است و فقط مدیران آن پیام منتشر می‌کنند.
+              </div>
+            ) : (
+              <MessageComposer conversationId={activeConversation.id} />
+            )}
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-center p-8 text-center text-slate-400">
@@ -211,12 +283,9 @@ export default function MessagingPage() {
             <p className="mt-1 max-w-sm text-xs text-slate-400 dark:text-nx-mist leading-relaxed">
               یک گفتگو را از نوار کناری انتخاب کنید یا با کلیک روی «گفتگوی جدید»، گفتگوی خصوصی یا گروهی جدیدی را آغاز نمایید.
             </p>
-            <button
-              onClick={() => setNewModalOpen(true)}
-              className="mt-4 rounded-xl bg-nx-blue px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-nx-blue/90 transition-all active:scale-95"
-            >
+            <Button className="mt-4" icon={MessageSquare} onClick={() => setNewModalOpen(true)}>
               شروع گفتگوی جدید
-            </button>
+            </Button>
           </div>
         )}
       </div>

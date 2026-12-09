@@ -1,23 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  MessageSquare,
-  X,
-  Maximize2,
-  Send,
-  Search,
-  ChevronRight,
-  Hash,
-  Users,
-  Sparkles,
-  Receipt,
-  CreditCard,
-  FileText,
-  Eye,
-  Paperclip,
-  Download,
-  File as FileIcon,
-} from 'lucide-react'
+import { MessageSquare, X, Maximize2, Send, ChevronRight, Hash, Users, Sparkles, Receipt, CreditCard, FileText, Eye, Paperclip, Download, File as FileIcon } from 'lucide-react'
 import { useMessagingStore } from '../store/messagingStore'
 import { useAuthStore } from '../store/authStore'
 import { AttachmentItem, ConversationItem, MessageItem, messagingApi } from '../api/messaging'
@@ -27,6 +10,7 @@ import InvoiceDetailModal from './InvoiceDetailModal'
 import PaymentDetailModal from './PaymentDetailModal'
 import DocumentPreviewModal from './document-preview/DocumentPreviewModal'
 import type { PreviewSource } from './document-preview/types'
+import { SearchInput } from './ui'
 
 const toPersianDigits = (n: number | string) =>
   String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
@@ -117,10 +101,9 @@ export default function FloatingChatWidget({
     }
   }
 
-  const isOrbitEnabled =
-    user?.is_superuser ||
-    user?.role === 'admin' ||
-    Boolean(user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging'))
+  const isOrbitEnabled = Boolean(
+    user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging')
+  )
 
   // Initialize conversations and websocket connection (only if orbit is enabled)
   useEffect(() => {
@@ -328,24 +311,7 @@ export default function FloatingChatWidget({
             <div className="flex flex-1 flex-col overflow-hidden bg-slate-50/50 dark:bg-nx-navy/50">
               {/* Search Bar */}
               <div className="border-b border-slate-200 p-2.5 dark:border-nx-navy-border">
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 dark:border-nx-navy-border dark:bg-nx-navy-elevated">
-                  <Search className="h-3.5 w-3.5 text-slate-400 dark:text-nx-mist" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="جستجو در گفتگوها و کانال‌ها…"
-                    className="w-full bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-nx-mist/60"
-                  />
-                  {search && (
-                    <button
-                      onClick={() => setSearch('')}
-                      className="text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+                <SearchInput value={search} onChange={setSearch} placeholder="جستجو در گفتگوها و کانال‌ها…" />
               </div>
 
               {/* Conversations List */}

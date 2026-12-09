@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ClipboardList, ShoppingCart, Package, Clock, TrendingUp, CheckCircle } from 'lucide-react'
 import client from '../../api/client'
+import { Spinner } from '../../components/ui'
 
 interface PurchasingSummary {
   total_purchase_requests: number
@@ -25,7 +26,7 @@ export default function PurchasingDashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin w-8 h-8 border-2 border-nx-blue border-t-transparent rounded-full" />
+        <Spinner size="lg" />
       </div>
     )
   }

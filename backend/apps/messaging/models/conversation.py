@@ -19,6 +19,7 @@ class Conversation(models.Model):
         ("GROUP", "Group"),
         ("DEPARTMENT", "Department"),
         ("PROJECT", "Project"),
+        ("CHANNEL", "Announcement Channel"),
     ]
 
     MEMBERSHIP_MODE_CHOICES = [

@@ -17,7 +17,10 @@ from apps.core.responses import (
 )
 
 from . import business
-from .models import Contract, Correspondence, LetterTemplate, OfficeReminder, OfficeTag, Secretariat, SecretariatMember
+from .models import (
+    Contract, Correspondence, CorrespondenceRecipient, LetterTemplate,
+    OfficeReminder, OfficeTag, Secretariat, SecretariatMember,
+)
 from .serializers import (
     AttachmentSerializer,
     CommentSerializer,
@@ -37,6 +40,8 @@ from .serializers import (
 from .services import (
     OfficeError,
     add_attachment,
+    build_hierarchical_office_users,
+    can_delete_correspondence,
     can_edit_draft,
     add_comment,
     can_register_letter,
@@ -48,6 +53,7 @@ from .services import (
     create_correspondence,
     delete_attachment,
     delete_correspondence,
+    is_board_or_shareholder,
     is_privileged,
     is_secretariat_member,
     log_action,
@@ -166,7 +172,16 @@ def workbench_list(request):
     if gate:
         return gate
     bucket = request.query_params.get("bucket", "inbox")
-    qs = _bucket(request.user, bucket).order_by("-created_at")[:200]
+    qs = _bucket(request.user, bucket)
+    org = (request.query_params.get("organization") or "").strip()
+    if org:
+        o_latin = org.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
+        o_persian = o_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+        o_cond = Q()
+        for ov in dict.fromkeys([org, o_latin, o_persian]):
+            o_cond |= Q(sender_organization__icontains=ov) | Q(recipients__external_name__icontains=ov)
+        qs = qs.filter(o_cond).distinct()
+    qs = qs.order_by("-created_at")[:200]
     return success_response(data=CorrespondenceListSerializer(qs, many=True, context={"request": request}).data,
                             meta={"bucket": bucket})
 
@@ -201,9 +216,17 @@ def correspondence_list(request):
                 qs = qs.filter(tags__in=allowed_tags).filter(t_cond)
         if params.get("archived") != "true":
             qs = qs.filter(archived_at__isnull=True)
+        if params.get("organization"):
+            org_val = params["organization"].strip()
+            o_latin = org_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
+            o_persian = o_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+            o_cond = Q()
+            for ov in dict.fromkeys([org_val, o_latin, o_persian]):
+                o_cond |= Q(sender_organization__icontains=ov) | Q(recipients__external_name__icontains=ov)
+            qs = qs.filter(o_cond)
         if params.get("q"):
             q_val = params["q"].strip()
-            q_latin = q_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+            q_latin = q_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
             q_persian = q_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
             q_cond = Q()
             for qv in dict.fromkeys([q_val, q_latin, q_persian]):
@@ -211,6 +234,8 @@ def correspondence_list(request):
                     Q(subject__icontains=qv)
                     | Q(registration_number__icontains=qv)
                     | Q(body__icontains=qv)
+                    | Q(sender_organization__icontains=qv)
+                    | Q(sender_name__icontains=qv)
                     | Q(tags__in=allowed_tags, tags__name__icontains=qv)
                 )
             qs = qs.filter(q_cond)
@@ -245,13 +270,14 @@ def correspondence_detail(request, pk):
     if request.method == "GET":
         mark_read(letter, request.user)
         payload = CorrespondenceDetailSerializer(letter, context={"request": request}).data
-        payload["business_links"] = business.links_for(letter.company, "correspondence", letter.id, request.user)
+        payload["business_links"] = (
+            []
+            if is_board_or_shareholder(request.user)
+            else business.links_for(letter.company, "correspondence", letter.id, request.user)
+        )
         payload["can_edit"] = can_edit_draft(letter, request.user)
         payload["can_manage_attachments"] = can_manage_attachments(request.user, letter)
-        payload["can_delete"] = bool(
-            is_privileged(request.user)
-            or is_secretariat_member(request.user, letter.secretariat_id, require_register=True)
-        )
+        payload["can_delete"] = can_delete_correspondence(letter, request.user)
         return success_response(data=payload)
 
     serializer = DraftUpdateSerializer(data=request.data, partial=True)
@@ -427,6 +453,10 @@ def correspondence_business_links(request, pk):
     letter, error = _letter(request, pk)
     if error:
         return error
+    if is_board_or_shareholder(request.user):
+        if request.method == "GET":
+            return success_response(data=[])
+        return forbidden_response("سهام‌داران و رئیس هیئت مدیره امکان دسترسی به رکوردهای مالی را ندارند.")
     if request.method == "GET":
         return success_response(data=business.links_for(letter.company, "correspondence", letter.id, request.user))
     try:
@@ -475,36 +505,80 @@ def office_meta(request):
     if gate:
         return gate
     company = request.user.company
-    users = (
-        User.objects.filter(company=company, is_active=True)
-        .select_related("division", "team")
-        .order_by("first_name", "username")
+    flat_users, user_groups = build_hierarchical_office_users(company, request.user)
+    board_or_sh = is_board_or_shareholder(request.user)
+    role_val = (getattr(request.user, "role", "") or "").strip().lower()
+    is_sales = (not board_or_sh) and (
+        role_val == "sales"
+        or "فروش" in (getattr(getattr(request.user, "division", None), "name", "") or "")
+        or "فروش" in (getattr(getattr(request.user, "team", None), "name", "") or "")
+        or "فروش" in (getattr(request.user, "department", "") or "")
     )
+
+    # Distinct previously logged external organizations / airlines / hotels / counterparties
+    logged_orgs = set()
+    for val in (
+        Correspondence.objects.filter(company=company)
+        .exclude(sender_organization="")
+        .values_list("sender_organization", flat=True)
+        .distinct()[:300]
+    ):
+        v = str(val).strip()
+        if v:
+            logged_orgs.add(v)
+    for val in (
+        CorrespondenceRecipient.objects.filter(correspondence__company=company, recipient_type="external")
+        .exclude(external_name="")
+        .values_list("external_name", flat=True)
+        .distinct()[:200]
+    ):
+        v = str(val).strip()
+        if v:
+            logged_orgs.add(v)
+
+    # Active customer directory (billing Payers + finance Customers) for incoming/outgoing counterparty picker
+    customers_list = []
+    if not board_or_sh:
+        seen_cust_names = set()
+        try:
+            from apps.billing.models import Payer
+            for p in Payer.objects.filter(is_active=True).order_by("name").values("code", "name")[:500]:
+                cname = (p["name"] or "").strip()
+                if cname and cname not in seen_cust_names:
+                    seen_cust_names.add(cname)
+                    customers_list.append({"id": p["code"], "code": p["code"], "name": cname, "source": "payer"})
+        except Exception:
+            pass
+        try:
+            from apps.finance.models import Customer
+            for c in Customer.objects.filter(company=company).order_by("name").values("id", "name")[:300]:
+                cname = (c["name"] or "").strip()
+                if cname and cname not in seen_cust_names:
+                    seen_cust_names.add(cname)
+                    customers_list.append({"id": str(c["id"]), "code": "", "name": cname, "source": "customer"})
+        except Exception:
+            pass
+
     return success_response(data={
         "secretariats": SecretariatSerializer(
             Secretariat.objects.filter(company=company, is_active=True), many=True).data,
-        "users": [
-            {
-                "id": user.id,
-                "name": user.get_full_name() or user.username,
-                "username": user.username,
-                "role": user.role,
-                "email": user.email,
-                "division": user.division_id,
-                "division_name": user.division.name if user.division_id else "",
-                "team_name": user.team.name if user.team_id else "",
-            }
-            for user in users
-        ],
-        "teams": [
+        "users": flat_users,
+        "user_groups": user_groups,
+        "counterparty_organizations": sorted(logged_orgs),
+        "customers": customers_list,
+        "teams": [] if board_or_sh else [
             {"id": team.id, "name": team.name, "division": team.division.name}
             for team in Team.objects.filter(division__company=company).select_related("division")
         ],
-        "divisions": [
+        "divisions": [] if board_or_sh else [
             {"id": division.id, "name": division.name}
             for division in Division.objects.filter(company=company)
         ],
-        "types": [{"value": value, "label": label} for value, label in Correspondence.TYPE_CHOICES],
+        "types": [
+            {"value": value, "label": label}
+            for value, label in Correspondence.TYPE_CHOICES
+            if not (board_or_sh and value in ("circular", "operational_doc", "contract"))
+        ],
         "statuses": [{"value": value, "label": label} for value, label in Correspondence.STATUS_CHOICES],
         "priorities": [{"value": value, "label": label} for value, label in Correspondence.PRIORITY_CHOICES],
         "confidentialities": [
@@ -513,10 +587,13 @@ def office_meta(request):
         "tags": OfficeTagSerializer(visible_tags(request.user), many=True).data,
         "capabilities": {
             "privileged": is_privileged(request.user),
-            "view_financials": business.can_see_financials(request.user),
-            "can_manage_circulars": bool(is_privileged(request.user) or getattr(request.user, "can_manage_circulars", False)),
-            "can_view_operational_docs": bool(is_privileged(request.user) or getattr(request.user, "can_view_operational_docs", False) or getattr(request.user, "can_manage_operational_docs", False)),
-            "can_manage_operational_docs": bool(is_privileged(request.user) or getattr(request.user, "can_manage_operational_docs", False)),
+            "is_board_or_shareholder": board_or_sh,
+            "is_sales": is_sales,
+            "can_use_hotel_reservation_form": is_sales,
+            "view_financials": False if board_or_sh else business.can_see_financials(request.user),
+            "can_manage_circulars": False if board_or_sh else bool(is_privileged(request.user) or getattr(request.user, "can_manage_circulars", False)),
+            "can_view_operational_docs": False if board_or_sh else bool(is_privileged(request.user) or getattr(request.user, "can_view_operational_docs", False) or getattr(request.user, "can_manage_operational_docs", False)),
+            "can_manage_operational_docs": False if board_or_sh else bool(is_privileged(request.user) or getattr(request.user, "can_manage_operational_docs", False)),
             "register_secretariat_ids": list(
                 SecretariatMember.objects.filter(user=request.user, can_register=True)
                 .values_list("secretariat_id", flat=True)
@@ -552,6 +629,8 @@ def integration_search(request):
     gate = _gate(request)
     if gate:
         return gate
+    if is_board_or_shareholder(request.user):
+        return success_response(data=[], meta={"entity_type": request.query_params.get("entity_type", "customer")})
     entity_type = request.query_params.get("entity_type", "customer")
     try:
         results = business.search(request.user.company, entity_type, request.query_params.get("q", ""),
@@ -593,7 +672,8 @@ def secretariat_list(request):
             "members": [
                 {"id": member.id, "user": member.user_id,
                  "user_name": member.user.get_full_name() or member.user.username,
-                 "can_register": member.can_register}
+                 "can_register": member.can_register,
+                 "is_manager": member.is_manager}
                 for member in row.members.all()
             ],
         } for row in rows])
@@ -634,7 +714,7 @@ def secretariat_detail(request, pk):
     )
 
 
-@api_view(["POST", "DELETE"])
+@api_view(["POST", "PATCH", "DELETE"])
 def secretariat_member(request, pk):
     gate = _gate(request)
     if gate:
@@ -652,13 +732,53 @@ def secretariat_member(request, pk):
             return business_rule_error("کاربر انتخاب‌شده در این شرکت فعال نیست")
         member, _ = SecretariatMember.objects.get_or_create(
             secretariat=secretariat, user=user,
-            defaults={"can_register": bool(request.data.get("can_register", True))},
+            defaults={
+                "can_register": bool(request.data.get("can_register", True)),
+                "is_manager": bool(request.data.get("is_manager", False)),
+            },
         )
+        changed_fields = []
         if "can_register" in request.data:
             member.can_register = bool(request.data["can_register"])
-            member.save(update_fields=["can_register"])
-        return success_response(data={"id": member.id, "can_register": member.can_register},
-                                message="عضو دبیرخانه ثبت شد", http_status_code=201)
+            changed_fields.append("can_register")
+        if "is_manager" in request.data:
+            member.is_manager = bool(request.data["is_manager"])
+            changed_fields.append("is_manager")
+        if changed_fields:
+            member.save(update_fields=changed_fields)
+        return success_response(
+            data={
+                "id": member.id,
+                "can_register": member.can_register,
+                "is_manager": member.is_manager,
+            },
+            message="عضو دبیرخانه ثبت شد",
+            http_status_code=201,
+        )
+
+    if request.method == "PATCH":
+        member = SecretariatMember.objects.filter(
+            pk=request.data.get("member_id"), secretariat=secretariat,
+        ).first()
+        if member is None:
+            return not_found_response("عضو یافت نشد")
+        changed_fields = []
+        if "can_register" in request.data:
+            member.can_register = bool(request.data["can_register"])
+            changed_fields.append("can_register")
+        if "is_manager" in request.data:
+            member.is_manager = bool(request.data["is_manager"])
+            changed_fields.append("is_manager")
+        if changed_fields:
+            member.save(update_fields=changed_fields)
+        return success_response(
+            data={
+                "id": member.id,
+                "can_register": member.can_register,
+                "is_manager": member.is_manager,
+            },
+            message="دسترسی عضو دبیرخانه به‌روزرسانی شد",
+        )
 
     member = SecretariatMember.objects.filter(
         pk=request.data.get("member_id"), secretariat=secretariat,
@@ -769,6 +889,8 @@ def contracts(request):
     gate = _gate(request)
     if gate:
         return gate
+    if is_board_or_shareholder(request.user):
+        return forbidden_response("دسترسی به بخش قراردادها برای این نقش مجاز نیست.")
     company = request.user.company
     if request.method == "GET":
         qs = Contract.objects.filter(company=company).select_related("secretariat", "correspondence")
@@ -1084,19 +1206,24 @@ DEFAULT_TEMPLATES_SEED = [
     {
         "title": "معرفی‌نامه مسافر به هتل و تأییدیه اقامت",
         "template_type": "outgoing",
-        "subject_template": "معرفی مسافر و تأییدیه رزرو اقامت",
+        "subject_template": "درخواست رزرو اتاق",
         "body_template": (
-            "مدیریت محترم هتل ...\n\n"
-            "با سلام و احترام،\n"
-            "بدین‌وسیله مسافر(ین) محترم به شرح ذیل جهت اقامت و بهره‌مندی از خدمات در آن هتل گرامی معرفی می‌گردند:\n\n"
-            "• نام و نام خانوادگی مسافر: {{نام_مسافر}}\n"
-            "• تاریخ ورود (Check-in): {{تاریخ_ورود}}\n"
-            "• تاریخ خروج (Check-out): {{تاریخ_خروج}}\n"
-            "• تعداد شب اقامت: {{تعداد_شب}}\n"
-            "• نوع اتاق و خدمات: {{نوع_اتاق}}\n"
-            "• شماره واچر / رفرنس رزرواسیون: {{شماره_واچر}}\n\n"
-            "خواهشمند است دستور فرمایید همکاری‌های لازم جهت پذیرش و تکریم مسافرین گرامی معمول و خدمات به بهترین نحو ارائه گردد. شایان ذکر است کلیه هزینه‌های اقامت بر اساس قرارداد فی‌مابین توسط این شرکت پرداخت و تسویه خواهد شد.\n\n"
-            "پیشاپیش از حسن همکاری و مساعدت جنابعالی و همکاران محترم کمال تشکر را داریم."
+            "درخواست  رزرو اتاق\n\n"
+            "مدیریت محترم رزرواسیون {{نام_هتل}}\n\n"
+            "با درود\n"
+            "احتراماً خواهشمند است دستور فرمائید در خصوص تایید درخواست رزرو اتاق درخواستی بشرح ذیل اقدام و نتیجه را کتباً ارسال نمایند.\n\n"
+            "| تاریخ ورود | تاریخ خروج | مدت اقامت (شب) | یک تخت | دو تخته | سوئیت | نام مسافر / مسافرین |\n"
+            "| {{تاریخ_میلادی_ورود}} / {{تاریخ_شمسی_ورود}} | {{تاریخ_میلادی_خروج}} / {{تاریخ_شمسی_خروج}} | {{مدت_اقامت}} | {{یک_تخت}} | {{دو_تخته}} | {{سوئیت}} | {{نام_مسافرین_و_کد_ملی}} |\n\n"
+            "هزینه خدمات [ ] اقامت  [ ] صبحانه  [ ] ناهار  [ ] شام  [ ] خدماتVIP  به عهده این شرکت می‌باشد.\n"
+            "توضیحات: {{توضیحات}}\n"
+            "اطلاعات تماس: {{اطلاعات_تماس}}\n\n"
+            "لازم به ذکر است اطلاعات شرکت جهت صدور فاکتور رسمی به شرح ذیل می‌باشد.\n"
+            "نام شرکت: خدمات مسافرت هوائی، گردشگری و زیارتی سفرهای کرمان خودرو\n"
+            "شناسه ملی : 10102299450\n"
+            "شماره ثبت: 187914\n"
+            "کد اقتصادی: 411155933751\n"
+            "آدرس: تهران .خیابان قائم مقام .خیابان مطهری . پلاک 314.ساختمان ارگ جدید . طبقه 1 . واحد 101 . کد پستی : 1588635511\n\n"
+            "با تشکر- مسئول رزرواسیون"
         ),
         "is_default": True,
     },
@@ -1198,6 +1325,19 @@ def letter_templates(request):
     if not LetterTemplate.objects.filter(company=company).exists():
         for item in DEFAULT_TEMPLATES_SEED:
             LetterTemplate.objects.create(company=company, **item)
+    else:
+        # Upgrade legacy default hotel template if still holding old copy
+        hotel_seed = DEFAULT_TEMPLATES_SEED[0]
+        LetterTemplate.objects.filter(
+            company=company,
+            title=hotel_seed["title"],
+        ).filter(
+            Q(body_template__contains="شماره واچر / رفرنس رزرواسیون")
+            | Q(body_template__contains="• تاریخ ورود:")
+        ).update(
+            subject_template=hotel_seed["subject_template"],
+            body_template=hotel_seed["body_template"],
+        )
 
     qs = LetterTemplate.objects.filter(company=company)
     ttype = request.query_params.get("type")
@@ -1289,16 +1429,24 @@ def correspondence_print_data(request, pk):
 
     attachments_count = letter.attachments.count()
 
-    from .letter_pdf import normalize_letter_design, resolve_org_signatories
+    from .letter_pdf import (
+        get_reservation_stamp_data_uri,
+        is_debt_declaration_letter,
+        normalize_letter_design,
+        resolve_org_signatories,
+    )
 
     cfg = normalize_letter_design(company_settings.letterhead_config)
     ceo_name, org_signatories = resolve_org_signatories(letter, company_settings)
+    is_debt_letter = is_debt_declaration_letter(letter)
 
     data = {
         "letter": {
             "id": letter.id,
             "subject": letter.subject,
             "body": letter.body,
+            "extra_data": letter.extra_data or {},
+            "is_debt_letter": is_debt_letter,
             "registration_number": reg_num,
             "registration_number_persian": reg_num_persian,
             "letter_date_jalali": letter_date_j,
@@ -1331,6 +1479,7 @@ def correspondence_print_data(request, pk):
             "logo_data_uri": _data_uri(company_settings.logo_path),
             "signature_data_uri": _data_uri(company_settings.signature_path),
             "stamp_data_uri": _data_uri(company_settings.stamp_path),
+            "reservation_stamp_data_uri": get_reservation_stamp_data_uri(),
             "letterhead_data_uri": _data_uri(company_settings.letterhead_path),
             "letterhead_config": cfg,
         },
@@ -1460,4 +1609,86 @@ def office_letterhead_design_reset(request):
     company_settings.letterhead_config = normalized
     company_settings.save(update_fields=["letterhead_config"])
     return success_response(data=normalized, message="چیدمان سربرگ به حالت پیش‌فرض بازگشت")
+
+
+@api_view(["GET"])
+def office_user_signatures(request):
+    """List company users with their Office digital signature status/preview URI."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    from .letter_pdf import _user_signature_data_uri, resolve_finance_manager
+
+    company = request.user.company
+    fin_user, _, _, _ = resolve_finance_manager(company)
+    fin_id = fin_user.id if fin_user else None
+
+    users_qs = User.objects.filter(company=company, is_active=True).order_by("first_name", "last_name")
+    if not is_privileged(request.user):
+        users_qs = users_qs.filter(pk=request.user.id)
+
+    rows = []
+    for u in users_qs:
+        sig_uri = _user_signature_data_uri(u)
+        rows.append({
+            "user_id": u.id,
+            "name": (u.get_full_name() or u.username).strip(),
+            "username": u.username,
+            "role": u.role,
+            "department": u.department or "",
+            "is_finance_manager": bool(fin_id and u.id == fin_id),
+            "has_signature": bool(sig_uri),
+            "signature_data_uri": sig_uri,
+        })
+    return success_response(data=rows)
+
+
+@api_view(["POST", "DELETE"])
+def office_user_signature_detail(request, user_id):
+    """Upload or remove a scanned digital signature for an Office user (used in letters & invoices)."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    company = request.user.company
+    target_user = User.objects.filter(pk=user_id, company=company, is_active=True).first()
+    if target_user is None:
+        return not_found_response("کاربر یافت نشد")
+    if not (is_privileged(request.user) or request.user.id == target_user.id):
+        return forbidden_response("فقط مدیر سیستم، مدیرعامل یا خود کاربر مجاز به تغییر امضا است.")
+
+    if request.method == "DELETE":
+        if target_user.signature:
+            target_user.signature.delete(save=False)
+            target_user.signature = None
+            target_user.save(update_fields=["signature"])
+        return success_response(
+            data={"user_id": target_user.id, "has_signature": False, "signature_data_uri": ""},
+            message="امضای کاربر حذف شد",
+        )
+
+    upload = request.FILES.get("file") or request.FILES.get("signature")
+    if upload is None:
+        return business_rule_error("فایل تصویر امضا انتخاب نشده است")
+    if upload.size > 5 * 1024 * 1024:
+        return business_rule_error("حجم فایل امضا باید حداکثر ۵ مگابایت باشد")
+    ext = (upload.name.rsplit(".", 1)[-1] if "." in upload.name else "").lower()
+    if ext not in ("png", "jpg", "jpeg", "webp"):
+        return business_rule_error("فرمت مجاز امضا PNG، JPG یا WEBP است")
+
+    if target_user.signature:
+        target_user.signature.delete(save=False)
+    target_user.signature = upload
+    target_user.save(update_fields=["signature"])
+
+    from .letter_pdf import _user_signature_data_uri
+
+    sig_uri = _user_signature_data_uri(target_user)
+    return success_response(
+        data={
+            "user_id": target_user.id,
+            "has_signature": bool(sig_uri),
+            "signature_data_uri": sig_uri,
+        },
+        message="اسکن امضا ذخیره شد",
+    )
 

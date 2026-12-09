@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react'
 import { getSuppliers, createSupplier, deleteSupplier } from '../../api/finance'
 import { useToast } from '../../components/Toast'
-import { Plus, Truck, Trash2, Search } from 'lucide-react'
+import { Plus, Truck, Trash2 } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Spinner, Button, Dialog, SearchInput } from '../../components/ui'
 
 interface SupplierItem {
   id: number
@@ -51,8 +54,9 @@ export default function SuppliersPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'این تأمین‌کننده حذف شود؟' }))) return
     try {
       await deleteSupplier(id)
       toast('تأمین‌کننده حذف شد', 'success')
@@ -60,12 +64,12 @@ export default function SuppliersPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -86,14 +90,16 @@ export default function SuppliersPage() {
 
       {/* Search */}
       <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-nx-mist" />
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && fetchSuppliers()}
-            placeholder="جستجو بر اساس نام یا کد ملی..."
-            className="w-full bg-nx-navy border border-nx-navy-border rounded-xl pr-10 pl-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-        </div>
-        <button onClick={fetchSuppliers} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl text-sm transition">
+        <SearchInput
+          className="max-w-md flex-1"
+          value={search}
+          onChange={setSearch}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') fetchSuppliers()
+          }}
+          placeholder="جستجو بر اساس نام یا کد ملی..."
+        />
+        <button onClick={fetchSuppliers} className="inline-flex h-8 items-center px-4 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-lg text-sm transition">
           جستجو
         </button>
       </div>
@@ -124,7 +130,7 @@ export default function SuppliersPage() {
                     <td className="px-5 py-3 text-nx-mist">{s.phone || s.mobile || '—'}</td>
                     <td className="px-5 py-3 text-nx-warning-400 font-bold">{formatIRR(s.balance)}</td>
                     <td className="px-5 py-3 text-center">
-                      <button onClick={() => handleDelete(s.id)} className="p-1.5 text-nx-mist hover:text-nx-danger-400 transition">
+                      <button onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-400 transition disabled:opacity-40">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
@@ -136,11 +142,23 @@ export default function SuppliersPage() {
         </div>
       )}
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-lg p-6" dir="rtl">
-            <h2 className="text-xl font-bold text-white mb-6">تأمین‌کننده جدید</h2>
-            <div className="space-y-4">
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="تأمین‌کننده جدید"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد تأمین‌کننده
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
               <div>
                 <label className="block text-sm text-nx-mist mb-1">نام *</label>
                 <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
@@ -175,18 +193,8 @@ export default function SuppliersPage() {
                 <input type="text" value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
               </div>
-              <div className="flex items-center gap-3 pt-2">
-                <button onClick={handleCreate} className="flex-1 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
-                  ایجاد تأمین‌کننده
-                </button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition">
-                  انصراف
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 /** Shared types and formatting for the KKT billing screens. */
+import { inputClass } from '../../components/ui'
 
 export interface Balance {
   invoices: number
@@ -92,8 +93,21 @@ export const num = (value: number | undefined | null) =>
 
 export const rial = (value: number | undefined | null) => `${num(value)} ریال`
 
-export const INPUT =
-  'w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-2 focus:ring-nx-blue focus:border-nx-blue outline-none transition dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white dark:placeholder:text-nx-mist/45'
+/** The kit's field recipe — the same input every module uses. */
+export const INPUT = inputClass
 
+/**
+ * Card surfaces: exactly the classes of the kit's `Surface`, kept here for the
+ * few places that need the class rather than the component (modals, inline
+ * panels). Cards and fields read as the same 15% glass as the rest of the app.
+ */
 export const CARD =
-  'rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white'
+  'rounded-xl border border-nx-border bg-white text-nx-navy shadow-sm dark:border-nx-navy-border dark:bg-nx-navy dark:text-white'
+
+/** Ledger tables: a glass band for head and foot, one hairline per row. */
+export const THEAD = 'bg-white/60 text-xs text-nx-navy/80 dark:bg-white/5 dark:text-nx-mist'
+export const TFOOT = 'bg-white/55 dark:bg-white/5'
+export const TR =
+  'border-t border-nx-navy/10 transition hover:bg-white/50 dark:border-white/10 dark:hover:bg-white/5'
+export const TD = 'px-4 py-3'
+export const TH = 'px-4 py-3 font-medium'

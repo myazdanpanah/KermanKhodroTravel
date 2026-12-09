@@ -101,5 +101,12 @@ export function resolveNotificationRoute(n: NotificationTarget): NavigationRoute
     }
   }
 
+  // Office leave / mission staff requests
+  if (targetType === 'office_leave_request' || targetType === 'office_mission_request') {
+    return {
+      pathname: targetType === 'office_mission_request' ? '/erp/office/missions' : '/erp/office/leave',
+    }
+  }
+
   return null
 }

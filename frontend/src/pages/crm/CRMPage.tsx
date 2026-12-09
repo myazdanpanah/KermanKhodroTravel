@@ -9,6 +9,7 @@ import {
   Users, TrendingUp, Target, Calendar, BarChart3,
 } from 'lucide-react';
 import { crmApi, CRMSummary } from '../../api/crm';
+import { PageHeader, Spinner, Surface } from '../../components/ui'
 
 const STAGE_LABELS: Record<string, string> = {
   lead: 'سرنخ',
@@ -33,96 +34,92 @@ export default function CRMPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" />
+      <div className="flex h-64 items-center justify-center">
+        <Spinner size="lg" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <Users className="h-7 w-7 text-nx-blue" />
-            مدیریت ارتباط با مشتری
-          </h1>
-          <p className="text-sm text-slate-300 mt-1">
-            سرنخ‌ها، فرصت‌ها، فعالیت‌ها و کمپین‌ها
-          </p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="مدیریت ارتباط با مشتری"
+        subtitle="سرنخ‌ها، فرصت‌ها، فعالیت‌ها و کمپین‌ها"
+        icon={Users}
+      />
 
       {/* Lead Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[
-          { key: 'total', label: 'کل سرنخ‌ها', color: 'text-nx-navy bg-white dark:bg-nx-navy' },
-          { key: 'new', label: 'جدید', color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
-          { key: 'contacted', label: 'تماس گرفته شده', color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
-          { key: 'qualified', label: 'تایید شده', color: 'text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
-          { key: 'converted', label: 'تبدیل شده', color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-warning-950' },
-        ].map(({ key, label, color }) => (
-          <button
+          { key: 'total', label: 'کل سرنخ‌ها', tone: 'text-nx-navy dark:text-white' },
+          { key: 'new', label: 'جدید', tone: 'text-nx-blue' },
+          { key: 'contacted', label: 'تماس گرفته شده', tone: 'text-nx-blue' },
+          { key: 'qualified', label: 'تایید شده', tone: 'text-nx-teal' },
+          { key: 'converted', label: 'تبدیل شده', tone: 'text-nx-blue' },
+        ].map(({ key, label, tone }) => (
+          <Surface
             key={key}
+            padding="sm"
             onClick={() => navigate(`/erp/crm/leads?status=${key === 'total' ? '' : key}`)}
-            className={`${color} rounded-xl p-4 border border-nx-border dark:border-nx-navy-border hover:shadow-md transition-all text-center`}
+            className="cursor-pointer text-center transition hover:border-nx-blue/60"
           >
-            <p className="text-2xl font-bold">{(summary?.leads as any)?.[key] ?? 0}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-200 mt-1">{label}</p>
-          </button>
+            <p className={`text-2xl font-bold ${tone}`}>{(summary?.leads as any)?.[key] ?? 0}</p>
+            <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">{label}</p>
+          </Surface>
         ))}
       </div>
 
       {/* Pipeline */}
-      <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
-        <h3 className="text-sm font-semibold text-nx-navy dark:text-white mb-4 flex items-center gap-2">
+      <Surface padding="lg">
+        <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-nx-navy dark:text-white">
           <BarChart3 className="h-4 w-4 text-nx-blue" />
           قیف فروش
         </h3>
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
+        <div className="grid grid-cols-3 gap-4 md:grid-cols-6">
           {Object.entries(STAGE_LABELS).map(([stage, label]) => (
             <div key={stage} className="text-center">
-              <div className="bg-nx-blue/10 dark:bg-nx-warning-950 rounded-lg p-3 mb-2">
+              <div className="mb-2 rounded-lg bg-nx-blue/10 p-3">
                 <p className="text-xl font-bold text-nx-blue">{summary?.pipeline?.by_stage?.[stage] ?? 0}</p>
               </div>
-              <p className="text-xs text-nx-mist">{label}</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">{label}</p>
             </div>
           ))}
         </div>
-        <div className="flex justify-around mt-4 pt-4 border-t border-nx-border dark:border-nx-navy-border">
+        <div className="mt-4 flex justify-around border-t border-nx-border pt-4 dark:border-nx-navy-border">
           <div className="text-center">
             <p className="text-lg font-bold text-nx-teal">{summary?.pipeline?.won_count ?? 0}</p>
-            <p className="text-xs text-nx-mist">برده شده</p>
+            <p className="text-xs text-nx-muted dark:text-nx-mist">برده شده</p>
           </div>
           <div className="text-center">
             <p className="text-lg font-bold text-nx-danger-500">{summary?.pipeline?.lost_count ?? 0}</p>
-            <p className="text-xs text-nx-mist">از دست رفته</p>
+            <p className="text-xs text-nx-muted dark:text-nx-mist">از دست رفته</p>
           </div>
           <div className="text-center">
             <p className="text-lg font-bold text-nx-blue">{(summary?.pipeline?.weighted_value ?? 0).toLocaleString('fa-IR')}</p>
-            <p className="text-xs text-nx-mist">ارزش وزنی</p>
+            <p className="text-xs text-nx-muted dark:text-nx-mist">ارزش وزنی</p>
           </div>
         </div>
-      </div>
+      </Surface>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'سرنخ جدید', path: '/erp/crm/leads', icon: Users, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
-          { label: 'فرصت جدید', path: '/erp/crm/opportunities', icon: TrendingUp, color: 'text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
-          { label: 'فعالیت', path: '/erp/crm/activities', icon: Calendar, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
-          { label: 'کمپین', path: '/erp/crm/campaigns', icon: Target, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-warning-950' },
-        ].map(({ label, path, icon: Icon, color }) => (
-          <button
+          { label: 'سرنخ جدید', path: '/erp/crm/leads', icon: Users, tone: 'text-nx-blue bg-nx-blue/10' },
+          { label: 'فرصت جدید', path: '/erp/crm/opportunities', icon: TrendingUp, tone: 'text-nx-teal bg-nx-teal/10' },
+          { label: 'فعالیت', path: '/erp/crm/activities', icon: Calendar, tone: 'text-nx-blue bg-nx-blue/10' },
+          { label: 'کمپین', path: '/erp/crm/campaigns', icon: Target, tone: 'text-nx-blue bg-nx-blue/10' },
+        ].map(({ label, path, icon: Icon, tone }) => (
+          <Surface
             key={path}
+            padding="md"
             onClick={() => navigate(path)}
-            className="bg-white dark:bg-nx-navy rounded-xl p-4 border border-nx-border dark:border-nx-navy-border hover:shadow-md transition-all text-right"
+            className="cursor-pointer text-right transition hover:border-nx-blue/60"
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${color.split(' ')[1]}`}>
-              <Icon className={`h-5 w-5 ${color.split(' ')[0]}`} />
+            <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${tone}`}>
+              <Icon className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-semibold text-nx-navy dark:text-white mt-3">{label}</h3>
-          </button>
+            <h3 className="mt-3 text-sm font-semibold text-nx-navy dark:text-white">{label}</h3>
+          </Surface>
         ))}
       </div>
     </div>

@@ -1,22 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Bell,
-  Check,
-  CheckCheck,
-  Trash2,
-  RefreshCw,
-  Search,
-  ExternalLink,
-  Inbox,
-  ShieldAlert,
-  User,
-} from 'lucide-react'
+import { Bell, Check, CheckCheck, Trash2, RefreshCw, ExternalLink, Inbox, ShieldAlert, User } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { resolveNotificationRoute } from '../utils/notificationNavigation'
 import { toPersianDigits } from '../utils/kpiFormat'
+import { SearchInput } from '../components/ui'
 
 interface NotificationItem {
   id: number
@@ -282,16 +272,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* Search */}
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="جستجو در اعلانات..."
-            className="w-full pr-9 pl-3 py-1.5 rounded-xl border border-slate-200 dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy-elevated text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-nx-blue"
-          />
-        </div>
+        <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="جستجو در اعلانات..." className="w-full sm:w-64" />
       </div>
 
       {/* Notifications List */}

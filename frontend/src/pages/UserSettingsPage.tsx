@@ -1,5 +1,5 @@
 /**
- * User settings: identity, avatar and password in one calm page.
+ * User settings: identity, contact details, avatar and password in one page.
  *
  * Avatar upload posts multipart through the shared client, which leaves the
  * boundary to the browser; the returned avatar_url is stored in the auth store
@@ -9,13 +9,11 @@ import { useRef, useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useToast } from '../components/Toast';
 import api from '../api/client';
-import { ImagePlus, KeyRound, Save, Sun, Moon, Trash2 } from 'lucide-react';
+import { ImagePlus, KeyRound, Save, Sun, Moon, Trash2, Mail, Phone, UserRound } from 'lucide-react';
 import { apiErrorMessage } from '../lib/apiError';
 import { useThemeStore } from '../store/themeStore';
-
-const CARD = 'rounded-xl border border-nx-border bg-white p-5 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy';
-const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-nx-blue dark:border-nx-navy-border dark:bg-nx-navy dark:text-white';
-const LABEL = 'block text-[11px] font-medium text-slate-700 dark:text-nx-mist';
+import { Button, Field, PageHeader, Surface, inputClass } from '../components/ui'
+import { formatPhoneDisplay, formatPhoneInput, normalizePhone, PHONE_ERROR } from '../lib/phone'
 
 export default function UserSettingsPage() {
   const { user, updateUser } = useAuthStore();
@@ -26,6 +24,8 @@ export default function UserSettingsPage() {
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(formatPhoneInput(user?.phone || ''));
+  const [phoneError, setPhoneError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -38,9 +38,22 @@ export default function UserSettingsPage() {
     [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.username || 'کاربر';
 
   const saveProfile = async () => {
+    const mobile = normalizePhone(phone);
+    if (!mobile.valid && !mobile.empty) {
+      setPhoneError(PHONE_ERROR);
+      toast(PHONE_ERROR, 'error');
+      return;
+    }
+    setPhoneError('');
     setSavingProfile(true);
     try {
-      const res = await api.put('/auth/profile/update/', { first_name: firstName, last_name: lastName, email });
+      const res = await api.put('/auth/profile/update/', {
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone: mobile.value,
+      });
+      setPhone(formatPhoneInput(res.data?.phone || ''));
       updateUser(res.data);
       toast('اطلاعات کاربری ذخیره شد', 'success');
     } catch (error) {
@@ -90,14 +103,13 @@ export default function UserSettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-nx-navy dark:text-white">تنظیمات کاربری</h1>
-        <p className="mt-1 text-xs text-slate-500 dark:text-nx-mist">
-          مشخصات، تصویر نمایه و رمز عبور خود را از این‌جا مدیریت کنید.
-        </p>
-      </div>
+      <PageHeader
+        title="تنظیمات کاربری"
+        subtitle="مشخصات، تصویر نمایه، شمارهٔ تماس و رمز عبور خود را از این‌جا مدیریت کنید."
+        icon={UserRound}
+      />
 
-      <section className={CARD}>
+      <Surface padding="md">
         <div className="flex flex-wrap items-center gap-4">
           <div className="relative">
             {user?.avatar_url ? (
@@ -107,14 +119,16 @@ export default function UserSettingsPage() {
                 {(displayName.trim().slice(0, 1) || 'U').toUpperCase()}
               </span>
             )}
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={ImagePlus}
+              loading={uploading}
               onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              className="absolute -bottom-1 -left-1 grid h-8 w-8 place-items-center rounded-full bg-nx-teal text-white shadow disabled:opacity-60"
               title="تغییر تصویر نمایه"
-            >
-              <ImagePlus className="h-4 w-4" />
-            </button>
+              className="absolute -bottom-1 -left-1 !h-8 !w-8 !rounded-full !px-0"
+              aria-label="تغییر تصویر نمایه"
+            />
             <input
               ref={fileRef}
               type="file"
@@ -129,77 +143,95 @@ export default function UserSettingsPage() {
           </div>
           <div className="min-w-0">
             <p className="text-base font-semibold text-nx-navy dark:text-white">{displayName}</p>
-            <p className="text-xs text-slate-500 dark:text-nx-mist" dir="ltr">{user?.email || '—'}</p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-nx-mist">
+            <p className="flex items-center gap-1.5 text-xs text-nx-muted dark:text-nx-mist" dir="ltr">
+              <Mail className="h-3.5 w-3.5" /> {user?.email || '—'}
+            </p>
+            {user?.phone ? (
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-nx-muted dark:text-nx-mist" dir="ltr">
+                <Phone className="h-3.5 w-3.5" /> {formatPhoneDisplay(user.phone)}
+              </p>
+            ) : null}
+            <p className="mt-1 text-[11px] text-nx-muted dark:text-nx-mist">
               {user?.company_name || '—'} · نقش: {user?.role || '—'}
-              {uploading ? ' · در حال بارگذاری تصویر…' : ''}
             </p>
           </div>
         </div>
-      </section>
+      </Surface>
 
-      <section className={CARD}>
-        <h2 className="mb-3 text-sm font-semibold text-nx-navy dark:text-white">اطلاعات پایه</h2>
+      <Surface padding="md" className="space-y-3">
+        <h2 className="text-sm font-bold text-nx-navy dark:text-white">اطلاعات پایه</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={LABEL}>نام
-            <input value={firstName} onChange={(event) => setFirstName(event.target.value)} className={INPUT} />
-          </label>
-          <label className={LABEL}>نام خانوادگی
-            <input value={lastName} onChange={(event) => setLastName(event.target.value)} className={INPUT} />
-          </label>
-          <label className={`${LABEL} sm:col-span-2`}>ایمیل
-            <input type="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} className={INPUT} />
-          </label>
+          <Field label="نام">
+            <input value={firstName} onChange={(event) => setFirstName(event.target.value)} className={inputClass} />
+          </Field>
+          <Field label="نام خانوادگی">
+            <input value={lastName} onChange={(event) => setLastName(event.target.value)} className={inputClass} />
+          </Field>
+          <Field label="ایمیل">
+            <input type="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} />
+          </Field>
+          <Field
+            label="شمارهٔ موبایل"
+            hint="فقط عدد؛ با ۰۹ شروع شود. فاصله و خط تیره خودکار حذف می‌شود."
+            error={phoneError}
+          >
+            <input
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              dir="ltr"
+              maxLength={11}
+              value={phone}
+              onChange={(event) => {
+                setPhone(formatPhoneInput(event.target.value));
+                if (phoneError) setPhoneError('');
+              }}
+              placeholder="09121234567"
+              className={inputClass}
+            />
+          </Field>
         </div>
-        <div className="mt-3 flex justify-end">
-          <button onClick={saveProfile} disabled={savingProfile}
-            className="flex items-center gap-1.5 rounded-lg bg-nx-blue px-4 py-2 text-sm text-white disabled:opacity-60">
-            <Save className="h-4 w-4" /> {savingProfile ? 'در حال ذخیره…' : 'ذخیرهٔ اطلاعات'}
-          </button>
+        <div className="flex justify-end">
+          <Button icon={Save} onClick={() => void saveProfile()} loading={savingProfile}>ذخیرهٔ اطلاعات</Button>
         </div>
-      </section>
+      </Surface>
 
-      <section className={CARD}>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+      <Surface padding="md" className="space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-nx-navy dark:text-white">
           <KeyRound className="h-4 w-4 text-nx-blue" /> تغییر رمز عبور
         </h2>
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className={LABEL}>رمز فعلی
+          <Field label="رمز فعلی">
             <input type="password" value={currentPassword} autoComplete="current-password"
-              onChange={(event) => setCurrentPassword(event.target.value)} className={INPUT} />
-          </label>
-          <label className={LABEL}>رمز جدید
+              onChange={(event) => setCurrentPassword(event.target.value)} className={inputClass} />
+          </Field>
+          <Field label="رمز جدید">
             <input type="password" value={newPassword} autoComplete="new-password"
-              onChange={(event) => setNewPassword(event.target.value)} className={INPUT} />
-          </label>
-          <label className={LABEL}>تکرار رمز جدید
+              onChange={(event) => setNewPassword(event.target.value)} className={inputClass} />
+          </Field>
+          <Field label="تکرار رمز جدید">
             <input type="password" value={confirmPassword} autoComplete="new-password"
-              onChange={(event) => setConfirmPassword(event.target.value)} className={INPUT} />
-          </label>
+              onChange={(event) => setConfirmPassword(event.target.value)} className={inputClass} />
+          </Field>
         </div>
-        <div className="mt-3 flex justify-end">
-          <button onClick={savePassword} disabled={savingPassword}
-            className="rounded-lg bg-nx-teal px-4 py-2 text-sm text-white disabled:opacity-60">
-            {savingPassword ? 'در حال تغییر…' : 'تغییر رمز'}
-          </button>
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={() => void savePassword()} loading={savingPassword}>تغییر رمز</Button>
         </div>
-      </section>
+      </Surface>
 
-      <section className={CARD}>
-        <h2 className="mb-2 text-sm font-semibold text-nx-navy dark:text-white">نمایش</h2>
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-slate-500 dark:text-nx-mist">
+      <Surface padding="md" className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-nx-navy dark:text-white">نمایش</h2>
+          <p className="mt-0.5 text-xs text-nx-muted dark:text-nx-mist">
             حالت تیره برای نور کم؛ انتخاب شما ذخیره می‌شود.
           </p>
-          <button onClick={toggleTheme}
-            className="flex items-center gap-2 rounded-lg border border-nx-border px-3 py-2 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white">
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            {dark ? 'حالت روشن' : 'حالت تاریک'}
-          </button>
         </div>
-      </section>
+        <Button variant="secondary" icon={dark ? Sun : Moon} onClick={toggleTheme}>
+          {dark ? 'حالت روشن' : 'حالت تاریک'}
+        </Button>
+      </Surface>
 
-      <p className="flex items-center gap-1.5 pb-2 text-[10px] text-slate-400 dark:text-nx-mist">
+      <p className="flex items-center gap-1.5 pb-2 text-[10px] text-nx-muted dark:text-nx-mist">
         <Trash2 className="h-3 w-3" /> حذف نمایه فعلاً از طریق پشتیبانی انجام می‌شود.
       </p>
     </div>

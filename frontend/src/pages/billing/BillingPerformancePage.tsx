@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import api from '../../api/client'
 import { useToast } from '../../components/Toast'
-import { CARD, num, rial, toPersianDigits, type AgingBucketKey, type AgingReport, type Payer } from './shared'
+import { num, rial, toPersianDigits, TD, TH, THEAD, TFOOT, TR, type AgingBucketKey, type AgingReport, type Payer } from './shared'
+import { Button, PageHeader, SearchInput, Surface, TableLoading } from '../../components/ui'
 import { Download, Gauge, Eye } from 'lucide-react'
 import PayerStatementModal from './PayerStatementModal'
 
@@ -24,6 +25,24 @@ export default function BillingPerformancePage() {
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState('')
   const [selectedPayer, setSelectedPayer] = useState<{ code: string; name: string } | null>(null)
+  const [search, setSearch] = useState('')
+
+  /** One search box for both ledgers: a code, Persian or Latin, or a name. */
+  const query = search.trim()
+  const matches = (code: string, name: string) =>
+    !query ||
+    name.includes(query) ||
+    code.includes(query) ||
+    toPersianDigits(code).includes(toPersianDigits(query))
+
+  const shownRows = useMemo(
+    () => (query ? rows.filter((row) => matches(row.code, row.name)) : rows),
+    [rows, query]
+  )
+  const shownAging = useMemo(
+    () => (aging?.rows || []).filter((row) => matches(row.payer_code, row.payer_name)),
+    [aging, query]
+  )
 
   const downloadStatement = async (payerCode?: string) => {
     setExporting(payerCode || 'all')
@@ -61,7 +80,7 @@ export default function BillingPerformancePage() {
 
   const totals = useMemo(
     () =>
-      rows.reduce(
+      shownRows.reduce(
         (acc, row) => {
           const b = row.balance || { invoices: 0, manual_debts: 0, payments: 0, credits: 0, balance: 0 }
           return {
@@ -72,47 +91,47 @@ export default function BillingPerformancePage() {
         },
         { debt: 0, credit: 0, balance: 0 }
       ),
-    [rows]
+    [shownRows]
   )
 
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Gauge className="w-5 h-5 text-nx-blue" />
-          <div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white">عملکرد</h1>
-            <p className="text-xs text-slate-500 dark:text-nx-mist">بدهکاری، بستانکاری و ماندهٔ هر شرکت</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => downloadStatement()}
-          disabled={exporting === 'all'}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-nx-navy-border px-4 py-2 text-sm text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-nx-navy disabled:opacity-50"
-        >
-          <Download className="w-4 h-4" />
-          {exporting === 'all' ? 'در حال ساخت…' : 'خروجی اکسل صورت وضعیت'}
-        </button>
-      </div>
+      <PageHeader
+        title="عملکرد"
+        subtitle="بدهکاری، بستانکاری و ماندهٔ هر شرکت"
+        icon={Gauge}
+        actions={
+          <>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="جستجوی طرف‌حساب یا کد…"
+              className="w-full sm:w-64"
+            />
+            <Button variant="secondary" onClick={() => downloadStatement()} disabled={exporting === 'all'} icon={Download}>
+              {exporting === 'all' ? 'در حال ساخت…' : 'خروجی اکسل صورت وضعیت'}
+            </Button>
+          </>
+        }
+      />
 
-      <div className={`${CARD} overflow-x-auto`}>
-        <table className="w-full text-sm min-w-[560px]">
-          <thead className="bg-slate-100 dark:bg-nx-navy text-slate-700 dark:text-nx-mist text-xs">
+      <Surface padding="none" className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className={THEAD}>
             <tr>
-              <th className="text-right font-medium px-4 py-3">کد</th>
-              <th className="text-right font-medium px-4 py-3">شرکت</th>
-              <th className="text-left font-medium px-4 py-3">بدهکاری</th>
-              <th className="text-left font-medium px-4 py-3">بستانکاری</th>
-              <th className="text-left font-medium px-4 py-3">مانده</th>
+              <th className={`${TH} text-right`}>کد</th>
+              <th className={`${TH} text-right`}>شرکت</th>
+              <th className={`${TH} text-left`}>بدهکاری</th>
+              <th className={`${TH} text-left`}>بستانکاری</th>
+              <th className={`${TH} text-left`}>مانده</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={5} className="py-8 text-center text-xs text-slate-500 dark:text-nx-mist">در حال بارگذاری…</td></tr>}
-            {!loading && rows.length === 0 && (
-              <tr><td colSpan={5} className="py-8 text-center text-xs text-slate-500 dark:text-nx-mist">شرکتی ثبت نشده است.</td></tr>
+            {loading && <TableLoading colSpan={5} />}
+            {!loading && shownRows.length === 0 && (
+              <tr><td colSpan={5} className="py-8 text-center text-xs text-nx-muted dark:text-nx-mist">{query ? 'طرف‌حسابی با این جستجو پیدا نشد.' : 'شرکتی ثبت نشده است.'}</td></tr>
             )}
-            {rows.map((row) => {
+            {shownRows.map((row) => {
               const b = row.balance || { invoices: 0, manual_debts: 0, payments: 0, credits: 0, balance: 0 }
               const debt = b.invoices + b.manual_debts
               const credit = b.payments + b.credits
@@ -120,15 +139,15 @@ export default function BillingPerformancePage() {
                 <tr
                   key={row.code}
                   onClick={() => setSelectedPayer({ code: row.code, name: row.name })}
-                  className="border-t border-slate-200 dark:border-nx-navy-border hover:bg-blue-50/50 dark:hover:bg-white/5 cursor-pointer transition"
+                  className={`${TR} cursor-pointer`}
                 >
-                  <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{toPersianDigits(row.code)}</td>
-                  <td className="px-4 py-3 text-slate-900 dark:text-white font-medium">
+                  <td className={`${TD} text-nx-muted dark:text-nx-mist`}>{toPersianDigits(row.code)}</td>
+                  <td className={`${TD} font-medium text-nx-navy dark:text-white`}>
                     <span className="hover:underline flex items-center gap-1.5 inline-flex">
                       {row.name}
                       <Eye className="w-3.5 h-3.5 text-nx-blue opacity-0 group-hover:opacity-100 transition" />
                     </span>
-                    {row.parent_name && <span className="text-[10px] text-slate-500 dark:text-nx-mist/70"> ({row.parent_name})</span>}
+                    {row.parent_name && <span className="text-[10px] text-nx-muted dark:text-nx-mist/70"> ({row.parent_name})</span>}
                     <button
                       type="button"
                       title="صورت وضعیت اکسل این شرکت"
@@ -142,86 +161,86 @@ export default function BillingPerformancePage() {
                       <Download className="w-3.5 h-3.5" />
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-left text-rose-500 dark:text-rose-400">{rial(debt)}</td>
-                  <td className="px-4 py-3 text-left text-emerald-600 dark:text-emerald-400">{rial(credit)}</td>
-                  <td className={`px-4 py-3 text-left font-bold ${b.balance > 0 ? 'text-rose-500 dark:text-rose-400' : b.balance < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
+                  <td className={`${TD} text-left text-rose-500 dark:text-rose-400`}>{rial(debt)}</td>
+                  <td className={`${TD} text-left text-emerald-600 dark:text-emerald-400`}>{rial(credit)}</td>
+                  <td className={`${TD} text-left font-bold ${b.balance > 0 ? 'text-rose-500 dark:text-rose-400' : b.balance < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-nx-navy dark:text-white'}`}>
                     {rial(b.balance)}
                   </td>
                 </tr>
               )
             })}
           </tbody>
-          <tfoot className="bg-slate-100 dark:bg-nx-navy">
+          <tfoot className={TFOOT}>
             <tr>
-              <td colSpan={2} className="px-4 py-3 text-xs text-slate-600 dark:text-nx-mist">جمع ({num(rows.length)} شرکت)</td>
-              <td className="px-4 py-3 text-left text-slate-900 dark:text-white font-medium">{rial(totals.debt)}</td>
-              <td className="px-4 py-3 text-left text-slate-900 dark:text-white font-medium">{rial(totals.credit)}</td>
-              <td className="px-4 py-3 text-left font-bold text-slate-900 dark:text-white">{rial(totals.balance)}</td>
+              <td colSpan={2} className="px-4 py-3 text-xs text-nx-muted dark:text-nx-mist">جمع ({num(shownRows.length)} شرکت)</td>
+              <td className={`px-4 py-3 text-left font-medium text-nx-navy dark:text-white`}>{rial(totals.debt)}</td>
+              <td className={`px-4 py-3 text-left font-medium text-nx-navy dark:text-white`}>{rial(totals.credit)}</td>
+              <td className="px-4 py-3 text-left font-bold text-nx-navy dark:text-white">{rial(totals.balance)}</td>
             </tr>
           </tfoot>
         </table>
-      </div>
+      </Surface>
 
-      <div className={`${CARD} overflow-x-auto`}>
-        <div className="px-4 pt-4 pb-2">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">سابقهٔ مطالبات</h2>
-          <p className="text-xs text-slate-500 dark:text-nx-mist">
+      <Surface padding="none" className="overflow-x-auto">
+        <div className="px-4 pb-2 pt-4">
+          <h2 className="text-sm font-bold text-nx-navy dark:text-white">سابقهٔ مطالبات</h2>
+          <p className="text-xs text-nx-muted dark:text-nx-mist">
             صورتحساب‌های باز به تفکیک عمر (پرداخت‌ها به ترتیب از قدیمی‌ترین فاکتور کسر شده‌اند)
           </p>
         </div>
-        <table className="w-full text-sm min-w-[720px]">
-          <thead className="bg-slate-100 dark:bg-nx-navy text-slate-700 dark:text-nx-mist text-xs">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className={THEAD}>
             <tr>
-              <th className="text-right font-medium px-4 py-3">کد</th>
-              <th className="text-right font-medium px-4 py-3">شرکت</th>
+              <th className={`${TH} text-right`}>کد</th>
+              <th className={`${TH} text-right`}>شرکت</th>
               {AGING_COLUMNS.map((column) => (
-                <th key={column.key} className="text-left font-medium px-4 py-3">
+                <th key={column.key} className={`${TH} text-left`}>
                   {column.label}
                 </th>
               ))}
-              <th className="text-left font-medium px-4 py-3">جمع باز</th>
+              <th className={`${TH} text-left`}>جمع باز</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={7} className="py-8 text-center text-xs text-slate-500 dark:text-nx-mist">در حال بارگذاری…</td></tr>}
-            {!loading && (!aging || aging.rows.length === 0) && (
-              <tr><td colSpan={7} className="py-8 text-center text-xs text-slate-500 dark:text-nx-mist">مطالبهٔ بازی وجود ندارد.</td></tr>
+            {loading && <TableLoading colSpan={7} />}
+            {!loading && shownAging.length === 0 && (
+              <tr><td colSpan={7} className="py-8 text-center text-xs text-nx-muted dark:text-nx-mist">{query ? 'مطابقی با این جستجو در سابقهٔ مطالبات نیست.' : 'مطالبهٔ بازی وجود ندارد.'}</td></tr>
             )}
-            {(aging?.rows || []).map((row) => (
+            {shownAging.map((row) => (
               <tr
                 key={row.payer_code}
                 onClick={() => setSelectedPayer({ code: row.payer_code, name: row.payer_name })}
-                className="border-t border-slate-200 dark:border-nx-navy-border hover:bg-blue-50/50 dark:hover:bg-white/5 cursor-pointer transition"
+                className={`${TR} cursor-pointer`}
               >
-                <td className="px-4 py-3 text-slate-600 dark:text-nx-mist">{toPersianDigits(row.payer_code)}</td>
-                <td className="px-4 py-3 text-slate-900 dark:text-white font-medium hover:underline">{row.payer_name}</td>
+                <td className={`${TD} text-nx-muted dark:text-nx-mist`}>{toPersianDigits(row.payer_code)}</td>
+                <td className={`${TD} font-medium text-nx-navy hover:underline dark:text-white`}>{row.payer_name}</td>
                 {AGING_COLUMNS.map((column) => (
                   <td
                     key={column.key}
-                    className={`px-4 py-3 text-left ${column.key === 'd90_plus' && row[column.key] > 0 ? 'text-rose-500 dark:text-rose-400 font-semibold' : 'text-slate-700 dark:text-white'}`}
+                    className={`${TD} text-left ${column.key === 'd90_plus' && row[column.key] > 0 ? 'font-semibold text-rose-500 dark:text-rose-400' : 'text-nx-navy dark:text-white'}`}
                   >
                     {rial(row[column.key])}
                   </td>
                 ))}
-                <td className="px-4 py-3 text-left font-bold text-slate-900 dark:text-white">{rial(row.total_open)}</td>
+                <td className={`${TD} text-left font-bold text-nx-navy dark:text-white`}>{rial(row.total_open)}</td>
               </tr>
             ))}
           </tbody>
-          <tfoot className="bg-slate-100 dark:bg-nx-navy">
+          <tfoot className={TFOOT}>
             <tr>
-              <td colSpan={2} className="px-4 py-3 text-xs text-slate-600 dark:text-nx-mist">
-                جمع ({num(aging?.rows.length || 0)} شرکت)
+              <td colSpan={2} className="px-4 py-3 text-xs text-nx-muted dark:text-nx-mist">
+                جمع ({num(shownAging.length)} شرکت)
               </td>
               {AGING_COLUMNS.map((column) => (
-                <td key={column.key} className="px-4 py-3 text-left text-slate-900 dark:text-white font-medium">
+                <td key={column.key} className={`px-4 py-3 text-left font-medium text-nx-navy dark:text-white`}>
                   {rial(aging?.totals[column.key] || 0)}
                 </td>
               ))}
-              <td className="px-4 py-3 text-left font-bold text-slate-900 dark:text-white">{rial(aging?.totals.total_open || 0)}</td>
+              <td className="px-4 py-3 text-left font-bold text-nx-navy dark:text-white">{rial(aging?.totals.total_open || 0)}</td>
             </tr>
           </tfoot>
         </table>
-      </div>
+      </Surface>
 
       {/* Detailed Company Statement / Ledger Modal */}
       {selectedPayer && (

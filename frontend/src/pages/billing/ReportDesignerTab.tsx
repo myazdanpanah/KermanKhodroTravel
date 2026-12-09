@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import api from '../../api/client'
 import { useToast } from '../../components/Toast'
+import { ComboBox, Progress } from '../../components/ui'
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, Barcode, Box, Eye, EyeOff, LayoutGrid,
   Image as ImageIcon, LayoutTemplate, Lock, Minus, MousePointer2, MoveVertical,
   PenTool, Plus, QrCode, Redo2, RotateCcw, Save, Settings2, Square, Stamp,
   Repeat, Table2, TableProperties, Trash2, Type, Undo2, Ungroup, X,
 } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
 
 /**
  * Settings → گزارش‌ساز
@@ -529,8 +532,14 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
     }
   }
 
-  const reset = async () => {
-    if (!window.confirm('طراحی به حالت پیش‌فرض برگردد؟')) return
+  const { runOnce } = useActionLock()
+  const reset = () => runOnce(async () => {
+    const confirmed = await confirmAction({
+      title: 'بازنشانی طراحی گزارش',
+      message: 'طراحی به حالت پیش‌فرض برگردد؟ تغییرات ذخیره‌نشده از بین می‌رود.',
+      confirmText: 'بازنشانی',
+    })
+    if (!confirmed) return
     setSaving(true)
     try {
       const response = await api.post('/billing/report-design/reset/')
@@ -545,7 +554,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -590,7 +599,12 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
   }, [payload?.updated_at])
 
   if (loading || !design || !payload) {
-    return <div className="p-12 text-center text-nx-mist">در حال بارگذاری گزارش‌ساز…</div>
+    return (
+      <div className="flex flex-col items-center gap-3 p-12 text-center text-nx-mist">
+        <Progress className="w-64 max-w-full" aria-label="در حال بارگذاری گزارش‌ساز" />
+        در حال بارگذاری گزارش‌ساز…
+      </div>
+    )
   }
 
   const canvasW = page.w * zoom
@@ -686,15 +700,12 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               ))}
               <div className="rounded-md border border-slate-200 dark:border-nx-navy-border/70 p-2">
                 <p className="mb-1 text-[10px] text-slate-500 dark:text-nx-mist/50">کامپوننت از دیتابیس</p>
-                <select
+                <ComboBox
+                  ariaLabel="کامپوننت از دیتابیس"
                   value={dbField}
-                  onChange={(event) => setDbField(event.target.value)}
-                  className="w-full rounded-md border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy px-1.5 py-1 text-[10px] text-slate-900 dark:text-nx-mist outline-none"
-                >
-                  {Object.keys(payload.sample.values).map((field) => (
-                    <option key={field} value={field}>{field}</option>
-                  ))}
-                </select>
+                  onChange={setDbField}
+                  items={Object.keys(payload.sample.values).map((field) => ({ value: field, label: field }))}
+                />
                 <button
                   type="button"
                   onClick={() => addDataField(dbField)}
@@ -1144,11 +1155,11 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
             <div className="space-y-3 p-3">
               <div>
                 <label className={LABEL}>اندازه و جهت</label>
-                <select
-                  className={INPUT}
+                <ComboBox
+                  ariaLabel="اندازه و جهت"
                   value={design.page_orientation}
-                  onChange={(event) => {
-                    const orientation = event.target.value as Orientation
+                  onChange={(nextValue) => {
+                    const orientation = nextValue as Orientation
                     mutate((current) => ({
                       ...current,
                       page_orientation: orientation,
@@ -1164,18 +1175,20 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       }),
                     }))
                   }}
-                >
-                  <option value="landscape">A4 افقی (۲۹۷×۲۱۰)</option>
-                  <option value="portrait">A4 عمودی (۲۱۰×۲۹۷)</option>
-                </select>
+                  items={[
+                    { value: 'landscape', label: 'A4 افقی (۲۹۷×۲۱۰)' },
+                    { value: 'portrait', label: 'A4 عمودی (۲۱۰×۲۹۷)' },
+                  ]}
+                />
               </div>
               <div>
                 <label className={LABEL}>فونت</label>
-                <select className={INPUT} value={design.font_family} onChange={(event) => mutate((current) => ({ ...current, font_family: event.target.value }))}>
-                  {FONTS.map((font) => (
-                    <option key={font} value={font}>{font}</option>
-                  ))}
-                </select>
+                <ComboBox
+                  ariaLabel="فونت"
+                  value={design.font_family}
+                  onChange={(font_family) => mutate((current) => ({ ...current, font_family }))}
+                  items={FONTS.map((font) => ({ value: font, label: font }))}
+                />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -1351,12 +1364,17 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 <>
                   <div>
                     <label className={LABEL}>نوع چیدمان</label>
-                    <select className={INPUT} value={selected.variant || 'container'} onChange={(event) => updateElement(selected.id, { variant: event.target.value as FrameVariant })}>
-                      <option value="container">Container</option>
-                      <option value="row">Row</option>
-                      <option value="column">Column</option>
-                      <option value="grid">Grid</option>
-                    </select>
+                    <ComboBox
+                      ariaLabel="نوع چیدمان"
+                      value={selected.variant || 'container'}
+                      onChange={(variant) => updateElement(selected.id, { variant: variant as FrameVariant })}
+                      items={[
+                        { value: 'container', label: 'Container' },
+                        { value: 'row', label: 'Row' },
+                        { value: 'column', label: 'Column' },
+                        { value: 'grid', label: 'Grid' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className={LABEL}>عنوان قاب</label>
@@ -1431,12 +1449,17 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 <>
                   <div>
                     <label className={LABEL}>منبع داده</label>
-                    <select className={INPUT} value={selected.source || 'payer_summary'} onChange={(event) => updateElement(selected.id, { source: event.target.value as DesignElement['source'] })}>
-                      <option value="payer_summary">خلاصه حساب شرکت (دیتابیس)</option>
-                      <option value="payments">آخرین پرداخت‌ها (دیتابیس)</option>
-                      <option value="invoices">جمع صورتحساب‌ها (دیتابیس)</option>
-                      <option value="request">اطلاعات نامه</option>
-                    </select>
+                    <ComboBox
+                      ariaLabel="منبع داده"
+                      value={selected.source || 'payer_summary'}
+                      onChange={(source) => updateElement(selected.id, { source: source as DesignElement['source'] })}
+                      items={[
+                        { value: 'payer_summary', label: 'خلاصه حساب شرکت (دیتابیس)' },
+                        { value: 'payments', label: 'آخرین پرداخت‌ها (دیتابیس)' },
+                        { value: 'invoices', label: 'جمع صورت‌حساب‌ها (دیتابیس)' },
+                        { value: 'request', label: 'اطلاعات نامه' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className={LABEL}>عنوان</label>

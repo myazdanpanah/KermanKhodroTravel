@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Edit2 } from 'lucide-react'
 import client from '../../api/client'
+import { Select } from '../../components/ui'
 
 interface WarehouseItem {
   id: number
@@ -72,7 +73,7 @@ export default function WarehousesPage() {
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-nx-blue"
             />
-            <select
+            <Select
               value={form.warehouse_type}
               onChange={(e) => setForm({ ...form, warehouse_type: e.target.value })}
               className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-nx-blue"
@@ -80,7 +81,7 @@ export default function WarehousesPage() {
               {Object.entries(TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </Select>
             <input
               placeholder="آدرس"
               value={form.address}

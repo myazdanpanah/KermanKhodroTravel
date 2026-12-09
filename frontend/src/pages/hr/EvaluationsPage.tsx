@@ -2,9 +2,10 @@
  * Performance Evaluations Page
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, TrendingUp } from 'lucide-react';
+import { Plus, TrendingUp } from 'lucide-react';
 import { hrApi, PerformanceEvaluation } from '../../api/hr';
 import { useToast } from '../../components/Toast';
+import { Spinner, SearchInput } from '../../components/ui'
 
 export default function EvaluationsPage() {
   const { toast } = useToast();
@@ -72,15 +73,11 @@ export default function EvaluationsPage() {
         </div>
       )}
 
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-        <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-          className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm" />
 
       <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center h-48"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" /></div>
+          <div className="flex items-center justify-center h-48"><Spinner size="lg" /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-nx-mist"><TrendingUp className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ ارزیابی یافت نشد</p></div>
         ) : (

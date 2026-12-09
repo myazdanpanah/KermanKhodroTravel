@@ -8,6 +8,7 @@ import api from '../api/client';
 import { useToast } from './Toast';
 import { apiErrorMessage } from '../lib/apiError';
 import { Save, ShieldCheck } from 'lucide-react';
+import { Button, Field, Surface, SurfaceHeader, Switch, inputClass } from './ui';
 
 export interface SmsGatewaySettings {
   provider: string;
@@ -29,9 +30,6 @@ const EMPTY: SmsGatewaySettings = {
   provider: 'kavenegar', sender: '', endpoint: '', username: '',
   enabled: false, has_api_key: false, has_password: false,
 };
-
-const INPUT = 'mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm text-nx-navy outline-none focus:ring-2 focus:ring-nx-blue dark:border-nx-navy-border dark:text-white';
-const LABEL = 'block text-[11px] text-slate-500 dark:text-nx-mist';
 
 export default function SmsSettingsPanel({ onSaved }: { onSaved?: (settings: SmsGatewaySettings) => void }) {
   const { toast } = useToast();
@@ -80,71 +78,103 @@ export default function SmsSettingsPanel({ onSaved }: { onSaved?: (settings: Sms
 
   if (!canManage) {
     return (
-      <div className="rounded-xl border border-nx-border bg-white p-4 text-xs text-slate-500 dark:border-nx-navy-border dark:bg-nx-navy dark:text-nx-mist">
+      <Surface padding="md" className="text-xs text-nx-muted dark:text-nx-mist">
         تغییر تنظیمات پیامک فقط برای مدیران مجاز است.
-      </div>
+      </Surface>
     );
   }
 
   return (
-    <section className="rounded-xl border border-nx-border bg-white p-4 dark:border-nx-navy-border dark:bg-nx-navy">
-      <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-nx-navy dark:text-white">
-        <ShieldCheck className="h-4 w-4 text-nx-blue" /> تنظیمات سرویس پیامک
-      </h2>
-      <div className="space-y-3">
-        <div>
-          <p className={LABEL}>سرویس‌دهنده</p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {SMS_PROVIDERS.map((provider) => (
-              <button key={provider.id} type="button"
-                onClick={() => setSettings((prev) => ({ ...prev, provider: provider.id }))}
-                className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                  settings.provider === provider.id
-                    ? 'border-nx-teal bg-nx-teal/10 text-nx-teal'
-                    : 'border-nx-border text-slate-600 dark:border-nx-navy-border dark:text-nx-mist'
-                }`}>
-                {provider.label}
-              </button>
-            ))}
-          </div>
+    <Surface padding="md" className="space-y-3">
+      <SurfaceHeader title="تنظیمات سرویس پیامک" icon={ShieldCheck} />
+
+      <Field label="سرویس‌دهنده">
+        <div className="flex flex-wrap gap-1.5">
+          {SMS_PROVIDERS.map((provider) => (
+            <Button
+              key={provider.id}
+              type="button"
+              size="sm"
+              variant={settings.provider === provider.id ? 'primary' : 'secondary'}
+              onClick={() => setSettings((prev) => ({ ...prev, provider: provider.id }))}
+            >
+              {provider.label}
+            </Button>
+          ))}
         </div>
-        <label className={LABEL}>شمارهٔ فرستنده
-          <input dir="ltr" value={settings.sender}
-            onChange={(event) => setSettings((prev) => ({ ...prev, sender: event.target.value }))} className={INPUT} />
-        </label>
-        {settings.provider === 'niksms' && (
-          <label className={LABEL}>نام کاربری پنل
-            <input dir="ltr" value={settings.username}
-              onChange={(event) => setSettings((prev) => ({ ...prev, username: event.target.value }))} className={INPUT} />
-          </label>
-        )}
-        {settings.provider === 'generic' && (
-          <label className={LABEL}>آدرس سرویس (URL)
-            <input dir="ltr" value={settings.endpoint}
-              onChange={(event) => setSettings((prev) => ({ ...prev, endpoint: event.target.value }))} className={INPUT} />
-          </label>
-        )}
-        <label className={LABEL}>کلید API {settings.has_api_key ? '(ذخیره شده — برای تغییر مقدار جدید وارد کنید)' : ''}
-          <input dir="ltr" type="password" value={apiKey} autoComplete="new-password"
-            onChange={(event) => setApiKey(event.target.value)} placeholder="••••••••" className={INPUT} />
-        </label>
-        {settings.provider === 'niksms' && (
-          <label className={LABEL}>رمز پنل {settings.has_password ? '(ذخیره شده)' : ''}
-            <input dir="ltr" type="password" value={password} autoComplete="new-password"
-              onChange={(event) => setPassword(event.target.value)} className={INPUT} />
-          </label>
-        )}
-        <label className="flex items-center justify-between gap-2 text-xs text-nx-navy dark:text-white">
-          فعال‌سازی ارسال پیامک
-          <input type="checkbox" checked={settings.enabled}
-            onChange={(event) => setSettings((prev) => ({ ...prev, enabled: event.target.checked }))}
-            className="h-4 w-4 accent-nx-teal" />
-        </label>
-        <button onClick={save} disabled={saving}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-nx-blue px-3 py-2 text-sm text-white disabled:opacity-60">
-          <Save className="h-4 w-4" /> {saving ? 'در حال ذخیره…' : 'ذخیرهٔ تنظیمات'}
-        </button>
+      </Field>
+
+      <Field label="شمارهٔ فرستنده">
+        <input
+          dir="ltr"
+          value={settings.sender}
+          onChange={(event) => setSettings((prev) => ({ ...prev, sender: event.target.value }))}
+          className={inputClass}
+        />
+      </Field>
+
+      {settings.provider === 'niksms' && (
+        <Field label="نام کاربری پنل">
+          <input
+            dir="ltr"
+            value={settings.username}
+            onChange={(event) => setSettings((prev) => ({ ...prev, username: event.target.value }))}
+            className={inputClass}
+          />
+        </Field>
+      )}
+
+      {settings.provider === 'generic' && (
+        <Field label="آدرس سرویس (URL)">
+          <input
+            dir="ltr"
+            value={settings.endpoint}
+            onChange={(event) => setSettings((prev) => ({ ...prev, endpoint: event.target.value }))}
+            className={inputClass}
+          />
+        </Field>
+      )}
+
+      <Field
+        label="کلید API"
+        hint={settings.has_api_key ? 'ذخیره شده — برای تغییر مقدار جدید وارد کنید' : undefined}
+      >
+        <input
+          dir="ltr"
+          type="password"
+          value={apiKey}
+          autoComplete="new-password"
+          onChange={(event) => setApiKey(event.target.value)}
+          placeholder="••••••••"
+          className={inputClass}
+        />
+      </Field>
+
+      {settings.provider === 'niksms' && (
+        <Field label="رمز پنل" hint={settings.has_password ? 'ذخیره شده' : undefined}>
+          <input
+            dir="ltr"
+            type="password"
+            value={password}
+            autoComplete="new-password"
+            onChange={(event) => setPassword(event.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      )}
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-nx-border px-3 py-2 dark:border-nx-navy-border">
+        <span className="text-xs text-nx-navy dark:text-nx-mist">فعال‌سازی ارسال پیامک</span>
+        <Switch
+          checked={settings.enabled}
+          onCheckedChange={(checked) => setSettings((prev) => ({ ...prev, enabled: checked }))}
+          aria-label="فعال‌سازی ارسال پیامک"
+        />
       </div>
-    </section>
+
+      <Button icon={Save} className="w-full justify-center" loading={saving} onClick={() => void save()}>
+        ذخیرهٔ تنظیمات
+      </Button>
+    </Surface>
   );
 }

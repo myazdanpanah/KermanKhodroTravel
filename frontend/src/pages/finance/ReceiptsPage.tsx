@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { getReceipts, createReceipt, deleteReceipt, getCustomers, getBankAccounts } from '../../api/finance'
 import { useToast } from '../../components/Toast'
 import { Plus, Receipt, Trash2 } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, Button, Dialog } from '../../components/ui'
 
 interface ReceiptItem {
   id: number
@@ -97,8 +100,9 @@ export default function ReceiptsPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'این دریافت حذف شود؟' }))) return
     try {
       await deleteReceipt(id)
       toast('رسید حذف شد', 'success')
@@ -106,12 +110,12 @@ export default function ReceiptsPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -162,7 +166,8 @@ export default function ReceiptsPage() {
               </div>
               <button
                 onClick={() => handleDelete(r.id)}
-                className="p-2 text-nx-mist hover:text-nx-danger-400 transition"
+                disabled={busy}
+                className="p-2 text-nx-mist hover:text-nx-danger-400 transition disabled:opacity-40"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -172,11 +177,23 @@ export default function ReceiptsPage() {
       )}
 
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-lg p-6" dir="rtl">
-            <h2 className="text-xl font-bold text-white mb-6">رسید دریافت جدید</h2>
-            <div className="space-y-4">
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="رسید دریافت جدید"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد رسید
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">تاریخ</label>
@@ -200,29 +217,29 @@ export default function ReceiptsPage() {
               </div>
               <div>
                 <label className="block text-sm text-nx-mist mb-1">مشتری</label>
-                <select
+                <Select
                   value={form.customer}
                   onChange={e => setForm(f => ({ ...f, customer: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal"
                 >
                   <option value="">انتخاب مشتری...</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm text-nx-mist mb-1">حساب بانکی</label>
-                <select
+                <Select
                   value={form.bank_account}
                   onChange={e => setForm(f => ({ ...f, bank_account: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal"
                 >
                   <option value="">انتخاب حساب...</option>
                   {banks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm text-nx-mist mb-1">روش پرداخت</label>
-                <select
+                <Select
                   value={form.payment_method}
                   onChange={e => setForm(f => ({ ...f, payment_method: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal"
@@ -230,7 +247,7 @@ export default function ReceiptsPage() {
                   {Object.entries(PAYMENT_METHODS).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -252,18 +269,8 @@ export default function ReceiptsPage() {
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-3 pt-2">
-                <button onClick={handleCreate} className="flex-1 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
-                  ایجاد رسید
-                </button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition">
-                  انصراف
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   )
 }

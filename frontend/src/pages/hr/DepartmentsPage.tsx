@@ -2,9 +2,12 @@
  * Departments Page
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, Building2, Trash2 } from 'lucide-react';
+import { Plus, Building2, Trash2 } from 'lucide-react';
 import { hrApi, Department } from '../../api/hr';
 import { useToast } from '../../components/Toast';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Spinner, SearchInput } from '../../components/ui'
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
@@ -30,13 +33,14 @@ export default function DepartmentsPage() {
     } catch { toast("خطا", "error"); }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('آیا از حذف این بخش اطمینان دارید؟')) return;
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این بخش اطمینان دارید؟' }))) return;
     try {
       await hrApi.deleteDepartment(id);
       setDepartments(prev => prev.filter(d => d.id !== id));
     } catch { toast("خطا", "error"); }
-  };
+  });
 
   return (
     <div className="space-y-6">
@@ -66,15 +70,11 @@ export default function DepartmentsPage() {
         </div>
       )}
 
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-        <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-          className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm" />
 
       <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center h-48"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" /></div>
+          <div className="flex items-center justify-center h-48"><Spinner size="lg" /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-nx-mist"><Building2 className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ بخشی یافت نشد</p></div>
         ) : (
@@ -101,7 +101,7 @@ export default function DepartmentsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <button onClick={(e) => { e.stopPropagation(); handleDelete(dept.id); }} className="p-1.5 text-nx-mist hover:text-nx-danger-500"><Trash2 className="h-4 w-4" /></button>
+                      <button onClick={(e) => { e.stopPropagation(); handleDelete(dept.id); }} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-500 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
                     </td>
                   </tr>
                 ))}

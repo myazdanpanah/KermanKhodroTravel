@@ -8,6 +8,10 @@ import {
 import { officeApi, LetterDesignElement, LetterPrintData } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import { toPersianDigits } from '../../utils/kpiFormat';
+import HotelReservationView from './HotelReservationView';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Button, Dialog, Select } from '../../components/ui'
 
 interface Props {
   letterId: number;
@@ -33,6 +37,31 @@ const OFFICIAL_FONTS = [
   { id: "'Vazirmatn', Tahoma, sans-serif", label: 'وزیرمتن (استاندارد)' },
   { id: "'B Mitra', 'B Nazanin', Tahoma, sans-serif", label: 'بی‌میترا' },
 ];
+
+/**
+ * The PDF endpoints answer a business-rule failure (422) with a JSON body, and
+ * axios hands blobs back untouched, so the reason has to be read out of the
+ * blob before it can be shown. Without this the screen only ever said “خطا”.
+ */
+async function pdfErrorMessage(error: unknown, fallback: string): Promise<string> {
+  const data = (error as { response?: { data?: unknown } })?.response?.data;
+  if (data instanceof Blob) {
+    try {
+      const parsed = JSON.parse(await data.text()) as {
+        message?: string;
+        errors?: { message?: string }[];
+      };
+      return parsed?.message || parsed?.errors?.[0]?.message || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  if (data && typeof data === 'object') {
+    const parsed = data as { message?: string; errors?: { message?: string }[] };
+    return parsed.message || parsed.errors?.[0]?.message || fallback;
+  }
+  return fallback;
+}
 
 function formatLetterBody(bodyText?: string): string {
   if (!bodyText) return 'متن نامه در دسترس نیست.';
@@ -112,6 +141,12 @@ export default function OfficialLetterPrintModal({
       if (typeof cfg.line_height === 'number') {
         setLineHeight(cfg.line_height);
       }
+      if (printData.letter?.is_debt_letter && Array.isArray(printData.signatories)) {
+        const finSig = printData.signatories.find((s) => s.is_finance_manager);
+        if (finSig) {
+          setSignatoryKey(finSig.key);
+        }
+      }
       setShowLetterheadGraphic(Boolean(printData.company?.letterhead_data_uri));
       setDirty(false);
       setHistory([]);
@@ -137,12 +172,13 @@ export default function OfficialLetterPrintModal({
     const list: SignatoryOption[] = [];
     if (data?.signatories && data.signatories.length > 0) {
       for (const s of data.signatories) {
+        const savedSig = s.signature_data_uri || (s.key === 'ceo' ? company?.signature_data_uri : '');
         list.push({
           key: s.key,
           title: s.title,
           name: s.name,
           position: s.position,
-          signatureUri: (s.key === 'ceo' ? (uploadedSignatureUri || company?.signature_data_uri) : uploadedSignatureUri) || undefined,
+          signatureUri: (s.key === signatoryKey ? (uploadedSignatureUri || savedSig) : savedSig) || undefined,
         });
       }
     } else {
@@ -351,8 +387,14 @@ export default function OfficialLetterPrintModal({
     }
   };
 
-  const handleResetLayout = async () => {
-    if (!window.confirm('چیدمان سربرگ به حالت پیش‌فرض بازگردانده شود؟')) return;
+  const { runOnce } = useActionLock()
+  const handleResetLayout = () => runOnce(async () => {
+    const confirmed = await confirmAction({
+      title: 'بازنشانی چیدمان سربرگ',
+      message: 'چیدمان سربرگ به حالت پیش‌فرض بازگردانده شود؟',
+      confirmText: 'بازنشانی',
+    });
+    if (!confirmed) return;
     setSavingLayout(true);
     try {
       const res = await officeApi.resetLetterheadDesign();
@@ -369,7 +411,7 @@ export default function OfficialLetterPrintModal({
     } finally {
       setSavingLayout(false);
     }
-  };
+  });
 
   const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -378,9 +420,31 @@ export default function OfficialLetterPrintModal({
       toast('حجم فایل اسکن امضا باید کمتر از ۵ مگابایت باشد', 'error');
       return;
     }
+    const matched = data?.signatories?.find((s) => s.key === signatoryKey);
     const reader = new FileReader();
-    reader.onload = () => {
-      setUploadedSignatureUri(reader.result as string);
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      setUploadedSignatureUri(dataUrl);
+      if (matched?.user_id) {
+        try {
+          const res = await officeApi.uploadUserSignature(matched.user_id, file);
+          const persistedUri = res.data?.data?.signature_data_uri || dataUrl;
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  signatories: prev.signatories?.map((s) =>
+                    s.key === signatoryKey ? { ...s, signature_data_uri: persistedUri } : s,
+                  ),
+                }
+              : prev,
+          );
+          toast(`امضای «${matched.name}» در سامانه ذخیره و اعمال شد`, 'success');
+          return;
+        } catch {
+          // If user cannot persist to someone else's profile, still apply for current print session
+        }
+      }
       toast('اسکن امضا اعمال شد', 'success');
     };
     reader.readAsDataURL(file);
@@ -426,8 +490,8 @@ export default function OfficialLetterPrintModal({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       toast('فایل PDF نامه صادر و دانلود شد', 'success');
-    } catch {
-      toast('خطا در تولید خروجی PDF نامه', 'error');
+    } catch (error) {
+      toast(await pdfErrorMessage(error, 'خطا در تولید خروجی PDF نامه'), 'error');
     } finally {
       setExportingPdf(null);
     }
@@ -470,8 +534,8 @@ export default function OfficialLetterPrintModal({
 
       document.body.appendChild(iframe);
       toast('PDF موقت ساخته شد و پنجره پرینت آماده است', 'success');
-    } catch {
-      toast('خطا در تولید PDF موقت برای پرینت', 'error');
+    } catch (error) {
+      toast(await pdfErrorMessage(error, 'خطا در تولید PDF موقت برای پرینت'), 'error');
     } finally {
       setExportingPdf(null);
     }
@@ -563,7 +627,22 @@ export default function OfficialLetterPrintModal({
           </div>
         );
 
-      case 'body':
+      case 'body': {
+        const hotelRes = letter?.extra_data?.hotel_reservation;
+        if (hotelRes) {
+          return (
+            <div
+              style={{ ...baseStyle, textIndent: 0 }}
+              className="w-full h-full overflow-visible"
+            >
+              <HotelReservationView
+                data={hotelRes}
+                stampUri={company?.reservation_stamp_data_uri}
+                compact
+              />
+            </div>
+          );
+        }
         return (
           <div
             style={{ ...baseStyle, textIndent: `${10 * zoom}px` }}
@@ -572,28 +651,60 @@ export default function OfficialLetterPrintModal({
             {formatLetterBody(letter?.body)}
           </div>
         );
+      }
 
-      case 'signatory':
+      case 'signatory': {
+        if (letter?.extra_data?.hotel_reservation) {
+          return null;
+        }
+        const rawSigTxt =
+          el.text && el.text.trim()
+            ? el.text
+            : 'با احترام و آرزوی توفیق\n{company_name}\n{signatory_name}\n{signatory_position}';
+        const resolvedSigLines = rawSigTxt
+          .replace(/\{company_name\}/g, company?.name || '')
+          .replace(/\{signatory_name\}/g, activeSignatory.name || '')
+          .replace(/\{signatory_position\}/g, activeSignatory.position || '')
+          .replace(/\{number\}/g, regNumFa)
+          .replace(/\{date\}/g, dateFa)
+          .replace(/\{subject\}/g, letter?.subject || '')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean);
         return (
-          <div style={baseStyle} className="w-full h-full flex flex-col items-center justify-start overflow-hidden">
-            <div className="font-bold">با احترام و آرزوی توفیق</div>
-            <div className="font-black mt-0.5">{company?.name}</div>
-            <div className="font-bold mt-0.5">{activeSignatory.name}</div>
-            <div className="text-slate-700 font-semibold" style={{ fontSize: `${Math.max(8, (el.fontSize || 11) - 1) * 0.3528 * zoom * 1.1}px` }}>
-              {activeSignatory.position}
-            </div>
-            <div className="relative mt-1 flex items-center justify-center border border-dashed border-slate-300 rounded w-4/5 flex-1 min-h-0">
-              {activeSignatory.signatureUri ? (
-                <img src={activeSignatory.signatureUri} alt="امضا" className="max-h-full max-w-full object-contain" />
-              ) : (
-                <span style={{ fontSize: `${8 * 0.3528 * zoom * 1.1}px` }} className="text-slate-400">محل امضا و مهر</span>
-              )}
-              {company?.stamp_data_uri && (
-                <img src={company.stamp_data_uri} alt="مهر" className="absolute -right-2 max-h-full w-auto object-contain opacity-80 mix-blend-multiply pointer-events-none" />
-              )}
-            </div>
+          <div style={baseStyle} className="w-full h-full flex flex-col justify-start overflow-hidden">
+            {resolvedSigLines.map((line, idx) => (
+              <div key={idx} className={idx === 0 ? 'font-bold' : 'font-semibold mt-0.5'}>
+                {line}
+              </div>
+            ))}
           </div>
         );
+      }
+
+      case 'stamp_signature': {
+        if (letter?.extra_data?.hotel_reservation) {
+          return null;
+        }
+        const mode = (el.text || 'both').trim().toLowerCase();
+        const showSig = mode === 'both' || mode === 'signature';
+        const showStamp = mode === 'both' || mode === 'stamp';
+        return (
+          <div className="w-full h-full flex items-center justify-center gap-2 border border-dashed border-slate-300/80 rounded px-1">
+            {showSig && activeSignatory.signatureUri ? (
+              <img src={activeSignatory.signatureUri} alt="امضا" className="max-h-full max-w-[48%] object-contain" />
+            ) : null}
+            {showStamp && company?.stamp_data_uri ? (
+              <img src={company.stamp_data_uri} alt="مهر" className="max-h-full max-w-[48%] object-contain opacity-85 mix-blend-multiply pointer-events-none" />
+            ) : null}
+            {!(showSig && activeSignatory.signatureUri) && !(showStamp && company?.stamp_data_uri) && (
+              <span style={{ fontSize: `${9 * 0.3528 * zoom * 1.1}px` }} className="text-slate-400">
+                باکس مهر و امضا
+              </span>
+            )}
+          </div>
+        );
+      }
 
       case 'footer_info':
         if (hasLetterheadImage && showLetterheadGraphic) return null;
@@ -624,37 +735,43 @@ export default function OfficialLetterPrintModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-3 backdrop-blur-sm animate-fadeIn"
-      dir="rtl"
+    <Dialog
+      open
+      onOpenChange={(next) => { if (!next) onClose() }}
+      size="lg"
+      className="nx-dialog-studio"
+      title={
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-bold">
+            طراح درگ‌اند‌دراپ و چاپ PDF نامه سربرگ‌دار{' '}
+            <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${dirty ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+              {dirty ? 'تغییرات ذخیره نشده' : 'همگام'}
+            </span>
+          </span>
+          <span className="text-[11px] font-normal text-nx-mist">
+            شماره ثبت: <span dir="ltr" className="font-mono font-bold">{regNumFa}</span>
+          </span>
+        </span>
+      }
     >
-      <div className="flex h-[95vh] w-full max-w-[1440px] flex-col rounded-2xl bg-slate-100 dark:bg-nx-navy border border-slate-300 dark:border-nx-navy-border shadow-2xl overflow-hidden">
+      <div className="flex h-[calc(100vh-14rem)] min-h-0 flex-col overflow-hidden rounded-xl bg-slate-100 dark:bg-nx-navy">
         {/* Top Studio Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-nx-blue/10 text-nx-blue">
-              <LayoutTemplate className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>طراح درگ‌اند‌دراپ و چاپ PDF نامه سربرگ‌دار</span>
-                <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${dirty ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                  {dirty ? 'تغییرات ذخیره نشده' : 'همگام'}
-                </span>
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-nx-mist">
-                شماره ثبت: <span dir="ltr" className="font-mono font-bold">{regNumFa}</span>
-              </p>
-            </div>
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-nx-mist">
+            <LayoutTemplate className="h-3.5 w-3.5 text-nx-blue" />
+            <span>چیدمان سربرگ، متن نامه و مهر و امضا</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {/* Signatory Selector */}
             <div className="flex items-center gap-1 bg-slate-50 dark:bg-nx-navy rounded-lg border border-slate-200 dark:border-nx-navy-border px-2 py-1">
               <span className="text-[11px] text-slate-500 dark:text-nx-mist">صاحب امضا:</span>
-              <select
+              <Select
                 value={signatoryKey}
-                onChange={(e) => setSignatoryKey(e.target.value)}
+                onChange={(e) => {
+                  setSignatoryKey(e.target.value);
+                  setUploadedSignatureUri(null);
+                }}
                 className="bg-transparent text-xs font-bold text-slate-800 dark:text-white outline-none cursor-pointer max-w-[180px]"
               >
                 {dynamicSignatories.map((s) => (
@@ -662,7 +779,7 @@ export default function OfficialLetterPrintModal({
                     {s.name && s.name !== s.title ? `${s.title} — ${s.name}` : s.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <label className="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-nx-mist hover:text-nx-blue cursor-pointer">
@@ -672,86 +789,74 @@ export default function OfficialLetterPrintModal({
             </label>
 
             {hasLetterheadImage && (
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant={showLetterheadGraphic ? 'primary' : 'secondary'}
+                icon={showLetterheadGraphic ? Eye : EyeOff}
                 onClick={() => setShowLetterheadGraphic((p) => !p)}
-                className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                  showLetterheadGraphic
-                    ? 'border-nx-blue/40 bg-nx-blue/10 text-nx-blue'
-                    : 'border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-700 dark:text-nx-mist'
-                }`}
               >
-                {showLetterheadGraphic ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                <span>{showLetterheadGraphic ? 'با گرافیک سربرگ' : 'کاغذ آماده'}</span>
-              </button>
+                {showLetterheadGraphic ? 'با گرافیک سربرگ' : 'کاغذ آماده'}
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant={designMode ? 'primary' : 'secondary'}
+              icon={LayoutTemplate}
               onClick={() => setDesignMode((p) => !p)}
-              className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                designMode
-                  ? 'border-nx-blue bg-nx-blue/10 text-nx-blue'
-                  : 'border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-700 dark:text-nx-mist'
-              }`}
             >
-              <LayoutTemplate className="h-3.5 w-3.5" />
-              <span>{designMode ? 'حالت درگ‌اند‌دراپ' : 'حالت پیش‌نمایش'}</span>
-            </button>
+              {designMode ? 'حالت درگ‌اند‌دراپ' : 'حالت پیش‌نمایش'}
+            </Button>
 
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant={isEditingText ? 'primary' : 'secondary'}
+              icon={Pencil}
               onClick={() => setIsEditingText((p) => !p)}
-              className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                isEditingText
-                  ? 'border-amber-500 bg-amber-50 text-amber-700'
-                  : 'border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-700 dark:text-nx-mist'
-              }`}
             >
-              <Pencil className="h-3.5 w-3.5" />
-              <span>{isEditingText ? 'بازگشت به بوم' : 'ویرایش متن'}</span>
-            </button>
+              {isEditingText ? 'بازگشت به بوم' : 'ویرایش متن'}
+            </Button>
 
-            <button type="button" onClick={undo} disabled={!history.length} title="واگرد" className="p-1.5 rounded-lg border border-slate-300 dark:border-nx-navy-border disabled:opacity-40 text-slate-600 dark:text-nx-mist">
-              <Undo2 className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" onClick={redo} disabled={!future.length} title="ازنو" className="p-1.5 rounded-lg border border-slate-300 dark:border-nx-navy-border disabled:opacity-40 text-slate-600 dark:text-nx-mist">
-              <Redo2 className="h-3.5 w-3.5" />
-            </button>
+            <Button type="button" size="sm" variant="ghost" icon={Undo2} onClick={undo} disabled={!history.length} title="واگرد" aria-label="واگرد" />
+            <Button type="button" size="sm" variant="ghost" icon={Redo2} onClick={redo} disabled={!future.length} title="ازنو" aria-label="ازنو" />
 
-            <button
+            <Button
               type="button"
-              disabled={savingLayout}
+              size="sm"
+              icon={Save}
+              loading={savingLayout}
               onClick={handleSaveLayout}
-              className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              <Save className="h-3.5 w-3.5" />
-              <span>{savingLayout ? 'در حال ذخیره…' : 'ذخیره قالب'}</span>
-            </button>
+              ذخیره قالب
+            </Button>
 
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
+              icon={Download}
+              loading={exportingPdf === 'download'}
               disabled={exportingPdf !== null || loading}
               onClick={handleExportPdf}
-              className="flex items-center gap-1 rounded-lg border border-nx-blue bg-white dark:bg-nx-navy px-3 py-1.5 text-xs font-bold text-nx-blue hover:bg-nx-blue/10 disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>{exportingPdf === 'download' ? 'در حال ساخت PDF…' : 'خروجی PDF'}</span>
-            </button>
+              خروجی PDF
+            </Button>
 
-            <button
+            <Button
               type="button"
+              size="sm"
+              icon={Printer}
+              loading={exportingPdf === 'temp_print'}
               disabled={exportingPdf !== null || loading}
               onClick={handleInstantTempPdfPrint}
-              className="flex items-center gap-1.5 rounded-lg bg-nx-blue px-3.5 py-1.5 text-xs font-bold text-white hover:bg-nx-blue/90 shadow-sm disabled:opacity-50"
             >
-              <Printer className="h-3.5 w-3.5" />
-              <span>{exportingPdf === 'temp_print' ? 'ساخت PDF موقت…' : 'پرینت در لحظه (PDF)'}</span>
-            </button>
+              پرینت در لحظه (PDF)
+            </Button>
 
-            <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
-              <X className="h-5 w-5" />
-            </button>
+            <Button type="button" size="sm" variant="ghost" icon={X} onClick={onClose} title="بستن" aria-label="بستن" />
           </div>
         </div>
 
@@ -787,13 +892,12 @@ export default function OfficialLetterPrintModal({
                 />
               </div>
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setIsEditingText(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-xs text-slate-600 dark:text-nx-mist">
+                <Button type="button" variant="secondary" onClick={() => setIsEditingText(false)}>
                   بازگشت
-                </button>
-                <button type="button" disabled={savingText} onClick={handleSaveTextEdit} className="flex items-center gap-1 rounded-lg bg-nx-blue px-5 py-2 text-xs font-bold text-white">
-                  <Check className="h-3.5 w-3.5" />
-                  <span>{savingText ? 'در حال ذخیره…' : 'اعمال تغییرات متن'}</span>
-                </button>
+                </Button>
+                <Button type="button" size="sm" icon={Check} loading={savingText} onClick={handleSaveTextEdit}>
+                  اعمال تغییرات متن
+                </Button>
               </div>
             </div>
           </div>
@@ -804,15 +908,15 @@ export default function OfficialLetterPrintModal({
               <div>
                 <p className="text-[11px] font-bold text-slate-500 dark:text-nx-mist mb-2">افزودن جزء به بوم</p>
                 <div className="grid grid-cols-3 gap-1.5">
-                  <button type="button" onClick={() => addCustomElement('text')} className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 dark:border-nx-navy-border p-2 text-[10px] text-slate-700 dark:text-nx-mist hover:border-nx-blue hover:text-nx-blue">
-                    <Type className="h-3.5 w-3.5" /> متن
-                  </button>
-                  <button type="button" onClick={() => addCustomElement('line')} className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 dark:border-nx-navy-border p-2 text-[10px] text-slate-700 dark:text-nx-mist hover:border-nx-blue hover:text-nx-blue">
-                    <Minus className="h-3.5 w-3.5" /> خط
-                  </button>
-                  <button type="button" onClick={() => addCustomElement('rect')} className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 dark:border-nx-navy-border p-2 text-[10px] text-slate-700 dark:text-nx-mist hover:border-nx-blue hover:text-nx-blue">
-                    <Square className="h-3.5 w-3.5" /> کادر
-                  </button>
+                  <Button type="button" size="sm" variant="secondary" icon={Type} className="!h-auto !flex-col !gap-1 !p-2 text-[10px]" onClick={() => addCustomElement('text')}>
+                    متن
+                  </Button>
+                  <Button type="button" size="sm" variant="secondary" icon={Minus} className="!h-auto !flex-col !gap-1 !p-2 text-[10px]" onClick={() => addCustomElement('line')}>
+                    خط
+                  </Button>
+                  <Button type="button" size="sm" variant="secondary" icon={Square} className="!h-auto !flex-col !gap-1 !p-2 text-[10px]" onClick={() => addCustomElement('rect')}>
+                    کادر
+                  </Button>
                 </div>
               </div>
 
@@ -831,29 +935,31 @@ export default function OfficialLetterPrintModal({
                     >
                       <span className="truncate">{el.label}</span>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="ghost"
+                          icon={el.show ? Eye : EyeOff}
                           onClick={(e) => {
                             e.stopPropagation();
                             updateElement(el.id, { show: !el.show });
                           }}
-                          className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
                           title={el.show ? 'مخفی‌کردن' : 'نمایش'}
-                        >
-                          {el.show ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                        </button>
+                          aria-label={el.show ? 'مخفی‌کردن' : 'نمایش'}
+                        />
                         {el.id.startsWith('custom_') && (
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="ghost"
+                            icon={Trash2}
                             onClick={(e) => {
                               e.stopPropagation();
                               removeElement(el.id);
                             }}
-                            className="text-slate-400 hover:text-rose-500"
                             title="حذف"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                            aria-label="حذف"
+                          />
                         )}
                       </div>
                     </div>
@@ -867,13 +973,9 @@ export default function OfficialLetterPrintModal({
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-nx-navy-border bg-white/90 dark:bg-nx-navy-elevated px-3 py-1.5 text-[11px] text-slate-600 dark:text-nx-mist">
                 <span>بوم استاندارد A4 عمودی ({PAGE_W_MM}×{PAGE_H_MM} میلی‌متر) · المان‌ها را بکشید و رها کنید</span>
                 <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => setZoom((z) => Math.max(1.5, Math.round((z - 0.2) * 10) / 10))} className="p-1 rounded border border-slate-300 dark:border-nx-navy-border">
-                    <Minus className="h-3 w-3" />
-                  </button>
+                  <Button type="button" size="sm" variant="ghost" icon={Minus} onClick={() => setZoom((z) => Math.max(1.5, Math.round((z - 0.2) * 10) / 10))} title="کوچک‌نمایی" aria-label="کوچک‌نمایی" />
                   <span className="w-10 text-center font-mono">{Math.round((zoom / 2.5) * 100)}٪</span>
-                  <button type="button" onClick={() => setZoom((z) => Math.min(3.5, Math.round((z + 0.2) * 10) / 10))} className="p-1 rounded border border-slate-300 dark:border-nx-navy-border">
-                    <Plus className="h-3 w-3" />
-                  </button>
+                  <Button type="button" size="sm" variant="ghost" icon={Plus} onClick={() => setZoom((z) => Math.min(3.5, Math.round((z + 0.2) * 10) / 10))} title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی" />
                 </div>
               </div>
 
@@ -940,7 +1042,8 @@ export default function OfficialLetterPrintModal({
                               left: el.x * zoom,
                               top: el.y * zoom,
                               width: el.w * zoom,
-                              height: el.h * zoom,
+                              height: el.type === 'body' && letter?.extra_data?.hotel_reservation ? undefined : el.h * zoom,
+                              minHeight: el.h * zoom,
                               cursor: designMode ? 'move' : 'default',
                             }}
                             className={`transition-shadow ${
@@ -986,7 +1089,7 @@ export default function OfficialLetterPrintModal({
                 <p className="text-xs font-bold text-slate-800 dark:text-white">تنظیمات کلی سربرگ</p>
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-nx-mist mb-1">فونت پیش‌فرض:</label>
-                  <select
+                  <Select
                     value={selectedFont}
                     onChange={(e) => { setSelectedFont(e.target.value); setDirty(true); }}
                     className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
@@ -994,11 +1097,11 @@ export default function OfficialLetterPrintModal({
                     {OFFICIAL_FONTS.map((f) => (
                       <option key={f.id} value={f.id}>{f.label}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-nx-mist mb-1">فاصله خطوط متن:</label>
-                  <select
+                  <Select
                     value={lineHeight}
                     onChange={(e) => { setLineHeight(Number(e.target.value)); setDirty(true); }}
                     className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
@@ -1007,7 +1110,7 @@ export default function OfficialLetterPrintModal({
                     <option value={2.0}>۲.۰x</option>
                     <option value={2.1}>۲.۱x (استاندارد)</option>
                     <option value={2.3}>۲.۳x</option>
-                  </select>
+                  </Select>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <label className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-[11px] text-nx-blue cursor-pointer hover:bg-nx-blue/5">
@@ -1015,14 +1118,15 @@ export default function OfficialLetterPrintModal({
                     <span>آپلود سربرگ</span>
                     <input ref={letterheadInputRef} type="file" accept="image/*" onChange={handleLetterheadUpload} className="hidden" />
                   </label>
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="secondary"
+                    icon={RotateCcw}
                     onClick={handleResetLayout}
-                    className="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-nx-navy-border px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-nx-mist hover:text-rose-600"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>پیش‌فرض</span>
-                  </button>
+                    پیش‌فرض
+                  </Button>
                 </div>
               </div>
 
@@ -1051,13 +1155,14 @@ export default function OfficialLetterPrintModal({
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold text-nx-blue">{selectedEl.label}</p>
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="ghost"
                       onClick={() => updateElement(selectedEl.id, { show: !selectedEl.show })}
-                      className="text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-white"
                     >
                       {selectedEl.show ? 'مخفی شود' : 'نمایش داده شود'}
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
@@ -1079,7 +1184,7 @@ export default function OfficialLetterPrintModal({
                     </div>
                   </div>
 
-                  {selectedEl.type !== 'line' && selectedEl.type !== 'rect' && (
+                  {selectedEl.type !== 'line' && selectedEl.type !== 'rect' && selectedEl.type !== 'stamp_signature' && (
                     <>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
@@ -1087,13 +1192,15 @@ export default function OfficialLetterPrintModal({
                           <input type="number" min={7} max={36} value={selectedEl.fontSize || 12} onChange={(e) => updateElement(selectedEl.id, { fontSize: Number(e.target.value) })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1 text-center font-mono bg-white dark:bg-nx-navy dark:text-white" />
                         </div>
                         <div className="flex items-end">
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant={selectedEl.bold ? 'primary' : 'secondary'}
+                            className="!w-full"
                             onClick={() => updateElement(selectedEl.id, { bold: !selectedEl.bold })}
-                            className={`w-full rounded border px-2 py-1 text-xs font-bold ${selectedEl.bold ? 'border-nx-blue bg-nx-blue/10 text-nx-blue' : 'border-slate-300 dark:border-nx-navy-border text-slate-600 dark:text-nx-mist'}`}
                           >
                             ضخیم (Bold)
-                          </button>
+                          </Button>
                         </div>
                       </div>
 
@@ -1106,14 +1213,15 @@ export default function OfficialLetterPrintModal({
                             { k: 'left', Icon: AlignLeft },
                             { k: 'justify', Icon: AlignJustify },
                           ] as const).map(({ k, Icon }) => (
-                            <button
+                            <Button
                               key={k}
                               type="button"
+                              size="sm"
+                              variant={selectedEl.align === k ? 'primary' : 'secondary'}
+                              icon={Icon}
                               onClick={() => updateElement(selectedEl.id, { align: k })}
-                              className={`flex items-center justify-center rounded border py-1 ${selectedEl.align === k ? 'border-nx-blue bg-nx-blue/10 text-nx-blue' : 'border-slate-300 dark:border-nx-navy-border text-slate-500'}`}
-                            >
-                              <Icon className="h-3.5 w-3.5" />
-                            </button>
+                              aria-label={`چینش ${k}`}
+                            />
                           ))}
                         </div>
                       </div>
@@ -1124,6 +1232,84 @@ export default function OfficialLetterPrintModal({
                     <label className="block text-[10px] text-slate-500 mb-0.5">رنگ</label>
                     <input type="color" value={selectedEl.color || '#111827'} onChange={(e) => updateElement(selectedEl.id, { color: e.target.value })} className="h-7 w-full rounded border border-slate-300 dark:border-nx-navy-border bg-white p-0.5 cursor-pointer" />
                   </div>
+
+                  {selectedEl.type === 'signatory' && (
+                    <div className="space-y-2 border-t border-slate-200 dark:border-nx-navy-border pt-2">
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-nx-mist">
+                        متن قسمت امضا (قابل کم و زیاد شدن)
+                      </label>
+                      <div className="flex flex-wrap gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="text-[10px]"
+                          onClick={() =>
+                            updateElement(selectedEl.id, {
+                              text: 'با احترام و آرزوی توفیق\n{company_name}\n{signatory_name}\n{signatory_position}',
+                            })
+                          }
+                        >
+                          متن کامل
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="text-[10px]"
+                          onClick={() =>
+                            updateElement(selectedEl.id, {
+                              text: 'با احترام\n{signatory_name}\n{signatory_position}',
+                            })
+                          }
+                        >
+                          متوسط
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="text-[10px]"
+                          onClick={() =>
+                            updateElement(selectedEl.id, {
+                              text: '{signatory_name}\n{signatory_position}',
+                            })
+                          }
+                        >
+                          کوتاه (نام و سمت)
+                        </Button>
+                      </div>
+                      <textarea
+                        rows={4}
+                        value={
+                          selectedEl.text ??
+                          'با احترام و آرزوی توفیق\n{company_name}\n{signatory_name}\n{signatory_position}'
+                        }
+                        onChange={(e) => updateElement(selectedEl.id, { text: e.target.value })}
+                        className="w-full rounded border border-slate-300 dark:border-nx-navy-border p-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white leading-relaxed"
+                      />
+                      <p className="text-[10px] text-slate-400">
+                        متغیرها: {'{company_name}'}, {'{signatory_name}'}, {'{signatory_position}'}
+                      </p>
+                    </div>
+                  )}
+
+                  {selectedEl.type === 'stamp_signature' && (
+                    <div className="space-y-1.5 border-t border-slate-200 dark:border-nx-navy-border pt-2">
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-nx-mist">
+                        محتوای باکس مهر و امضا
+                      </label>
+                      <Select
+                        value={(selectedEl.text || 'both').trim()}
+                        onChange={(e) => updateElement(selectedEl.id, { text: e.target.value })}
+                        className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
+                      >
+                        <option value="both">هم امضا و هم مهر شرکت</option>
+                        <option value="signature">فقط اسکن امضا</option>
+                        <option value="stamp">فقط مهر شرکت</option>
+                      </Select>
+                    </div>
+                  )}
 
                   {selectedEl.type === 'text' && (
                     <div>
@@ -1141,6 +1327,6 @@ export default function OfficialLetterPrintModal({
           </div>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import api from '../../api/client'
 import { reportingApi, type KPI, type Dashboard as ReportingDashboard, type KPISummary } from '../../api/reporting'
+import { Spinner } from '../../components/ui'
 
 // ─── Types ──────────────────────────────────────────────────────
 interface AnalyticsMetric {
@@ -440,7 +441,7 @@ export default function AdvancedAnalyticsPage() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="flex items-center gap-3 text-nx-mist">
-          <div className="w-5 h-5 border-2 border-nx-blue border-t-transparent rounded-full animate-spin" />
+          <Spinner size="sm" />
           Loading analytics...
         </div>
       </div>

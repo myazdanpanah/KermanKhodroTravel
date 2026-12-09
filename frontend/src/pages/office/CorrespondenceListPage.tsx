@@ -5,16 +5,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Plus, Search, X, Inbox, Clock, Send, Eye, FileEdit, AlertTriangle, Archive, Paperclip,
-  CheckCircle2, AlertCircle, Loader2, FileText, Tag,
+  Plus, X, Inbox, Clock, Send, Eye, FileEdit, AlertTriangle, Archive, Paperclip,
+  CheckCircle2, AlertCircle, Loader2, FileText, Tag, Building2, Maximize2, Minimize2,
 } from 'lucide-react';
-import { Select } from 'antd';
-import { officeApi, Letter, OfficeMeta } from '../../api/office';
+import { Select as AntDSelect } from 'antd';
+import { officeApi, Letter, OfficeMeta, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
 import { apiErrorMessage } from '../../lib/apiError';
 import LetterTemplateSelector from './LetterTemplateSelector';
+import HierarchicalUserSelect from './HierarchicalUserSelect';
+import HotelReservationForm, {
+  createDefaultHotelReservation,
+  formatHotelReservationBody,
+} from './HotelReservationForm';
+import CounterpartyOrgInput from './CounterpartyOrgInput';
+import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -59,7 +66,7 @@ function formatSize(bytes: number) {
 const emptyForm = {
   subject: '', body: '', correspondence_type: 'internal', secretariat_id: '',
   priority: 'normal', confidentiality: 'normal', letter_date: '', due_at: '',
-  sender_name: '', sender_organization: '',
+  sender_name: '', sender_organization: '', counterparty_customer_code: '',
 };
 
 export default function CorrespondenceListPage({
@@ -76,13 +83,16 @@ export default function CorrespondenceListPage({
   const [letters, setLetters] = useState<Letter[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedOrg, setSelectedOrg] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const [tagQuery, setTagQuery] = useState('');
   const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
   const tagBoxRef = useRef<HTMLDivElement>(null);
   const [showForm, setShowForm] = useState(params.get('new') === '1');
+  const [bodyExpanded, setBodyExpanded] = useState(false);
   const defaultType = mode === 'circular' ? 'circular' : mode === 'operational_doc' ? 'operational_doc' : 'internal';
   const [form, setForm] = useState({ ...emptyForm, correspondence_type: defaultType });
+  const [hotelForm, setHotelForm] = useState<HotelReservationData | null>(null);
   const [selectedTagNames, setSelectedTagNames] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [recipients, setRecipients] = useState<RecipientDraft[]>([]);
@@ -112,11 +122,11 @@ export default function CorrespondenceListPage({
     setParams(updated, { replace: true });
   };
 
-  const load = async (nextBucket = bucket) => {
+  const load = async (nextBucket = bucket, nextOrg = selectedOrg) => {
     setLoading(true);
     try {
       const [list, summary] = await Promise.all([
-        officeApi.getWorkbenchList(nextBucket),
+        officeApi.getWorkbenchList(nextBucket, nextOrg || undefined),
         officeApi.getWorkbench(),
       ]);
       setLetters(list.data.data);
@@ -158,6 +168,7 @@ export default function CorrespondenceListPage({
         const query: Record<string, string> = { type: mode };
         if (term) query.q = term;
         if (selectedTag) query.tag = selectedTag;
+        if (selectedOrg) query.organization = selectedOrg;
         officeApi.getLetters(query)
           .then((res) => setLetters(res.data.data))
           .catch(() => toast('خطا در دریافت لیست', 'error'))
@@ -167,7 +178,7 @@ export default function CorrespondenceListPage({
     }
 
     if (!term && !selectedTag) {
-      load(bucket);
+      load(bucket, selectedOrg);
       return;
     }
     const timer = window.setTimeout(() => {
@@ -175,6 +186,7 @@ export default function CorrespondenceListPage({
       const query: Record<string, string> = {};
       if (term) query.q = term;
       if (selectedTag) query.tag = selectedTag;
+      if (selectedOrg) query.organization = selectedOrg;
       if (bucket === 'archived') query.archived = 'true';
       officeApi.getLetters(query)
         .then((res) => setLetters(res.data.data))
@@ -182,7 +194,7 @@ export default function CorrespondenceListPage({
         .finally(() => setLoading(false));
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [search, bucket, selectedTag, mode]);
+  }, [search, bucket, selectedTag, selectedOrg, mode]);
 
   const filtered = letters;
 
@@ -235,7 +247,7 @@ export default function CorrespondenceListPage({
     try {
       const payload: Record<string, unknown> = {
         subject: form.subject,
-        body: form.body,
+        body: hotelForm ? formatHotelReservationBody(hotelForm) : form.body,
         correspondence_type: form.correspondence_type,
         priority: form.priority,
         confidentiality: form.confidentiality,
@@ -243,9 +255,17 @@ export default function CorrespondenceListPage({
         letter_date_jalali: form.letter_date ? formatJalali(form.letter_date) : '',
         due_at: form.due_at ? new Date(`${form.due_at}T23:59:59`).toISOString() : null,
       };
+      const extraData: Record<string, unknown> = {};
+      if (hotelForm) extraData.hotel_reservation = hotelForm;
+      if (form.counterparty_customer_code) {
+        extraData.counterparty_customer_code = form.counterparty_customer_code;
+      }
+      if (Object.keys(extraData).length > 0) {
+        payload.extra_data = extraData;
+      }
       if (form.secretariat_id) payload.secretariat_id = Number(form.secretariat_id);
       if (form.sender_name) payload.sender_name = form.sender_name;
-      if (form.sender_organization) payload.sender_organization = form.sender_organization;
+      if (form.sender_organization) payload.sender_organization = form.sender_organization.trim();
       if (selectedTagNames.length > 0) payload.tag_names = selectedTagNames;
       // One row per recipient; a user listed twice keeps the first role.
       const seen = new Set<number>();
@@ -294,6 +314,7 @@ export default function CorrespondenceListPage({
       );
       setShowForm(false);
       setForm({ ...emptyForm, correspondence_type: defaultType });
+      setHotelForm(null);
       setSelectedTagNames([]);
       setRecipients([]);
       clearUploads();
@@ -371,14 +392,15 @@ export default function CorrespondenceListPage({
           className="w-36 bg-transparent text-xs outline-none placeholder:text-nx-mist dark:text-white sm:w-44"
         />
         {(tagQuery || selectedTag) && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            icon={X}
             onClick={() => selectTagValue('')}
             title="پاک کردن فیلتر برچسب"
-            className="rounded p-0.5 text-nx-mist hover:bg-black/5 hover:text-nx-navy dark:hover:bg-white/10 dark:hover:text-white"
-          >
-            <X className="h-3 w-3" />
-          </button>
+            aria-label="پاک کردن فیلتر برچسب"
+          />
         )}
       </div>
 
@@ -392,15 +414,13 @@ export default function CorrespondenceListPage({
             </div>
           ) : (
             filteredAvailableTags.map((t) => (
-              <button
+              <Button
                 key={t.id}
                 type="button"
+                variant={selectedTag === t.name ? 'primary' : 'ghost'}
+                size="sm"
+                className="!w-full !justify-between"
                 onClick={() => selectTagValue(selectedTag === t.name ? '' : t.name)}
-                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-right text-xs transition ${
-                  selectedTag === t.name
-                    ? 'bg-nx-blue/10 font-semibold text-nx-blue dark:text-nx-teal'
-                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5'
-                }`}
               >
                 <span className="flex items-center gap-2 truncate">
                   <span
@@ -414,7 +434,7 @@ export default function CorrespondenceListPage({
                     بخش‌نامه
                   </span>
                 )}
-              </button>
+              </Button>
             ))
           )}
         </div>
@@ -441,88 +461,98 @@ export default function CorrespondenceListPage({
           <p className="mt-1 text-sm text-nx-mist">{pageSubtitle}</p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 rounded-lg bg-nx-blue px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" /> {createButtonLabel}
-          </button>
+          <Button icon={Plus} onClick={() => setShowForm(true)}>{createButtonLabel}</Button>
         )}
       </div>
 
       {mode === 'letters' && (
-        <div className="flex flex-wrap items-center gap-2">
-          {BUCKETS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => {
-                setTagQuery('');
-                setSelectedTag('');
-                setBucket(key);
-              }}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition ${
-                bucket === key && !selectedTag
-                  ? 'border-nx-blue bg-nx-blue/10 text-nx-blue'
-                  : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" /> {label}
-              <span className="rounded bg-black/5 px-1.5 dark:bg-white/10">{counts[key] ?? 0}</span>
-            </button>
-          ))}
+        <FilterBar label="صندوق نامه‌ها">
+          <FilterTabs
+            label="صندوق نامه‌ها"
+            className="min-w-0"
+            value={selectedTag ? null : bucket}
+            onChange={(next) => {
+              setTagQuery('');
+              setSelectedTag('');
+              setBucket(next);
+            }}
+            items={BUCKETS.map(({ key, label }) => ({
+              value: key,
+              searchLabel: `${label} (${counts[key] ?? 0})`,
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  {label}
+                  <span className="rounded bg-black/5 px-1.5 text-[10px] font-semibold dark:bg-white/10">
+                    {counts[key] ?? 0}
+                  </span>
+                </span>
+              ),
+            }))}
+          />
           {renderTagSearch()}
-        </div>
+        </FilterBar>
       )}
 
       {(mode === 'circular' || availableTags.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2">
+        <FilterBar label="برچسب‌ها">
           {mode !== 'letters' && renderTagSearch()}
           {availableTags.length > 0 && (
-            <>
-              <span className="flex items-center gap-1 text-xs font-medium text-nx-mist">
-                <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
-              </span>
-              <button
-                type="button"
-                onClick={() => selectTagValue('')}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                  !selectedTag
-                    ? 'border-nx-blue bg-nx-blue text-white'
-                    : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
-                }`}
-              >
-                همه
-              </button>
-              {availableTags.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => selectTagValue(selectedTag === t.name ? '' : t.name)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                    selectedTag === t.name
-                      ? 'border-nx-blue bg-nx-blue/15 text-nx-blue dark:border-nx-teal dark:text-nx-teal'
-                      : 'border-nx-border text-slate-700 hover:border-nx-blue/40 dark:border-nx-navy-border dark:text-slate-200'
-                  }`}
-                >
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
-                  {t.name}
-                </button>
-              ))}
-            </>
+            <FilterTabs
+              label="برچسب‌ها"
+              className="min-w-0"
+              value={selectedTag}
+              onChange={(next) => selectTagValue(next)}
+              items={[
+                { value: '', label: 'همه' },
+                ...availableTags.map((t) => ({
+                  value: t.name,
+                  searchLabel: t.name,
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: t.color || '#3678F6' }}
+                      />
+                      {t.name}
+                    </span>
+                  ),
+                })),
+              ]}
+            />
           )}
-        </div>
+        </FilterBar>
       )}
 
       <div className="rounded-xl border border-nx-border bg-white dark:border-nx-navy-border dark:bg-nx-navy">
-        <div className="flex items-center gap-2 border-b border-nx-border p-3 dark:border-nx-navy-border">
-          <Search className="h-4 w-4 text-nx-mist" />
-          <input
+        <FilterBar label="جستجو و فیلتر نامه‌ها" className="border-b border-nx-border p-3 dark:border-nx-navy-border">
+          <SearchInput
+            className="min-w-[220px] flex-1"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="جستجو در موضوع، شماره یا فرستنده..."
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-nx-mist dark:text-white"
+            onChange={setSearch}
+            placeholder="جستجو در موضوع، شماره، سازمان یا فرستنده..."
           />
-        </div>
+          {((meta?.counterparty_organizations && meta.counterparty_organizations.length > 0) ||
+            (meta?.customers && meta.customers.length > 0)) && (
+            <div className="w-full sm:w-64">
+              <AntDSelect
+                showSearch
+                allowClear
+                style={{ width: '100%' }}
+                size="small"
+                placeholder="فیلتر سازمان / ایرلاین / هتل / مشتری"
+                value={selectedOrg || undefined}
+                onChange={(val) => setSelectedOrg(val || '')}
+                optionFilterProp="label"
+                options={Array.from(
+                  new Set([
+                    ...(meta?.counterparty_organizations || []),
+                    ...(meta?.customers || []).map((c) => c.name),
+                  ]),
+                ).map((orgName) => ({ value: orgName, label: orgName }))}
+              />
+            </div>
+          )}
+        </FilterBar>
 
         {loading ? (
           <p className="p-6 text-sm text-nx-mist">در حال بارگذاری…</p>
@@ -532,7 +562,8 @@ export default function CorrespondenceListPage({
           <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
             {filtered.map((letter) => (
               <li key={letter.id}>
-                <button
+                <Button
+                  variant="bare"
                   onClick={() => navigate(`/erp/office/correspondence/${letter.id}`)}
                   className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-right hover:bg-nx-blue/5"
                 >
@@ -542,6 +573,12 @@ export default function CorrespondenceListPage({
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-nx-navy dark:text-white">
                     {letter.subject}
                   </span>
+                  {letter.sender_organization && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200">
+                      <Building2 className="h-3 w-3" />
+                      {letter.sender_organization}
+                    </span>
+                  )}
                   {letter.tags && letter.tags.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       {letter.tags.map((tag) => (
@@ -565,25 +602,31 @@ export default function CorrespondenceListPage({
                   </span>
                   <span className="text-xs text-nx-mist">{STATUS_LABEL[letter.current_status]}</span>
                   <span className="text-xs text-nx-mist">{formatJalali(letter.created_at) || '—'}</span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeForm}>
-          <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 dark:bg-nx-navy"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-nx-navy dark:text-white">نامه جدید</h2>
-              <button onClick={closeForm} className="text-nx-mist hover:text-nx-danger">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <Dialog
+        open={showForm}
+        onOpenChange={(next) => {
+          if (!next) closeForm()
+        }}
+        title="نامه جدید"
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={closeForm}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={submit} loading={saving}>
+              ذخیره پیش‌نویس
+            </Button>
+          </>
+        }
+      >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="sm:col-span-2 text-xs text-nx-mist">
                 موضوع *
@@ -592,32 +635,32 @@ export default function CorrespondenceListPage({
               </label>
               <label className="text-xs text-nx-mist">
                 نوع نامه
-                <select value={form.correspondence_type} onChange={(e) => setForm({ ...form, correspondence_type: e.target.value })}
+                <Select value={form.correspondence_type} onChange={(e) => setForm({ ...form, correspondence_type: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
                   {meta?.types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="text-xs text-nx-mist">
                 دبیرخانه
-                <select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
+                <Select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
                   <option value="">— بدون دبیرخانه —</option>
                   {meta?.secretariats.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
-                </select>
+                </Select>
               </label>
               <label className="text-xs text-nx-mist">
                 اولویت
-                <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                <Select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
                   {meta?.priorities.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="text-xs text-nx-mist">
                 محرمانگی
-                <select value={form.confidentiality} onChange={(e) => setForm({ ...form, confidentiality: e.target.value })}
+                <Select value={form.confidentiality} onChange={(e) => setForm({ ...form, confidentiality: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
                   {meta?.confidentialities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
+                </Select>
               </label>
               <div className="text-xs text-nx-mist">
                 <JalaliDateInput label="تاریخ نامه (شمسی)" value={form.letter_date}
@@ -627,11 +670,35 @@ export default function CorrespondenceListPage({
                 <JalaliDateInput label="مهلت اقدام" value={form.due_at}
                   onChange={(iso) => setForm({ ...form, due_at: iso })} />
               </div>
+              {(form.correspondence_type === 'incoming' ||
+                form.correspondence_type === 'outgoing' ||
+                form.sender_organization) && (
+                <div className="sm:col-span-2 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 text-xs dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                  <span className="mb-1.5 flex items-center gap-1.5 font-semibold text-indigo-900 dark:text-indigo-200">
+                    <Building2 className="h-3.5 w-3.5" />
+                    {form.correspondence_type === 'incoming'
+                      ? 'سازمان / ایرلاین / هتل / مشتری فرستنده به سازمان (جهت ثبت در سوابق و فیلتر)'
+                      : 'سازمان / ایرلاین / هتل / مشتری مخاطب نامه صادره (جهت ثبت در سوابق و فیلتر)'}
+                  </span>
+                  <CounterpartyOrgInput
+                    meta={meta}
+                    value={form.sender_organization}
+                    correspondenceType={form.correspondence_type}
+                    onChange={(nextVal, customerCode) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        sender_organization: nextVal,
+                        counterparty_customer_code: customerCode || '',
+                      }))
+                    }
+                  />
+                </div>
+              )}
               <div className="sm:col-span-2 text-xs text-nx-mist">
                 <span className="block mb-1">
                   {mode === 'circular' ? 'برچسب / دسته‌بندی بخش‌نامه' : 'برچسب‌ها (برای جستجو و دسته‌بندی)'}
                 </span>
-                <Select
+                <AntDSelect
                   mode={mode === 'circular' ? 'multiple' : 'tags'}
                   allowClear
                   style={{ width: '100%' }}
@@ -644,10 +711,7 @@ export default function CorrespondenceListPage({
               <div className="space-y-2 rounded-lg border border-nx-border p-3 sm:col-span-2 dark:border-nx-navy-border">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-nx-navy dark:text-white">گیرندگان و رونوشت</p>
-                  <button type="button" onClick={addRecipient}
-                    className="flex items-center gap-1 text-xs text-nx-blue hover:opacity-70">
-                    <Plus className="h-3.5 w-3.5" /> افزودن گیرنده
-                  </button>
+                  <Button variant="ghost" size="sm" icon={Plus} onClick={addRecipient}>افزودن گیرنده</Button>
                 </div>
                 {recipients.length === 0 ? (
                   <p className="text-[11px] text-nx-mist">در صورت نیاز، یک یا چند کاربر را با نقش گیرنده اصلی، نیازمند اقدام یا رونوشت اضافه کنید.</p>
@@ -655,26 +719,21 @@ export default function CorrespondenceListPage({
                   <ul className="space-y-2">
                     {recipients.map((row, index) => (
                       <li key={index} className="flex flex-wrap items-center gap-2">
-                        <select value={row.user_id} onChange={(e) => updateRecipient(index, { user_id: e.target.value })}
-                          className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
-                          <option value="">— انتخاب کاربر —</option>
-                          {meta?.users.map((u) => (
-                            <option key={u.id} value={u.id}>
-                              {u.name}{u.division_name ? ` — ${u.division_name}` : ''}
-                            </option>
-                          ))}
-                        </select>
-                        <select value={row.delivery_type}
+                        <HierarchicalUserSelect
+                          meta={meta}
+                          value={row.user_id}
+                          onChange={(val) => updateRecipient(index, { user_id: val })}
+                          placeholder="— انتخاب گیرنده بر اساس ساختار سازمانی —"
+                        />
+                        <Select value={row.delivery_type}
                           onChange={(e) => updateRecipient(index, { delivery_type: e.target.value as RecipientDraft['delivery_type'] })}
                           className="rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
                           <option value="primary">گیرنده اصلی</option>
                           <option value="action_required">نیازمند اقدام</option>
                           <option value="cc">رونوشت</option>
-                        </select>
-                        <button type="button" onClick={() => removeRecipient(index)}
-                          className="text-nx-mist hover:text-nx-danger" title="حذف گیرنده">
-                          <X className="h-4 w-4" />
-                        </button>
+                        </Select>
+                        <Button type="button" variant="ghost" size="sm" icon={X}
+                          onClick={() => removeRecipient(index)} title="حذف گیرنده" aria-label="حذف گیرنده" />
                       </li>
                     ))}
                   </ul>
@@ -682,36 +741,104 @@ export default function CorrespondenceListPage({
               </div>
               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-nx-border pb-2 dark:border-nx-navy-border">
                 <span className="text-xs font-medium text-nx-mist">قالب‌های آماده نامه اداری:</span>
-                <LetterTemplateSelector
-                  correspondenceType={form.correspondence_type}
-                  onSelect={(tpl) => {
-                    setForm((prev) => ({
-                      ...prev,
-                      subject: tpl.subject_template || prev.subject,
-                      body: tpl.body_template || prev.body,
-                    }));
-                  }}
-                  onSaveCurrentAsTemplate={() => ({
-                    title: form.subject || 'قالب بدون عنوان',
-                    subject: form.subject,
-                    body: form.body,
-                  })}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {meta?.capabilities?.can_use_hotel_reservation_form && (
+                    <Button
+                      type="button"
+                      variant={hotelForm ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => {
+                        if (hotelForm) {
+                          setHotelForm(null);
+                        } else {
+                          const initial = createDefaultHotelReservation();
+                          setHotelForm(initial);
+                          setForm((prev) => ({
+                            ...prev,
+                            correspondence_type: prev.correspondence_type === 'internal' ? 'outgoing' : prev.correspondence_type,
+                            subject: prev.subject || 'درخواست رزرو اتاق',
+                            body: formatHotelReservationBody(initial),
+                          }));
+                        }
+                      }}
+                    >
+                      {hotelForm ? 'بازگشت به متن ساده' : 'فرم معرفی‌نامه هتل (چند مسافر + چک‌باکس)'}
+                    </Button>
+                  )}
+                  <LetterTemplateSelector
+                    correspondenceType={form.correspondence_type}
+                    isSales={Boolean(meta?.capabilities?.can_use_hotel_reservation_form)}
+                    onSelect={(tpl) => {
+                      const isHotelTpl =
+                        tpl.title.includes('معرفی‌نامه مسافر به هتل') ||
+                        tpl.body_template.includes('درخواست رزرو اتاق');
+                      if (isHotelTpl) {
+                        const initial = hotelForm || createDefaultHotelReservation();
+                        setHotelForm(initial);
+                        setForm((prev) => ({
+                          ...prev,
+                          correspondence_type: prev.correspondence_type === 'internal' ? 'outgoing' : prev.correspondence_type,
+                          subject: tpl.subject_template || 'درخواست رزرو اتاق',
+                          body: formatHotelReservationBody(initial),
+                        }));
+                      } else {
+                        setHotelForm(null);
+                        setForm((prev) => ({
+                          ...prev,
+                          subject: tpl.subject_template || prev.subject,
+                          body: tpl.body_template || prev.body,
+                        }));
+                      }
+                    }}
+                    onSaveCurrentAsTemplate={() => ({
+                      title: form.subject || 'قالب بدون عنوان',
+                      subject: form.subject,
+                      body: form.body,
+                    })}
+                  />
+                </div>
               </div>
-              <label className="sm:col-span-2 text-xs text-nx-mist">
-                متن نامه
-                <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={5}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
-              </label>
+              {hotelForm ? (
+                <div className="sm:col-span-2">
+                  <HotelReservationForm
+                    value={hotelForm}
+                    onChange={(next) => {
+                      setHotelForm(next);
+                      setForm((prev) => ({ ...prev, body: formatHotelReservationBody(next) }));
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="sm:col-span-2 text-xs text-nx-mist">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span>متن نامه</span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      icon={bodyExpanded ? Minimize2 : Maximize2}
+                      onClick={() => setBodyExpanded((prev) => !prev)}
+                    >
+                      {bodyExpanded ? 'اندازه عادی' : 'بزرگ‌نمایی ویرایشگر'}
+                    </Button>
+                  </div>
+                  <textarea
+                    value={form.body}
+                    onChange={(e) => setForm({ ...form, body: e.target.value })}
+                    rows={bodyExpanded ? 20 : 12}
+                    placeholder="متن کامل نامه را اینجا بنویسید…"
+                    className="w-full min-h-[280px] resize-y rounded-lg border border-nx-border bg-transparent p-3.5 text-sm leading-7 outline-none focus:border-nx-blue dark:border-nx-navy-border dark:text-white"
+                  />
+                </div>
+              )}
               <div className="sm:col-span-2 space-y-2 rounded-lg border border-dashed border-nx-border p-3 dark:border-nx-navy-border">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 text-xs font-medium text-nx-navy dark:text-white">
                     <Paperclip className="h-3.5 w-3.5 text-nx-blue" /> پیوست‌ها
                   </p>
-                  <button type="button" onClick={() => fileInput.current?.click()}
-                    className="flex items-center gap-1 rounded-lg border border-nx-border px-2.5 py-1.5 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white">
-                    <Plus className="h-3.5 w-3.5" /> افزودن فایل
-                  </button>
+                  <Button variant="secondary" size="sm" icon={Plus} onClick={() => fileInput.current?.click()}>
+                    افزودن فایل
+                  </Button>
                 </div>
                 <input ref={fileInput} type="file" multiple className="hidden"
                   accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.zip"
@@ -743,10 +870,8 @@ export default function CorrespondenceListPage({
                           {row.status === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-nx-danger" />}
                           {row.status === 'uploading' && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-nx-blue" />}
                           {row.status !== 'uploading' && (
-                            <button type="button" onClick={() => removeUpload(index)}
-                              className="shrink-0 text-nx-mist hover:text-nx-danger" title="حذف فایل">
-                              <X className="h-3.5 w-3.5" />
-                            </button>
+                            <Button type="button" variant="ghost" size="sm" icon={X}
+                              className="shrink-0" onClick={() => removeUpload(index)} title="حذف فایل" aria-label="حذف فایل" />
                           )}
                         </div>
                         {(row.status === 'uploading' || row.status === 'done') && (
@@ -765,18 +890,7 @@ export default function CorrespondenceListPage({
                 )}
               </div>
             </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={closeForm} className="rounded-lg border border-nx-border px-4 py-2 text-sm text-nx-mist dark:border-nx-navy-border">
-                انصراف
-              </button>
-              <button onClick={submit} disabled={saving}
-                className="rounded-lg bg-nx-blue px-4 py-2 text-sm text-white disabled:opacity-50">
-                {saving ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   );
 }

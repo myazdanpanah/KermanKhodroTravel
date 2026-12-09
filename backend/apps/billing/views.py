@@ -73,6 +73,7 @@ from .serializers import (
     CompanySettingsSerializer,
     CreditSerializer,
     FinalFileSerializer,
+    InvoiceListSerializer,
     InvoiceSerializer,
     InvoiceTemplateSerializer,
     ManualDebtSerializer,
@@ -307,40 +308,25 @@ def invoice_list(request):
             return _error(err)
         queryset = queryset.filter(issue_date__lte=iso)
 
-    invoices = list(queryset)
-    if not invoices:
-        return Response([])
+    # One page at a time keeps both the payload and the rendered rows small; the
+    # totals travel in headers so the footer still sums the whole ledger.
+    try:
+        page = max(1, int(request.query_params.get("page") or 1))
+        page_size = int(request.query_params.get("page_size") or 100)
+    except (TypeError, ValueError):
+        return _error("شمارهٔ صفحه یا اندازهٔ صفحه نامعتبر است.")
+    page_size = max(1, min(page_size, 200))
 
-    letters = [inv.letter_number for inv in invoices if inv.letter_number]
-    inv_ids = [inv.id for inv in invoices]
-
-    # Pre-fetch file IDs and item counts in 2 batch queries instead of 2,000 queries
-    file_map = {}
-    pdf_map = {}
-    letter_map = {}
-    if letters:
-        for f in FinalFile.objects.filter(letter_number__in=letters).values("id", "letter_number", "file_name"):
-            num = f["letter_number"]
-            fname = f["file_name"] or ""
-            if num not in file_map or f["id"] > file_map[num]:
-                file_map[num] = f["id"]
-            if fname.endswith(".pdf") and (num not in pdf_map or f["id"] > pdf_map[num]):
-                pdf_map[num] = f["id"]
-            if fname.endswith(".docx") and (num not in letter_map or f["id"] > letter_map[num]):
-                letter_map[num] = f["id"]
-
-    items_count_map = dict(
-        Invoice.objects.filter(id__in=inv_ids).annotate(c=Count("items")).values_list("id", "c")
-    )
-
-    context = {
-        "file_map": file_map,
-        "pdf_map": pdf_map,
-        "letter_map": letter_map,
-        "items_count_map": items_count_map,
-        "include_items": False,
-    }
-    return Response(InvoiceSerializer(invoices, many=True, context=context).data)
+    total_count = queryset.count()
+    total_amount = queryset.aggregate(total=Sum("amount"))["total"] or 0
+    offset = (page - 1) * page_size
+    # The table draws eight columns; the full serializer's items, file ids and
+    # approver names are fetched by the detail endpoint when a row is opened.
+    response = Response(InvoiceListSerializer(queryset[offset : offset + page_size], many=True).data)
+    response["X-Total-Count"] = str(total_count)
+    response["X-Total-Amount"] = str(total_amount)
+    response["X-Page-Size"] = str(page_size)
+    return response
 
 
 @api_view(["GET", "DELETE"])
@@ -532,9 +518,45 @@ def _same_payment_payload(existing, data: dict, tracking: str) -> bool:
 def payment_list(request):
     if request.method == "GET":
         queryset = Payment.objects.all()
-        if request.query_params.get("payer_code"):
-            queryset = queryset.filter(payer_code=request.query_params["payer_code"])
-        return Response(PaymentSerializer(queryset, many=True).data)
+        payer_code = request.query_params.get("payer_code")
+        payer = request.query_params.get("payer")
+        start = request.query_params.get("start_date")
+        end = request.query_params.get("end_date")
+        if payer_code:
+            queryset = queryset.filter(payer_code=payer_code)
+        if payer:
+            queryset = queryset.filter(
+                Q(payer_name__icontains=payer) | Q(payer_code__icontains=payer)
+            )
+        if start:
+            iso, err = _parse_date(start, "تاریخ شروع")
+            if err:
+                return _error(err)
+            queryset = queryset.filter(payment_date__gte=iso)
+        if end:
+            iso, err = _parse_date(end, "تاریخ پایان")
+            if err:
+                return _error(err)
+            queryset = queryset.filter(payment_date__lte=iso)
+
+        # 100 rows a page, like the invoice ledger; the totals of every filtered
+        # row ride along in headers so the footer is still the whole book.
+        try:
+            page = max(1, int(request.query_params.get("page") or 1))
+            page_size = int(request.query_params.get("page_size") or 100)
+        except (TypeError, ValueError):
+            return _error("شمارهٔ صفحه یا اندازهٔ صفحه نامعتبر است.")
+        page_size = max(1, min(page_size, 200))
+
+        total_count = queryset.count()
+        total_amount = queryset.aggregate(total=Sum("amount"))["total"] or 0
+        offset = (page - 1) * page_size
+        response = Response(
+            PaymentSerializer(queryset[offset : offset + page_size], many=True).data
+        )
+        response["X-Total-Count"] = str(total_count)
+        response["X-Total-Amount"] = str(total_amount)
+        return response
 
     if not has_perm(request.user, "can_pay"):
         return _error("شما مجوز ثبت پرداخت را ندارید.", status.HTTP_403_FORBIDDEN)

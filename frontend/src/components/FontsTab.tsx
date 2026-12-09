@@ -9,6 +9,9 @@ import api from '../api/client';
 import { useToast } from './Toast';
 import { apiErrorMessage } from '../lib/apiError';
 import { CompanyFont, applyCompanyFonts, loadCompanyFonts } from '../lib/companyFonts';
+import { confirmAction } from './ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
+import { Button } from './ui'
 
 const SAMPLE = 'بسم الله الرحمن الرحیم — نمونهٔ نمایش فونت فارسی ۱۲۳۴۵۶۷۸۹';
 
@@ -52,8 +55,9 @@ export default function FontsTab() {
     }
   };
 
-  const remove = async (font: CompanyFont) => {
-    if (!window.confirm(`فونت «${font.name}» حذف شود؟`)) return;
+  const { busy, runOnce } = useActionLock()
+  const remove = (font: CompanyFont) => runOnce(async () => {
+    if (!(await confirmAction({ message: `فونت «${font.name}» حذف شود؟` }))) return;
     try {
       await api.delete(`/auth/fonts/${font.id}/`);
       const rows = fonts.filter((row) => row.id !== font.id);
@@ -63,7 +67,7 @@ export default function FontsTab() {
     } catch (error) {
       toast(apiErrorMessage(error, 'حذف فونت انجام نشد'), 'error');
     }
-  };
+  });
 
   return (
     <div className="space-y-4">
@@ -90,10 +94,9 @@ export default function FontsTab() {
               className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-1.5 text-xs text-nx-navy file:me-2 file:rounded file:border-0 file:bg-nx-blue/10 file:px-2 file:py-1 file:text-nx-blue dark:border-nx-navy-border dark:text-white" />
           </label>
         </div>
-        <button onClick={upload} disabled={uploading}
-          className="mt-3 flex items-center gap-1.5 rounded-lg bg-nx-blue px-4 py-2 text-sm text-white disabled:opacity-60">
-          <FileUp className="h-4 w-4" /> {uploading ? 'در حال آپلود…' : 'آپلود فونت'}
-        </button>
+        <Button icon={FileUp} className="mt-3" loading={uploading} onClick={upload}>
+          آپلود فونت
+        </Button>
       </div>
 
       <div className="rounded-xl border border-nx-border bg-white p-5 dark:border-nx-navy-border dark:bg-nx-navy">
@@ -115,10 +118,15 @@ export default function FontsTab() {
                     {SAMPLE}
                   </p>
                 </div>
-                <button onClick={() => remove(font)} title="حذف فونت"
-                  className="text-slate-400 hover:text-rose-500">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={Trash2}
+                  onClick={() => remove(font)}
+                  title="حذف فونت"
+                  aria-label="حذف فونت"
+                  disabled={busy}
+                />
               </li>
             ))}
           </ul>

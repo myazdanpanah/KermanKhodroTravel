@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import {
-  X,
-  Receipt,
   Download,
   Calendar,
   Building2,
@@ -12,9 +10,11 @@ import {
   UserCheck,
   CheckCircle2,
 } from 'lucide-react'
+import { Spinner } from 'glisse'
 import api from '../api/client'
 import { useToast } from './Toast'
 import { printCardElement } from '../utils/printCard'
+import { Button, Dialog } from './ui'
 
 export interface InvoiceItemDetail {
   id: number
@@ -162,75 +162,53 @@ export default function InvoiceDetailModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 font-sans"
-      dir="rtl"
-      style={{ fontFamily: 'Vazirmatn, system-ui, sans-serif' }}
-    >
-      <div
-        ref={cardPrintRef}
-        className="bg-white dark:bg-nx-navy-elevated border border-slate-200 dark:border-nx-navy-border rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 font-sans"
-        style={{ fontFamily: 'Vazirmatn, system-ui, sans-serif' }}
-      >
-        {/* Top Header Card */}
-        <div className="bg-gradient-to-l from-emerald-600 via-teal-700 to-slate-900 text-white p-5 shrink-0 flex items-start justify-between relative overflow-hidden">
-          <div className="relative z-10 flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner">
-              <Receipt className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white border border-white/20">
-                  شناسنامه و کارت صورت‌حساب مالی
-                </span>
-                <span className="text-xs opacity-90 font-medium" dir="ltr">
-                  #{toPersianDigits(invoice?.letter_number || '')}
-                </span>
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-white mt-1">
-                {invoice?.payer || 'صورت‌حساب خدمات'}
-              </h2>
-            </div>
-          </div>
-
-          <div className="relative z-10 flex items-center gap-2">
-            <button
-              type="button"
+    <Dialog
+      open
+      onOpenChange={(next) => { if (!next) onClose() }}
+      size="lg"
+      className="nx-dialog-wide"
+      title={
+        <span className="flex flex-col gap-0.5">
+          <span className="text-[10px] font-semibold text-nx-mist">
+            شناسنامه و کارت صورت‌حساب مالی{' '}
+            <span dir="ltr">#{toPersianDigits(invoice?.letter_number || '')}</span>
+          </span>
+          <span className="text-base font-bold">{invoice?.payer || 'صورت‌حساب خدمات'}</span>
+        </span>
+      }
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              icon={Printer}
               onClick={() => printCardElement(cardPrintRef.current, `صورت‌حساب ${invoice?.letter_number || ''}`)}
-              className="print-hide p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition inline-flex"
-              title="چاپ کارت"
             >
-              <Printer className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition"
-              title="بستن"
-            >
-              <X className="w-5 h-5" />
-            </button>
+              چاپ کارت
+            </Button>
+            <Button icon={Download} onClick={downloadPdf}>دانلود فایل PDF رسمی</Button>
+            <Button variant="secondary" icon={FileText} onClick={downloadLetter}>نامه رسمی (Word)</Button>
           </div>
-
-          <div className="absolute -bottom-8 -left-8 w-40 h-40 bg-white/5 rounded-full pointer-events-none" />
+          <Button variant="secondary" onClick={onClose}>بستن کارت</Button>
         </div>
-
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+      }
+    >
+        <div ref={cardPrintRef} className="space-y-5">
           {loading && !invoice ? (
-            <div className="py-20 text-center text-slate-400">
-              <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <div className="flex flex-col items-center gap-3 py-20 text-center text-nx-muted dark:text-nx-mist">
+              <Spinner size="md" aria-label="در حال بارگذاری جزئیات صورت‌حساب" />
               <p className="text-xs">در حال بارگذاری جزئیات صورت‌حساب…</p>
             </div>
           ) : (
             <>
               {/* Key Specifications Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-nx-navy rounded-2xl p-4 border border-slate-200/80 dark:border-nx-navy-border/80 text-xs">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/45 bg-white/45 p-3.5 text-xs dark:border-white/10 dark:bg-white/5 sm:grid-cols-4">
                 <div className="space-y-1">
-                  <span className="text-slate-400 dark:text-nx-mist text-[11px] flex items-center gap-1">
+                  <span className="text-nx-muted dark:text-nx-mist text-[11px] flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5" />
                     شرکت طرف‌حساب:
                   </span>
-                  <p className="font-bold text-slate-800 dark:text-white truncate">
+                  <p className="text-sm font-bold text-nx-navy dark:text-white truncate">
                     {invoice?.payer || '—'}
                   </p>
                   {invoice?.payer_code && (
@@ -251,21 +229,21 @@ export default function InvoiceDetailModal({
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-slate-400 dark:text-nx-mist text-[11px] flex items-center gap-1">
+                  <span className="text-nx-muted dark:text-nx-mist text-[11px] flex items-center gap-1">
                     <Tag className="w-3.5 h-3.5" />
                     نوع خدمت:
                   </span>
-                  <p className="font-bold text-slate-800 dark:text-white">
+                  <p className="text-sm font-bold text-nx-navy dark:text-white">
                     {invoice?.invoice_type || 'خدمات رفاهی و اقامتی'}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-slate-400 dark:text-nx-mist text-[11px] flex items-center gap-1">
+                  <span className="text-nx-muted dark:text-nx-mist text-[11px] flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
                     تاریخ صدور:
                   </span>
-                  <p className="font-bold text-slate-800 dark:text-white">
+                  <p className="text-sm font-bold text-nx-navy dark:text-white">
                     {toPersianDigits(invoice?.issue_date_jalali || invoice?.issue_date || '—')}
                   </p>
                   {invoice?.period_range && (
@@ -290,8 +268,8 @@ export default function InvoiceDetailModal({
 
               {/* Description if any */}
               {invoice?.description && (
-                <div className="bg-slate-50 dark:bg-nx-navy rounded-xl p-3 border border-slate-200 dark:border-nx-navy-border text-xs text-slate-600 dark:text-nx-mist leading-relaxed">
-                  <span className="font-bold text-slate-700 dark:text-white block mb-0.5">توضیحات صورت‌حساب:</span>
+                <div className="rounded-xl border border-white/45 bg-white/45 p-3 text-xs leading-relaxed text-nx-muted dark:border-white/10 dark:bg-white/5 dark:text-nx-mist">
+                  <span className="mb-0.5 block text-sm font-bold text-nx-navy dark:text-white">توضیحات صورت‌حساب:</span>
                   {invoice.description}
                 </div>
               )}
@@ -299,7 +277,7 @@ export default function InvoiceDetailModal({
               {/* Line Items Table */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                  <h3 className="text-xs text-sm font-bold text-nx-navy dark:text-white flex items-center gap-1.5">
                     <Layers className="w-4 h-4 text-emerald-600" />
                     <span>ریز اقلام و خدمات ارائه‌شده</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-nx-navy text-slate-600 dark:text-nx-mist font-normal">
@@ -373,34 +351,6 @@ export default function InvoiceDetailModal({
             </>
           )}
         </div>
-
-        {/* Footer Actions */}
-        <div className="bg-slate-50 dark:bg-nx-navy border-t border-slate-200 dark:border-nx-navy-border p-4 shrink-0 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={downloadPdf}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition shadow-xs"
-            >
-              <Download className="w-4 h-4" />
-              <span>دانلود فایل PDF رسمی</span>
-            </button>
-            <button
-              onClick={downloadLetter}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-200 dark:bg-nx-navy-elevated border border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-white rounded-xl text-xs font-semibold hover:bg-slate-300 transition"
-            >
-              <FileText className="w-4 h-4 text-blue-600" />
-              <span>نامه رسمی (Word)</span>
-            </button>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl text-xs font-semibold bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-white transition"
-          >
-            بستن کارت
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }

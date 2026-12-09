@@ -1,0 +1,333 @@
+/* ============================================================================
+   Launcher banner.
+   Only the hero photograph composition lives here — the search bar, cards,
+   chips, buttons, tabs, empty state and footer all come from the shared kit
+   (components/ui) so the launcher reads as the same system as every module.
+   ========================================================================== */
+
+.kkt-hero {
+  position: relative;
+  aspect-ratio: 1600 / 600;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: #e8f1fd;
+  box-shadow: 0 18px 40px rgba(36, 77, 139, 0.14);
+}
+
+/* The artwork keeps the photograph's exact 8:3 ratio on desktop, so `cover`
+   fills the banner without cropping the sky or the water, and the right-hand
+   landmarks (Azadi Tower, the Arg) always stay in frame. */
+.kkt-hero__art {
+  position: absolute;
+  inset: 0;
+  background-image: url('/launcher/kerman-hero.webp');
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+  /* Shares the login backdrop's name, so the journey into the app morphs the
+     photograph into this banner instead of cutting to a new page. */
+  view-transition-name: nx-hero;
+}
+
+html.dark .kkt-hero {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #0e1b2e;
+  box-shadow: 0 18px 40px rgba(2, 10, 28, 0.55);
+}
+
+/* Soft light bed on the copy side (right) — strong enough for the Persian text
+   to stay crisp, translucent enough that the photograph keeps its depth. */
+.kkt-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to left,
+    rgba(250, 252, 255, 0.88) 0%,
+    rgba(248, 251, 255, 0.8) 22%,
+    rgba(246, 250, 255, 0.46) 40%,
+    rgba(244, 249, 255, 0.12) 56%,
+    rgba(244, 249, 255, 0) 70%
+  );
+  pointer-events: none;
+}
+
+.kkt-hero__copy {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(700px, 54%);
+  padding: 30px 54px 96px;
+  text-align: right;
+}
+
+.kkt-hero__rule {
+  width: 52px;
+  height: 4px;
+  margin-top: 20px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(var(--nx-blue)), rgb(var(--nx-teal)));
+}
+
+/* Search + category filters, docked at the foot of the banner so they belong
+   to it rather than floating below as a second band. The bar is the same pane
+   of clear glass as a card (login card / Surface): 15% tint over the
+   photograph, 16px blur, so the skyline and the water read through it. */
+.kkt-toolbar {
+  position: absolute;
+  inset-inline: 22px;
+  bottom: 20px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, 0.15);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.05)
+  );
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+html.dark .kkt-toolbar {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.03)
+  );
+  box-shadow:
+    0 12px 30px rgba(2, 6, 23, 0.4),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.kkt-search {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 520px;
+}
+
+.kkt-search__icon {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 50%;
+  height: 16px;
+  width: 16px;
+  transform: translateY(-50%);
+  color: #5d7191;
+  pointer-events: none;
+}
+
+/* The field is glass too, a shade under the bar so it reads as a well in it. */
+.kkt-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 40px 0 38px;
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, 0.12);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.04)
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+}
+
+html.dark .kkt-search input {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.02)
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[dir='rtl'] .kkt-search input {
+  padding: 0 38px 0 40px;
+}
+
+.kkt-search__clear {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  height: 22px;
+  width: 22px;
+  border-radius: 6px;
+  color: #94a3b8;
+}
+
+.kkt-search__clear:hover {
+  background: rgba(255, 255, 255, 0.3);
+  color: #2f4463;
+}
+
+html.dark .kkt-search__clear:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+.kkt-categories {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+/* Category names never break onto a second line — the band scrolls instead. */
+.kkt-categories .lg-tab-text,
+.kkt-categories .lg-tab-text > span {
+  white-space: nowrap;
+}
+
+/* The category band is desktop chrome: on a phone the bottom bar and the ERP
+   sheet already carry navigation, and the band only crowded the hero. */
+@media (max-width: 767px) {
+  .kkt-categories {
+    display: none;
+  }
+}
+
+/* A module card's accent is its only colour: one hairline on top and a very
+   soft bloom in the corner. Everything else is the shared Surface. */
+.kkt-accent-card {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s, border-color 0.22s;
+}
+
+.kkt-accent-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent) 55%, transparent);
+  opacity: 0.45;
+}
+
+.kkt-accent-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow: 0 16px 30px rgba(25, 60, 116, 0.14);
+}
+
+html.dark .kkt-accent-card:hover {
+  box-shadow: 0 16px 30px rgba(2, 10, 28, 0.6);
+}
+
+.kkt-accent-tile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  height: 46px;
+  width: 46px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+.kkt-accent-tile svg {
+  height: 22px;
+  width: 22px;
+  stroke-width: 1.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kkt-accent-card {
+    transition: none !important;
+  }
+}
+
+/* Below desktop the banner stacks: photograph on top at its own full ratio,
+   copy underneath, and the search/filter bar stays inside the same card. */
+@media (max-width: 1023px) {
+  .kkt-hero {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+  }
+
+  .kkt-hero__art {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 1600 / 600;
+  }
+
+  .kkt-hero::after {
+    display: none;
+  }
+
+  .kkt-hero__copy {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    padding: 20px 24px 16px;
+    /* Same clear pane as the card: the stacked copy sits on glass, not on a
+       flat white sheet, so the banner stays one material at every width. */
+    background-color: rgba(255, 255, 255, 0.15);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  html.dark .kkt-hero__copy {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Stacked, the copy sits on its own dark panel rather than on the light
+     wash of the photograph, so its text flips with the theme. */
+  html.dark .kkt-hero__copy h2 {
+    color: #f2f7ff;
+  }
+
+  html.dark .kkt-hero__copy p {
+    color: #b3c4dc;
+  }
+
+  .kkt-toolbar {
+    position: relative;
+    inset: auto;
+    margin: 0 14px 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .kkt-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .kkt-search {
+    max-width: none;
+  }
+}

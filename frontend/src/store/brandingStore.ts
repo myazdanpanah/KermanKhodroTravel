@@ -88,6 +88,69 @@ function setFaviconLink(href: string, type = 'image/png') {
   }
 }
 
+/** One square icon drawn from the organization's own logo. */
+function drawIcon(image: HTMLImageElement, size: number, inset: number): string | null {
+  if (!image.width || !image.height) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const scale = Math.min((size - inset * 2) / image.width, (size - inset * 2) / image.height)
+  const width = image.width * scale
+  const height = image.height * scale
+  ctx.clearRect(0, 0, size, size)
+  ctx.drawImage(image, (size - width) / 2, (size - height) / 2, width, height)
+  try {
+    return canvas.toDataURL('image/png')
+  } catch {
+    // A cross-origin logo taints the canvas; the logo URL itself still works.
+    return null
+  }
+}
+
+/**
+ * Replaces the web app manifest with one built from the organization's logo.
+ *
+ * "Add to home screen" takes its icon from the manifest, not the tab icon, so
+ * a static manifest kept installing the vendor's mark on Android. Handing the
+ * browser a manifest of the tenant's own icons is what makes the installed app
+ * carry the organization's brand.
+ */
+function publishManifest(
+  name: string,
+  icons: { src: string; sizes: string; purpose?: string }[]
+) {
+  const manifest = {
+    name,
+    short_name: name,
+    description: name,
+    lang: 'fa',
+    dir: 'rtl',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#0b1524',
+    theme_color: '#0b1524',
+    icons: icons.map((icon) => ({
+      src: icon.src,
+      sizes: icon.sizes,
+      type: 'image/png',
+      purpose: icon.purpose ?? 'any',
+    })),
+  }
+  let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'manifest'
+    document.head.appendChild(link)
+  }
+  link.href = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(
+    JSON.stringify(manifest)
+  )}`
+}
+
 export function applyMetadata(b: Branding) {
   if (b.name) {
     let titleMeta = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')
@@ -120,31 +183,36 @@ export function applyMetadata(b: Branding) {
  */
 function applyFavicon(b: Branding) {
   const src = b.logoUrl
+  const name = b.name || 'سفرهای کرمان خودرو'
   if (!src) {
     setFaviconLink('/brand/nexivo-favicon.png')
+    publishManifest(name, [
+      { src: '/brand/nexivo-favicon.png', sizes: '192x192' },
+      { src: '/brand/nexivo-mark.png', sizes: '512x512', purpose: 'any maskable' },
+    ])
     return
   }
 
   const image = new Image()
   image.crossOrigin = 'anonymous'
   image.onload = () => {
-    const size = 192
-    const canvas = document.createElement('canvas')
-    canvas.width = size
-    canvas.height = size
-    const ctx = canvas.getContext('2d')
-    if (!ctx || !image.width || !image.height) {
-      setFaviconLink(src)
-      return
-    }
-    const scale = Math.min((size - 16) / image.width, (size - 16) / image.height)
-    const width = image.width * scale
-    const height = image.height * scale
-    ctx.clearRect(0, 0, size, size)
-    ctx.drawImage(image, (size - width) / 2, (size - height) / 2, width, height)
-    setFaviconLink(canvas.toDataURL('image/png'))
+    const icon192 = drawIcon(image, 192, 12)
+    const icon512 = drawIcon(image, 512, 32)
+    const tabIcon = icon192 || src
+    setFaviconLink(tabIcon)
+    publishManifest(name, [
+      { src: tabIcon, sizes: '192x192' },
+      { src: icon512 || tabIcon, sizes: '512x512', purpose: 'any' },
+      { src: icon512 || tabIcon, sizes: '512x512', purpose: 'maskable' },
+    ])
   }
-  image.onerror = () => setFaviconLink(src)
+  image.onerror = () => {
+    setFaviconLink(src)
+    publishManifest(name, [
+      { src, sizes: '192x192' },
+      { src, sizes: '512x512', purpose: 'any maskable' },
+    ])
+  }
   image.src = src
 }
 

@@ -94,19 +94,241 @@ def visible_tags(user):
     return qs.filter(same_unit_q(user, prefix="created_by"))
 
 
+def is_board_or_shareholder(user):
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    return role_val in ("shareholder", "chairman")
+
+
+def is_senior_manager_user(user, *, division_manager_ids=None, senior_custom_roles=None):
+    """True for CEO, Chairman, Deputy, Admins, Division Managers, and Senior Finance Managers."""
+    if not user or not getattr(user, "is_active", True):
+        return False
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    if role_val == "shareholder":
+        return False
+    if getattr(user, "is_superuser", False) or getattr(user, "is_staff", False):
+        return True
+    if role_val in (
+        "admin", "ceo", "chairman", "deputy", "vice_ceo", "deputy_ceo",
+        "ghaem_magham", "financial_manager", "finance_manager",
+    ):
+        return True
+    dept = (getattr(user, "department", "") or "").strip()
+    if "مدیر" in dept:
+        return True
+    if role_val == "finance" and getattr(user, "can_approve", False):
+        return True
+    if division_manager_ids is not None:
+        if user.id in division_manager_ids:
+            return True
+    else:
+        from apps.accounts.models import Division
+        if Division.objects.filter(manager_id=user.id).exists():
+            return True
+    if senior_custom_roles is not None:
+        if role_val in senior_custom_roles:
+            return True
+    elif role_val:
+        from apps.accounts.models import CustomRole
+        custom = CustomRole.objects.filter(value__iexact=role_val, is_active=True).first()
+        if custom and any(kw in (custom.label or "") for kw in ("مدیر", "قائم", "رئیس")):
+            return True
+    return False
+
+
+def assert_can_target_correspondence_user(actor, target_user):
+    """Enforce board/shareholder ↔ senior manager correspondence hierarchy rules."""
+    if actor is None or target_user is None:
+        return
+    if is_board_or_shareholder(actor):
+        if not is_senior_manager_user(target_user) or (getattr(target_user, "role", "") or "").lower() == "shareholder":
+            raise OfficeError(
+                "سهام‌داران و رئیس هیئت مدیره فقط مجاز به ارسال یا ارجاع نامه به مدیرعامل، قائم‌مقام و مدیران ارشد هستند.",
+                403,
+            )
+    elif not is_senior_manager_user(actor):
+        if (getattr(target_user, "role", "") or "").strip().lower() in ("shareholder", "chairman"):
+            raise OfficeError(
+                "ارسال مستقیم یا ارجاع نامه به رئیس هیئت مدیره و سهامداران فقط توسط مدیرعامل و مدیران ارشد مجاز است.",
+                403,
+            )
+
+
+def assert_can_target_correspondence_unit(actor):
+    if actor is not None and is_board_or_shareholder(actor):
+        raise OfficeError(
+            "سهام‌داران و رئیس هیئت مدیره فقط مجاز به ارسال یا ارجاع نامه به مدیرعامل و مدیران ارشد هستند.",
+            403,
+        )
+
+
+def build_hierarchical_office_users(company, viewer):
+    """
+    Order company users by organizational hierarchy and filter according to viewer role:
+    1. Chairman (رئیس هیئت مدیره)
+    2. CEO (مدیرعامل)
+    3. Deputy (قائم‌مقام مدیرعامل)
+    4. Division Managers & Senior Managers (مدیریت واحدها)
+    5. Team Managers (مدیریت تیم‌ها)
+    6. Staff (افراد و کارشناسان)
+    7. Shareholders (سهامداران - separate section)
+    """
+    from apps.accounts.models import CustomRole, Division, Team
+
+    role_fa_labels = {
+        "chairman": "رئیس هیئت مدیره",
+        "ceo": "مدیرعامل",
+        "deputy": "قائم‌مقام مدیرعامل",
+        "vice_ceo": "قائم‌مقام مدیرعامل",
+        "deputy_ceo": "قائم‌مقام مدیرعامل",
+        "ghaem_magham": "قائم‌مقام مدیرعامل",
+        "financial_manager": "مدیر بخش مالی",
+        "finance_manager": "مدیر بخش مالی",
+        "finance": "امور مالی",
+        "sales": "فروش و بازرگانی",
+        "admin": "مدیر سیستم",
+        "shareholder": "سهام‌دار",
+    }
+    senior_custom_roles = set()
+    deputy_custom_roles = {"deputy", "vice_ceo", "deputy_ceo", "ghaem_magham"}
+    for cr in CustomRole.objects.filter(is_active=True):
+        val = (cr.value or "").strip().lower()
+        lbl = (cr.label or "").strip()
+        if val and lbl:
+            role_fa_labels[val] = lbl
+            if any(kw in lbl for kw in ("مدیر", "قائم", "رئیس")):
+                senior_custom_roles.add(val)
+            if "قائم" in lbl:
+                deputy_custom_roles.add(val)
+
+    managed_divs = {}
+    for d in Division.objects.filter(company=company, manager__isnull=False).values("manager_id", "name"):
+        managed_divs.setdefault(d["manager_id"], []).append(d["name"])
+    division_manager_ids = set(managed_divs.keys())
+
+    managed_teams = {}
+    for t in Team.objects.filter(division__company=company, manager__isnull=False).values("manager_id", "name"):
+        managed_teams.setdefault(t["manager_id"], []).append(t["name"])
+    team_manager_ids = set(managed_teams.keys())
+
+    viewer_is_board_or_sh = is_board_or_shareholder(viewer)
+    viewer_is_senior = is_senior_manager_user(
+        viewer,
+        division_manager_ids=division_manager_ids,
+        senior_custom_roles=senior_custom_roles,
+    )
+
+    qs = User.objects.filter(company=company, is_active=True).select_related("division", "team")
+
+    group_meta = [
+        ("chairman", "رئیس هیئت مدیره", 1),
+        ("ceo", "مدیرعامل", 2),
+        ("deputy", "قائم‌مقام مدیرعامل", 3),
+        ("division_managers", "مدیریت واحدها و مدیران ارشد", 4),
+        ("team_managers", "مدیریت تیم‌ها", 5),
+        ("staff", "افراد و کارشناسان", 6),
+        ("shareholders", "سهامداران", 7),
+    ]
+    buckets = {key: [] for key, _lbl, _rk in group_meta}
+    group_label_by_key = {key: lbl for key, lbl, _rk in group_meta}
+    rank_by_key = {key: rk for key, _lbl, rk in group_meta}
+
+    for u in qs:
+        r = (u.role or "").strip().lower()
+        is_senior = is_senior_manager_user(
+            u,
+            division_manager_ids=division_manager_ids,
+            senior_custom_roles=senior_custom_roles,
+        )
+
+        # Visibility enforcement per viewer role
+        if viewer_is_board_or_sh:
+            if not is_senior or r == "shareholder":
+                continue
+        elif not viewer_is_senior:
+            if r in ("shareholder", "chairman"):
+                continue
+
+        div_names = managed_divs.get(u.id, [])
+        team_names = managed_teams.get(u.id, [])
+        dept = (u.department or "").strip()
+
+        if r == "chairman":
+            gkey = "chairman"
+            pos = dept or "رئیس هیئت مدیره"
+        elif r == "ceo":
+            gkey = "ceo"
+            pos = dept or "مدیرعامل"
+        elif r in deputy_custom_roles:
+            gkey = "deputy"
+            pos = dept or "قائم‌مقام مدیرعامل"
+        elif r == "shareholder":
+            gkey = "shareholders"
+            pos = dept or "سهام‌دار"
+        elif u.id in division_manager_ids or is_senior:
+            gkey = "division_managers"
+            if div_names:
+                dn = div_names[0]
+                pos = dn if dn.startswith("مدیر") else f"مدیر {dn}"
+            elif dept:
+                pos = dept
+            elif r == "finance" and getattr(u, "can_approve", False):
+                pos = "مدیر بخش مالی"
+            else:
+                pos = role_fa_labels.get(r) or u.get_role_display()
+        elif u.id in team_manager_ids:
+            gkey = "team_managers"
+            tn = team_names[0]
+            pos = dept or (tn if tn.startswith("سرپرست") else f"سرپرست {tn}")
+        else:
+            gkey = "staff"
+            pos = dept or (u.division.name if u.division_id else "") or role_fa_labels.get(r) or u.get_role_display()
+
+        buckets[gkey].append({
+            "id": u.id,
+            "name": u.get_full_name() or u.username,
+            "username": u.username,
+            "role": u.role,
+            "position_title": pos,
+            "hierarchy_group": gkey,
+            "hierarchy_label": group_label_by_key[gkey],
+            "hierarchy_rank": rank_by_key[gkey],
+            "is_senior_manager": is_senior,
+            "email": u.email,
+            "division": u.division_id,
+            "division_name": u.division.name if u.division_id else "",
+            "team_name": u.team.name if u.team_id else "",
+        })
+
+    flat_users = []
+    user_groups = []
+    for key, label, _rk in group_meta:
+        items = sorted(buckets[key], key=lambda item: item["name"])
+        if items:
+            user_groups.append({"key": key, "label": label, "users": items})
+            flat_users.extend(items)
+    return flat_users, user_groups
+
+
 def visible_correspondence(user):
     """Letters the user may open, scoped to the user's company."""
     qs = Correspondence.objects.filter(company=user.company)
     if is_privileged(user):
         return qs
 
-    can_view_ops = bool(getattr(user, "can_view_operational_docs", False) or getattr(user, "can_manage_operational_docs", False))
+    can_view_ops = (
+        not is_board_or_shareholder(user)
+        and bool(getattr(user, "can_view_operational_docs", False) or getattr(user, "can_manage_operational_docs", False))
+    )
     if not can_view_ops:
         qs = qs.exclude(correspondence_type="operational_doc")
 
-    circular_q = Q(correspondence_type="circular", registration_status="registered")
-    if not can_view_all_tags_and_circulars(user):
-        circular_q &= same_unit_q(user, prefix="created_by")
+    if is_board_or_shareholder(user):
+        circular_q = Q(pk__in=[])
+    else:
+        circular_q = Q(correspondence_type="circular", registration_status="registered")
+        if not can_view_all_tags_and_circulars(user):
+            circular_q &= same_unit_q(user, prefix="created_by")
 
     participation = (
         Q(created_by=user)
@@ -189,13 +411,15 @@ def _company_user(company, user_id):
     return user
 
 
-def _validate_recipient(company, data):
+def _validate_recipient(company, data, actor=None):
     """Exactly one target must be set, and it must belong to the company."""
     recipient_type = data.get("recipient_type", "user")
     if recipient_type == "user":
         user = _company_user(company, data.get("recipient_user_id"))
+        assert_can_target_correspondence_user(actor, user)
         return {"recipient_type": "user", "recipient_user": user}
     if recipient_type == "team":
+        assert_can_target_correspondence_unit(actor)
         from apps.accounts.models import Team
 
         team = Team.objects.filter(pk=data.get("recipient_team_id"), division__company=company).first()
@@ -203,6 +427,7 @@ def _validate_recipient(company, data):
             raise OfficeError("تیم انتخاب‌شده معتبر نیست", 400)
         return {"recipient_type": "team", "recipient_team": team}
     if recipient_type == "division":
+        assert_can_target_correspondence_unit(actor)
         from apps.accounts.models import Division
 
         division = Division.objects.filter(pk=data.get("recipient_division_id"), company=company).first()
@@ -239,10 +464,11 @@ def create_correspondence(user, data, recipients=None):
         correspondence_type=ctype,
         subject=data["subject"].strip(),
         body=data.get("body", ""),
+        extra_data=data.get("extra_data") or {},
         sender_type=data.get("sender_type", "internal"),
         sender_user=user if data.get("sender_type", "internal") == "internal" else None,
         sender_name=data.get("sender_name", ""),
-        sender_organization=data.get("sender_organization", ""),
+        sender_organization=(data.get("sender_organization") or "").strip(),
         sender_email=data.get("sender_email", ""),
         letter_date=data.get("letter_date"),
         letter_date_jalali=data.get("letter_date_jalali", ""),
@@ -278,10 +504,18 @@ def create_correspondence(user, data, recipients=None):
         CorrespondenceRecipient.objects.create(
             correspondence=letter,
             delivery_type=item.get("delivery_type", "primary"),
-            **_validate_recipient(company, item),
+            **_validate_recipient(company, item, actor=user),
         )
 
-    log_action(letter, user, "created")
+    _sync_counterparty_customer_link(letter, user)
+    org_val = (letter.sender_organization or "").strip()
+    log_action(
+        letter,
+        user,
+        "created",
+        note=f"سازمان/طرف مکاتبه: {org_val}" if org_val else "",
+        metadata={"sender_organization": org_val} if org_val else None,
+    )
     return letter
 
 
@@ -320,13 +554,67 @@ def registration_number(
     return number.translate(PERSIAN_DIGITS) if persian_digits else number
 
 
-def is_secretariat_member(user, secretariat_id, require_register=False):
+def is_secretariat_member(user, secretariat_id, require_register=False, require_manager=False):
     if not secretariat_id:
         return False
     members = SecretariatMember.objects.filter(secretariat_id=secretariat_id, user=user)
     if require_register:
         members = members.filter(can_register=True)
+    if require_manager:
+        members = members.filter(is_manager=True)
     return members.exists()
+
+
+def is_admin_user(user):
+    """True only for system administrators (admin role / superuser / staff)."""
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    return bool(getattr(user, "is_superuser", False) or getattr(user, "is_staff", False) or role_val == "admin")
+
+
+def is_secretariat_manager(user, secretariat_id, company=None):
+    """True if user is explicitly designated manager (`is_manager=True`) of the secretariat."""
+    if secretariat_id:
+        return SecretariatMember.objects.filter(
+            secretariat_id=secretariat_id, user=user, is_manager=True,
+        ).exists()
+    if company is not None:
+        return SecretariatMember.objects.filter(
+            secretariat__company=company, user=user, is_manager=True,
+        ).exists()
+    return False
+
+
+def can_delete_correspondence(letter, user):
+    """
+    Deleting correspondence (especially registered letters) is restricted strictly
+    to System Admins (`role == 'admin'` / superuser / staff) or an explicitly
+    designated Manager (`is_manager=True`) of the letter's secretariat.
+    """
+    return bool(is_admin_user(user) or is_secretariat_manager(user, letter.secretariat_id, letter.company))
+
+
+def _sync_counterparty_customer_link(letter, user):
+    """Auto-link selected customer record when counterparty specifies a customer id/code."""
+    extra = getattr(letter, "extra_data", None)
+    if not isinstance(extra, dict) or is_board_or_shareholder(user):
+        return
+    cust_ref = str(extra.get("counterparty_customer_code") or extra.get("counterparty_customer_id") or "").strip()
+    if not cust_ref:
+        return
+    try:
+        from . import business
+        business.add_link(
+            letter.company,
+            user,
+            "correspondence",
+            letter.id,
+            "customer",
+            cust_ref,
+            relationship_type="about",
+            label=(letter.sender_organization or "").strip()[:120],
+        )
+    except Exception:
+        pass
 
 
 def can_register_letter(user, letter):
@@ -418,10 +706,12 @@ def refer_correspondence(letter, user, data):
     recipients = []
     if target == "user":
         target_user = _company_user(company, data.get("user_id"))
+        assert_can_target_correspondence_user(user, target_user)
         kwargs["to_user"] = target_user
         recipients.append({"recipient_type": "user", "recipient_user": target_user,
                            "delivery_type": "action_required"})
     elif target == "team":
+        assert_can_target_correspondence_unit(user)
         from apps.accounts.models import Team
 
         team = Team.objects.filter(pk=data.get("team_id"), division__company=company).first()
@@ -431,6 +721,7 @@ def refer_correspondence(letter, user, data):
         recipients.append({"recipient_type": "team", "recipient_team": team,
                            "delivery_type": "action_required"})
     elif target == "division":
+        assert_can_target_correspondence_unit(user)
         from apps.accounts.models import Division
 
         division = Division.objects.filter(pk=data.get("division_id"), company=company).first()
@@ -664,7 +955,7 @@ def delete_attachment(attachment, user):
 
 
 DRAFT_EDITABLE_FIELDS = (
-    "subject", "body", "priority", "confidentiality", "due_at",
+    "subject", "body", "extra_data", "priority", "confidentiality", "due_at",
     "letter_date", "letter_date_jalali", "sender_name", "sender_organization", "sender_email",
 )
 
@@ -692,9 +983,13 @@ def update_draft(letter, user, data):
     tag_names = data.pop("tag_names", None)
     changed = [field for field in DRAFT_EDITABLE_FIELDS if field in data]
     for field in changed:
-        setattr(letter, field, data[field])
+        val = data[field]
+        if field == "sender_organization" and isinstance(val, str):
+            val = val.strip()
+        setattr(letter, field, val)
     letter.updated_by = user
     letter.save()
+    _sync_counterparty_customer_link(letter, user)
 
     if tag_ids is not None or tag_names is not None:
         from .models import OfficeTag
@@ -719,16 +1014,23 @@ def update_draft(letter, user, data):
         for item in recipients:
             rows.append({
                 "delivery_type": item.get("delivery_type", "primary"),
-                **_validate_recipient(letter.company, item),
+                **_validate_recipient(letter.company, item, actor=user),
             })
         letter.recipients.all().delete()
         CorrespondenceRecipient.objects.bulk_create([
             CorrespondenceRecipient(correspondence=letter, **row) for row in rows
         ])
 
+    org_val = (letter.sender_organization or "").strip()
+    note_txt = f"طرف مکاتبه: {org_val}" if ("sender_organization" in changed and org_val) else ""
     log_action(
         letter, user, "updated",
-        metadata={"fields": changed, "recipients_changed": recipients is not None},
+        note=note_txt,
+        metadata={
+            "fields": changed,
+            "recipients_changed": recipients is not None,
+            **({"sender_organization": org_val} if org_val else {}),
+        },
     )
     return letter
 
@@ -807,11 +1109,10 @@ def create_contract(user, data):
 def delete_correspondence(letter, user):
     """Delete a letter and free its registration number for reuse."""
     letter = Correspondence.objects.select_for_update().get(pk=letter.pk)
-    if not (
-        is_privileged(user)
-        or is_secretariat_member(user, letter.secretariat_id, require_register=True)
-    ):
-        raise OfficeError("حذف نامه فقط برای مدیران و اعضای مجاز دبیرخانه است", 403)
+    if not can_delete_correspondence(letter, user):
+        if letter.registration_status != "draft":
+            raise OfficeError("حذف نامه ثبت‌شده فقط توسط ادمین یا مدیر دبیرخانه مجاز است", 403)
+        raise OfficeError("حذف این پیش‌نویس فقط برای سازنده، مدیر دبیرخانه یا ادمین مجاز است", 403)
 
     number = letter.registration_number or ""
     stored_files = [
@@ -921,4 +1222,45 @@ def dispatch_due_reminders():
                 )
     except Exception:
         # Never break notification polling if billing app isn't ready
+        pass
+
+    # 3. 15-minute unregistered draft alerts to the draft creator/owner
+    try:
+        from datetime import timedelta
+
+        cutoff = now - timedelta(minutes=15)
+        with transaction.atomic():
+            stale_drafts = list(
+                Correspondence.objects.select_for_update(of=("self",), skip_locked=True)
+                .filter(
+                    registration_status="draft",
+                    archived_at__isnull=True,
+                    draft_alert_sent=False,
+                    created_at__lte=cutoff,
+                )
+                .select_related("created_by", "owner")[:50]
+            )
+            for draft in stale_drafts:
+                draft.draft_alert_sent = True
+                draft.save(update_fields=["draft_alert_sent"])
+
+                recipient_ids: list[int] = []
+                if draft.created_by_id:
+                    recipient_ids.append(draft.created_by_id)
+                if draft.owner_id and draft.owner_id not in recipient_ids:
+                    recipient_ids.append(draft.owner_id)
+
+                for uid in recipient_ids:
+                    Notification.objects.create(
+                        recipient_id=uid,
+                        notification_type="system",
+                        title=f"هشدار تعیین تکلیف پیش‌نویس: {draft.subject}",
+                        message=(
+                            f"پیش‌نویس نامه «{draft.subject}» بیش از ۱۵ دقیقه است که ایجاد شده "
+                            f"اما هنوز در دبیرخانه ثبت نشده است. لطفاً نسبت به ثبت یا تعیین تکلیف آن اقدام کنید."
+                        ),
+                        target_type="office_correspondence",
+                        target_id=str(draft.id),
+                    )
+    except Exception:
         pass

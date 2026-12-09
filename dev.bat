@@ -124,9 +124,38 @@ goto :eof
 echo Starting Redis (%REDIS_CONTAINER%)...
 docker start %REDIS_CONTAINER% >nul 2>&1
 if errorlevel 1 (
-    docker run -d --name %REDIS_CONTAINER% -p 6379:6379 redis:7-alpine
+    docker run -d --name %REDIS_CONTAINER% -p 6379:6379 redis:7-alpine >nul
 )
+call :waitredis 6
+if not errorlevel 1 goto :eof
+rem A container can be "Up" and still not serve the host port (e.g. it lost its
+rem network namespace). Redis only holds cache/throttle data, so recreating it is safe.
+echo Redis is up but not answering on 127.0.0.1:6379 - recreating %REDIS_CONTAINER%...
+docker rm -f %REDIS_CONTAINER% >nul 2>&1
+docker run -d --name %REDIS_CONTAINER% -p 6379:6379 redis:7-alpine >nul
+call :waitredis 15
+if not errorlevel 1 (
+    echo Redis recreated and answering on 127.0.0.1:6379.
+    goto :eof
+)
+echo WARNING: Redis still does not answer on 127.0.0.1:6379. Check "docker logs %REDIS_CONTAINER%".
 goto :eof
+
+:waitredis
+rem %~1 = seconds to wait for Redis to answer a PING on the host port.
+set /a RWAIT=0
+:waitredisloop
+call :proberedis
+if not errorlevel 1 exit /b 0
+set /a RWAIT+=1
+if %RWAIT% GEQ %~1 exit /b 1
+ping -n 2 127.0.0.1 >nul
+goto waitredisloop
+
+:proberedis
+rem Succeeds only when 127.0.0.1:6379 answers PING with PONG.
+powershell -NoProfile -Command "$c=New-Object Net.Sockets.TcpClient; try { $c.Connect('127.0.0.1',6379); $s=$c.GetStream(); $b=[Text.Encoding]::ASCII.GetBytes('PING'+[char]13+[char]10); $s.Write($b,0,$b.Length); $r=New-Object byte[] 32; $n=$s.Read($r,0,32); $t=[Text.Encoding]::ASCII.GetString($r,0,$n); if($t -match 'PONG'){ exit 0 }; } catch {} ; exit 1" >nul 2>&1
+exit /b %errorlevel%
 
 :waitdb
 echo Waiting for PostgreSQL to accept connections...

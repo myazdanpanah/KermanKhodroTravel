@@ -5,10 +5,15 @@ import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { isoToJalali, formatJalali, todayIso } from '../../lib/jalali'
-import { CARD, INPUT, rial, toPersianDigits, type Payer } from './shared'
+import { INPUT, TD, TH, THEAD, TR, rial, toPersianDigits, type Payer } from './shared'
+
+// The Jalali picker draws its own label at 14px/semibold, so every plain field
+// on this form uses the same label instead of a smaller, lighter one.
+const LABEL = 'block text-sm font-[650] text-slate-600 dark:text-nx-mist mb-1.5'
+import { Button, ComboBox, FilterTabs, PageHeader, Progress, StatusPill, Surface, TableLoading, Dialog } from '../../components/ui'
 import {
   FileSpreadsheet, Plus, Send, CheckCircle2, XCircle, Download, Trash2,
-  PencilLine, X, Save, Eye,
+  PencilLine, Save, Eye,
 } from 'lucide-react'
 
 type ServiceKey = 'flight' | 'hotel' | 'service'
@@ -66,6 +71,16 @@ type Block = { columns: string[]; rows: Record<string, unknown>[]; totals: Recor
 const EMPTY_BLOCK: Block = { columns: [], rows: [], totals: {} }
 const EMPTY_BLOCKS: Record<ServiceKey, Block> = { flight: EMPTY_BLOCK, hotel: EMPTY_BLOCK, service: EMPTY_BLOCK }
 
+/** Service names are matched loosely: Arabic yeh/kaf, ZWNJ and spacing all differ. */
+const normalizeServiceName = (value: string): string =>
+  value
+    .replace(/\u064a/g, '\u06cc')
+    .replace(/\u0643/g, '\u06a9')
+    .replace(/\u200c/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+
 interface ApprovalFile {
   id: number
   service_type: string
@@ -104,11 +119,8 @@ interface ServiceCategory {
   is_active: boolean
 }
 
-const STATUS_STYLE: Record<string, string> = {
-  pending: 'bg-amber-400/10 text-amber-400',
-  approved: 'bg-emerald-400/10 text-emerald-400',
-  rejected: 'bg-rose-400/10 text-rose-400',
-}
+const statusTone = (status: string): 'info' | 'danger' | 'warning' =>
+  status === 'approved' ? 'info' : status === 'rejected' ? 'danger' : 'warning'
 
 const isMoneyCol = (colName: string): boolean => {
   const normalized = colName.trim().toLowerCase()
@@ -169,6 +181,11 @@ export default function BillingIssuePage() {
   const [approvals, setApprovals] = useState<Approval[]>([])
   const [categories, setCategories] = useState<ServiceCategory[]>([])
   const [passengers, setPassengers] = useState<string[]>([])
+  // The services catalog feeds the «شرح خدمات» dropdown of the manual editor.
+  const serviceCatalog = useMemo(
+    () => categories.filter((category) => category.is_active).map((category) => category.name),
+    [categories]
+  )
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [previewApproval, setPreviewApproval] = useState<Approval | null>(null)
@@ -222,6 +239,7 @@ export default function BillingIssuePage() {
 
   // Manual row editor — a grid, so several passengers can be entered at once.
   const [manualOpen, setManualOpen] = useState(false)
+  const uploadInputRef = useRef<HTMLInputElement>(null)
   const [draftRows, setDraftRows] = useState<Record<string, string>[]>([])
 
   const startJalali = useMemo(() => isoToJalali(startDate), [startDate])
@@ -353,7 +371,7 @@ export default function BillingIssuePage() {
   const removeDraftRow = (index: number) =>
     setDraftRows((rows) => rows.filter((_, i) => i !== index))
 
-  const commitDrafts = () => {
+  const commitDrafts = async () => {
     const fields = MANUAL_FIELDS[activeService]
     const filled = draftRows.filter((row) => Object.values(row).some((value) => String(value || '').trim()))
     if (filled.length === 0) {
@@ -368,7 +386,48 @@ export default function BillingIssuePage() {
       }
     }
 
-    const newRows = filled.map((draft) => {
+    // A typed service must land on an existing catalog entry when it matches one
+    // and be added to the catalog when it does not, so free text never drifts
+    // into a parallel list of near-duplicate services.
+    const resolvedNames = new Map<string, string>()
+    if (activeService === 'service') {
+      for (const category of categories) resolvedNames.set(normalizeServiceName(category.name), category.name)
+      const unknown = new Set<string>()
+      for (const draft of filled) {
+        const raw = String(draft['شرح خدمات'] || '').trim()
+        if (raw && !resolvedNames.has(normalizeServiceName(raw))) unknown.add(raw)
+      }
+      const created: string[] = []
+      const failed: string[] = []
+      for (const name of unknown) {
+        try {
+          const res = await api.post('/billing/service-categories/', { name, code: '' })
+          const savedName = String(res.data?.name || name)
+          resolvedNames.set(normalizeServiceName(name), savedName)
+          created.push(savedName)
+        } catch {
+          failed.push(name)
+        }
+      }
+      if (created.length) {
+        toast(`خدمت جدید به فهرست خدمات اضافه شد: ${created.join('، ')}`, 'success')
+        api
+          .get('/billing/service-categories/')
+          .then((res) => setCategories(res.data))
+          .catch(() => {})
+      }
+      if (failed.length) toast(`ثبت خدمت جدید ناموفق بود: ${failed.join('، ')}`, 'error')
+    }
+    const resolved = filled.map((draft) =>
+      activeService === 'service' && draft['شرح خدمات']
+        ? {
+            ...draft,
+            'شرح خدمات':
+              resolvedNames.get(normalizeServiceName(String(draft['شرح خدمات']))) || String(draft['شرح خدمات']).trim(),
+          }
+        : draft
+    )
+    const newRows = resolved.map((draft) => {
       const row: Record<string, unknown> = {}
       for (const field of fields) {
         const raw = String(draft[field.key] || '').trim()
@@ -509,28 +568,27 @@ export default function BillingIssuePage() {
 
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex items-center gap-2">
-        <Plus className="w-5 h-5 text-nx-blue" />
-        <div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">صدور صورت‌حساب</h1>
-          <p className="text-xs text-slate-500 dark:text-nx-mist">ثبت فروش خدمات، محاسبهٔ مانده و تولید اعلامیهٔ رسمی</p>
-        </div>
-      </div>
+      <PageHeader
+        title="صدور صورت‌حساب"
+        subtitle="ثبت فروش خدمات، محاسبهٔ مانده و تولید اعلامیهٔ رسمی"
+        icon={Plus}
+      />
 
-      <section className={`${CARD} p-5 space-y-4`}>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <Surface className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="md:col-span-2">
-            <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">شرکت طرف حساب</label>
-            <select value={payerCode} onChange={(e) => setPayerCode(e.target.value)} className={INPUT}>
-              <option value="">انتخاب شرکت…</option>
-              {payers.map((p) => (
-                <option key={p.code} value={p.code}>{p.code} — {p.name}</option>
-              ))}
-            </select>
+            <label className={`${LABEL}`}>شرکت طرف حساب</label>
+            <ComboBox
+              ariaLabel="شرکت طرف حساب"
+              placeholder="انتخاب شرکت…"
+              value={payerCode}
+              onChange={setPayerCode}
+              items={payers.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))}
+            />
           </div>
           <div>
-            <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">شماره نامه</label>
-            <input value={letterNumber} readOnly className={INPUT} placeholder="YYYY/CODE/NNNNN" dir="ltr" />
+            <label className={`${LABEL}`}>شماره نامه</label>
+            <input value={letterNumber} readOnly className={INPUT} placeholder="YYYY/CODE/NNNNN" />
           </div>
           <JalaliDateInput label="تاریخ نامه" value={letterDate} onChange={setLetterDate} />
           <JalaliDateInput label="تاریخ شروع *" value={startDate} onChange={setStartDate} />
@@ -538,7 +596,7 @@ export default function BillingIssuePage() {
           <JalaliDateInput label="یادآور پیگیری پرداخت (اختیاری)" value={reminderDate} onChange={setReminderDate} />
           {reminderDate && (
             <div>
-              <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">ساعت یادآور پرداخت</label>
+              <label className={`${LABEL}`}>ساعت یادآور پرداخت</label>
               <input
                 type="time"
                 value={reminderTime}
@@ -548,102 +606,115 @@ export default function BillingIssuePage() {
             </div>
           )}
           <div className="md:col-span-2">
-            <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">نوع خدمت (از فایل تعیین می‌شود)</label>
-            <div className={`${INPUT} flex items-center min-h-[42px]`}>
-              {serviceType || <span className="text-slate-400 dark:text-nx-mist/60">هنوز فایلی بارگذاری نشده است</span>}
-            </div>
+            <label className={`${LABEL}`}>نوع خدمت (از فایل تعیین می‌شود)</label>
+            <input readOnly value={serviceType} className={INPUT} placeholder="هنوز فایلی بارگذاری نشده است" />
           </div>
           {blocks.service.rows.length > 0 && (
             <div className="md:col-span-2">
-              <label className="block text-xs text-slate-600 dark:text-nx-mist mb-1.5">دستهٔ خدمت (برای نام‌گذاری دقیق)</label>
-              <select value={serviceCategoryId} onChange={(e) => setServiceCategoryId(e.target.value)} className={INPUT}>
-                <option value="">خدمات (عمومی)</option>
-                {categories.filter((c) => c.is_active).map((c) => (
-                  <option key={c.id} value={String(c.id)}>{c.name}</option>
-                ))}
-              </select>
+              <label className={`${LABEL}`}>دستهٔ خدمت (برای نام‌گذاری دقیق)</label>
+              <ComboBox
+                ariaLabel="دستهٔ خدمت"
+                placeholder="خدمات (عمومی)"
+                value={serviceCategoryId}
+                onChange={setServiceCategoryId}
+                items={[
+                  { value: '', label: 'خدمات (عمومی)' },
+                  ...categories
+                    .filter((c) => c.is_active)
+                    .map((c) => ({ value: String(c.id), label: c.name })),
+                ]}
+              />
             </div>
           )}
         </div>
 
-        <div className="flex gap-2 border-b border-slate-200 dark:border-nx-navy-border pb-2">
-          {SERVICES.map((service) => (
-            <button
-              key={service.key}
-              onClick={() => setActiveService(service.key)}
-              className={`px-4 py-2 rounded-lg text-sm transition ${activeService === service.key ? 'bg-nx-blue/15 text-nx-blue font-medium' : 'text-slate-600 dark:text-nx-mist hover:bg-slate-100 dark:hover:bg-nx-navy hover:text-slate-900 dark:hover:text-white'}`}
-            >
-              {service.label}
-              {blocks[service.key].rows.length > 0 && (
-                <span className="mr-2 text-[10px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded font-medium">
-                  {blocks[service.key].rows.length}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="border-b border-nx-border pb-3 dark:border-nx-navy-border">
+          <FilterTabs
+            label="نوع خدمت"
+            value={activeService}
+            onChange={(value) => setActiveService(value as ServiceKey)}
+            items={SERVICES.map((service) => ({
+              value: service.key,
+              label:
+                blocks[service.key].rows.length > 0
+                  ? `${service.label} (${toPersianDigits(blocks[service.key].rows.length)})`
+                  : service.label,
+            }))}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-nx-navy text-slate-700 dark:text-nx-mist text-sm cursor-pointer border border-slate-300 dark:border-nx-navy-border hover:border-nx-blue/50 hover:bg-slate-200 dark:hover:bg-nx-navy/80 transition ${uploading ? 'opacity-60' : ''}`}>
-            <FileSpreadsheet className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-            {uploading ? 'در حال خواندن…' : 'بارگذاری اکسل (چند فایل هم‌زمان)'}
-            <input
-              type="file"
-              accept=".xlsx,.xls"
-              multiple
-              className="hidden"
-              disabled={Boolean(uploading)}
-              onChange={(e) => {
-                const files = Array.from(e.target.files || [])
-                if (files.length) void uploadExcels(files)
-                e.target.value = ''
-              }}
-            />
-          </label>
-          <button
-            onClick={openManualEditor}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist text-sm hover:border-nx-blue/50 hover:bg-slate-100 dark:hover:bg-nx-navy transition"
+          <Button
+            variant="secondary"
+            icon={FileSpreadsheet}
+            loading={Boolean(uploading)}
+            disabled={Boolean(uploading)}
+            onClick={() => uploadInputRef.current?.click()}
           >
-            <PencilLine className="w-4 h-4 text-nx-blue" />
+            {uploading ? 'در حال خواندن…' : 'بارگذاری اکسل (چند فایل هم‌زمان)'}
+          </Button>
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files || [])
+              if (files.length) void uploadExcels(files)
+              e.target.value = ''
+            }}
+          />
+          <Button variant="secondary" onClick={openManualEditor} icon={PencilLine} className="py-2.5">
             افزودن دستی خدمت
-          </button>
+          </Button>
           {active.rows.length > 0 && (
-            <button onClick={() => clearBlock(activeService)} className="inline-flex items-center gap-1.5 text-xs text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 px-3 py-2 rounded-lg">
-              <Trash2 className="w-3.5 h-3.5" /> پاک کردن ردیف‌ها
-            </button>
+            <Button variant="ghost" size="sm" onClick={() => clearBlock(activeService)} className="text-nx-danger-600 dark:text-nx-danger-300">
+              <Trash2 className="h-3.5 w-3.5" /> پاک کردن ردیف‌ها
+            </Button>
           )}
           {active.rows.length > 0 && (
-            <span className="text-xs text-slate-600 dark:text-nx-mist">
-              بدهکاری: <strong className="text-slate-900 dark:text-white">{rial(totals.debt)}</strong>
-              {' '}— بستانکاری: <strong className="text-slate-900 dark:text-white">{rial(totals.credit)}</strong>
-              {' '}— مانده: <strong className="text-slate-900 dark:text-white">{rial(totals.balance)}</strong>
+            <span className="text-xs text-nx-muted dark:text-nx-mist">
+              بدهکاری: <strong className="text-nx-navy dark:text-white">{rial(totals.debt)}</strong>
+              {' '}— بستانکاری: <strong className="text-nx-navy dark:text-white">{rial(totals.credit)}</strong>
+              {' '}— مانده: <strong className="text-nx-navy dark:text-white">{rial(totals.balance)}</strong>
             </span>
           )}
         </div>
 
+        {uploading && (
+          <Progress className="w-full" aria-label="در حال خواندن فایل‌های اکسل" />
+        )}
+
         {active.rows.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-nx-navy-border">
-            <table className="w-full text-xs min-w-[720px]">
-              <thead className="bg-slate-100 dark:bg-nx-navy text-slate-700 dark:text-nx-mist">
+          <div className="overflow-x-auto rounded-xl border border-nx-border dark:border-nx-navy-border">
+            <table className="w-full min-w-[720px] text-xs">
+              <thead className={THEAD}>
                 <tr>
                   {(active.columns.length ? active.columns : defaultColumns(activeService)).map((column) => (
-                    <th key={column} className="px-3 py-2 text-right font-medium whitespace-nowrap">{column}</th>
+                    <th key={column} className="whitespace-nowrap px-3 py-2 text-right font-medium">{column}</th>
                   ))}
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
               <tbody>
                 {active.rows.slice(0, 100).map((row, index) => (
-                  <tr key={index} className="border-t border-slate-200 dark:border-nx-navy-border">
+                  <tr key={index} className={TR}>
                     {(active.columns.length ? active.columns : defaultColumns(activeService)).map((column) => (
-                      <td key={column} className="px-3 py-2 text-slate-700 dark:text-nx-mist whitespace-nowrap">
+                      <td key={column} className="whitespace-nowrap px-3 py-2 text-nx-navy dark:text-nx-mist">
                         {formatTableCell(column, row[column])}
                       </td>
                     ))}
                     <td className="px-3 py-2">
-                      <button onClick={() => removeManualRow(activeService, index)} className="p-1 rounded text-rose-500 dark:text-rose-400 hover:bg-rose-500/10">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeManualRow(activeService, index)}
+                        aria-label="حذف ردیف"
+                        className="text-nx-danger-600 dark:text-nx-danger-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -654,34 +725,34 @@ export default function BillingIssuePage() {
 
         <div className="flex justify-end gap-3">
           {canIssue && (
-            <button onClick={() => void submit(false)} disabled={saving} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-nx-navy border border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist text-sm font-medium hover:bg-slate-200 dark:hover:bg-nx-navy/80 disabled:opacity-60">
-              <Send className="w-4 h-4" /> ثبت و ارسال برای تأیید
-            </button>
+            <Button variant="secondary" onClick={() => void submit(false)} disabled={saving} icon={Send} className="py-2.5">
+              ثبت و ارسال برای تأیید
+            </Button>
           )}
           {canApprove && (
-            <button onClick={() => void submit(true)} disabled={saving} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-nx-blue text-white text-sm font-medium disabled:opacity-60 shadow-sm">
-              <CheckCircle2 className="w-4 h-4" /> ثبت، تأیید و صدور
-            </button>
+            <Button onClick={() => void submit(true)} disabled={saving} icon={CheckCircle2} className="px-6 py-2.5">
+              ثبت، تأیید و صدور
+            </Button>
           )}
         </div>
-      </section>
+      </Surface>
 
-      <section className={`${CARD} overflow-x-auto`}>
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-nx-navy-border text-sm font-semibold text-slate-900 dark:text-white">درخواست‌های صدور</div>
-        <table className="w-full text-sm min-w-[760px]">
-          <thead className="bg-slate-100 dark:bg-nx-navy text-slate-700 dark:text-nx-mist text-xs">
+      <Surface padding="none" className="overflow-x-auto">
+        <div className="border-b border-nx-border px-4 py-3 text-sm font-semibold text-nx-navy dark:border-nx-navy-border dark:text-white">درخواست‌های صدور</div>
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className={THEAD}>
             <tr>
-              <th className="text-right font-medium px-4 py-3">شماره نامه</th>
-              <th className="text-right font-medium px-4 py-3">شرکت</th>
-              <th className="text-right font-medium px-4 py-3">نوع خدمت</th>
-              <th className="text-right font-medium px-4 py-3">بازه</th>
-              <th className="text-right font-medium px-4 py-3">وضعیت</th>
-              <th className="text-right font-medium px-4 py-3">فایل‌ها</th>
-              <th className="px-4 py-3" />
+              <th className={`${TH} text-right`}>شماره نامه</th>
+              <th className={`${TH} text-right`}>شرکت</th>
+              <th className={`${TH} text-right`}>نوع خدمت</th>
+              <th className={`${TH} text-right`}>بازه</th>
+              <th className={`${TH} text-right`}>وضعیت</th>
+              <th className={`${TH} text-right`}>فایل‌ها</th>
+              <th className={TH} />
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={7} className="py-8 text-center text-xs text-nx-mist">در حال بارگذاری…</td></tr>}
+            {loading && <TableLoading colSpan={7} />}
             {!loading && approvals.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-xs text-nx-mist">درخواستی ثبت نشده است.</td></tr>}
             {approvals.map((approval) => (
               <tr
@@ -689,27 +760,27 @@ export default function BillingIssuePage() {
                 ref={(el) => {
                   rowRefs.current[approval.id] = el
                 }}
-                className={`border-t border-slate-200 dark:border-nx-navy-border hover:bg-slate-50 dark:hover:bg-nx-navy/40 ${
+                className={`${TR} ${
                   String(approval.id) === focusedRequest ? 'bg-nx-blue/10 ring-1 ring-inset ring-nx-blue/60' : ''
                 }`}
               >
-                <td className="px-4 py-3 text-slate-900 dark:text-white font-medium" dir="ltr">
+                <td className={`${TD} font-medium text-nx-navy dark:text-white`} dir="ltr">
                   {approval.service_letters && Object.keys(approval.service_letters).length > 0
                     ? Object.entries(approval.service_letters).map(([key, letter]) => (
                         <div key={key} className="text-[11px]">
                           {letter}
-                          <span className="text-slate-500 dark:text-nx-mist mr-1">({SERVICES.find((s) => s.key === key)?.label || key})</span>
+                          <span className="mr-1 text-nx-muted dark:text-nx-mist">({SERVICES.find((s) => s.key === key)?.label || key})</span>
                         </div>
                       ))
                     : approval.letter_number || '—'}
                 </td>
-                <td className="px-4 py-3 text-slate-700 dark:text-nx-mist">{approval.payer_name}</td>
-                <td className="px-4 py-3 text-slate-700 dark:text-nx-mist">{approval.service_type}</td>
-                <td className="px-4 py-3 text-slate-700 dark:text-nx-mist">{approval.period_range}</td>
-                <td className="px-4 py-3">
-                  <span className={`px-2 py-1 rounded-lg text-[11px] ${STATUS_STYLE[approval.status] || ''}`}>{approval.status_display}</span>
+                <td className={`${TD} text-nx-navy dark:text-nx-mist`}>{approval.payer_name}</td>
+                <td className={`${TD} text-nx-navy dark:text-nx-mist`}>{approval.service_type}</td>
+                <td className={`${TD} text-nx-navy dark:text-nx-mist`}>{approval.period_range}</td>
+                <td className={TD}>
+                  <StatusPill tone={statusTone(approval.status)}>{approval.status_display}</StatusPill>
                 </td>
-                <td className="px-4 py-3">
+                <td className={TD}>
                   <div className="flex flex-wrap gap-2">
                     {approval.files
                       .filter((file) => !file.file_name.toLowerCase().startsWith('invoice_'))
@@ -723,29 +794,30 @@ export default function BillingIssuePage() {
                         </button>
                       ))}
                     {approval.files.filter((file) => !file.file_name.toLowerCase().startsWith('invoice_')).length === 0 && (
-                      <span className="text-[11px] text-slate-400 dark:text-nx-mist/60">—</span>
+                      <span className="text-[11px] text-nx-mist dark:text-nx-mist/60">—</span>
                     )}
                   </div>
-                  {approval.generation_error && <p className="text-[10px] text-rose-500 dark:text-rose-400 mt-1">{approval.generation_error}</p>}
+                  {approval.generation_error && <p className="mt-1 text-[10px] text-rose-500 dark:text-rose-400">{approval.generation_error}</p>}
                 </td>
-                <td className="px-4 py-3">
+                <td className={TD}>
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setPreviewApproval(approval)}
-                      className="p-1.5 rounded-lg text-nx-blue hover:bg-nx-blue/10"
                       title="مشاهده ریز اطلاعات"
+                      className="text-nx-blue"
                     >
-                      <Eye className="w-4 h-4" />
-                    </button>
+                      <Eye className="h-4 w-4" />
+                    </Button>
                     {approval.status === 'pending' && canApprove && (
                       <>
-                        <button onClick={() => void act(approval.id, 'approve')} className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" title="تأیید و صدور">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </button>
-                        <button onClick={() => void act(approval.id, 'reject')} className="p-1.5 rounded-lg text-rose-500 dark:text-rose-400 hover:bg-rose-500/10" title="رد">
-                          <XCircle className="w-4 h-4" />
-                        </button>
+                        <Button variant="ghost" size="sm" onClick={() => void act(approval.id, 'approve')} title="تأیید و صدور" className="text-emerald-600 dark:text-emerald-400">
+                          <CheckCircle2 className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => void act(approval.id, 'reject')} title="رد" className="text-nx-danger-600 dark:text-nx-danger-300">
+                          <XCircle className="h-4 w-4" />
+                        </Button>
                       </>
                     )}
                   </div>
@@ -754,26 +826,19 @@ export default function BillingIssuePage() {
             ))}
           </tbody>
         </table>
-      </section>
+      </Surface>
 
-      {manualOpen && (
-        <div className="fixed inset-0 z-[120] bg-black/50 flex items-start justify-center p-4 overflow-y-auto" onClick={() => setManualOpen(false)}>
-          <div className={`${CARD} w-full max-w-5xl p-5 my-6`} onClick={(event) => event.stopPropagation()} dir="rtl">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">افزودن دستی خدمت — {SERVICES.find((s) => s.key === activeService)?.label}</h3>
-                <p className="text-[11px] text-slate-500 dark:text-nx-mist mt-0.5">ردیف‌ها مثل ردیف‌های اکسل به همان جدول اضافه و با ثبت درخواست در دیتابیس ذخیره می‌شوند.</p>
-              </div>
-              <button onClick={() => setManualOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-nx-mist dark:hover:bg-nx-navy"><X className="w-4 h-4" /></button>
-            </div>
+      <Dialog
+        open={manualOpen}
+        onOpenChange={setManualOpen}
+        title={`افزودن دستی خدمت — ${SERVICES.find((s) => s.key === activeService)?.label}`}
+        size="lg"
+      >
+            <p className="mb-3 text-[11px] text-nx-muted dark:text-nx-mist">ردیف‌ها مثل ردیف‌های اکسل به همان جدول اضافه و با ثبت درخواست در دیتابیس ذخیره می‌شوند.</p>
 
-            <datalist id="passenger-suggestions">
-              {passengers.map((name) => <option key={name} value={name} />)}
-            </datalist>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-nx-navy-border">
-              <table className="w-full text-xs min-w-[720px]">
-                <thead className="bg-slate-100 dark:bg-nx-navy text-slate-700 dark:text-nx-mist">
+            <div className="overflow-x-auto rounded-xl border border-nx-border dark:border-nx-navy-border">
+              <table className="w-full min-w-[720px] text-xs">
+                <thead className={THEAD}>
                   <tr>
                     <th className="px-2 py-2 text-right font-medium">#</th>
                     {MANUAL_FIELDS[activeService].map((field) => (
@@ -786,25 +851,45 @@ export default function BillingIssuePage() {
                 </thead>
                 <tbody>
                   {draftRows.map((draft, index) => (
-                    <tr key={index} className="border-t border-slate-200 dark:border-nx-navy-border">
-                      <td className="px-2 py-1.5 text-slate-600 dark:text-nx-mist">{index + 1}</td>
+                    <tr key={index} className={TR}>
+                      <td className="px-2 py-1.5 text-nx-muted dark:text-nx-mist">{index + 1}</td>
                       {MANUAL_FIELDS[activeService].map((field) => (
                         <td key={field.key} className="px-1.5 py-1.5">
-                          <input
-                            type={field.type === 'money' || field.type === 'number' ? 'number' : 'text'}
-                            list={field.type === 'passenger' ? 'passenger-suggestions' : undefined}
-                            value={draft[field.key] || ''}
-                            onChange={(e) => setDraftCell(index, field.key, e.target.value)}
-                            placeholder={field.type === 'date' ? '1404/03/02' : undefined}
-                            className={`${INPUT} !py-1.5 !text-xs min-w-[90px]`}
-                            dir={field.type === 'money' || field.type === 'number' || field.type === 'date' ? 'ltr' : 'rtl'}
-                          />
+                          {field.type === 'passenger' || field.key === 'شرح خدمات' ? (
+                            <ComboBox
+                              ariaLabel={field.label}
+                              placeholder={field.label}
+                              value={draft[field.key] || ''}
+                              onChange={(value) => setDraftCell(index, field.key, value)}
+                              onInputChange={(text) => setDraftCell(index, field.key, text)}
+                              className="min-w-[120px]"
+                              items={(field.type === 'passenger' ? passengers : serviceCatalog).map((name) => ({
+                                value: name,
+                                label: name,
+                              }))}
+                            />
+                          ) : (
+                            <input
+                              type={field.type === 'money' || field.type === 'number' ? 'number' : 'text'}
+                              value={draft[field.key] || ''}
+                              onChange={(e) => setDraftCell(index, field.key, e.target.value)}
+                              placeholder={field.type === 'date' ? '1404/03/02' : undefined}
+                              className={`${INPUT} min-w-[90px]`}
+                              dir={field.type === 'money' || field.type === 'number' || field.type === 'date' ? 'ltr' : 'rtl'}
+                            />
+                          )}
                         </td>
                       ))}
                       <td className="px-1.5 py-1.5">
-                        <button onClick={() => removeDraftRow(index)} className="p-1 rounded text-rose-500 dark:text-rose-400 hover:bg-rose-500/10">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeDraftRow(index)}
+                          aria-label="حذف ردیف"
+                          className="text-nx-danger-600 dark:text-nx-danger-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -812,84 +897,104 @@ export default function BillingIssuePage() {
               </table>
             </div>
 
-            {activeService === 'service' && categories.length > 0 && (
-              <p className="text-[11px] text-slate-500 dark:text-nx-mist mt-2">
-                شرح خدمات را می‌توانید از فهرست خدمات هم انتخاب کنید؛ دستهٔ انتخابی صفحه به‌عنوان نوع صورت‌حساب استفاده می‌شود.
+            {activeService === 'service' && (
+              <p className="mt-2 text-[11px] text-nx-muted dark:text-nx-mist">
+                «شرح خدمات» را از فهرست خدمات انتخاب کنید؛ اگر نام تازه‌ای بنویسید، هنگام ثبت به فهرست خدمات سامانه اضافه می‌شود و دفعهٔ بعد پیشنهاد داده می‌شود. دستهٔ انتخابی صفحه به‌عنوان نوع صورت‌حساب استفاده می‌شود.
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 mt-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <button onClick={addDraftRow} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist text-xs hover:border-nx-blue/50 hover:bg-slate-100 dark:hover:bg-nx-navy transition">
-                  <Plus className="w-3.5 h-3.5" /> ردیف جدید
-                </button>
-                <p className="text-[11px] text-slate-500 dark:text-nx-mist">هر تعداد مسافر را می‌توانید در یک نشست وارد کنید؛ مانده خودکار محاسبه می‌شود.</p>
+                <Button variant="secondary" size="sm" onClick={addDraftRow} icon={Plus}>
+                  ردیف جدید
+                </Button>
+                <p className="text-[11px] text-nx-muted dark:text-nx-mist">هر تعداد مسافر را می‌توانید در یک نشست وارد کنید؛ مانده خودکار محاسبه می‌شود.</p>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setManualOpen(false)} className="px-4 py-2 rounded-xl border border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist hover:bg-slate-100 dark:hover:bg-nx-navy text-sm">بستن</button>
-                <button onClick={commitDrafts} className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-nx-blue text-white text-sm font-medium shadow-sm">
-                  <Save className="w-4 h-4" /> ثبت ردیف‌ها
-                </button>
+                <Button variant="secondary" onClick={() => setManualOpen(false)}>بستن</Button>
+                <Button onClick={() => void commitDrafts()} icon={Save}>
+                  ثبت ردیف‌ها
+                </Button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
       {/* Approval Detail Preview Card Modal (before approve/reject) */}
       {previewApproval && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  جزئیات درخواست صدور صورت‌حساب — {previewApproval.payer_name}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-nx-mist mt-0.5">
-                  شماره نامه: <span className="font-mono">{previewApproval.letter_number || '—'}</span>
-                  {' • '}کد شرکت: <span className="font-mono">{previewApproval.payer_code}</span>
-                  {' • '}نوع خدمت: {previewApproval.service_type}
-                  {' • '}دوره: {previewApproval.period_range}
-                </p>
+        <Dialog
+          open
+          onOpenChange={(next) => { if (!next) setPreviewApproval(null) }}
+          size="lg"
+          className="nx-dialog-wide"
+          title={
+            <span className="flex flex-col gap-0.5">
+              <span className="text-base font-bold">جزئیات درخواست صدور صورت‌حساب — {previewApproval.payer_name}</span>
+              <span className="text-[11px] font-normal text-nx-mist">
+                شماره نامه: <span className="font-mono">{previewApproval.letter_number || '—'}</span>
+                {' • '}کد شرکت: <span className="font-mono">{previewApproval.payer_code}</span>
+                {' • '}نوع خدمت: {previewApproval.service_type}
+                {' • '}دوره: {previewApproval.period_range}
+              </span>
+            </span>
+          }
+          footer={
+            previewApproval.status === 'pending' && canApprove ? (
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const id = previewApproval.id
+                    setPreviewApproval(null)
+                    void act(id, 'reject')
+                  }}
+                  className="border-nx-danger-500 text-nx-danger-600 hover:bg-nx-danger-100 dark:border-nx-danger-500/40 dark:text-nx-danger-300 dark:hover:bg-nx-danger-900/40"
+                >
+                  <XCircle className="h-4 w-4" /> رد درخواست
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const id = previewApproval.id
+                    setPreviewApproval(null)
+                    void act(id, 'approve')
+                  }}
+                >
+                  <CheckCircle2 className="h-4 w-4" /> تأیید و صدور صورت‌حساب
+                </Button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewApproval(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 dark:hover:text-white dark:hover:bg-white/10"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            ) : undefined
+          }
+        >
+            <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
-                  <span className="text-slate-500 dark:text-nx-mist block">صادرکننده / درخواست‌کننده</span>
-                  <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
+                <div className="rounded-xl border border-nx-border bg-white/35 p-3 dark:border-white/5 dark:bg-white/5">
+                  <span className="block text-nx-muted dark:text-nx-mist">صادرکننده / درخواست‌کننده</span>
+                  <span className="mt-1 block font-semibold text-nx-navy dark:text-white">
                     {previewApproval.requester_name || previewApproval.requester_username || '—'}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
-                  <span className="text-slate-500 dark:text-nx-mist block">تاریخ ثبت</span>
-                  <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
+                <div className="rounded-xl border border-nx-border bg-white/35 p-3 dark:border-white/5 dark:bg-white/5">
+                  <span className="block text-nx-muted dark:text-nx-mist">تاریخ ثبت</span>
+                  <span className="mt-1 block font-semibold text-nx-navy dark:text-white">
                     {previewApproval.created_at ? formatJalali(previewApproval.created_at) : '—'}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
-                  <span className="text-slate-500 dark:text-nx-mist block">یادآور پیگیری پرداخت</span>
-                  <span className="font-semibold text-slate-900 dark:text-white mt-1 block">
+                <div className="rounded-xl border border-nx-border bg-white/35 p-3 dark:border-white/5 dark:bg-white/5">
+                  <span className="block text-nx-muted dark:text-nx-mist">یادآور پیگیری پرداخت</span>
+                  <span className="mt-1 block font-semibold text-nx-navy dark:text-white">
                     {previewApproval.payment_reminder_at ? formatJalali(previewApproval.payment_reminder_at) : 'تنظیم نشده'}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
-                  <span className="text-slate-500 dark:text-nx-mist block">جمع کل / مبلغ نهایی</span>
+                <div className="rounded-xl border border-nx-border bg-white/35 p-3 dark:border-white/5 dark:bg-white/5">
+                  <span className="block text-nx-muted dark:text-nx-mist">جمع کل / مبلغ نهایی</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
                     {rial(previewTotal)}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5">
-                  <span className="text-slate-500 dark:text-nx-mist block">وضعیت</span>
-                  <span className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[11px] font-medium ${STATUS_STYLE[previewApproval.status] || ''}`}>
-                    {previewApproval.status_display}
+                <div className="rounded-xl border border-nx-border bg-white/35 p-3 dark:border-white/5 dark:bg-white/5">
+                  <span className="block text-nx-muted dark:text-nx-mist">وضعیت</span>
+                  <span className="mt-1 inline-block">
+                    <StatusPill tone={statusTone(previewApproval.status)}>{previewApproval.status_display}</StatusPill>
                   </span>
                 </div>
               </div>
@@ -900,24 +1005,24 @@ export default function BillingIssuePage() {
                 const blockTitle = blockKey === 'flight_data' ? 'ردیف‌های پرواز' : blockKey === 'hotel_data' ? 'ردیف‌های هتل' : 'ردیف‌های خدمات'
                 const cols = Array.from(new Set(rows.flatMap((r) => Object.keys(r))))
                 return (
-                  <div key={blockKey} className="rounded-xl border border-slate-200 dark:border-nx-navy-border overflow-hidden">
-                    <div className="px-4 py-2 bg-slate-100 dark:bg-nx-navy-elevated text-xs font-bold text-slate-800 dark:text-white">
+                  <div key={blockKey} className="overflow-hidden rounded-xl border border-nx-border dark:border-nx-navy-border">
+                    <div className="bg-white/45 px-4 py-2 text-xs font-bold text-nx-navy dark:bg-white/5 dark:text-white">
                       {blockTitle} ({rows.length} ردیف)
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
-                        <thead className="bg-slate-50 dark:bg-nx-navy text-slate-600 dark:text-nx-mist">
+                        <thead className="bg-white/30 text-nx-muted dark:bg-white/5 dark:text-nx-mist">
                           <tr>
                             {cols.map((c) => (
-                              <th key={c} className="px-3 py-2 text-right font-semibold whitespace-nowrap">{c}</th>
+                              <th key={c} className="whitespace-nowrap px-3 py-2 text-right font-semibold">{c}</th>
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                        <tbody className="divide-y divide-nx-border/70 dark:divide-white/5">
                           {rows.map((r, rIdx) => (
-                            <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-white/5">
+                            <tr key={rIdx} className="hover:bg-white/40 dark:hover:bg-white/5">
                               {cols.map((c) => (
-                                <td key={c} className="px-3 py-2 text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                <td key={c} className="whitespace-nowrap px-3 py-2 text-nx-navy dark:text-slate-200">
                                   {formatTableCell(c, r[c])}
                                 </td>
                               ))}
@@ -930,35 +1035,7 @@ export default function BillingIssuePage() {
                 )
               })}
             </div>
-
-            {previewApproval.status === 'pending' && canApprove && (
-              <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = previewApproval.id
-                    setPreviewApproval(null)
-                    void act(id, 'reject')
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-400 dark:hover:bg-rose-500/10 text-xs font-medium"
-                >
-                  <XCircle className="w-4 h-4" /> رد درخواست
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = previewApproval.id
-                    setPreviewApproval(null)
-                    void act(id, 'approve')
-                  }}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-xs"
-                >
-                  <CheckCircle2 className="w-4 h-4" /> تأیید و صدور صورت‌حساب
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   )

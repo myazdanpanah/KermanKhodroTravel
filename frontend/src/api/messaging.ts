@@ -1,4 +1,5 @@
 import api from './client'
+import { dedupeGet } from '../lib/apiCache'
 
 export interface UserSummary {
   id: number
@@ -101,7 +102,7 @@ export interface MembershipItem {
 
 export interface ConversationItem {
   id: string
-  kind: 'DIRECT' | 'GROUP' | 'DEPARTMENT' | 'PROJECT'
+  kind: 'DIRECT' | 'GROUP' | 'DEPARTMENT' | 'PROJECT' | 'CHANNEL'
   title: string | null
   description: string
   avatar: string
@@ -138,12 +139,18 @@ export interface AnnouncementItem {
 
 export const messagingApi = {
   // Directory
-  getUsers: (q = '') =>
-    api.get<UserSummary[]>('/messaging/users/', { params: { q } }).then((r) => r.data),
+  getUsers: (q = '', exclude: number[] = []) =>
+    api
+      .get<UserSummary[]>('/messaging/users/', {
+        params: exclude.length ? { q, exclude: exclude.join(',') } : { q },
+      })
+      .then((r) => r.data),
 
   // Conversations
   getConversations: () =>
-    api.get<ConversationItem[]>('/messaging/conversations/').then((r) => r.data),
+    dedupeGet('messaging/conversations', () =>
+      api.get<ConversationItem[]>('/messaging/conversations/').then((r) => r.data)
+    ),
 
   getConversation: (id: string) =>
     api.get<ConversationItem>(`/messaging/conversations/${id}/`).then((r) => r.data),
@@ -155,7 +162,7 @@ export const messagingApi = {
     title: string
     description?: string
     member_ids?: number[]
-    kind?: 'GROUP' | 'DEPARTMENT' | 'PROJECT'
+    kind?: 'GROUP' | 'DEPARTMENT' | 'PROJECT' | 'CHANNEL'
     division_id?: number
     is_private?: boolean
   }) => api.post<ConversationItem>('/messaging/conversations/groups/', payload).then((r) => r.data),
@@ -183,6 +190,10 @@ export const messagingApi = {
 
   removeMember: (convId: string, userId: number) =>
     api.delete<{ status: string }>(`/messaging/conversations/${convId}/members/${userId}/`).then((r) => r.data),
+
+  /** Grant or take back a member's admin role (channel manager, group moderator). */
+  updateMemberRole: (convId: string, userId: number, role: 'MODERATOR' | 'MEMBER' | 'READ_ONLY') =>
+    api.patch<MembershipItem>(`/messaging/conversations/${convId}/members/${userId}/`, { role }).then((r) => r.data),
 
   // Channels
   getChannels: (convId: string) =>

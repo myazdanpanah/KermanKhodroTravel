@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { aiApi, type AIDashboard } from '../../api/aiInsights'
 import { useToast } from '../../components/Toast'
 import { Brain, AlertTriangle, TrendingUp, MessageSquare, Bell, Activity } from 'lucide-react'
+import { Spinner } from '../../components/ui'
 
 export default function AIDashboardPage() {
   const { toast } = useToast()
@@ -24,7 +25,7 @@ export default function AIDashboardPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-nx-blue"></div>
+        <Spinner size="lg" />
       </div>
     )
   }

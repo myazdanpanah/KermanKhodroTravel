@@ -7,13 +7,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle, CheckCircle2, FileSignature, FileText, Link2, Loader2, Paperclip, Plus, Search, X,
+  AlertCircle, CheckCircle2, FileSignature, FileText, Link2, Loader2, Paperclip, Plus, X,
 } from 'lucide-react';
 import { officeApi, type ContractRecord, type OfficeMeta } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatJalali } from '../../lib/jalali';
+import { Select, Button, Dialog, SearchInput } from '../../components/ui'
 
 const CARD = 'rounded-xl border border-nx-border bg-white p-4 dark:border-nx-navy-border dark:bg-nx-navy';
 const CURRENCIES = [
@@ -165,20 +166,16 @@ export default function ContractsPage() {
             ثبت قرارداد همراه با شماره و مبلغ؛ نامهٔ رسمی آن به‌صورت خودکار در دبیرخانه صادر می‌شود.
           </p>
         </div>
-        <button onClick={() => setShowForm(true)}
-          className="flex items-center gap-1.5 rounded-xl bg-nx-teal px-3 py-2 text-sm text-white transition hover:opacity-90">
-          <Plus className="h-4 w-4" /> قرارداد جدید
-        </button>
+        <Button icon={Plus} onClick={() => setShowForm(true)}>قرارداد جدید</Button>
       </div>
 
       <div className={CARD}>
-        <div className="mb-3 flex items-center gap-2 rounded-lg border border-nx-border px-3 py-2 dark:border-nx-navy-border">
-          <Search className="h-4 w-4 text-nx-mist" />
-          <input value={query}
-            onChange={(event) => { setQuery(event.target.value); void load(event.target.value); }}
-            placeholder="جستجو در عنوان، طرف قرارداد یا شماره…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-nx-navy outline-none placeholder:text-nx-mist dark:text-white" />
-        </div>
+        <SearchInput
+          className="mb-3"
+          value={query}
+          onChange={(value) => { setQuery(value); void load(value); }}
+          placeholder="جستجو در عنوان، طرف قرارداد یا شماره…"
+        />
 
         {loading ? (
           <p className="py-8 text-center text-sm text-nx-mist">در حال بارگذاری…</p>
@@ -223,10 +220,9 @@ export default function ContractsPage() {
                     </Link>
                   )}
                   {contract.letter_id && (
-                    <button onClick={() => pickRowFile(contract)}
-                      className="flex items-center gap-1 rounded-lg border border-nx-border px-2 py-1.5 text-[11px] text-nx-navy dark:border-nx-navy-border dark:text-white">
-                      <Paperclip className="h-3.5 w-3.5" /> افزودن سند
-                    </button>
+                    <Button variant="secondary" size="sm" icon={Paperclip} onClick={() => pickRowFile(contract)}>
+                      افزودن سند
+                    </Button>
                   )}
                   {rowUpload?.id === contract.id && (
                     <span className="flex items-center gap-1 text-[10px] text-nx-mist">
@@ -247,17 +243,24 @@ export default function ContractsPage() {
           }} />
       </div>
 
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[8vh]"
-          onClick={() => !saving && setShowForm(false)}>
-          <div className={`w-full max-w-2xl ${CARD}`} onClick={(event) => event.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-nx-navy dark:text-white">قرارداد جدید</h2>
-              <button onClick={() => !saving && setShowForm(false)} className="text-nx-mist hover:text-nx-danger">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+      <Dialog
+        open={showForm}
+        onOpenChange={(next) => {
+          if (!saving) setShowForm(next)
+        }}
+        title="قرارداد جدید"
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => !saving && setShowForm(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={submit} loading={saving}>
+              ثبت قرارداد و صدور نامه
+            </Button>
+          </>
+        }
+      >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-[11px] text-nx-mist">
                 عنوان قرارداد *
@@ -281,10 +284,10 @@ export default function ContractsPage() {
                   <input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
                     inputMode="numeric" dir="ltr" placeholder="0"
                     className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
-                  <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}
+                  <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}
                     className="rounded-lg border border-nx-border bg-transparent px-2 text-xs dark:border-nx-navy-border dark:text-white">
                     {CURRENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </select>
+                  </Select>
                 </div>
               </label>
               <label className="block text-[11px] text-nx-mist">
@@ -299,13 +302,13 @@ export default function ContractsPage() {
               </label>
               <label className="block text-[11px] text-nx-mist">
                 دبیرخانهٔ صادرکنندهٔ نامه
-                <select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
+                <Select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
                   <option value="">— انتخاب دبیرخانه —</option>
                   {(meta?.secretariats || []).map((item) => (
                     <option key={item.id} value={item.id}>{item.name} ({item.code})</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block text-[11px] text-nx-mist sm:col-span-2">
                 توضیحات
@@ -320,10 +323,9 @@ export default function ContractsPage() {
                 <p className="flex items-center gap-1.5 text-xs font-medium text-nx-navy dark:text-white">
                   <Paperclip className="h-3.5 w-3.5 text-nx-blue" /> مدارک مرتبط
                 </p>
-                <button onClick={() => fileInput.current?.click()}
-                  className="flex items-center gap-1 rounded-lg border border-nx-border px-2 py-1.5 text-[11px] dark:border-nx-navy-border">
-                  <Plus className="h-3.5 w-3.5" /> افزودن فایل
-                </button>
+                <Button variant="secondary" size="sm" icon={Plus} onClick={() => fileInput.current?.click()}>
+                  افزودن فایل
+                </Button>
                 <input ref={fileInput} type="file" multiple className="hidden"
                   onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
               </div>
@@ -357,19 +359,7 @@ export default function ContractsPage() {
               )}
             </div>
 
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => !saving && setShowForm(false)}
-                className="rounded-lg border border-nx-border px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
-                انصراف
-              </button>
-              <button onClick={submit} disabled={saving}
-                className="rounded-lg bg-nx-teal px-4 py-2 text-sm text-white disabled:opacity-60">
-                {saving ? 'در حال ثبت…' : 'ثبت قرارداد و صدور نامه'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   );
 }

@@ -5,8 +5,11 @@ import { useToast } from "../../components/Toast";
  */
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, Users, Trash2, Star } from 'lucide-react';
+import { Plus, Users, Trash2, Star } from 'lucide-react';
 import { serviceManagementApi, Technician } from '../../api/serviceManagement';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Spinner, SearchInput } from '../../components/ui'
 
 export default function TechniciansPage() {
   const { toast } = useToast();
@@ -38,13 +41,14 @@ export default function TechniciansPage() {
     } catch { toast("خطا", "error"); }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('آیا از حذف این تکنسین اطمینان دارید؟')) return;
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این تکنسین اطمینان دارید؟' }))) return;
     try {
       await serviceManagementApi.deleteTechnician(id);
       setTechnicians(prev => prev.filter(t => t.id !== id));
     } catch { toast("خطا", "error"); }
-  };
+  });
 
   return (
     <div className="space-y-6">
@@ -143,21 +147,12 @@ export default function TechniciansPage() {
       )}
 
       {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-        <input
-          type="text"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="جستجو..."
-          className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
-        />
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm" />
 
       {/* Grid */}
       {loading ? (
         <div className="flex items-center justify-center h-48">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" />
+          <Spinner size="lg" />
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-600 dark:text-slate-200">
@@ -179,7 +174,8 @@ export default function TechniciansPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDelete(tech.id); }}
-                    className="p-1.5 text-nx-mist hover:text-nx-danger-500 transition-colors"
+                    disabled={busy}
+                    className="p-1.5 text-nx-mist hover:text-nx-danger-500 transition-colors disabled:opacity-40"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

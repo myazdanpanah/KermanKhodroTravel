@@ -1,42 +1,142 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore, syncThemeClass } from '../store/themeStore'
-import {
-  ChevronLeft,
-  ChevronDown,
-  Search,
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import GlobalSearch from '../components/GlobalSearch';
 import QuickCreateButton from '../components/QuickCreateButton';
 import FloatingChatWidget from '../components/FloatingChatWidget';
 import MobileAppNavBar from '../components/MobileAppNavBar';
+import MorphReveal from '../components/MorphReveal';
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarInset,
+  SidebarHeader,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarTrigger,
+} from 'glisse';
+import useMediaQuery from '../lib/useMediaQuery';
 import { loadCompanyFonts } from '../lib/companyFonts';
 import { getFilteredNavSections, getDefaultERPPath, canUserAccessERPPath } from '../lib/erpNavigation';
 
 export default function ERPLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  // Section headers are the anchors their sub-menu morphs out of and back into.
+  const sectionAnchors = useRef<Record<string, HTMLElement | null>>({})
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     bi: true,
     finance: true,
     crm: true,
+    sales: true,
     office: true,
+    hr: true,
     messaging: true,
     notifications: true,
   })
   const { user } = useAuthStore()
   const { dark } = useThemeStore()
+  // Below the sidebar's breakpoint the shell has its own bottom bar, so the
+  // sidebar is not rendered at all instead of being hidden with CSS.
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
+
+  const navigate = useNavigate()
+  const location = useLocation()
 
   // Dynamic role- and organization-filtered ERP navigation sections
   const sections = useMemo(() => getFilteredNavSections(user), [user])
+
+  // The menu's own glass sits on the current page's item. It is measured rather
+  // than drawn per item, so it can slide and settle between items — the same
+  // material and motion as the module switcher's selection.
+  const lensRef = useRef<HTMLSpanElement | null>(null)
+  const lensPrev = useRef('')
+  const lensSettled = useRef(false)
+  const [lens, setLens] = useState({ top: 0, left: 0, width: 0, height: 0, show: false })
+  // The first placement is a cut, not a journey: until the lens has been put
+  // on its item once, it must not animate up out of a zero-sized box.
+  const [lensPlaced, setLensPlaced] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!isDesktop) {
+      setLens((prev) => (prev.show ? { ...prev, show: false } : prev))
+      return
+    }
+    const place = () => {
+      const host = lensRef.current?.parentElement
+      const marker = document.querySelector<HTMLElement>('[data-nx-active="1"]')
+      const target =
+        marker?.querySelector<HTMLElement>('.lg-sidebar-menu-button, .lg-sidebar-menu-sub-button') ??
+        marker
+      if (!host || !target) {
+        setLens((prev) => (prev.show ? { ...prev, show: false } : prev))
+        return
+      }
+      const hostBox = host.getBoundingClientRect()
+      const box = target.getBoundingClientRect()
+      if (!box.width) return
+      if (!lensSettled.current) {
+        lensSettled.current = true
+        requestAnimationFrame(() => setLensPlaced(true))
+      }
+      const next = {
+        top: Math.round(box.top - hostBox.top + host.scrollTop),
+        left: Math.round(box.left - hostBox.left),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        show: true,
+      }
+      setLens((prev) =>
+        prev.top === next.top &&
+        prev.left === next.left &&
+        prev.width === next.width &&
+        prev.height === next.height &&
+        prev.show
+          ? prev
+          : next
+      )
+    }
+    place()
+    const frame = requestAnimationFrame(place)
+    // Opening a section is a morph of its own, so measure again once it lands.
+    const settle = window.setTimeout(place, 280)
+    const host = lensRef.current?.parentElement
+    const observer = host ? new ResizeObserver(place) : undefined
+    if (host && observer) observer.observe(host)
+    window.addEventListener('resize', place)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(settle)
+      observer?.disconnect()
+      window.removeEventListener('resize', place)
+    }
+  }, [isDesktop, location.pathname, collapsed, expandedSections, sections])
+
+  // A move between two pages gets a small settle at the end of the slide.
+  useEffect(() => {
+    const el = lensRef.current
+    if (!el || !lens.show) return
+    const key = `${lens.top}:${lens.left}`
+    if (lensPrev.current && lensPrev.current !== key) {
+      el.animate(
+        [{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
+        { duration: 380, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)' }
+      )
+    }
+    lensPrev.current = key
+  }, [lens])
 
   // Inject the organization's uploaded fonts for DOCX/XLSX previews.
   useEffect(() => {
     void loadCompanyFonts();
   }, [user?.id]);
-  const navigate = useNavigate()
-  const location = useLocation()
 
   const toggleSection = (sectionId: string) => {
     setExpandedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }))
@@ -75,10 +175,6 @@ export default function ERPLayout() {
 
   // Dynamic route access control and root resolver
   useEffect(() => {
-    if (user?.role === 'shareholder' || user?.role === 'chairman') {
-      navigate('/dashboards', { replace: true })
-      return
-    }
     const path = location.pathname.replace(/\/$/, '')
     if (path === '/erp') {
       const defaultPath = getDefaultERPPath(user)
@@ -110,47 +206,39 @@ export default function ERPLayout() {
     i.end ? location.pathname === i.to : location.pathname.startsWith(i.to) && i.to !== '/erp'
   )
 
-  return (
-    <div className="flex-1 bg-white flex dark:bg-nx-navy" dir="rtl">
-      {/* ─── Sidebar (sits below the persistent top header) ─── */}
-      <aside
-        className={`
-          ${collapsed ? 'w-16' : 'w-64'}
-          bg-white border-l border-nx-border hidden lg:flex flex-col dark:bg-nx-navy dark:border-nx-navy-border
-          transition-all duration-300 ease-in-out
-          fixed top-[73px] right-0 h-[calc(100vh-73px)] z-30
-        `}
-      >
-        {/* Sidebar Collapse Header */}
-        <div className="h-11 border-b border-nx-border flex items-center justify-between px-3 dark:border-nx-navy-border">
-          {!collapsed && (
-            <span className="text-xs font-semibold text-slate-500 dark:text-nx-mist">فهرست ماژول‌های ERP</span>
-          )}
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            className="p-1.5 text-slate-500 hover:text-nx-navy hover:bg-black/5 rounded-nx-btn transition dark:text-nx-mist dark:hover:text-white dark:hover:bg-white/5"
-            title={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
-          >
-            <ChevronLeft className={`w-4 h-4 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
-
-        {/* Search (when expanded) */}
-        {!collapsed && (
-          <div className="px-3 py-2">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="flex w-full items-center gap-2 px-3 py-1.5 rounded-lg bg-black/5 text-slate-500 text-xs transition hover:bg-black/10 dark:bg-nx-mist/10 dark:text-nx-mist dark:hover:bg-nx-mist/20"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>جستجو... ⌘K</span>
-            </button>
+    return (
+    <SidebarProvider
+      open={!collapsed}
+      onOpenChange={(value) => setCollapsed(!value)}
+      shortcut={false}
+      breakpoint={1024}
+      className="flex-1 min-h-0 overflow-hidden bg-transparent"
+      style={
+        {
+          '--lg-sidebar-width': '256px',
+          '--lg-sidebar-width-icon': '64px',
+        } as React.CSSProperties
+      }
+      dir="rtl"
+    >
+      {/* ─── ERP sidebar: Glisse Sidebar parts, on the right in RTL ─── */}
+      {isDesktop && (
+      <Sidebar side="start" collapsible="icon" className="nx-sidebar h-full">
+        <SidebarHeader className="px-2 pt-2 pb-4">
+          <div className={`flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-start'}`}>
+            <SidebarTrigger className="text-slate-500 dark:text-nx-mist" />
           </div>
-        )}
+        </SidebarHeader>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5">
+        <SidebarContent className="nx-sidebar px-1.5">
+          <span
+            ref={lensRef}
+            aria-hidden="true"
+            className={`nx-sidebar-lens ${lens.show ? 'opacity-100' : 'opacity-0'} ${
+              lensPlaced ? '' : 'nx-sidebar-lens--instant'
+            }`}
+            style={{ top: lens.top, left: lens.left, width: lens.width, height: lens.height }}
+          />
           {sections.map((section) => {
             const isExpanded = expandedSections[section.id]
             const hasActive = section.items.some((item) =>
@@ -160,61 +248,64 @@ export default function ERPLayout() {
             )
 
             return (
-              <div key={section.id}>
-                {/* Section Header */}
+              <SidebarGroup key={section.id} className="p-0">
                 {!collapsed && (
-                  <button
+                  <SidebarGroupLabel
+                    ref={(el: HTMLElement | null) => {
+                      sectionAnchors.current[section.id] = el
+                    }}
                     onClick={() => toggleSection(section.id)}
-                    className={`
-                      w-full flex items-center justify-between px-3 py-1.5
-                      text-[11px] font-semibold uppercase tracking-wider
-                      ${hasActive ? 'text-nx-teal dark:text-nx-blue' : 'text-slate-500 dark:text-nx-mist'}
-                      hover:text-nx-navy dark:hover:text-white transition rounded-nx-btn
-                    `}
+                    className={`cursor-pointer select-none uppercase tracking-wider ${
+                      hasActive ? 'text-nx-teal dark:text-nx-blue' : ''
+                    }`}
                   >
-                    <span>{section.label}</span>
+                    <span className="flex-1">{section.label}</span>
                     <ChevronDown
-                      className={`w-3 h-3 transition-transform ${isExpanded ? '' : '-rotate-90'}`}
+                      className={`h-3 w-3 transition-transform ${isExpanded ? '' : '-rotate-90'}`}
                     />
-                  </button>
+                  </SidebarGroupLabel>
                 )}
 
-                {/* Section Items */}
-                {(collapsed || isExpanded) && (
-                  <div className="space-y-0.5">
-                    {section.items.map((item) => (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        end={item.end}
-                        className={({ isActive }) =>
-                          `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
-                            isActive
-                              ? 'bg-nx-teal/10 text-nx-teal border border-nx-teal/30 dark:bg-nx-blue/10 dark:text-nx-blue dark:border-nx-blue/30'
-                              : 'text-slate-600 hover:bg-black/5 hover:text-nx-navy dark:text-nx-mist dark:hover:bg-white/5 dark:hover:text-white'
-                          } ${collapsed ? 'justify-center' : ''}`
-                        }
-                        title={collapsed ? item.label : undefined}
-                      >
-                        <item.icon className="w-4 h-4 flex-shrink-0" />
-                        {!collapsed && <span>{item.label}</span>}
-                      </NavLink>
-                    ))}
-                  </div>
-                )}
-              </div>
+                {/* Section items morph out of their group label */}
+                <MorphReveal
+                  open={collapsed || Boolean(isExpanded)}
+                  anchorRef={{ current: sectionAnchors.current[section.id] }}
+                  scale={collapsed ? 1 : 0.7}
+                  durationMs={220}
+                >
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {section.items.map((item) => {
+                        const active = item.end
+                          ? location.pathname === item.to
+                          : location.pathname.startsWith(item.to) && item.to !== '/erp'
+                        return (
+                          <SidebarMenuItem key={item.to} data-nx-active={active ? '1' : undefined}>
+                            <SidebarMenuButton
+                              isActive={active}
+                              tooltip={item.label}
+                              render={<NavLink to={item.to} end={item.end} />}
+                            >
+                              <item.icon aria-hidden="true" />
+                              <span>{item.label}</span>
+                            </SidebarMenuButton>
+                          </SidebarMenuItem>
+                        )
+                      })}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </MorphReveal>
+              </SidebarGroup>
             )
           })}
-        </nav>
-
-      </aside>
+        </SidebarContent>
+      </Sidebar>
+      )}
 
       {/* ─── Main Content ─────────────────────────────── */}
-      <main
-        className={`flex-1 min-w-0 w-full overflow-x-hidden mr-0 ${collapsed ? 'lg:mr-16' : 'lg:mr-64'} pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0 transition-all duration-300`}
-      >
+      <SidebarInset className="min-w-0 overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0">
         {activeSection && (
-          <nav className="hidden lg:flex items-center gap-2 text-xs px-8 pt-5 text-slate-500 dark:text-nx-mist">
+          <nav className="hidden lg:flex items-center gap-2 text-xs px-5 pt-4 text-slate-500 dark:text-nx-mist">
             <span>خانه</span>
             <span>/</span>
             <span className="text-nx-navy dark:text-white font-medium">{activeSection.label}</span>
@@ -226,10 +317,10 @@ export default function ERPLayout() {
             )}
           </nav>
         )}
-        <div className="px-3 py-4 sm:px-4 lg:px-8 lg:py-6">
+        <div className="w-full px-3 py-4 sm:px-4 lg:px-5 lg:py-4">
           <Outlet />
         </div>
-      </main>
+      </SidebarInset>
 
       {/* ─── Global Mobile Bottom Navigation Bar ─────────────────── */}
       <MobileAppNavBar />
@@ -237,6 +328,6 @@ export default function ERPLayout() {
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <QuickCreateButton />
       <FloatingChatWidget positionClass="bottom-7 left-24" />
-    </div>
+    </SidebarProvider>
   )
 }

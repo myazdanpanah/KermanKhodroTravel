@@ -2,9 +2,10 @@
  * KPIs Page — View and manage Key Performance Indicators
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, TrendingUp, TrendingDown, Minus, Target } from 'lucide-react';
+import { Plus, TrendingUp, TrendingDown, Minus, Target } from 'lucide-react';
 import { reportingApi, KPI, KPISummary } from '../../api/reporting';
 import { useToast } from '../../components/Toast';
+import { Select, Spinner, SearchInput } from '../../components/ui'
 
 const MODULE_LABELS: Record<string, string> = {
   finance: 'مالی', inventory: 'انبار', purchasing: 'خرید', sales: 'فروش',
@@ -96,9 +97,9 @@ export default function KPIsPage() {
             <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
             <div><label className="block text-xs text-nx-mist mb-1">کد *</label><input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
             <div><label className="block text-xs text-nx-mist mb-1">ماژول</label>
-              <select value={form.module} onChange={e => setForm({ ...form, module: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
+              <Select value={form.module} onChange={e => setForm({ ...form, module: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
                 {Object.entries(MODULE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </div>
             <div><label className="block text-xs text-nx-mist mb-1">فرمول</label><input type="text" value={form.formula} onChange={e => setForm({ ...form, formula: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
             <div><label className="block text-xs text-nx-mist mb-1">هدف</label><input type="number" value={form.target_value} onChange={e => setForm({ ...form, target_value: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
@@ -112,20 +113,16 @@ export default function KPIsPage() {
       )}
 
       <div className="flex gap-3">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-            className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-        </div>
-        <select value={filterModule} onChange={e => setFilterModule(e.target.value)} className="px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
+        <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm flex-1" />
+        <Select value={filterModule} onChange={e => setFilterModule(e.target.value)} className="px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
           <option value="">همه ماژول‌ها</option>
           {Object.entries(MODULE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        </Select>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
-          <div className="col-span-3 flex items-center justify-center h-32"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-nx-warning-500" /></div>
+          <div className="col-span-3 flex items-center justify-center h-32"><Spinner size="md" /></div>
         ) : filtered.length === 0 ? (
           <div className="col-span-3 text-center py-8 text-nx-mist text-sm">هیچ شاخصی یافت نشد</div>
         ) : (

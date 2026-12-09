@@ -1,25 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  ArrowRight,
-  Play,
-  RefreshCw,
-  Copy,
-  Download,
-  Table,
-  Search,
-  ChevronRight,
-  ChevronLeft,
-  Terminal,
-  ShieldAlert,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowRight, Play, RefreshCw, Copy, Download, Table, ChevronRight, ChevronLeft, Terminal, ShieldAlert, Sparkles } from 'lucide-react'
 import CodeMirror from '@uiw/react-codemirror'
 import { sql } from '@codemirror/lang-sql'
 import { oneDark } from '@codemirror/theme-one-dark'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
+import { Select, SearchInput } from '../components/ui'
 
 export default function SqlEditorPage() {
   const [searchParams] = useSearchParams()
@@ -185,7 +173,7 @@ export default function SqlEditorPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <select
+            <Select
               value={source}
               onChange={(e) => setSource(e.target.value)}
               className="px-3 py-1.5 text-xs font-semibold border border-slate-200 dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy-elevated text-slate-800 dark:text-white rounded-xl outline-none focus:ring-2 focus:ring-nx-blue"
@@ -195,7 +183,7 @@ export default function SqlEditorPage() {
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <button
               onClick={executeQuery}
@@ -235,16 +223,7 @@ export default function SqlEditorPage() {
 
               {/* Table search */}
               <div className="p-2.5 border-b border-slate-200 dark:border-nx-navy-border shrink-0">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5" />
-                  <input
-                    type="text"
-                    placeholder="فیلتر نام جدول..."
-                    value={tableSearch}
-                    onChange={(e) => setTableSearch(e.target.value)}
-                    className="w-full pr-8 pl-2 py-1.5 bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-nx-blue"
-                  />
-                </div>
+                <SearchInput value={tableSearch} onChange={setTableSearch} placeholder="فیلتر نام جدول..." />
               </div>
 
               {/* Table list */}

@@ -2,9 +2,10 @@
  * Recruitment Page
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, Briefcase, Users } from 'lucide-react';
+import { Plus, Briefcase, Users } from 'lucide-react';
 import { hrApi, Recruitment, Candidate } from '../../api/hr';
 import { useToast } from '../../components/Toast';
+import { Spinner, SearchInput } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   open: { label: 'باز', color: 'bg-nx-teal/10 text-nx-teal' },
@@ -94,11 +95,7 @@ export default function RecruitmentPage() {
         </div>
       )}
 
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-        <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-          className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm" />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Jobs */}
@@ -107,7 +104,7 @@ export default function RecruitmentPage() {
             <h3 className="text-sm font-semibold text-nx-navy dark:text-white">آگهی‌های شغلی</h3>
           </div>
           {loading ? (
-            <div className="flex items-center justify-center h-32"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-nx-blue" /></div>
+            <div className="flex items-center justify-center h-32"><Spinner size="md" /></div>
           ) : filteredJobs.length === 0 ? (
             <div className="text-center py-8 text-nx-mist text-sm">هیچ آگهی‌ای یافت نشد</div>
           ) : (

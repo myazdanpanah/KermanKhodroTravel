@@ -186,7 +186,12 @@ class User(AbstractUser):
 
     role = models.CharField(max_length=50, choices=ROLE_CHOICES, default="sales")
     department = models.CharField(max_length=100, blank=True, default="")
+    # Contact details the user keeps on their own settings page.
+    phone = models.CharField(max_length=20, blank=True, default="", verbose_name="موبایل")
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
+    signature = models.ImageField(
+        upload_to="signatures/", blank=True, null=True, verbose_name="اسکن امضا"
+    )
 
     # Org hierarchy links
     company = models.ForeignKey(
@@ -242,6 +247,11 @@ class User(AbstractUser):
     can_manage_circulars = models.BooleanField(default=False, verbose_name="مدیریت بخش‌نامه‌ها")
     can_view_operational_docs = models.BooleanField(default=False, verbose_name="مشاهده اسناد عملیاتی")
     can_manage_operational_docs = models.BooleanField(default=False, verbose_name="مدیریت اسناد عملیاتی")
+    is_office_manager = models.BooleanField(
+        default=False,
+        verbose_name="مدیر اداری",
+        help_text="ثبت و تأیید نهایی مرخصی و ماموریت در اتوماسیون اداری",
+    )
 
     last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name="آخرین بازدید")
 

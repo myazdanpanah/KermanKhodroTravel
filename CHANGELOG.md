@@ -2,6 +2,42 @@
 
 All notable changes to the Nexivo platform are documented here.
 
+## [Unreleased] — December 9, 2026
+
+### 🎨 کیت رابط کاربری مشترک روی Glisse (Liquid Glass) و یکدست‌سازی کل سامانه
+- **کیت واحد UI (`frontend/src/components/ui/index.tsx`)** — افزودن مجموعهٔ مشترک ساخته‌شده روی کتابخانهٔ `glisse` شامل `Button`، `Dialog`، `Modal`، `Select`، `ComboBox`، `SearchInput`، `Surface`، `SurfaceHeader`، `PageHeader`، `StatCard`، `StatusPill`، `Chip`، `SegmentedTabs`، `FilterTabs`، `FilterBar`، `ContextMenuArea`، `Field`، `Switch`، `EmptyState`، `Skeleton`، `TableLoading`، `Spinner` و `Progress`. تمام صفحات تنظیمات، اداری، CRM، مالی، BI و پیام‌رسان از همین قطعات ساخته می‌شوند و دکمه، کارت، تب و دیالوگ دست‌ساز باقی نمانده است.
+- **واریانت `bare` در `Button`** — افزودن واریانت بومی و بدون شیشه برای ردیف‌ها و کارت‌های کلیک‌شدنی (نتایج جستجو، ردیف نامه، کارت آمار میزکار) تا این المان‌ها ظاهر دکمه نگیرند اما همچنان از کیت استفاده کنند.
+- **منوی راست‌کلیک مشترک (`ContextMenuArea`)** — یک پیاده‌سازی واحد برای منوی ردیف گفتگو، ردیف پیام، کارت داشبورد و سرصفحه‌ها به جای چند منوی پراکنده.
+- **نوار فیلتر تک‌خطی (`FilterBar` و `FilterTabs`)** — یکسان‌سازی نوار جستجو و فیلترهای CRM و اتوماسیون اداری در یک ردیف واحد با اسکرول افقی در عرض موبایل.
+- **حذف تمام دکمه‌های خارج از کیت** — `OfficialLetterPrintModal` (۲۵ دکمه)، `LetterTemplateSelector` (۳ دکمه)، `CorrespondenceListPage` (ردیف نامه با `bare`) و `WorkbenchPage` (کارت‌های آماری و ردیف نامه) به `Button` کیت منتقل شدند؛ هیچ تگ `<button>` دست‌ساز در این صفحات نمانده است.
+
+### 🏠 بازطراحی لانچر و ورود یکپارچه
+- **لانچر جدید (`LauncherPage` و `pages/launcher.css`)** — چیدمان هیرو با آسمان آبی و تصویر مقصد (`public/launcher/`)، تایلهای ماژول شیشه‌ای، انتخاب‌گر ماژول، و نسخهٔ موبایل و تم تاریک هماهنگ با هویت سازمانی.
+- **هدر و پوستهٔ یکپارچه (`AppShellLayout` و `AccountMenu`)** — هدر ثابت با منوی حساب کاربری (`AccountMenu`)، آواتار (`UserAvatar`) و شمارندهٔ کاربران آنلاین (`GET /api/v1/auth/online-users/`).
+
+### 🔒 قفل نشست و اعلان‌های پس‌زمینه
+- **قفل نشست (`SessionLockScreen` و `sessionLockStore`)** — قفل فوری صفحه با نگه‌داشتن وضعیت در `sessionStorage` (قفل پس از رفرش باقی می‌ماند) و بازگشایی با رمز کاربر؛ همراه با پخش زنگ هشدار (`notificationChime`) و شمارندهٔ خوانده‌نشده در عنوان تب.
+- **کش درخواست‌های تکراری (`lib/apiCache.ts`) و قفل اکشن (`lib/useActionLock.ts`)** — کاهش درخواست‌های تکراری و جلوگیری از ثبت دوبارهٔ عملیات (دوبار کلیک) در فرم‌ها و دکمه‌های تأیید.
+
+### 📬 اداری: مرخصی و ماموریت، رزرو هتل و امضای دیجیتال
+- **فرم درخواست مرخصی و ماموریت (`StaffRequest`، `StaffRequestApproval` و `pages/office/StaffRequestsPage.tsx`)** — ثبت درخواست با نوع مرخصی/ماموریت، بازهٔ شمسی ساعتی و روزانه، حداقل و حداکثر ساعت مجاز از تنظیمات دبیرخانه (`StaffRequestMeta`)، گردش تأیید چند مرحله‌ای و وضعیت‌های در انتظار/تأیید/رد/لغو. مسیرها: `/erp/office/leave` و `/erp/office/missions`؛ اندپوینت‌ها: `staff-requests/`، `staff-requests/meta/`، `approve/`، `reject/` و `cancel/`.
+- **فرم و چاپ رزرو هتل (`HotelReservationForm` و `HotelReservationView`)** — ثبت نام مسافران، تاریخ شمسی ورود و خروج، تعداد شب و اتاق (یک‌نفره/دونفره/سوئیت)، انتخاب خدمات (اقامت، صبحانه، ناهار، شام، VIP)، ملاحظات و تلفن تماس، با پیش‌نمایش و پرینت نامهٔ رسمی رزرو.
+- **کتابخانهٔ امضا (`User.signature` و اندپوینت‌های `office/signatures/`)** — بارگذاری و حذف تصویر امضای هر کاربر و انتخاب خودکار صاحب امضا از ساختار سازمانی در سربرگ نامه.
+- **شمارهٔ تماس کاربر (`User.phone`)** و ورودی شماره با نرمال‌سازی ارقام فارسی/عربی (`lib/phone.ts`).
+- **انتخاب‌گر ساختاری کاربران (`HierarchicalUserSelect` و `CounterpartyOrgInput`)** — انتخاب گیرنده بر اساس چارت سازمانی و طرف حساب با جستجوی زنده.
+
+### 💬 پیام‌رسان: کانال اطلاع‌رسانی و مدیریت اعضا
+- **کانال اطلاع‌رسانی (`Conversation.kind = CHANNEL`، `messaging/0002_conversation_kind_channel`)** — ایجاد کانال فقط برای مدیران سازمان (`admin`, `ceo` یا دارندهٔ `can_manage_users`)، انتشار پیام فقط برای `OWNER`/`MODERATOR`/مدیر، و برچسب‌گذاری کانال در فهرست گفتگوها.
+- **مدیریت نقش اعضا** — ارتقا و عزل ادمین/مدیر گروه از طریق `PATCH /api/v1/messaging/conversations/<id>/members/<user_id>/`.
+- **دیالوگ افزودن عضو** — حذف اعضای فعلی از فهرست هم در سرور (`?exclude=`) و هم در کلاینت، جستجو با تأخیر ۲۵۰ میلی‌ثانیه، لیست با ارتفاع ثابت و اسکرول مستقل برای دایرکتوری‌های بزرگ.
+- **متادیتای فهرست گفتگوها** — برای کانال/گروه به جای «آخرین بازدید» برچسب کانال و «N عضو» در همان خط و همان عرض موبایل نمایش داده می‌شود؛ «آخرین بازدید» فقط برای گفتگوی مستقیم رندر می‌گردد.
+
+### 🗄 مهاجرت‌ها (همه اعمال‌شده)
+- `accounts.0014_user_signature`، `accounts.0015_user_is_office_manager`، `accounts.0016_user_phone`.
+- `office.0008_correspondence_extra_data`، `office.0009_correspondence_draft_alert_sent_and_more`، `office.0010_staffrequest_staffrequestapproval_and_more`.
+- `messaging.0002_conversation_kind_channel`.
+- بررسی وضعیت: `manage.py migrate` → «No migrations to apply»؛ `manage.py makemigrations --check` → «No changes detected».
+
 ## [Unreleased] — December 1, 2026
 
 ### 📝 اتوماسیون اداری، استودیو طراحی درگ‌اند‌دراپ سربرگ و خروجی PDF

@@ -1,10 +1,14 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, Link } from 'react-router-dom'
 import { Bell, Check, CheckCheck, X, Trash2, ExternalLink } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from './Toast'
 import { playOfficeChime } from '../utils/sound'
+import { dedupeGet } from '../lib/apiCache'
 import { resolveNotificationRoute } from '../utils/notificationNavigation'
+import MorphReveal from './MorphReveal'
+import { Button } from 'glisse'
 
 interface Notification {
   id: number
@@ -25,6 +29,7 @@ export default function NotificationBell() {
   const { toast } = useToast()
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
+  const panelWrapRef = useRef<HTMLDivElement>(null)
   const prevUnreadRef = useRef<number | null>(null)
   const baseTitleRef = useRef<string>(typeof document !== 'undefined' ? document.title.replace(/^\([۰-۹0-9]+\)\s*/, '') : '')
 
@@ -57,9 +62,10 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!open) return
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
+      const target = e.target as Node
+      // The panel lives in a portal, so it is not inside the trigger's subtree.
+      if (ref.current?.contains(target) || panelWrapRef.current?.contains(target)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
@@ -67,7 +73,7 @@ export default function NotificationBell() {
 
   const fetchNotifications = async () => {
     try {
-      const res = await api.get('/dashboards/notifications/')
+      const res = await dedupeGet('dashboards/notifications', () => api.get('/dashboards/notifications/'))
       const list = res.data.notifications || []
       const newCount = res.data.unread_count || 0
 
@@ -158,35 +164,151 @@ export default function NotificationBell() {
     return `${Math.floor(diff / 86400)} روز پیش`
   }
 
+  // The dropdown grows out of the bell and collapses back into it.
+  const bellRef = useRef<HTMLButtonElement>(null)
+
+  // The bar is frosted, and a backdrop-filter turns its box into the containing
+  // block (and backdrop root) of everything inside it. A panel left in place
+  // would therefore be clipped to the bar and would have no page behind it to
+  // blur, so it is mounted on body and parked under the bell by measurement.
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
+  const place = () => {
+    const bell = bellRef.current?.getBoundingClientRect()
+    if (!bell) return
+    const header = document.querySelector('header')?.getBoundingClientRect()
+    const vw = window.innerWidth
+    const mobile = vw < 640
+    const width = mobile ? vw - 32 : 384
+    const top = mobile
+      ? Math.max(bell.bottom + 8, (header?.bottom ?? 0) + 6)
+      : bell.bottom + 10
+    const left = mobile ? 16 : Math.max(8, Math.min(bell.left, vw - width - 8))
+    setPos({ top: Math.round(top), left: Math.round(left), width })
+  }
+
+  // Placed once while closed: the panel is then already mounted, so opening it
+  // animates out of the bell instead of mounting in its final spot.
+  useEffect(() => {
+    place()
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const follow = () => place()
+    window.addEventListener('resize', follow)
+    window.addEventListener('scroll', follow, true)
+    return () => {
+      window.removeEventListener('resize', follow)
+      window.removeEventListener('scroll', follow, true)
+    }
+  }, [open])
+
+  const toggle = () => {
+    const next = !open
+    // Placed before the panel mounts, so it morphs from its real resting spot.
+    if (next) place()
+    setOpen(next)
+    if (next) {
+      setLoading(true)
+      fetchNotifications().finally(() => setLoading(false))
+    }
+  }
+
+  const panel = useMemo(
+    () =>
+      pos &&
+      createPortal(
+        <div
+          ref={panelWrapRef}
+          data-nx-bell-panel=""
+          className="fixed z-[60]"
+          dir="rtl"
+          style={{ top: pos.top, left: pos.left, width: pos.width }}
+        >
+          <MorphReveal
+            open={open}
+            anchorRef={bellRef}
+            scale={0.55}
+            durationMs={220}
+            className="w-full bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border rounded-2xl shadow-2xl overflow-hidden"
+          >
+            <BellPanel
+              loading={loading}
+              notifications={notifications}
+              unreadCount={unreadCount}
+              onClose={() => setOpen(false)}
+              onOpenNotification={openNotification}
+              onMarkAll={markAllAsRead}
+              onClearRead={clearReadNotifications}
+              onMarkRead={markAsRead}
+              timeAgo={timeAgo}
+              getTypeIcon={getTypeIcon}
+            />
+          </MorphReveal>
+        </div>,
+        // Out of the bar, but still inside the app's glass/theme scope: a body
+        // portal would lose the dark palette and the frost recipe.
+        document.querySelector('.nx-glass-scope') ?? document.body
+      ),
+    [pos, open, loading, notifications, unreadCount]
+  )
+
   return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => {
-          setOpen(!open)
-          if (!open) {
-            setLoading(true)
-            fetchNotifications().finally(() => setLoading(false))
-          }
-        }}
-        className="relative p-2 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-xl transition"
-        title="اعلان‌ها"
-      >
-        <Bell className="w-5 h-5" />
+    <>
+      <div className="relative" ref={ref}>
+        <Button
+          ref={bellRef}
+          size="md"
+          aria-label={unreadCount > 0 ? `اعلان‌ها، ${unreadCount} خوانده‌نشده` : 'اعلان‌ها'}
+          title="اعلان‌ها"
+          aria-expanded={open}
+          onClick={toggle}
+          icon={<Bell aria-hidden="true" />}
+        />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-nx-danger-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+          <span className="pointer-events-none absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nx-danger-500 px-1 text-[9px] font-bold text-white shadow-sm">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
-      </button>
+      </div>
+      {panel}
+    </>
+  )
+}
 
-      {open && (
-        <div className="fixed inset-x-4 top-16 sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-96 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border rounded-2xl shadow-2xl z-50 overflow-hidden" dir="rtl">
+interface BellPanelProps {
+  loading: boolean
+  notifications: Notification[]
+  unreadCount: number
+  onClose: () => void
+  onOpenNotification: (n: Notification) => void
+  onMarkAll: () => void
+  onClearRead: () => void
+  onMarkRead: (id: number) => void
+  timeAgo: (d: string) => string
+  getTypeIcon: (t: string) => string
+}
+
+function BellPanel({
+  loading,
+  notifications,
+  unreadCount,
+  onClose,
+  onOpenNotification,
+  onMarkAll,
+  onClearRead,
+  onMarkRead,
+  timeAgo,
+  getTypeIcon,
+}: BellPanelProps) {
+  return (
+    <>
           <div className="flex items-center justify-between px-4 py-3 border-b border-nx-border dark:border-nx-navy-border">
             <h3 className="font-bold text-sm text-nx-navy dark:text-slate-100">اعلان‌ها</h3>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
                 <button
-                  onClick={markAllAsRead}
+                  onClick={onMarkAll}
                   className="flex items-center gap-1 text-xs text-nx-blue dark:text-blue-400 hover:underline font-medium"
                   title="علامت‌گذاری همه به‌عنوان خوانده‌شده"
                 >
@@ -196,7 +318,7 @@ export default function NotificationBell() {
               )}
               {notifications.some((n) => n.is_read) && (
                 <button
-                  onClick={clearReadNotifications}
+                  onClick={onClearRead}
                   className="flex items-center gap-1 text-xs text-slate-500 hover:text-rose-500 dark:text-nx-mist dark:hover:text-rose-400 font-medium transition"
                   title="پاک‌سازی پیام‌های خوانده‌شده"
                 >
@@ -204,7 +326,7 @@ export default function NotificationBell() {
                   پاک‌سازی
                 </button>
               )}
-              <button onClick={() => setOpen(false)} className="p-1 text-nx-mist hover:text-slate-700 dark:hover:text-white">
+              <button onClick={onClose} className="p-1 text-nx-mist hover:text-slate-700 dark:hover:text-white">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -225,7 +347,7 @@ export default function NotificationBell() {
                   className={`px-4 py-3 border-b border-nx-mist/70 dark:border-nx-navy-border hover:bg-white dark:hover:bg-nx-navy-elevated transition cursor-pointer ${
                     !n.is_read ? 'bg-nx-blue/10 dark:bg-nx-blue/20' : ''
                   }`}
-                  onClick={() => openNotification(n)}
+                  onClick={() => onOpenNotification(n)}
                 >
                   <div className="flex items-start gap-3">
                     <span className="text-lg mt-0.5">{getTypeIcon(n.type)}</span>
@@ -242,7 +364,7 @@ export default function NotificationBell() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation()
-                          markAsRead(n.id)
+                          onMarkRead(n.id)
                         }}
                         className="p-1 text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30 rounded transition flex-shrink-0"
                         title="خوانده شد"
@@ -259,15 +381,13 @@ export default function NotificationBell() {
           <div className="p-2 border-t border-nx-border dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40 text-center">
             <Link
               to="/erp/notifications"
-              onClick={() => setOpen(false)}
+              onClick={onClose}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-nx-blue dark:text-blue-400 hover:underline py-1 px-3"
             >
               <span>مشاهده و بایگانی همه اعلانات</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
-        </div>
-      )}
-    </div>
+    </>
   )
 }

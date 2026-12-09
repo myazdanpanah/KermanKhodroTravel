@@ -14,6 +14,7 @@ export interface CompanyFont {
 }
 
 let cached: CompanyFont[] | null = null;
+let pending: Promise<CompanyFont[]> | null = null;
 
 export function getCachedFonts(): CompanyFont[] {
   return cached || [];
@@ -21,14 +22,23 @@ export function getCachedFonts(): CompanyFont[] {
 
 export async function loadCompanyFonts(force = false): Promise<CompanyFont[]> {
   if (cached && !force) return cached;
+  // Two callers on the first paint (shell + a viewer) share one request.
+  if (pending) return pending;
+  pending = (async () => {
+    try {
+      const response = await api.get<CompanyFont[]>('/auth/fonts/');
+      cached = response.data || [];
+    } catch {
+      cached = cached || [];
+    }
+    applyCompanyFonts(cached ?? []);
+    return cached ?? [];
+  })();
   try {
-    const response = await api.get<CompanyFont[]>('/auth/fonts/');
-    cached = response.data || [];
-  } catch {
-    cached = cached || [];
+    return await pending;
+  } finally {
+    pending = null;
   }
-  applyCompanyFonts(cached);
-  return cached;
 }
 
 /** Rewrite the injected stylesheet; harmless when nothing is uploaded. */

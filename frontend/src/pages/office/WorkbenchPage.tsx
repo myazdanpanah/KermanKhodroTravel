@@ -10,6 +10,7 @@ import {
 import { officeApi, Letter, WorkbenchSummary } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import { formatJalali } from '../../lib/jalali';
+import { Button, PageHeader } from '../../components/ui';
 
 const TYPE_LABEL: Record<string, string> = { incoming: 'وارده', outgoing: 'صادره', internal: 'داخلی', contract: 'قرارداد' };
 const PRIORITY_LABEL: Record<string, string> = { low: 'کم', normal: 'عادی', high: 'زیاد', urgent: 'فوری' };
@@ -68,26 +69,25 @@ export default function WorkbenchPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-nx-navy dark:text-white">میزکار اداری</h1>
-          <p className="mt-1 text-sm text-nx-mist">نمای کلی مکاتبات، اقدام‌های باز و وضعیت کارتابل شما</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => navigate('/erp/office/correspondence')}
-            className="flex items-center gap-2 rounded-lg border border-nx-border px-4 py-2 text-sm text-nx-navy dark:border-nx-navy-border dark:text-white">
-            همهٔ نامه‌ها <ArrowLeft className="h-4 w-4" />
-          </button>
-          <button onClick={() => navigate('/erp/office/correspondence?new=1')}
-            className="flex items-center gap-2 rounded-lg bg-nx-blue px-4 py-2 text-sm font-medium text-white hover:opacity-90">
-            <Plus className="h-4 w-4" /> نامه جدید
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="میزکار اداری"
+        subtitle="نمای کلی مکاتبات، اقدام‌های باز و وضعیت کارتابل شما"
+        icon={Inbox}
+        actions={
+          <>
+            <Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/erp/office/correspondence')}>
+              همهٔ نامه‌ها
+            </Button>
+            <Button icon={Plus} onClick={() => navigate('/erp/office/correspondence?new=1')}>
+              نامه جدید
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <button key={card.key} className={CARD}
+          <Button key={card.key} variant="bare" className={`${CARD} !block w-full`}
             onClick={() => navigate(`/erp/office/correspondence?bucket=${card.bucket}`)}>
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -101,7 +101,7 @@ export default function WorkbenchPage() {
                 <card.icon className="h-5 w-5" />
               </span>
             </div>
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -111,8 +111,7 @@ export default function WorkbenchPage() {
             <h2 className="text-sm font-semibold text-nx-navy dark:text-white">نامه‌های اخیر کارتابل</h2>
             <p className="mt-0.5 text-[11px] text-nx-mist">آخرین نامه‌های در دسترس شما</p>
           </div>
-          <button onClick={() => navigate('/erp/office/correspondence')}
-            className="text-xs text-nx-blue hover:opacity-70">مشاهدهٔ همه</button>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/erp/office/correspondence')}>مشاهدهٔ همه</Button>
         </div>
 
         {loading ? (
@@ -123,7 +122,7 @@ export default function WorkbenchPage() {
           <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
             {recent.map((letter) => (
               <li key={letter.id}>
-                <button onClick={() => navigate(`/erp/office/correspondence/${letter.id}`)}
+                <Button variant="bare" onClick={() => navigate(`/erp/office/correspondence/${letter.id}`)}
                   className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-right hover:bg-nx-blue/5">
                   <span className="nx-number rounded bg-black/5 px-2 py-1 text-[11px] text-nx-mist dark:bg-white/10">
                     {letter.registration_number || 'پیش‌نویس'}
@@ -137,7 +136,7 @@ export default function WorkbenchPage() {
                   </span>
                   <span className="text-xs text-nx-mist">{STATUS_LABEL[letter.current_status]}</span>
                   <span className="text-xs text-nx-mist">{formatJalali(letter.created_at) || '—'}</span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

@@ -1,22 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  Database,
-  Table,
-  Server,
-  Plus,
-  RefreshCw,
-  Search,
-  ChevronRight,
-  HardDrive,
-  Terminal,
-  ShieldCheck,
-  ShieldAlert,
-  Edit3,
-} from 'lucide-react'
+import { Database, Table, Server, Plus, RefreshCw, ChevronRight, HardDrive, Terminal, ShieldCheck, ShieldAlert, Edit3 } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
+import { SearchInput } from '../components/ui'
 
 interface DatabaseEntry {
   id: number
@@ -203,18 +191,11 @@ export default function DatabaseManagerPage() {
           </div>
 
           {/* Search bar */}
-          <div className="relative flex-1 md:max-w-xs">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="جستجو در نام جداول..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pr-10 pl-10 py-2 bg-slate-50 dark:bg-nx-navy-elevated border border-slate-200 dark:border-nx-navy-border rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-nx-blue outline-none transition"
-            />
+          <div className="flex flex-1 items-center gap-2 md:max-w-xs">
+            <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="جستجو در نام جداول..." />
             <button
               onClick={loadAll}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-nx-blue transition"
+              className="shrink-0 p-1 text-slate-400 hover:text-nx-blue transition"
               title="بازخوانی داده‌ها"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-nx-blue' : ''}`} />

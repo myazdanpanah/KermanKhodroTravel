@@ -4,6 +4,8 @@ import { useAuthStore } from '../store/authStore'
 import { useToast } from './Toast'
 import { Plus, GripVertical, Pencil, Check, Copy, Trash2, Download, Upload, Shield, MoreVertical, X } from 'lucide-react'
 import api from '../api/client'
+import { confirmAction } from './ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
 
 const ROLE_OPTIONS = [
   { value: 'ceo', label: 'مدیرعامل' },
@@ -75,13 +77,19 @@ export default function PageNavBar() {
     }
   }
 
-  const handleDeletePage = async (pageId: string) => {
+  const { busy, runOnce } = useActionLock()
+  const handleDeletePage = (pageId: string) => runOnce(async () => {
     if (!dashboardId || isEffectiveDesignLocked) return
     if (pages.length <= 1) {
       toast('امکان حذف آخرین صفحه وجود ندارد', 'error')
       return
     }
-    if (!window.confirm('آیا از حذف این صفحه و تمام نمودارهای آن اطمینان دارید؟ این عمل غیرقابل بازگشت است.')) {
+    if (
+      !(await confirmAction({
+        title: 'حذف صفحه',
+        message: 'آیا از حذف این صفحه و تمام نمودارهای آن اطمینان دارید؟ این عمل غیرقابل بازگشت است.',
+      }))
+    ) {
       return
     }
     try {
@@ -92,7 +100,7 @@ export default function PageNavBar() {
     } catch {
       toast('خطا در حذف صفحه', 'error')
     }
-  }
+  })
 
   const handleDuplicatePage = async (pageId: string) => {
     if (!dashboardId || isEffectiveDesignLocked) return
@@ -276,10 +284,11 @@ export default function PageNavBar() {
   if (visiblePages.length === 0) return null
 
   // Menu item button component
-  const MenuItem = ({ icon: Icon, label, onClick, danger }: { icon: React.ElementType; label: string; onClick: () => void; danger?: boolean }) => (
+  const MenuItem = ({ icon: Icon, label, onClick, danger, disabled }: { icon: React.ElementType; label: string; onClick: () => void; danger?: boolean; disabled?: boolean }) => (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition ${
+      disabled={disabled}
+      className={`flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition disabled:opacity-40 ${
         danger
           ? 'text-nx-danger-600 dark:text-nx-danger-400 hover:bg-nx-danger-50 dark:hover:bg-nx-danger-900/20'
           : 'text-nx-navy dark:text-nx-mist hover:bg-nx-mist/10 dark:hover:bg-nx-navy'
@@ -430,7 +439,7 @@ export default function PageNavBar() {
                   }}
                 />
                 {pages.length > 1 && (
-                  <MenuItem icon={Trash2} label="حذف صفحه" onClick={() => handleDeletePage(menuPage.id)} danger />
+                  <MenuItem icon={Trash2} label="حذف صفحه" onClick={() => handleDeletePage(menuPage.id)} danger disabled={busy} />
                 )}
               </>
             )}

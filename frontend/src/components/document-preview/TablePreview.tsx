@@ -1,5 +1,6 @@
 /** CSV/TSV viewer: delimiter detection, sticky header, search, sort, paging. */
 import { useEffect, useMemo, useState } from 'react';
+import { SearchInput } from '../ui';
 
 function detectDelimiter(line: string): string {
   const counts: Record<string, number> = {
@@ -88,9 +89,13 @@ export default function TablePreview({ blob }: { blob: Blob }) {
   return (
     <div className="nx-uploaded-fonts flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-nx-border px-3 py-2 dark:border-nx-navy-border">
-        <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+        <SearchInput
+          size="sm"
+          className="w-44"
+          value={query}
+          onChange={(value) => { setQuery(value); setPage(1); }}
           placeholder="جستجو در جدول…"
-          className="w-44 rounded-lg border border-nx-border bg-transparent px-2 py-1 text-[11px] dark:border-nx-navy-border dark:text-white" />
+        />
         <span className="text-[10px] text-slate-500 dark:text-nx-mist">
           {body.length.toLocaleString('fa-IR')} ردیف · {header.length.toLocaleString('fa-IR')} ستون
         </span>

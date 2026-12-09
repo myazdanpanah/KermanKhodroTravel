@@ -1,6 +1,7 @@
+import { Button, Dialog, FilterTabs } from '../../components/ui'
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BellRing, Check, Link2, Plus, Trash2, X, Clock, CheckCircle2 } from 'lucide-react';
+import { BellRing, Link2, Plus, Trash2, X, Clock, CheckCircle2 } from 'lucide-react';
 import { officeApi, OfficeMeta, OfficeReminder } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
@@ -162,34 +163,20 @@ export default function RemindersPage() {
             زمان‌بندی یادآور با تاریخ و ساعت و اتصال به اسناد اداری، تراکنش‌های مالی یا پیام‌های اوربیت
           </p>
         </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 rounded-lg bg-nx-blue px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" /> یادآور جدید
-        </button>
+        <Button icon={Plus} onClick={() => setShowForm(true)}>یادآور جدید</Button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {[
-          { key: '', label: 'همه' },
-          { key: 'pending', label: 'در انتظار' },
-          { key: 'triggered', label: 'اعلان شده' },
-          { key: 'done', label: 'انجام شده' },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setStatusFilter(tab.key)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              statusFilter === tab.key
-                ? 'border-nx-blue bg-nx-blue/10 text-nx-blue'
-                : 'border-nx-border text-nx-mist hover:border-nx-blue/40 dark:border-nx-navy-border'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label="وضعیت یادآور"
+        value={statusFilter}
+        onChange={setStatusFilter}
+        items={[
+          { value: '', label: 'همه' },
+          { value: 'pending', label: 'در انتظار' },
+          { value: 'triggered', label: 'اعلان شده' },
+          { value: 'done', label: 'انجام شده' },
+        ]}
+      />
 
       <div className="rounded-xl border border-nx-border bg-white dark:border-nx-navy-border dark:bg-nx-navy">
         {loading ? (
@@ -230,22 +217,18 @@ export default function RemindersPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {r.status !== 'done' && (
-                      <button
-                        type="button"
-                        onClick={() => markDone(r.id)}
-                        className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" /> انجام شد
-                      </button>
+                      <Button variant="secondary" size="sm" icon={CheckCircle2} onClick={() => markDone(r.id)}>
+                        انجام شد
+                      </Button>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={Trash2}
                       onClick={() => remove(r.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                       title="حذف یادآور"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      className="text-nx-danger-600 dark:text-nx-danger-300"
+                    />
                   </div>
                 </li>
               );
@@ -254,19 +237,23 @@ export default function RemindersPage() {
         )}
       </div>
 
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-nx-border bg-white p-6 dark:border-nx-navy-border dark:bg-nx-navy"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-bold text-nx-navy dark:text-white">ثبت یادآور جدید</h2>
-              <button type="button" onClick={() => setShowForm(false)} className="text-nx-mist hover:text-nx-navy">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="space-y-3">
+      <Dialog
+        open={showForm}
+        onOpenChange={setShowForm}
+        title="ثبت یادآور جدید"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowForm(false)}>
+              انصراف
+            </Button>
+            <Button type="submit" form="reminder-form" size="sm" loading={saving}>
+              ثبت یادآور
+            </Button>
+          </>
+        }
+      >
+        <form id="reminder-form" onSubmit={handleSubmit} className="space-y-3">
               <label className="block text-xs text-nx-mist">
                 عنوان یادآور *
                 <input
@@ -298,14 +285,9 @@ export default function RemindersPage() {
                   <span className="text-xs font-medium text-nx-navy dark:text-white">
                     اتصال سند، تراکنش یا مورد CRM (اختیاری)
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setAttachModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-nx-blue/10 px-3 py-1.5 text-xs font-semibold text-nx-blue hover:bg-nx-blue/20 dark:text-nx-teal"
-                  >
-                    <Link2 className="h-3.5 w-3.5" />
+                  <Button variant="secondary" size="sm" icon={Link2} onClick={() => setAttachModalOpen(true)}>
                     انتخاب سند / تراکنش
-                  </button>
+                  </Button>
                 </div>
                 {form.linked_label ? (
                   <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-nx-navy-elevated">
@@ -343,26 +325,8 @@ export default function RemindersPage() {
                   className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
                 />
               </label>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="rounded-lg border border-nx-border px-4 py-2 text-xs text-nx-mist dark:border-nx-navy-border"
-              >
-                انصراف
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex items-center gap-1.5 rounded-lg bg-nx-blue px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
-              >
-                <Check className="h-4 w-4" /> {saving ? 'در حال ثبت…' : 'ثبت یادآور'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+        </form>
+      </Dialog>
 
       <EntityAttachmentModal
         isOpen={attachModalOpen}

@@ -4,9 +4,12 @@ import { useAuthStore } from '../store/authStore'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import {
-  UserPlus, Users, Trash, Shield, History, ChevronDown, ChevronUp, Plus, Tag, Database, X, Pencil, Trash2
+  UserPlus, Users, Trash, Shield, History, ChevronDown, ChevronUp, Plus, Tag, Database, Pencil, Trash2
 } from 'lucide-react'
 import { ALL_ROLES, ROLE_MAP } from '../utils/roles'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
+import { Select, Button, Dialog, SegmentedTabs, inputClass } from '../components/ui'
 
 interface User {
   id: number
@@ -44,6 +47,7 @@ const PERMISSION_ITEMS: { key: string; label: string }[] = [
   { key: 'can_manage_circulars', label: 'ثبت بخش‌نامه‌ها' },
   { key: 'can_view_operational_docs', label: 'مشاهده اسناد عملیاتی' },
   { key: 'can_manage_operational_docs', label: 'ثبت و ویرایش اسناد عملیاتی' },
+  { key: 'is_office_manager', label: 'مدیر اداری (ثبت نهایی مرخصی و ماموریت)' },
 ]
 
 const EMPTY_PERMISSIONS: Record<string, boolean> = Object.fromEntries(
@@ -281,12 +285,13 @@ export default function AdminSettingsPage() {
     }
   }
 
-  const handleDelete = async (u: User) => {
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (u: User) => runOnce(async () => {
     if (u.id === user?.id) {
       toast('امکان حذف خود وجود ندارد', 'error')
       return
     }
-    if (!window.confirm(`آیا از حذف کاربر «${u.username}» اطمینان دارید؟`)) return
+    if (!(await confirmAction({ message: `آیا از حذف کاربر «${u.username}» اطمینان دارید؟` }))) return
 
     try {
       await api.delete(`/auth/users/${u.id}/`)
@@ -295,7 +300,7 @@ export default function AdminSettingsPage() {
     } catch {
       toast('خطا در حذف کاربر', 'error')
     }
-  }
+  })
 
   const handleRoleSubmit = async () => {
     if (!editingRole.value || !editingRole.label) {
@@ -327,8 +332,8 @@ export default function AdminSettingsPage() {
     }
   }
 
-  const handleDeleteRole = async (roleId: number) => {
-    if (!window.confirm('آیا از حذف این نقش اطمینان دارید؟')) return
+  const handleDeleteRole = (roleId: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این نقش اطمینان دارید؟' }))) return
     try {
       await api.delete(`/auth/roles/${roleId}/`)
       toast('نقش حذف شد', 'success')
@@ -336,7 +341,7 @@ export default function AdminSettingsPage() {
     } catch {
       toast('خطا در حذف نقش', 'error')
     }
-  }
+  })
 
   const COLOR_OPTIONS = [
     'bg-nx-mist/10 text-nx-navy',
@@ -351,9 +356,20 @@ export default function AdminSettingsPage() {
     'bg-nx-blue/10 text-nx-blue',
   ]
 
-  const handleClearAll = async () => {
-    if (!window.confirm('⚠️ آیا از حذف تمام داشبوردها و داده‌ها اطمینان دارید؟ این عمل غیرقابل بازگشت است.')) return
-    if (!window.confirm('⚠️ این آخرین هشدار است! تمام داده‌ها حذف خواهند شد. تایید کنید:')) return
+  const handleClearAll = () => runOnce(async () => {
+    const wantsToClear = await confirmAction({
+      title: 'پاک‌کردن همهٔ داشبوردها',
+      message: 'تمام داشبوردها و نمودارهایشان حذف می‌شوند. این عمل غیرقابل بازگشت است.',
+      confirmText: 'ادامه',
+    })
+    if (!wantsToClear) return
+
+    const confirmed = await confirmAction({
+      title: 'تأیید نهایی',
+      message: 'این آخرین هشدار است: تمام داده‌های داشبوردها حذف خواهند شد.',
+      confirmText: 'حذف همه',
+    })
+    if (!confirmed) return
     setClearing(true)
     try {
       await api.delete('/dashboards/clear-all/', { data: { confirm: true } })
@@ -364,7 +380,7 @@ export default function AdminSettingsPage() {
     } finally {
       setClearing(false)
     }
-  }
+  })
 
   if (user?.role !== 'admin' && user?.role !== 'ceo') {
     return null
@@ -378,13 +394,9 @@ export default function AdminSettingsPage() {
             <h1 className="text-xl font-bold text-white">مدیریت کاربران</h1>
             <p className="text-sm text-nx-mist mt-1">ایجاد، ویرایش و حذف نقش‌ها و دسترسی‌ها</p>
           </div>
-          <button
-            onClick={openCreateModal}
-            className="flex items-center gap-2 px-4 py-2 bg-nx-blue text-white rounded-xl hover:bg-nx-blue transition text-sm font-medium"
-          >
-            <UserPlus className="w-4 h-4" />
+          <Button icon={UserPlus} onClick={openCreateModal}>
             کاربر جدید
-          </button>
+          </Button>
         </div>
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -414,29 +426,25 @@ export default function AdminSettingsPage() {
                 <h2 className="font-bold text-nx-danger-700 dark:text-nx-danger-400">منطقه خطر</h2>
                 <p className="text-xs text-nx-danger-400">حذف تمام داشبوردها، صفحات و نمودارها</p>
               </div>
-              <button
-                onClick={handleClearAll}
-                disabled={clearing}
-                className="flex items-center gap-2 px-4 py-2 bg-nx-danger-600 text-white rounded-xl hover:bg-nx-danger-700 transition text-sm font-medium disabled:opacity-50"
-              >
-                <Trash className="w-4 h-4" />
-                {clearing ? 'در حال حذف...' : 'حذف همه داده‌ها'}
-              </button>
+              <Button variant="danger" icon={Trash} onClick={handleClearAll} loading={clearing}>
+                حذف همه داده‌ها
+              </Button>
             </div>
           </div>
         )}
 
         {/* Tabs */}
         <div className="flex items-center gap-1 mb-6">
-          <button onClick={() => setActiveTab('users')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition ${activeTab === 'users' ? 'bg-nx-blue/10 dark:bg-nx-blue/40 text-nx-blue dark:text-nx-blue' : 'text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy'}`}>
-            <Users className="w-4 h-4" /> کاربران
-          </button>
-          <button onClick={() => setActiveTab('audit')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition ${activeTab === 'audit' ? 'bg-nx-blue/10 dark:bg-nx-blue/40 text-nx-blue dark:text-nx-blue' : 'text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy'}`}>
-            <History className="w-4 h-4" /> تاریخچه تغییرات
-          </button>
-          <button onClick={() => setActiveTab('roles')} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition ${activeTab === 'roles' ? 'bg-nx-blue/10 dark:bg-nx-blue/40 text-nx-blue dark:text-nx-blue' : 'text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy'}`}>
-            <Tag className="w-4 h-4" /> مدیریت نقش‌ها
-          </button>
+          <SegmentedTabs
+            label="بخش‌های مدیریت کاربران"
+            value={activeTab}
+            onChange={(next) => setActiveTab(next as typeof activeTab)}
+            items={[
+              { value: 'users', label: <><Users className="h-4 w-4" /> کاربران</> },
+              { value: 'audit', label: <><History className="h-4 w-4" /> تاریخچه تغییرات</> },
+              { value: 'roles', label: <><Tag className="h-4 w-4" /> مدیریت نقش‌ها</> },
+            ]}
+          />
           <Link to="/admin/superset" className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy">
             <Database className="w-4 h-4" /> وضعیت Superset
           </Link>
@@ -495,9 +503,9 @@ export default function AdminSettingsPage() {
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-1">
-                              <button onClick={() => openEditModal(u)} className="p-1.5 text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition" title="ویرایش"><Pencil className="w-4 h-4" /></button>
+                              <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEditModal(u)} title="ویرایش" aria-label="ویرایش کاربر" />
                               {u.id !== user?.id && (
-                                <button onClick={() => handleDelete(u)} className="p-1.5 text-nx-mist hover:text-nx-danger-500 hover:bg-nx-danger-50 rounded-lg transition" title="حذف"><Trash2 className="w-4 h-4" /></button>
+                                <Button variant="ghost" size="sm" icon={Trash2} onClick={() => handleDelete(u)} disabled={busy} title="حذف" aria-label="حذف کاربر" />
                               )}
                             </div>
                           </td>
@@ -543,9 +551,14 @@ export default function AdminSettingsPage() {
                           </p>
                         </div>
                       </div>
-                      <button onClick={() => setExpandedLog(expandedLog === log.id ? null : log.id)} className="p-1 text-nx-mist hover:text-nx-mist transition">
-                        {expandedLog === log.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={expandedLog === log.id ? ChevronUp : ChevronDown}
+                        onClick={() => setExpandedLog(expandedLog === log.id ? null : log.id)}
+                        title={expandedLog === log.id ? 'بستن جزئیات' : 'نمایش جزئیات'}
+                        aria-label={expandedLog === log.id ? 'بستن جزئیات' : 'نمایش جزئیات'}
+                      />
                     </div>
                     {expandedLog === log.id && (
                       <div className="mt-3 pl-6 border-r-2 border-nx-blue/10 pr-3 space-y-2">
@@ -580,12 +593,13 @@ export default function AdminSettingsPage() {
           <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
             <div className="px-6 py-4 border-b border-nx-border dark:border-nx-navy-border flex items-center justify-between">
               <h2 className="font-bold text-nx-navy dark:text-slate-100">مدیریت نقش‌ها</h2>
-              <button
+              <Button
+                size="sm"
+                icon={Plus}
                 onClick={() => { setEditingRole({ value: '', label: '', color: 'bg-nx-mist/10 text-nx-navy' }); setShowRoleModal(true) }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-nx-blue text-white rounded-lg text-xs font-medium hover:bg-nx-blue transition"
               >
-                <Plus className="w-3.5 h-3.5" /> نقش جدید
-              </button>
+                نقش جدید
+              </Button>
             </div>
             <div className="p-6 space-y-4">
               {/* Built-in roles */}
@@ -612,10 +626,15 @@ export default function AdminSettingsPage() {
                   <div className="text-center py-8">
                     <Tag className="w-10 h-10 text-nx-mist mx-auto mb-2" />
                     <p className="text-sm text-nx-mist">هنوز نقش سفارشی ایجاد نشده</p>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={Plus}
+                      className="mt-2"
                       onClick={() => { setEditingRole({ value: '', label: '', color: 'bg-nx-mist/10 text-nx-navy' }); setShowRoleModal(true) }}
-                      className="mt-2 text-xs text-nx-blue hover:text-nx-blue font-medium"
-                    >+ ایجاد نقش جدید</button>
+                    >
+                      ایجاد نقش جدید
+                    </Button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -629,14 +648,8 @@ export default function AdminSettingsPage() {
                           <p className="text-[10px] text-nx-mist">{r.value}</p>
                         </div>
                         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition">
-                          <button
-                            onClick={() => { setEditingRole(r); setShowRoleModal(true) }}
-                            className="p-1 text-nx-mist hover:text-nx-blue rounded transition"
-                          ><Pencil className="w-3 h-3" /></button>
-                          <button
-                            onClick={() => handleDeleteRole(r.id)}
-                            className="p-1 text-nx-mist hover:text-nx-danger-500 rounded transition"
-                          ><Trash2 className="w-3 h-3" /></button>
+                          <Button variant="ghost" size="sm" icon={Pencil} onClick={() => { setEditingRole(r); setShowRoleModal(true) }} title="ویرایش نقش" aria-label="ویرایش نقش" />
+                          <Button variant="ghost" size="sm" icon={Trash2} onClick={() => handleDeleteRole(r.id)} disabled={busy} title="حذف نقش" aria-label="حذف نقش" />
                         </div>
                       </div>
                     ))}
@@ -649,22 +662,30 @@ export default function AdminSettingsPage() {
       </div>
 
       {/* Role Create/Edit Modal */}
-      {showRoleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" dir="rtl">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowRoleModal(false)} />
-          <div className="relative bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-md mx-4">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
-              <h3 className="font-bold text-nx-navy dark:text-slate-100">{editingRole.id ? 'ویرایش نقش' : 'نقش جدید'}</h3>
-              <button onClick={() => setShowRoleModal(false)} className="p-1 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-6 space-y-4">
+      <Dialog
+        open={showRoleModal}
+        onOpenChange={setShowRoleModal}
+        title={editingRole.id ? 'ویرایش نقش' : 'نقش جدید'}
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowRoleModal(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleRoleSubmit}>
+              {editingRole.id ? 'ذخیره تغییرات' : 'ساخت نقش'}
+            </Button>
+          </>
+        }
+      >
+            <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">شناسه نقش (انگلیسی) *</label>
                 <input
                   type="text"
                   value={editingRole.value}
                   onChange={(e) => setEditingRole({ ...editingRole, value: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                  className={inputClass}
                   placeholder="مثلاً: marketing, hr, it"
                   disabled={!!editingRole.id}
                 />
@@ -676,7 +697,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={editingRole.label}
                   onChange={(e) => setEditingRole({ ...editingRole, label: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                  className={inputClass}
                   placeholder="مثلاً: بازاریابی، منابع انسانی"
                 />
               </div>
@@ -684,13 +705,17 @@ export default function AdminSettingsPage() {
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">رنگ</label>
                 <div className="flex flex-wrap gap-2">
                   {COLOR_OPTIONS.map((c) => (
-                    <button
+                    <Button
                       key={c}
+                      size="sm"
+                      variant={editingRole.color === c ? 'primary' : 'secondary'}
+                      className={`!h-8 !w-8 !rounded-lg !p-0 ${c}`}
                       onClick={() => setEditingRole({ ...editingRole, color: c })}
-                      className={`w-8 h-8 rounded-lg ${c} flex items-center justify-center transition ring-2 ${editingRole.color === c ? 'ring-nx-blue ring-offset-2' : 'ring-transparent'}`}
+                      title="انتخاب رنگ نقش"
+                      aria-label="انتخاب رنگ نقش"
                     >
-                      <Tag className="w-3.5 h-3.5" />
-                    </button>
+                      <Tag className="h-3.5 w-3.5" />
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -702,46 +727,45 @@ export default function AdminSettingsPage() {
                 </span>
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-nx-border dark:border-nx-navy-border flex items-center justify-end gap-3">
-              <button onClick={() => setShowRoleModal(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-xl transition">انصراف</button>
-              <button onClick={handleRoleSubmit} className="px-6 py-2 bg-nx-blue text-white text-sm rounded-xl hover:bg-nx-blue transition font-medium">
-                {editingRole.id ? 'ذخیره تغییرات' : 'ساخت نقش'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
 
       {/* Create/Edit User Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" dir="rtl">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowModal(false)} />
-          <div className="relative bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border dark:border-nx-navy-border sticky top-0 bg-white dark:bg-nx-navy z-10">
-              <h3 className="font-bold text-nx-navy dark:text-slate-100">{editingUser ? 'ویرایش کاربر' : 'کاربر جدید'}</h3>
-              <button onClick={() => setShowModal(false)} className="p-1 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist"><X className="w-5 h-5" /></button>
-            </div>
-
-            <div className="p-6 space-y-4">
+      <Dialog
+        open={showModal}
+        onOpenChange={setShowModal}
+        title={editingUser ? 'ویرایش کاربر' : 'کاربر جدید'}
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowModal(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleSubmit}>
+              {editingUser ? 'ذخیره تغییرات' : 'ساخت کاربر'}
+            </Button>
+          </>
+        }
+      >
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">نام</label>
-                  <input type="text" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 shadow-sm transition dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none" />
+                  <input type="text" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} className={inputClass} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">نام خانوادگی</label>
-                  <input type="text" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 shadow-sm transition dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none" />
+                  <input type="text" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} className={inputClass} />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">نام کاربری *</label>
-                <input type="text" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 shadow-sm transition dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none disabled:bg-slate-100 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-400" disabled={!!editingUser} />
+                <input type="text" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} disabled={!!editingUser} />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">ایمیل *</label>
-                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 shadow-sm transition dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none" />
+                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
               </div>
 
               <div>
@@ -755,10 +779,11 @@ export default function AdminSettingsPage() {
                   const selectedRole = allRoleOptions.find((r) => r.value === form.role)
                   return (
                     <div className="relative" ref={roleDropdownRef}>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        className="!w-full !justify-between"
                         onClick={() => setOpenRoleDropdown(!openRoleDropdown)}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm hover:border-nx-blue transition focus:ring-2 focus:ring-nx-blue outline-none"
                       >
                         <div className="flex items-center gap-2">
                           {selectedRole ? (
@@ -771,28 +796,26 @@ export default function AdminSettingsPage() {
                           )}
                         </div>
                         <ChevronDown className={`w-4 h-4 text-nx-mist transition-transform ${openRoleDropdown ? 'rotate-180' : ''}`} />
-                      </button>
+                      </Button>
                       {openRoleDropdown && (
                         <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-muted rounded-xl shadow-xl z-50 p-3 max-h-60 overflow-y-auto">
                           {/* Built-in roles section */}
                           <p className="text-[10px] font-bold text-slate-600 dark:text-slate-200 uppercase tracking-wider mb-2">نقش‌های پیش‌فرض</p>
                           <div className="grid grid-cols-2 gap-1.5 mb-3">
                             {ROLE_OPTIONS.map((r) => (
-                              <button
+                              <Button
                                 key={r.value}
                                 type="button"
+                                size="sm"
+                                variant={form.role === r.value ? 'primary' : 'secondary'}
+                                className="!w-full !justify-start"
                                 onClick={() => { setForm({ ...form, role: r.value }); setOpenRoleDropdown(false) }}
-                                className={`flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition ${
-                                  form.role === r.value
-                                    ? 'bg-nx-blue/10 dark:bg-nx-blue/30 ring-2 ring-nx-blue text-nx-blue dark:text-nx-blue'
-                                    : 'hover:bg-white dark:hover:bg-nx-navy text-slate-600 dark:text-slate-200'
-                                }`}
                               >
                                 <span className={`w-6 h-6 rounded-md flex items-center justify-center ${r.color}`}>
                                   <Shield className="w-3 h-3" />
                                 </span>
                                 <span>{r.label}</span>
-                              </button>
+                              </Button>
                             ))}
                           </div>
                           {/* Custom roles section */}
@@ -801,21 +824,19 @@ export default function AdminSettingsPage() {
                               <p className="text-[10px] font-bold text-slate-600 dark:text-slate-200 uppercase tracking-wider mb-2">نقش‌های سفارشی</p>
                               <div className="grid grid-cols-2 gap-1.5">
                                 {customRoles.map((cr) => (
-                                  <button
+                                  <Button
                                     key={cr.value}
                                     type="button"
+                                    size="sm"
+                                    variant={form.role === cr.value ? 'primary' : 'secondary'}
+                                    className="!w-full !justify-start"
                                     onClick={() => { setForm({ ...form, role: cr.value }); setOpenRoleDropdown(false) }}
-                                    className={`flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition ${
-                                      form.role === cr.value
-                                        ? 'bg-nx-blue/10 dark:bg-nx-blue/30 ring-2 ring-nx-blue text-nx-blue dark:text-nx-blue'
-                                        : 'hover:bg-white dark:hover:bg-nx-navy text-slate-600 dark:text-slate-200'
-                                    }`}
                                   >
                                     <span className={`w-6 h-6 rounded-md flex items-center justify-center ${cr.color}`}>
                                       <Tag className="w-3 h-3" />
                                     </span>
                                     <span>{cr.label}</span>
-                                  </button>
+                                  </Button>
                                 ))}
                               </div>
                             </>
@@ -829,7 +850,7 @@ export default function AdminSettingsPage() {
 
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">بخش</label>
-                <input type="text" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none" placeholder="مثلاً: فروش، مالی، ..." />
+                <input type="text" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className={inputClass} placeholder="مثلاً: فروش، مالی، ..." />
               </div>
 
               {/* Org Hierarchy */}
@@ -838,33 +859,33 @@ export default function AdminSettingsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">شرکت</label>
-                    <select value={form.company || ''} onChange={(e) => setForm({ ...form, company: Number(e.target.value) || null, division: null, team: null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                    <Select value={form.company || ''} onChange={(e) => setForm({ ...form, company: Number(e.target.value) || null, division: null, team: null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
                       <option value="">بدون شرکت</option>
                       {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">واحد</label>
-                    <select value={form.division || ''} onChange={(e) => setForm({ ...form, division: Number(e.target.value) || null, team: null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" disabled={!form.company}>
+                    <Select value={form.division || ''} onChange={(e) => setForm({ ...form, division: Number(e.target.value) || null, team: null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" disabled={!form.company}>
                       <option value="">بدون واحد</option>
                       {filteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">تیم</label>
-                    <select value={form.team || ''} onChange={(e) => setForm({ ...form, team: Number(e.target.value) || null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" disabled={!form.division}>
+                    <Select value={form.team || ''} onChange={(e) => setForm({ ...form, team: Number(e.target.value) || null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" disabled={!form.division}>
                       <option value="">بدون تیم</option>
                       {filteredTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">گزارش‌دهی به</label>
-                    <select value={form.reports_to || ''} onChange={(e) => setForm({ ...form, reports_to: Number(e.target.value) || null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                    <Select value={form.reports_to || ''} onChange={(e) => setForm({ ...form, reports_to: Number(e.target.value) || null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
                       <option value="">بدون مدیر</option>
                       {allUsers.filter((u) => u.id !== editingUser?.id).map((u) => (
                         <option key={u.id} value={u.id}>{u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
               </div>
@@ -873,20 +894,22 @@ export default function AdminSettingsPage() {
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-medium text-nx-navy dark:text-nx-mist">دسترسی‌های این کاربر</p>
                   <div className="flex gap-2 text-[11px]">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setForm({ ...form, permissions: Object.fromEntries(PERMISSION_ITEMS.map((i) => [i.key, true])) })}
-                      className="text-nx-blue hover:underline"
                     >
                       انتخاب همه
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setForm({ ...form, permissions: { ...EMPTY_PERMISSIONS } })}
-                      className="text-nx-mist hover:underline"
                     >
                       پاک کردن
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -917,22 +940,14 @@ export default function AdminSettingsPage() {
                   type="password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                  className={inputClass}
                   placeholder={editingUser ? 'برای تغییر رمز، مقدار جدید را وارد کنید' : 'حداقل ۸ کاراکتر'}
                   autoComplete="new-password"
                 />
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-nx-border dark:border-nx-navy-border flex items-center justify-end gap-3">
-              <button onClick={() => setShowModal(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-xl transition">انصراف</button>
-              <button onClick={handleSubmit} className="px-6 py-2 bg-nx-blue text-white text-sm rounded-xl hover:bg-nx-blue transition font-medium">
-                {editingUser ? 'ذخیره تغییرات' : 'ساخت کاربر'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   )
 }

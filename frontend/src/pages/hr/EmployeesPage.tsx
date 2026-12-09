@@ -2,9 +2,12 @@
  * Employees Page
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, Users, ChevronDown, Trash2 } from 'lucide-react';
+import { Plus, Users, ChevronDown, Trash2 } from 'lucide-react';
 import { hrApi, Employee } from '../../api/hr';
 import { useToast } from '../../components/Toast';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, SearchInput } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal' },
@@ -41,14 +44,15 @@ export default function EmployeesPage() {
     } catch { toast('خطا در ایجاد کارمند', 'error'); }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('آیا از حذف این کارمند اطمینان دارید؟')) return;
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این کارمند اطمینان دارید؟' }))) return;
     try {
       await hrApi.deleteEmployee(id);
       setEmployees(prev => prev.filter(e => e.id !== id));
       toast('کارمند حذف شد', 'success');
     } catch { toast('خطا در حذف کارمند', 'error'); }
-  };
+  });
 
   return (
     <div className="space-y-6">
@@ -84,24 +88,20 @@ export default function EmployeesPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-            className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-        </div>
+        <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="flex-1 min-w-[200px]" />
         <div className="relative">
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          <Select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
             className="appearance-none pr-8 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
             <option value="">همه وضعیت‌ها</option>
             {Object.entries(STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
+          </Select>
           <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist pointer-events-none" />
         </div>
       </div>
 
       <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center h-48"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" /></div>
+          <div className="flex items-center justify-center h-48"><Spinner size="lg" /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-nx-mist"><Users className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ کارمندی یافت نشد</p></div>
         ) : (
@@ -130,7 +130,7 @@ export default function EmployeesPage() {
                     </td>
                     <td className="px-4 py-3 text-xs">{emp.hire_date}</td>
                     <td className="px-4 py-3">
-                      <button onClick={(e) => { e.stopPropagation(); handleDelete(emp.id); }} className="p-1.5 text-nx-mist hover:text-nx-danger-500"><Trash2 className="h-4 w-4" /></button>
+                      <button onClick={(e) => { e.stopPropagation(); handleDelete(emp.id); }} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-500 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
                     </td>
                   </tr>
                 ))}

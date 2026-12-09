@@ -5,6 +5,7 @@ import {
   TrendingUp, TrendingDown, Landmark, Users, Truck,
   Receipt, CreditCard, FileText, Calendar
 } from 'lucide-react'
+import { Spinner } from '../../components/ui'
 
 interface FinanceSummary {
   fiscal_year: { name: string; start_date_jalali: string; end_date_jalali: string } | null
@@ -68,7 +69,7 @@ export default function FinanceDashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }

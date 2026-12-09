@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { aiApi, type Forecast } from '../../api/aiInsights'
 import { useToast } from '../../components/Toast'
 import { TrendingUp, Plus, BarChart3 } from 'lucide-react'
+import { Select, Spinner } from '../../components/ui'
 
 export default function ForecastsPage() {
   const { toast } = useToast()
@@ -66,22 +67,22 @@ export default function ForecastsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm text-slate-600 dark:text-slate-200 mb-1">Module</label>
-              <select value={form.module} onChange={(e) => setForm({ ...form, module: e.target.value })}
+              <Select value={form.module} onChange={(e) => setForm({ ...form, module: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm">
                 <option value="finance">Finance</option>
                 <option value="sales">Sales</option>
                 <option value="manufacturing">Manufacturing</option>
                 <option value="hr">HR</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-sm text-slate-600 dark:text-slate-200 mb-1">Metric</label>
-              <select value={form.metric_name} onChange={(e) => setForm({ ...form, metric_name: e.target.value })}
+              <Select value={form.metric_name} onChange={(e) => setForm({ ...form, metric_name: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm">
                 <option value="revenue">Revenue</option>
                 <option value="orders">Orders</option>
                 <option value="cost">Cost</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-sm text-slate-600 dark:text-slate-200 mb-1">Periods (days)</label>
@@ -139,7 +140,7 @@ export default function ForecastsPage() {
       {/* Forecast List */}
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue"></div>
+          <Spinner size="lg" />
         </div>
       ) : forecasts.length === 0 ? (
         <div className="text-center py-12 text-nx-mist">

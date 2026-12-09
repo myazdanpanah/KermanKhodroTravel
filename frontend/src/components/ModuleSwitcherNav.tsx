@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import RtlSegmented from './RtlSegmented'
 import { useAuthStore } from '../store/authStore'
 import {
   LayoutGrid,
@@ -10,36 +11,55 @@ import {
 
 export type AppModuleId = 'launcher' | 'erp' | 'bi' | 'orbit'
 
-interface ModuleSwitcherNavProps {
-  active?: AppModuleId
-  className?: string
+export interface ModuleSwitcherItem {
+  id: string
+  label: string
+  icon?: React.ElementType
+  /** When set the item is a route link; when omitted it calls `onSelect`. */
+  to?: string
+  title?: string
 }
 
-const MODULES = [
+interface ModuleSwitcherNavProps {
+  active?: string
+  className?: string
+  /**
+   * Custom items (for example the launcher's category tabs). When omitted the
+   * nav shows the application modules, exactly as the header always has.
+   */
+  items?: ModuleSwitcherItem[]
+  /** Called when an item without `to` is activated. */
+  onSelect?: (id: string) => void
+  /** Header behaviour: hidden below the md breakpoint. */
+  hideOnMobile?: boolean
+  ariaLabel?: string
+}
+
+const MODULES: ModuleSwitcherItem[] = [
   {
-    id: 'launcher' as AppModuleId,
+    id: 'launcher',
     label: 'لانچر',
     to: '/launcher',
     icon: LayoutGrid,
     title: 'صفحه اصلی لانچر برنامه‌ها',
   },
   {
-    id: 'erp' as AppModuleId,
-    label: 'سامانه ERP',
+    id: 'erp',
+    label: 'ERP',
     to: '/erp',
     icon: Building2,
     title: 'سامانه یکپارچه منابع سازمان (ERP)',
   },
   {
-    id: 'bi' as AppModuleId,
-    label: 'هوش تجاری (BI)',
+    id: 'bi',
+    label: 'BI',
     to: '/dashboards',
     icon: BarChart3,
     title: 'داشبوردها و هوش تجاری',
   },
   {
-    id: 'orbit' as AppModuleId,
-    label: 'پیام‌رسان (Orbit)',
+    id: 'orbit',
+    label: 'اوربیت',
     to: '/orbit',
     icon: MessageSquare,
     title: 'پیام‌رسان و همکاری تیمی سازمانی',
@@ -49,34 +69,46 @@ const MODULES = [
 export default function ModuleSwitcherNav({
   active,
   className = '',
+  items,
+  onSelect,
+  hideOnMobile = true,
+  ariaLabel = 'ماژول‌های سیستم',
 }: ModuleSwitcherNavProps) {
   const { user } = useAuthStore()
+  const navigate = useNavigate()
   const navRef = useRef<HTMLElement>(null)
-  const itemRefs = useRef<Partial<Record<AppModuleId, HTMLAnchorElement | null>>>({})
+  const itemRefs = useRef<Record<string, HTMLElement | null>>({})
   const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
     left: 0,
     width: 0,
     ready: false,
   })
 
-  const isOrbitEnabled =
-    user?.is_superuser ||
-    user?.role === 'admin' ||
-    Boolean(user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging'))
+  // Organization entitlement only — an administrator sees the modules the
+  // organization actually subscribes to, nothing more.
+  const isOrbitEnabled = Boolean(
+    user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging')
+  )
 
-  const isBiEnabled =
-    user?.is_superuser ||
-    user?.role === 'admin' ||
-    Boolean(user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi'))
+  const isBiEnabled = Boolean(
+    user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi')
+  )
 
-  const isShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
+  const isBoardOrShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
 
-  const filteredModules = MODULES.filter((m) => {
-    if (isShareholder && m.id === 'erp') return false
+  const moduleItems: ModuleSwitcherItem[] = MODULES.filter((m) => {
     if (m.id === 'orbit') return isOrbitEnabled
     if (m.id === 'bi') return isBiEnabled
     return true
-  })
+  }).map((m) =>
+    isBoardOrShareholder && m.id === 'erp'
+      ? { ...m, label: 'مکاتبات', to: '/erp/office', title: 'کارتابل و مکاتبات اداری' }
+      : m
+  )
+
+  const navItems = items ?? moduleItems
+  // Tab mode (custom items) never wraps; header links keep their flexible width.
+  const tabMode = Boolean(items)
 
   const measureIndicator = useCallback(() => {
     if (!active || !navRef.current) {
@@ -97,20 +129,72 @@ export default function ModuleSwitcherNav({
 
   useLayoutEffect(() => {
     measureIndicator()
-  }, [measureIndicator, filteredModules.length])
+  }, [measureIndicator, navItems.length])
 
   useEffect(() => {
-    if (!navRef.current || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => measureIndicator())
-    observer.observe(navRef.current)
-    return () => observer.disconnect()
+    const nav = navRef.current
+    const remeasure = () => measureIndicator()
+
+    // The indicator is positioned in px, so it has to follow every layout
+    // change: viewport resize, container resize, and webfont swap.
+    window.addEventListener('resize', remeasure)
+
+    let observer: ResizeObserver | undefined
+    if (nav && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(remeasure)
+      observer.observe(nav)
+    }
+
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
+    fonts?.ready.then(remeasure).catch(() => undefined)
+
+    remeasure()
+
+    return () => {
+      window.removeEventListener('resize', remeasure)
+      observer?.disconnect()
+    }
   }, [measureIndicator])
+
+  // Module mode is Glisse's segmented control: the app's modules are a choice
+  // between a few options, so they get the library's lens thumb instead of a
+  // hand-built sliding pill. Tab mode (launcher categories) keeps the custom
+  // scrollable nav.
+  if (!items) {
+    return (
+      <RtlSegmented
+        label={ariaLabel}
+        size="md"
+        className={`${hideOnMobile ? 'hidden md:inline-flex' : ''} ${className}`.trim()}
+        value={active ?? null}
+        onValueChange={(value) => {
+          const target = moduleItems.find((m) => m.id === value)
+          if (target?.to) navigate(target.to)
+          else onSelect?.(value)
+        }}
+        items={moduleItems.map((m) => {
+          const Icon = m.icon
+          return {
+            value: m.id,
+            label: (
+              <span dir="rtl" className="inline-flex items-center gap-1.5">
+                {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                <span className="whitespace-nowrap">{m.label}</span>
+              </span>
+            ),
+          }
+        })}
+      />
+    )
+  }
 
   return (
     <nav
       ref={navRef}
-      aria-label="ماژول‌های سیستم"
-      className={`relative hidden md:flex items-center gap-1 p-1 rounded-2xl border border-slate-200/80 bg-slate-100/75 backdrop-blur-md shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.06] ${className}`}
+      aria-label={ariaLabel}
+      className={`nx-glass relative ${
+        hideOnMobile ? 'hidden md:flex' : 'flex'
+      } items-center gap-1 p-1 rounded-2xl ${className}`}
     >
       {/* Apple Liquid Glass sliding active indicator */}
       <div
@@ -120,32 +204,66 @@ export default function ModuleSwitcherNav({
           width: `${indicator.width}px`,
           opacity: indicator.ready ? 1 : 0,
           transition:
-            'left 360ms cubic-bezier(0.32, 0.72, 0, 1), width 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease',
+            'left 460ms cubic-bezier(0.34, 1.42, 0.64, 1), width 460ms cubic-bezier(0.34, 1.42, 0.64, 1), opacity 200ms ease',
         }}
-        className="pointer-events-none absolute inset-y-1 rounded-xl border border-white/90 bg-white/90 backdrop-blur-xl shadow-[0_2px_10px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-white/20 dark:bg-white/15 dark:shadow-[0_2px_12px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.2)]"
-      />
+        className="nx-module-indicator pointer-events-none absolute inset-y-1 rounded-xl backdrop-blur-xl"
+      >
+        {/* The gloss sweeps once per move, so the pill reads as liquid glass */}
+        <span key={active ?? 'idle'} className="nx-indicator-shine" aria-hidden="true" />
+      </div>
 
-      {filteredModules.map((item) => {
+      {navItems.map((item) => {
         const Icon = item.icon
         const isActive = active === item.id
+        const itemClassName = `relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs select-none transition-all duration-300 active:scale-[0.96] ${
+          tabMode ? 'shrink-0 whitespace-nowrap' : ''
+        } ${
+          isActive
+            ? 'nx-module-indicator-label font-bold'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-white/45 dark:text-nx-mist dark:hover:text-white dark:hover:bg-white/10 font-medium'
+        }`
+
+        const content = (
+          <>
+            {Icon && (
+              <Icon
+                className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${isActive ? 'scale-105' : ''}`}
+              />
+            )}
+            <span>{item.label}</span>
+          </>
+        )
+
+        if (item.to) {
+          return (
+            <Link
+              key={item.id}
+              ref={(el) => {
+                itemRefs.current[item.id] = el
+              }}
+              to={item.to}
+              title={item.title}
+              className={itemClassName}
+            >
+              {content}
+            </Link>
+          )
+        }
 
         return (
-          <Link
+          <button
             key={item.id}
+            type="button"
             ref={(el) => {
               itemRefs.current[item.id] = el
             }}
-            to={item.to}
+            onClick={() => onSelect?.(item.id)}
             title={item.title}
-            className={`relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-colors duration-200 select-none ${
-              isActive
-                ? 'text-nx-blue font-bold dark:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-nx-mist dark:hover:text-white font-medium'
-            }`}
+            aria-pressed={isActive}
+            className={itemClassName}
           >
-            <Icon className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${isActive ? 'scale-105' : ''}`} />
-            <span>{item.label}</span>
-          </Link>
+            {content}
+          </button>
         )
       })}
     </nav>

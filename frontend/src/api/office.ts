@@ -9,10 +9,20 @@ export interface OfficeMetaUser {
   name: string;
   username: string;
   role: string;
+  position_title?: string;
+  hierarchy_group?: string;
+  hierarchy_label?: string;
+  hierarchy_rank?: number;
+  is_senior_manager?: boolean;
   email: string;
   division: number | null;
   division_name: string;
   team_name: string;
+}
+export interface OfficeMetaUserGroup {
+  key: string;
+  label: string;
+  users: OfficeMetaUser[];
 }
 export interface OfficeMetaTeam { id: number; name: string; division: string }
 export interface OfficeMetaDivision { id: number; name: string }
@@ -80,7 +90,7 @@ export interface LetterheadConfig {
 
 export interface LetterDesignElement {
   id: string;
-  type: 'bismillah' | 'header_info' | 'reg_number' | 'letter_date' | 'attachments' | 'line' | 'rect' | 'subject' | 'body' | 'signatory' | 'footer_info' | 'text';
+  type: 'bismillah' | 'header_info' | 'reg_number' | 'letter_date' | 'attachments' | 'line' | 'rect' | 'subject' | 'body' | 'signatory' | 'stamp_signature' | 'footer_info' | 'text';
   label: string;
   x: number;
   y: number;
@@ -97,11 +107,52 @@ export interface LetterDesignElement {
   text?: string;
 }
 
+export interface HotelReservationPassenger {
+  honorific: 'آقای' | 'خانم';
+  name: string;
+  national_id: string;
+}
+
+export interface HotelReservationServices {
+  accommodation?: boolean;
+  breakfast?: boolean;
+  lunch?: boolean;
+  dinner?: boolean;
+  vip?: boolean;
+}
+
+export interface HotelReservationRooms {
+  single: number;
+  double: number;
+  suite: number;
+}
+
+export interface HotelReservationData {
+  hotel_name: string;
+  check_in_gregorian: string;
+  check_in_jalali: string;
+  check_out_gregorian: string;
+  check_out_jalali: string;
+  nights: number;
+  rooms: HotelReservationRooms;
+  passengers: HotelReservationPassenger[];
+  services: HotelReservationServices;
+  remarks: string;
+  contact_phone: string;
+}
+
+export interface LetterExtraData {
+  hotel_reservation?: HotelReservationData;
+  [key: string]: unknown;
+}
+
 export interface LetterPrintData {
   letter: {
     id: number;
     subject: string;
     body: string;
+    extra_data?: LetterExtraData;
+    is_debt_letter?: boolean;
     registration_number: string;
     registration_number_persian: string;
     letter_date_jalali: string;
@@ -132,6 +183,7 @@ export interface LetterPrintData {
     logo_data_uri: string;
     signature_data_uri: string;
     stamp_data_uri: string;
+    reservation_stamp_data_uri?: string;
     letterhead_data_uri: string;
     letterhead_config: LetterheadConfig;
   };
@@ -141,12 +193,35 @@ export interface LetterPrintData {
     name: string;
     position: string;
     user_id?: number | null;
+    signature_data_uri?: string;
+    is_finance_manager?: boolean;
   }>;
+}
+
+export interface OfficeCustomerOption {
+  id: string;
+  code: string;
+  name: string;
+  source: 'payer' | 'customer';
+}
+
+export interface OfficeUserSignature {
+  user_id: number;
+  name: string;
+  username: string;
+  role: string;
+  department: string;
+  is_finance_manager: boolean;
+  has_signature: boolean;
+  signature_data_uri: string;
 }
 
 export interface OfficeMeta {
   secretariats: { id: number; name: string; code: string; is_active: boolean }[];
   users: OfficeMetaUser[];
+  user_groups?: OfficeMetaUserGroup[];
+  counterparty_organizations?: string[];
+  customers?: OfficeCustomerOption[];
   teams: OfficeMetaTeam[];
   divisions: OfficeMetaDivision[];
   types: OfficeOption[];
@@ -156,6 +231,9 @@ export interface OfficeMeta {
   tags?: OfficeTag[];
   capabilities: {
     privileged: boolean;
+    is_board_or_shareholder?: boolean;
+    is_sales?: boolean;
+    can_use_hotel_reservation_form?: boolean;
     view_financials: boolean;
     can_manage_circulars?: boolean;
     can_view_operational_docs?: boolean;
@@ -214,6 +292,7 @@ export interface Letter {
   archived_at: string | null;
   letter_date_jalali: string;
   body?: string;
+  extra_data?: LetterExtraData;
   sender_type?: string;
   sender_user?: number | null;
   sender_name?: string;
@@ -252,7 +331,7 @@ export interface SecretariatInfo {
   sequence_padding?: number;
   persian_digits?: boolean;
   type_letters?: Partial<Record<'incoming' | 'outgoing' | 'internal' | 'contract' | 'circular' | 'operational_doc', string>>;
-  members: { id: number; user: number; user_name: string; can_register: boolean }[];
+  members: { id: number; user: number; user_name: string; can_register: boolean; is_manager?: boolean }[];
 }
 
 export interface ContractRecord {
@@ -294,6 +373,82 @@ export interface TimelineEvent {
   at: string;
 }
 
+
+// ── مرخصی و ماموریت (با گردش تأیید چندمرحله‌ای) ────────────────────────────
+export type StaffRequestType = 'leave' | 'mission';
+export type StaffRequestMode = 'daily' | 'hourly';
+export type StaffRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface OfficeStaffApproval {
+  id: number;
+  step: number;
+  role: 'team_lead' | 'division_manager' | 'office_manager';
+  role_display: string;
+  approver: number | null;
+  approver_name: string;
+  status: 'pending' | 'approved' | 'rejected';
+  status_display: string;
+  note: string;
+  acted_at: string | null;
+}
+
+export interface OfficeStaffRequest {
+  id: number;
+  request_type: StaffRequestType;
+  request_type_display: string;
+  mode: StaffRequestMode;
+  mode_display: string;
+  requester: number;
+  requester_name: string;
+  requester_division: string;
+  requester_team: string;
+  start_date: string;
+  end_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  days: number;
+  hours: number;
+  reason: string;
+  mission_description: string;
+  mission_location: string;
+  transport: string;
+  transport_display: string;
+  status: StaffRequestStatus;
+  status_display: string;
+  current_step_display: string;
+  current_approver_name: string;
+  is_current_approver: boolean;
+  can_cancel: boolean;
+  approvals: OfficeStaffApproval[];
+  registered_at: string | null;
+  registered_by_name: string;
+  created_at: string;
+}
+
+export interface StaffRequestMeta {
+  request_types: OfficeOption[];
+  modes: OfficeOption[];
+  transports: OfficeOption[];
+  team_manager: string;
+  division_manager: string;
+  office_managers: string[];
+  is_office_manager: boolean;
+  can_view_all: boolean;
+}
+
+export interface StaffRequestPayload {
+  request_type: StaffRequestType;
+  mode: StaffRequestMode;
+  start_date: string;
+  end_date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  reason?: string;
+  mission_description?: string;
+  mission_location?: string;
+  transport?: string;
+}
+
 export const officeApi = {
   getMeta: () => apiClient.get<{ data: OfficeMeta }>('/office/meta/'),
   getWorkbench: () => apiClient.get<{ data: WorkbenchSummary }>('/office/workbench/'),
@@ -302,8 +457,10 @@ export const officeApi = {
   createContract: (payload: Record<string, unknown>) =>
     apiClient.post<{ data: ContractRecord; message?: string }>('/office/contracts/', payload),
   getContract: (id: number) => apiClient.get<{ data: ContractRecord }>(`/office/contracts/${id}/`),
-  getWorkbenchList: (bucket: string) =>
-    apiClient.get<{ data: Letter[] }>('/office/workbench/list/', { params: { bucket } }),
+  getWorkbenchList: (bucket: string, organization?: string) =>
+    apiClient.get<{ data: Letter[] }>('/office/workbench/list/', {
+      params: organization ? { bucket, organization } : { bucket },
+    }),
   getLetters: (params?: Record<string, string>) =>
     apiClient.get<{ data: Letter[] }>('/office/correspondence/', { params }),
   createLetter: (payload: Record<string, unknown>) =>
@@ -393,8 +550,33 @@ export const officeApi = {
     persian_digits: boolean;
     type_letters: Record<string, string>;
   }) => apiClient.patch<{ data: SecretariatInfo }>(`/office/secretariats/${id}/`, payload),
-  addSecretariatMember: (id: number, payload: { user_id: number; can_register: boolean }) =>
+  addSecretariatMember: (id: number, payload: { user_id: number; can_register: boolean; is_manager?: boolean }) =>
     apiClient.post(`/office/secretariats/${id}/members/`, payload),
+  updateSecretariatMember: (id: number, payload: { member_id: number; can_register?: boolean; is_manager?: boolean }) =>
+    apiClient.patch(`/office/secretariats/${id}/members/`, payload),
   removeSecretariatMember: (id: number, memberId: number) =>
     apiClient.delete(`/office/secretariats/${id}/members/`, { data: { member_id: memberId } }),
+  getUserSignatures: () => apiClient.get<{ data: OfficeUserSignature[] }>('/office/signatures/'),
+  uploadUserSignature: (userId: number, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return apiClient.post<{ data: { user_id: number; has_signature: boolean; signature_data_uri: string }; message?: string }>(
+      `/office/users/${userId}/signature/`,
+      form,
+    );
+  },
+  deleteUserSignature: (userId: number) =>
+    apiClient.delete(`/office/users/${userId}/signature/`),
+  // مرخصی و ماموریت
+  getStaffRequestMeta: () => apiClient.get<{ data: StaffRequestMeta }>('/office/staff-requests/meta/'),
+  listStaffRequests: (params?: { type?: StaffRequestType; status?: string; scope?: string }) =>
+    apiClient.get<{ data: OfficeStaffRequest[] }>('/office/staff-requests/', { params }),
+  createStaffRequest: (payload: StaffRequestPayload) =>
+    apiClient.post<{ data: OfficeStaffRequest; message?: string }>('/office/staff-requests/', payload),
+  approveStaffRequest: (id: number, note = '') =>
+    apiClient.post<{ data: OfficeStaffRequest; message?: string }>(`/office/staff-requests/${id}/approve/`, { note }),
+  rejectStaffRequest: (id: number, note: string) =>
+    apiClient.post<{ data: OfficeStaffRequest; message?: string }>(`/office/staff-requests/${id}/reject/`, { note }),
+  cancelStaffRequest: (id: number) =>
+    apiClient.post<{ data: OfficeStaffRequest; message?: string }>(`/office/staff-requests/${id}/cancel/`, {}),
 };

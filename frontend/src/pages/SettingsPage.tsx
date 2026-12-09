@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast'
 import { useBrandingStore, BRAND_DEFAULTS, DEFAULT_MARK } from '../store/brandingStore'
 import {
   Puzzle, Users, Building2, FolderTree, Settings,
-  ChevronDown, ChevronRight, Plus, Pencil, Trash2, X, Check,
+  ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
   ToggleLeft, ToggleRight, Zap, Save,
   Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2
 } from 'lucide-react'
@@ -17,6 +17,9 @@ import { officeApi, OfficeMeta } from '../api/office'
 import SmsSettingsPanel from '../components/SmsSettingsPanel'
 import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
+import { Select, Button, Dialog, SegmentedTabs } from '../components/ui'
 
 // ─── Module Management ────────────────────────────────────────────
 
@@ -140,17 +143,13 @@ function ModuleManagementTab() {
         ) : (
           <div className="flex flex-wrap gap-2">
             {companies.map((c) => (
-              <button
+              <Button
                 key={c.id}
+                variant={selectedCompany === c.id ? 'primary' : 'secondary'}
                 onClick={() => setSelectedCompany(c.id)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
-                  selectedCompany === c.id
-                    ? 'bg-nx-blue text-white'
-                    : 'bg-nx-mist/10 dark:bg-nx-navy text-nx-navy dark:text-nx-mist hover:bg-nx-mist/20 dark:hover:bg-nx-muted'
-                }`}
               >
                 {c.name}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -165,14 +164,9 @@ function ModuleManagementTab() {
                 ماژول‌های فعال
               </h3>
               {hasChanges && (
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2 bg-nx-blue text-white rounded-xl text-sm font-medium hover:bg-nx-blue transition disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
-                </button>
+                <Button icon={Save} onClick={handleSave} loading={saving}>
+                  ذخیره تغییرات
+                </Button>
               )}
             </div>
 
@@ -344,8 +338,9 @@ function OrganizationTab() {
     } catch { toast('خطا در ذخیره', 'error') }
   }
 
-  const handleDelete = async (type: 'company' | 'division' | 'team', id: number, name: string) => {
-    if (!window.confirm(`آیا از حذف «${name}» اطمینان دارید؟`)) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (type: 'company' | 'division' | 'team', id: number, name: string) => runOnce(async () => {
+    if (!(await confirmAction({ message: `آیا از حذف «${name}» اطمینان دارید؟` }))) return
     try {
       if (type === 'company') await api.delete(`/auth/companies/${id}/`)
       else if (type === 'division') await api.delete(`/auth/divisions/${id}/`)
@@ -353,15 +348,15 @@ function OrganizationTab() {
       toast('حذف شد', 'success')
       fetchData()
     } catch { toast('خطا در حذف', 'error') }
-  }
+  })
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-white dark:text-slate-100">درخت سازمانی</h3>
-        <button onClick={() => openCreate('company')} className="flex items-center gap-2 px-4 py-2 bg-nx-blue text-white rounded-xl hover:bg-nx-blue transition text-sm font-medium">
-          <Building2 className="w-4 h-4" /> شرکت جدید
-        </button>
+        <Button icon={Building2} onClick={() => openCreate('company')}>
+          شرکت جدید
+        </Button>
       </div>
 
       {loading ? (
@@ -370,7 +365,7 @@ function OrganizationTab() {
         <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-12 text-center">
           <Building2 className="w-12 h-12 text-nx-mist mx-auto mb-3" />
           <p className="text-nx-mist mb-4">هنوز شرکتی تعریف نشده</p>
-          <button onClick={() => openCreate('company')} className="px-4 py-2 bg-nx-blue text-white rounded-xl hover:bg-nx-blue transition text-sm font-medium">ایجاد اولین شرکت</button>
+          <Button onClick={() => openCreate('company')}>ایجاد اولین شرکت</Button>
         </div>
       ) : (
         <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
@@ -390,9 +385,9 @@ function OrganizationTab() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => openCreate('division', company.id)} className="p-1.5 text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30 rounded-lg transition" title="افزودن واحد"><Plus className="w-4 h-4" /></button>
-                      <button onClick={() => openEdit('company', company)} className="p-1.5 text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30 rounded-lg transition"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => handleDelete('company', company.id, company.name)} className="p-1.5 text-nx-mist hover:text-nx-danger-500 hover:bg-nx-danger-50 dark:hover:bg-nx-danger-900/30 rounded-lg transition"><Trash2 className="w-4 h-4" /></button>
+                      <Button variant="ghost" size="sm" icon={Plus} onClick={() => openCreate('division', company.id)} title="افزودن واحد" aria-label="افزودن واحد" />
+                      <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit('company', company)} title="ویرایش شرکت" aria-label="ویرایش شرکت" />
+                      <Button variant="ghost" size="sm" icon={Trash2} onClick={() => handleDelete('company', company.id, company.name)} disabled={busy} title="حذف شرکت" aria-label="حذف شرکت" />
                     </div>
                   </div>
                   {isCompOpen && (
@@ -412,9 +407,9 @@ function OrganizationTab() {
                                 </div>
                               </div>
                               <div className="flex items-center gap-1">
-                                <button onClick={() => openCreate('team', div.id)} className="p-1 text-nx-mist hover:text-nx-blue rounded transition"><Plus className="w-3.5 h-3.5" /></button>
-                                <button onClick={() => openEdit('division', div, company.id)} className="p-1 text-nx-mist hover:text-nx-blue rounded transition"><Pencil className="w-3.5 h-3.5" /></button>
-                                <button onClick={() => handleDelete('division', div.id, div.name)} className="p-1 text-nx-mist hover:text-nx-danger-500 rounded transition"><Trash2 className="w-3.5 h-3.5" /></button>
+                                <Button variant="ghost" size="sm" icon={Plus} onClick={() => openCreate('team', div.id)} title="افزودن تیم" aria-label="افزودن تیم" />
+                                <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit('division', div, company.id)} title="ویرایش واحد" aria-label="ویرایش واحد" />
+                                <Button variant="ghost" size="sm" icon={Trash2} onClick={() => handleDelete('division', div.id, div.name)} disabled={busy} title="حذف واحد" aria-label="حذف واحد" />
                               </div>
                             </div>
                             {isDivOpen && (
@@ -429,8 +424,8 @@ function OrganizationTab() {
                                       </div>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                      <button onClick={() => openEdit('team', team, div.id)} className="p-0.5 text-nx-mist hover:text-nx-teal rounded transition"><Pencil className="w-3 h-3" /></button>
-                                      <button onClick={() => handleDelete('team', team.id, team.name)} className="p-0.5 text-nx-mist hover:text-nx-danger-500 rounded transition"><Trash2 className="w-3 h-3" /></button>
+                                      <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit('team', team, div.id)} title="ویرایش تیم" aria-label="ویرایش تیم" />
+                                      <Button variant="ghost" size="sm" icon={Trash2} onClick={() => handleDelete('team', team.id, team.name)} disabled={busy} title="حذف تیم" aria-label="حذف تیم" />
                                     </div>
                                   </div>
                                 ))}
@@ -449,15 +444,25 @@ function OrganizationTab() {
       )}
 
       {/* Modal */}
-      {modalType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" dir="rtl">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setModalType(null)} />
-          <div className="relative bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
-              <h3 className="font-bold text-nx-navy dark:text-slate-100">{editingId ? 'ویرایش' : 'ایجاد'} {modalType === 'company' ? 'شرکت' : modalType === 'division' ? 'واحد' : 'تیم'}</h3>
-              <button onClick={() => setModalType(null)} className="p-1 text-nx-mist hover:text-nx-mist"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-6 space-y-4">
+      <Dialog
+        open={Boolean(modalType)}
+        onOpenChange={(next) => {
+          if (!next) setModalType(null)
+        }}
+        title={`${editingId ? 'ویرایش' : 'ایجاد'} ${modalType === 'company' ? 'شرکت' : modalType === 'division' ? 'واحد' : 'تیم'}`}
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setModalType(null)}>
+              انصراف
+            </Button>
+            <Button size="sm" icon={Check} onClick={handleSubmit}>
+              {editingId ? 'ذخیره' : 'ایجاد'}
+            </Button>
+          </>
+        }
+      >
+            <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام *</label>
                 <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" />
@@ -468,23 +473,15 @@ function OrganizationTab() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">مدیر</label>
-                <select value={form.manager || ''} onChange={(e) => setForm({ ...form, manager: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                <Select value={form.manager || ''} onChange={(e) => setForm({ ...form, manager: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
                   <option value="">انتخاب مدیر...</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>{u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username} (@{u.username})</option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-nx-border dark:border-nx-navy-border flex items-center justify-end gap-3">
-              <button onClick={() => setModalType(null)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-xl transition">انصراف</button>
-              <button onClick={handleSubmit} className="px-6 py-2 bg-nx-blue text-white text-sm rounded-xl hover:bg-nx-blue transition font-medium flex items-center gap-2">
-                <Check className="w-4 h-4" /> {editingId ? 'ذخیره' : 'ایجاد'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   )
 }
@@ -605,22 +602,13 @@ function BrandingTab() {
                 onChange={onPickLogo}
                 className="hidden"
               />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="flex items-center gap-2 px-4 py-2 bg-nx-blue text-white rounded-nx-btn text-sm font-medium hover:bg-nx-blue/90 transition shadow-xs"
-              >
-                <Upload className="w-4 h-4" /> انتخاب تصویر
-              </button>
+              <Button icon={Upload} onClick={() => fileRef.current?.click()}>
+                انتخاب تصویر
+              </Button>
               {branding.logoUrl && (
-                <button
-                  type="button"
-                  onClick={() => save(true)}
-                  disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2 border border-slate-300 dark:border-nx-navy-border text-slate-600 dark:text-nx-mist rounded-nx-btn text-sm hover:text-rose-600 dark:hover:text-white hover:border-rose-300 dark:hover:border-nx-mist transition disabled:opacity-50"
-                >
-                  <Trash2 className="w-4 h-4" /> حذف لوگو
-                </button>
+                <Button variant="danger" icon={Trash2} onClick={() => save(true)} loading={saving}>
+                  حذف لوگو
+                </Button>
               )}
               <p className="text-xs text-slate-500 dark:text-nx-mist/70">PNG / SVG / JPG تا ۲ مگابایت</p>
             </div>
@@ -661,21 +649,12 @@ function BrandingTab() {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => save(false)}
-            disabled={saving || changed}
-            className="flex items-center gap-2 px-6 py-2.5 bg-nx-blue text-white rounded-nx-btn text-sm font-medium hover:bg-nx-blue/90 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
-          >
-            <Save className="w-4 h-4" /> {saving ? 'در حال ذخیره...' : 'ذخیره و اعمال'}
-          </button>
-          <button
-            type="button"
-            onClick={resetColors}
-            className="flex items-center gap-2 px-4 py-2.5 border border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist rounded-nx-btn text-sm hover:bg-slate-100 dark:hover:bg-white/5 transition"
-          >
-            <RotateCcw className="w-4 h-4" /> بازگردانی رنگ‌های پیش‌فرض
-          </button>
+          <Button icon={Save} onClick={() => save(false)} disabled={saving || changed} loading={saving}>
+            ذخیره و اعمال
+          </Button>
+          <Button variant="secondary" icon={RotateCcw} onClick={resetColors}>
+            بازگردانی رنگ‌های پیش‌فرض
+          </Button>
         </div>
       </div>
 
@@ -689,12 +668,10 @@ function BrandingTab() {
           {orgName && (
             <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{orgName}</p>
           )}
-          <button className="w-full px-4 py-2.5 bg-nx-blue text-white rounded-nx-btn text-sm font-medium shadow-xs">
-            دکمه اصلی
-          </button>
-          <button className="w-full px-4 py-2.5 border border-nx-teal text-nx-teal rounded-nx-btn text-sm font-medium">
+          <Button className="w-full justify-center">دکمه اصلی</Button>
+          <Button variant="secondary" className="w-full justify-center">
             دکمه ثانویه
-          </button>
+          </Button>
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-nx-mist">
             <span className="w-2 h-2 rounded-full bg-nx-teal" /> وضعیت موفق
           </div>
@@ -759,23 +736,24 @@ export default function SettingsPage() {
           <p className="mt-1 text-sm text-slate-500 dark:text-nx-mist">مدیریت ماژول‌ها، کاربران و ساختار سازمانی</p>
         </div>
         {/* Tabs */}
-        <div className="mb-6 flex items-center gap-1 overflow-x-auto pb-1">
-          {tabs.map((tab) => {
-            const Icon = tab.icon
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition ${
-                  activeTab === tab.id
-                    ? 'bg-nx-teal/10 text-nx-teal dark:bg-nx-blue/40 dark:text-nx-blue'
-                    : 'text-slate-500 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-nx-navy'
-                }`}
-              >
-                <Icon className="w-4 h-4" /> {tab.label}
-              </button>
-            )
-          })}
+        <div className="mb-6 overflow-x-auto pb-1">
+          <SegmentedTabs
+            label="بخش‌های تنظیمات"
+            value={activeTab}
+            onChange={(next) => setActiveTab(next as typeof activeTab)}
+            size="md"
+            items={tabs.map((tab) => {
+              const Icon = tab.icon
+              return {
+                value: tab.id,
+                label: (
+                  <>
+                    <Icon className="h-4 w-4" /> {tab.label}
+                  </>
+                ),
+              }
+            })}
+          />
         </div>
 
         {/* Tab Content */}
@@ -800,14 +778,9 @@ export default function SettingsPage() {
                     برای چیدمان دقیق و ویرایش بصری المان‌های صورت‌حساب (A4 افقی و عمودی، فونت‌ها، رنگ‌ها، جداول و بارکد)، ویرایشگر را به صورت تمام‌صفحه باز کنید.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDesignerFullscreen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-nx-blue text-white text-sm font-medium hover:bg-nx-blue/90 shadow-sm transition shrink-0"
-                >
-                  <Maximize2 className="w-4 h-4" />
+                <Button icon={Maximize2} className="shrink-0" onClick={() => setDesignerFullscreen(true)}>
                   ورود به تنظیمات گزارش‌ساز
-                </button>
+                </Button>
               </div>
             </div>
 

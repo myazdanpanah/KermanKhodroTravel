@@ -4,6 +4,9 @@ import { ArrowRight, Plus, Trash2, RefreshCw, Pencil, Check, X } from 'lucide-re
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
+import { Select } from '../components/ui'
 
 interface SchemaColumn {
   name: string
@@ -94,9 +97,10 @@ export default function SchemaEditorPage() {
     }
   }
 
-  const handleDrop = async (colName: string) => {
+  const { busy, runOnce } = useActionLock()
+  const handleDrop = (colName: string) => runOnce(async () => {
     if (!source || !table) return
-    if (!window.confirm(`آیا از حذف ستون «${colName}» اطمینان دارید؟`)) return
+    if (!(await confirmAction({ message: `آیا از حذف ستون «${colName}» اطمینان دارید؟` }))) return
     try {
       await api.delete(`/db-manager/tables/${source}/${table}/columns/${colName}/drop/`)
       toast('ستون حذف شد', 'success')
@@ -104,7 +108,7 @@ export default function SchemaEditorPage() {
     } catch {
       toast('خطا در حذف ستون', 'error')
     }
-  }
+  })
 
   return (
     <div className="min-h-screen bg-white dark:bg-nx-navy" dir="rtl">
@@ -148,13 +152,13 @@ export default function SchemaEditorPage() {
                 onChange={(e) => setNewCol({ ...newCol, name: e.target.value })}
                 className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue"
               />
-              <select
+              <Select
                 value={newCol.type}
                 onChange={(e) => setNewCol({ ...newCol, type: e.target.value })}
                 className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue"
               >
                 {PG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
+              </Select>
               <input
                 placeholder="مقدار پیش‌فرض (اختیاری)"
                 value={newCol.default}
@@ -213,13 +217,13 @@ export default function SchemaEditorPage() {
                     <td className="px-4 py-3">
                       {changingType === col.name ? (
                         <div className="flex items-center gap-1">
-                          <select
+                          <Select
                             value={typeValue}
                             onChange={(e) => setTypeValue(e.target.value)}
                             className="px-2 py-1 text-sm border border-nx-blue dark:border-nx-blue dark:bg-nx-navy dark:text-slate-100 rounded outline-none"
                           >
                             {PG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                          </select>
+                          </Select>
                           <button onClick={() => handleChangeType(col.name)} className="text-nx-teal hover:text-nx-teal"><Check className="w-4 h-4" /></button>
                           <button onClick={() => setChangingType(null)} className="text-nx-mist hover:text-nx-muted"><X className="w-4 h-4" /></button>
                         </div>
@@ -254,7 +258,8 @@ export default function SchemaEditorPage() {
                           </button>
                           <button
                             onClick={() => handleDrop(col.name)}
-                            className="p-1 text-nx-mist hover:text-nx-danger-600 transition"
+                            disabled={busy}
+                            className="p-1 text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40"
                             title="حذف ستون"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

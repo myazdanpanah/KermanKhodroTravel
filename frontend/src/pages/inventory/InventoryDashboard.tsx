@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Package, Warehouse, AlertTriangle, TrendingDown, ShoppingCart, ArrowUpDown } from 'lucide-react'
 import client from '../../api/client'
+import { Spinner } from '../../components/ui'
 
 interface InventorySummary {
   total_warehouses: number
@@ -39,7 +40,7 @@ export default function InventoryDashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin w-8 h-8 border-2 border-nx-blue border-t-transparent rounded-full" />
+        <Spinner size="lg" />
       </div>
     )
   }

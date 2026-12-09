@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { serviceManagementApi, ServiceRequest, Technician } from '../../api/serviceManagement';
 import { useToast } from '../../components/Toast';
+import { Select, Spinner } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: typeof Clock }> = {
   new: { label: 'جدید', color: 'bg-nx-blue/10 text-nx-blue', icon: Clock },
@@ -95,7 +96,7 @@ export default function ServiceRequestDetailPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" />
+        <Spinner size="lg" />
       </div>
     );
   }
@@ -268,7 +269,7 @@ export default function ServiceRequestDetailPage() {
                 </span>
               </div>
             ) : (
-              <select
+              <Select
                 onChange={e => handleAssign(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
                 defaultValue=""
@@ -277,7 +278,7 @@ export default function ServiceRequestDetailPage() {
                 {technicians.map(t => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
 

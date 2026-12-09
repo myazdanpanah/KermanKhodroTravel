@@ -162,6 +162,33 @@ def _variant(request_obj: ApprovalRequest) -> str:
     return "debt"
 
 
+def _finance_signatory_for_billing(company: CompanySettings) -> dict[str, str]:
+    """
+    Resolve the company Finance Manager's name, Office-defined signature, and
+    the dedicated position title ('مدیر مالی و اداری') used exclusively on
+    issued invoices and debt declaration letters.
+    """
+    try:
+        from apps.office.letter_pdf import resolve_finance_manager
+        fin_user, fin_name, fin_sig_path, fin_sig_uri = resolve_finance_manager()
+    except Exception:
+        fin_user, fin_name, fin_sig_path, fin_sig_uri = None, "", "", ""
+
+    if fin_user is not None:
+        return {
+            "manager_name": fin_name or company.manager_name or "",
+            "manager_position": "مدیر مالی و اداری",
+            "signature_path": fin_sig_path,
+            "signature_data_uri": fin_sig_uri,
+        }
+    return {
+        "manager_name": company.manager_name or "",
+        "manager_position": "مدیر مالی و اداری",
+        "signature_path": company.signature_path or "",
+        "signature_data_uri": _data_uri(company.signature_path),
+    }
+
+
 def build_context(request_obj: ApprovalRequest, rows: list[dict], columns: list[str]) -> dict:
     company = CompanySettings.load()
     payer = Payer.objects.filter(code=request_obj.payer_code).first()
@@ -172,6 +199,18 @@ def build_context(request_obj: ApprovalRequest, rows: list[dict], columns: list[
         # The letter about a subsidiary's account is addressed to its parent.
         subsidiary_name = payer.name
         recipient = payer.parent.name
+
+    # Debt declaration letters ('debt' and 'subsidiary') are signed by the Finance Manager as 'مدیر مالی و اداری'
+    if variant in ("debt", "subsidiary"):
+        sig_ctx = _finance_signatory_for_billing(company)
+    else:
+        sig_ctx = {
+            "manager_name": company.manager_name or "",
+            "manager_position": company.manager_position or "",
+            "signature_path": company.signature_path or "",
+            "signature_data_uri": _data_uri(company.signature_path),
+        }
+
     return {
         "letter_date": request_obj.letter_date,
         "letter_number": request_obj.letter_number,
@@ -193,10 +232,10 @@ def build_context(request_obj: ApprovalRequest, rows: list[dict], columns: list[
         "postal_code": company.postal_code or "",
         "total_debt_display": f"{sum(int(r.get('بدهکار') or 0) for r in rows):,}",
         "total_credit_display": f"{sum(int(r.get('بستانکار') or 0) for r in rows):,}",
-        "manager_name": company.manager_name or "",
-        "manager_position": company.manager_position or "",
+        "manager_name": sig_ctx["manager_name"],
+        "manager_position": sig_ctx["manager_position"],
         "logo_path": company.logo_path,
-        "signature_path": company.signature_path,
+        "signature_path": sig_ctx["signature_path"],
         "stamp_path": company.stamp_path,
         "bank_name1": company.bank_name1,
         "account_number1": company.account_number1,
@@ -205,7 +244,7 @@ def build_context(request_obj: ApprovalRequest, rows: list[dict], columns: list[
         "account_number2": company.account_number2,
         "shaba_number2": company.shaba_number2,
         "logo_data_uri": _data_uri(company.logo_path),
-        "signature_data_uri": _data_uri(company.signature_path),
+        "signature_data_uri": sig_ctx["signature_data_uri"],
         "stamp_data_uri": _data_uri(company.stamp_path),
         "rows": rows,
         "columns": columns,
@@ -600,6 +639,8 @@ def build_invoice_context(
         gregorian_to_persian(getattr(request_obj, "issue_date", None)) if getattr(request_obj, "issue_date", None) else ""
     )
 
+    fin_sig = _finance_signatory_for_billing(company)
+
     values = {
         "service_type": label,
         "buyer_name": buyer_name,
@@ -608,8 +649,8 @@ def build_invoice_context(
         "grand_debt": _amount(grand_debt),
         "grand_credit": _amount(grand_credit),
         "grand_balance": _signed_amount(grand_balance),
-        "manager_name": company.manager_name,
-        "manager_position": company.manager_position,
+        "manager_name": fin_sig["manager_name"],
+        "manager_position": fin_sig["manager_position"],
     }
 
     pages = []
@@ -653,10 +694,10 @@ def build_invoice_context(
         "signature_label": design["signature_label"],
         "seller": {
             "logo": _data_uri(company.logo_path),
-            "signature": _data_uri(company.signature_path),
+            "signature": fin_sig["signature_data_uri"],
             "stamp": _data_uri(company.stamp_path),
-            "manager_name": company.manager_name,
-            "manager_position": company.manager_position,
+            "manager_name": fin_sig["manager_name"],
+            "manager_position": fin_sig["manager_position"],
         },
         "buyer_name": request_obj.payer_name,
         "service_type": label,
@@ -781,6 +822,7 @@ class PdfBrowser:
         self._process = None
         self._port: int | None = None
         self._profile: str | None = None
+        self._log_handle = None
         self._lock_held = False
 
     @property
@@ -820,11 +862,15 @@ class PdfBrowser:
                 return self
             self._lock_held = True
         self._profile = tempfile.mkdtemp(prefix="kkt-pdf-")
+        # Browser stderr goes to a file inside the profile instead of DEVNULL:
+        # when Edge/Chrome refuses to start (for example a server launched
+        # elevated), its own words are the only clue to why every PDF fails.
+        self._log_handle = open(Path(self._profile) / "launch.log", "wb")
         try:
             self._process = subprocess.Popen(
                 self._command(),
                 stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stderr=self._log_handle,
                 # Own process group so the whole Chromium tree can be signalled.
                 start_new_session=not sys.platform.startswith("win"),
             )
@@ -834,9 +880,23 @@ class PdfBrowser:
             self.close()
             return self
         if not self._port:
-            self.launch_error = BROWSER_LAUNCH_ERROR
+            detail = self._launch_detail()
+            self.launch_error = f"{BROWSER_LAUNCH_ERROR} ({detail})" if detail else BROWSER_LAUNCH_ERROR
             self.close()
         return self
+
+    def _launch_detail(self) -> str:
+        """Last non-empty lines the browser printed before it gave up."""
+        handle = getattr(self, "_log_handle", None)
+        if handle is None or not self._profile:
+            return ""
+        try:
+            handle.flush()
+            text = (Path(self._profile) / "launch.log").read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            return ""
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        return " ".join(lines[-2:])[:300]
 
     def _wait_for_port(self, timeout: float = 15.0) -> int | None:
         """Chromium writes the DevTools port to <profile>/DevToolsActivePort."""
@@ -958,6 +1018,12 @@ class PdfBrowser:
             if self._process is not None:
                 _shutdown_tree(self._process)
             self._process = None
+            if self._log_handle is not None:
+                try:
+                    self._log_handle.close()
+                except OSError:
+                    pass
+                self._log_handle = None
             if self._profile:
                 shutil.rmtree(self._profile, ignore_errors=True)
                 self._profile = None
@@ -1370,6 +1436,7 @@ def generate_invoice_letter_bytes(invoice) -> bytes:
     amount_num = int(invoice.amount or 0)
     formatted_amount = f"{amount_num:,}"
 
+    fin_sig = _finance_signatory_for_billing(company)
     context = {
         "letter_date": jalali_issue_date,
         "letter_number": invoice.letter_number,
@@ -1394,10 +1461,10 @@ def generate_invoice_letter_bytes(invoice) -> bytes:
         "bank_name2": company.bank_name2 or "",
         "account_number2": company.account_number2 or "",
         "shaba_number2": company.shaba_number2 or "",
-        "manager_name": company.manager_name or "",
-        "manager_position": company.manager_position or "",
+        "manager_name": fin_sig["manager_name"],
+        "manager_position": fin_sig["manager_position"],
         "logo_path": company.logo_path or "",
-        "signature_path": company.signature_path or "",
+        "signature_path": fin_sig["signature_path"],
         "stamp_path": company.stamp_path or "",
         "rows": [],
     }

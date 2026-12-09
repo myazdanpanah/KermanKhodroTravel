@@ -3,8 +3,9 @@ import * as echarts from 'echarts'
 import api from '../../api/client'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
-import { CARD, rial, num, toPersianDigits } from './shared'
+import { rial, num, toPersianDigits } from './shared'
 import PayerStatementModal from './PayerStatementModal'
+import { PageHeader, Progress, Surface } from '../../components/ui'
 import {
   LayoutDashboard, TrendingUp, Wallet, ReceiptText, AlertCircle, PieChart as PieIcon,
   Calendar
@@ -405,10 +406,15 @@ export default function BillingDashboardPage() {
   }, [top10Debtors])
 
   if (loading) {
-    return <div className="p-10 text-center text-sm text-slate-500 dark:text-nx-mist">در حال بارگذاری داشبورد مالی…</div>
+    return (
+      <div className="flex flex-col items-center gap-3 p-10 text-center text-sm text-nx-muted dark:text-nx-mist">
+        <Progress className="w-64 max-w-full" aria-label="در حال بارگذاری داشبورد مالی" />
+        در حال بارگذاری داشبورد مالی…
+      </div>
+    )
   }
   if (!data) {
-    return <div className="p-10 text-center text-sm text-slate-500 dark:text-nx-mist">داده‌ای برای نمایش نیست.</div>
+    return <div className="p-10 text-center text-sm text-nx-muted dark:text-nx-mist">داده‌ای برای نمایش نیست.</div>
   }
 
   const cards = [
@@ -420,51 +426,49 @@ export default function BillingDashboardPage() {
 
   return (
     <div className="space-y-5" dir="rtl">
-      <div className="flex items-center gap-2">
-        <LayoutDashboard className="w-5 h-5 text-nx-blue" />
-        <div>
-          <h1 className="text-lg font-bold text-nx-navy dark:text-white">داشبورد مالی</h1>
-          <p className="text-xs text-slate-500 dark:text-nx-mist">خلاصهٔ شاخص‌های مالی، نمودار روند، تفکیک خدمات و مانده بدهکاران</p>
-        </div>
-      </div>
+      <PageHeader
+        title="داشبورد مالی"
+        subtitle="خلاصهٔ شاخص‌های مالی، نمودار روند، تفکیک خدمات و مانده بدهکاران"
+        icon={LayoutDashboard}
+      />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className={`${CARD} p-5 flex items-center gap-3`}>
+          <Surface key={label} className="flex items-center gap-3">
             <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${color}`}>
               <Icon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <span className="text-xs text-slate-500 dark:text-nx-mist">{label}</span>
-              <p className="text-lg font-bold text-nx-navy dark:text-white truncate">{rial(value)}</p>
+              <span className="text-xs text-nx-muted dark:text-nx-mist">{label}</span>
+              <p className="truncate text-lg font-bold text-nx-navy dark:text-white">{rial(value)}</p>
             </div>
-          </div>
+          </Surface>
         ))}
       </div>
 
       {/* 1. Monthly Trend: Dual Gradient Area Curves (Invoices & Collections) - Fixed 12-month */}
-      <section className={`${CARD} p-5`}>
+      <Surface>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <div>
             <h2 className="text-sm font-semibold text-nx-navy dark:text-white flex items-center gap-2">
               <Calendar className="w-4 h-4 text-nx-blue" />
               روند ماهانه صدور صورت‌حساب‌ها و دریافت‌ها (دوره ۱۲ ماهه)
             </h2>
-            <p className="text-xs text-slate-500 dark:text-nx-mist">مقایسه تحلیلی روند صدور فاکتورها و دریافت‌های وصول‌شده در ۱۲ ماه اخیر</p>
+            <p className="text-xs text-nx-muted dark:text-nx-mist">مقایسه تحلیلی روند صدور فاکتورها و دریافت‌های وصول‌شده در ۱۲ ماه اخیر</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-blue-50 text-nx-blue dark:bg-nx-blue/10 dark:text-blue-400 border border-blue-200/50 dark:border-blue-500/20">
-            <Calendar className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-nx-blue/25 bg-nx-blue/10 px-3 py-1 text-xs font-medium text-nx-blue dark:border-nx-blue/25 dark:text-nx-blue-300">
+            <Calendar className="h-3.5 w-3.5" />
             دورهٔ ۱۲ ماهه
           </span>
         </div>
-        <div ref={trendRef} className="h-72 w-full mt-2" />
-      </section>
+        <div ref={trendRef} className="mt-2 h-72 w-full" />
+      </Surface>
 
       {/* 2. Top 10 Debtors (pie-padAngle) & 3. Services Breakdown (Top 5 + باقی خدمات) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Top 10 Debtors Pie Chart */}
-        <section className={`${CARD} p-5 flex flex-col`}>
+        <Surface className="flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-nx-navy dark:text-white flex items-center gap-2">
               <PieIcon className="w-4 h-4 text-rose-500" />
@@ -473,7 +477,7 @@ export default function BillingDashboardPage() {
           </div>
           <div ref={payerPieRef} className="h-72 w-full my-auto" />
           {top10Debtors.length > 0 && (
-            <div className="mt-3 border-t border-slate-100 dark:border-nx-navy-border pt-3">
+            <div className="mt-3 border-t border-nx-border pt-3 dark:border-nx-navy-border">
               <div className="max-h-36 overflow-y-auto space-y-1.5 text-xs pl-3.5 pr-2">
                 {top10Debtors.map((row, idx) => (
                   <div
@@ -483,76 +487,76 @@ export default function BillingDashboardPage() {
                         setSelectedPayer({ code: row.payer_code, name: row.payer })
                       }
                     }}
-                    className={`flex justify-between items-center py-1.5 px-2 rounded-lg border-b border-slate-50 dark:border-white/5 transition-colors group ${
+                    className={`group flex items-center justify-between rounded-lg border-b border-nx-border/60 px-2 py-1.5 transition-colors dark:border-white/5 ${
                       canViewDetailedPayments
-                        ? 'hover:bg-slate-100/70 dark:hover:bg-white/5 cursor-pointer'
+                        ? 'cursor-pointer hover:bg-white/40 dark:hover:bg-white/5'
                         : 'cursor-default'
                     }`}
                     title={canViewDetailedPayments ? 'مشاهده ریز گردش و کاردکس حساب' : undefined}
                   >
-                    <span className="flex items-center gap-1.5 text-slate-700 dark:text-nx-mist truncate group-hover:text-nx-blue dark:group-hover:text-blue-400 font-medium">
-                      <span className="text-[10px] w-4 text-slate-400">{toPersianDigits(idx + 1)}.</span>
+                    <span className="flex items-center gap-1.5 truncate font-medium text-nx-navy group-hover:text-nx-blue dark:text-nx-mist dark:group-hover:text-nx-blue-300">
+                      <span className="w-4 text-[10px] text-nx-mist">{toPersianDigits(idx + 1)}.</span>
                       {row.payer}
                     </span>
-                    <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0">{rial(row.amount)}</span>
+                    <span className="shrink-0 font-bold text-rose-600 dark:text-rose-400">{rial(row.amount)}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </section>
+        </Surface>
 
         {/* Services Breakdown Pie Chart: Top 5 + باقی خدمات */}
-        <section className={`${CARD} p-5 flex flex-col`}>
+        <Surface className="flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-nx-navy dark:text-white flex items-center gap-2">
               <PieIcon className="w-4 h-4 text-nx-blue" />
               صورت‌حساب به تفکیک خدمت (۵ خدمت برتر + سایر)
             </h2>
             {processedServices.some((s) => s.invoice_type === 'بدون دسته‌بندی') && (
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium">
+              <span className="rounded-full bg-nx-warning-100 px-2 py-0.5 text-[11px] font-medium text-nx-warning-700 dark:bg-nx-warning-900 dark:text-nx-warning-300">
                 شامل بدون دسته‌بندی
               </span>
             )}
           </div>
           <div ref={servicePieRef} className="h-72 w-full my-auto" />
           {processedServices.length > 0 && (
-            <div className="mt-3 border-t border-slate-100 dark:border-nx-navy-border pt-3">
-              <div className="max-h-36 overflow-y-auto space-y-1.5 text-xs pr-1">
+            <div className="mt-3 border-t border-nx-border pt-3 dark:border-nx-navy-border">
+              <div className="max-h-36 space-y-1.5 overflow-y-auto pe-1 text-xs">
                 {processedServices.map((row) => (
-                  <div key={row.invoice_type} className="flex justify-between items-center py-1 border-b border-slate-50 dark:border-white/5">
+                  <div key={row.invoice_type} className="flex items-center justify-between border-b border-nx-border/60 py-1 dark:border-white/5">
                     <span className={`flex items-center gap-1.5 ${
                       row.invoice_type === 'بدون دسته‌بندی'
                         ? 'text-amber-600 dark:text-amber-400 font-semibold'
                         : row.invoice_type === 'باقی خدمات'
-                        ? 'text-slate-500 font-medium italic'
-                        : 'text-slate-700 dark:text-nx-mist'
+                        ? 'font-medium italic text-nx-muted'
+                        : 'text-nx-navy dark:text-nx-mist'
                     }`}>
-                      {row.invoice_type === 'بدون دسته‌بندی' && <AlertCircle className="w-3.5 h-3.5" />}
+                      {row.invoice_type === 'بدون دسته‌بندی' && <AlertCircle className="h-3.5 w-3.5" />}
                       {row.invoice_type}
                     </span>
-                    <span className="font-medium text-slate-900 dark:text-white">{rial(row.amount)}</span>
+                    <span className="font-medium text-nx-navy dark:text-white">{rial(row.amount)}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </section>
+        </Surface>
       </div>
 
       {/* Issuance Requests Status */}
-      <section className={`${CARD} p-5`}>
-        <h2 className="text-sm font-semibold text-nx-navy dark:text-white mb-3">وضعیت درخواست‌های صدور</h2>
-        <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-          {data.approvals.length === 0 && <li className="text-xs text-slate-500 dark:text-nx-mist col-span-3">درخواستی ثبت نشده است.</li>}
+      <Surface>
+        <h2 className="mb-3 text-sm font-semibold text-nx-navy dark:text-white">وضعیت درخواست‌های صدور</h2>
+        <ul className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+          {data.approvals.length === 0 && <li className="col-span-3 text-xs text-nx-muted dark:text-nx-mist">درخواستی ثبت نشده است.</li>}
           {data.approvals.map((row) => (
-            <li key={row.status} className="flex justify-between items-center p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-nx-navy-border">
-              <span className="text-slate-600 dark:text-nx-mist">{STATUS_LABELS[row.status] || row.status}</span>
+            <li key={row.status} className="flex items-center justify-between rounded-xl border border-nx-border bg-white/25 p-3 dark:border-nx-navy-border dark:bg-white/5">
+              <span className="text-nx-muted dark:text-nx-mist">{STATUS_LABELS[row.status] || row.status}</span>
               <span className="font-bold text-nx-navy dark:text-white">{num(row.count)}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Surface>
       {/* Statement Ledger Modal (internal managers only) */}
       {canViewDetailedPayments && selectedPayer && (
         <PayerStatementModal

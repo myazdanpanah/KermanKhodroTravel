@@ -6,6 +6,8 @@ import { Plus, BarChart3, ChevronLeft, LayoutTemplate, TrendingUp, DollarSign, M
 import FloatingChatWidget from '../components/FloatingChatWidget'
 import MobileAppNavBar from '../components/MobileAppNavBar'
 import { ALL_ROLES } from '../utils/roles'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
 
 interface Dashboard {
   id: number
@@ -131,7 +133,12 @@ export default function DashboardListPage() {
   const createFromTemplate = async (templateId: string) => {
     const tmpl = templates.find((t) => t.id === templateId)
     const name = tmpl?.name || templateId
-    if (!window.confirm(`آیا از ساخت داشبورد «${name}» از قالب اطمینان دارید؟`)) return
+    const confirmed = await confirmAction({
+      title: 'ساخت داشبورد از قالب',
+      message: `داشبورد «${name}» از روی این قالب ساخته شود؟`,
+      confirmText: 'بساز',
+    })
+    if (!confirmed) return
     setCreatingFromTemplate(templateId)
     try {
       const res = await api.post('/dashboards/create-from-template/', {
@@ -147,8 +154,12 @@ export default function DashboardListPage() {
     }
   }
 
-  const handleDeleteDashboard = async (d: Dashboard) => {
-    if (!window.confirm(`آیا از حذف داشبورد «${d.name}» اطمینان دارید؟ این عمل غیرقابل بازگشت است.`)) return
+  const { busy, runOnce } = useActionLock()
+  const handleDeleteDashboard = (d: Dashboard) => runOnce(async () => {
+    const confirmed = await confirmAction({
+      message: `آیا از حذف داشبورد «${d.name}» اطمینان دارید؟ این عمل غیرقابل بازگشت است.`,
+    })
+    if (!confirmed) return
     try {
       await api.delete(`/dashboards/${d.id}/`)
       setDashboards((prev) => prev.filter((x) => x.id !== d.id))
@@ -157,7 +168,7 @@ export default function DashboardListPage() {
       toast('خطا در حذف داشبورد', 'error')
     }
     setActiveMenu(null)
-  }
+  })
 
   const handleDuplicateDashboard = async (d: Dashboard) => {
     try {
@@ -393,7 +404,8 @@ export default function DashboardListPage() {
                             e.stopPropagation()
                             handleDeleteDashboard(d)
                           }}
-                          className="flex items-center gap-2 w-full px-3 py-2 text-xs text-nx-danger-600 hover:bg-nx-danger-50"
+                          disabled={busy}
+                          className="flex items-center gap-2 w-full px-3 py-2 text-xs text-nx-danger-600 hover:bg-nx-danger-50 disabled:opacity-40"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           حذف داشبورد

@@ -7,6 +7,7 @@ import { ArrowRight, Settings, RefreshCw } from 'lucide-react';
 import { reportingApi, Dashboard, DashboardWidget } from '../../api/reporting';
 import ChartWidget from '../../components/ChartWidget';
 import { useToast } from '../../components/Toast';
+import { Spinner } from '../../components/ui'
 
 const CHART_TYPE_LABELS: Record<string, string> = {
   line: 'خطی', bar: 'میله‌ای', stacked_bar: 'stacked', pie: 'دایره‌ای',
@@ -42,7 +43,7 @@ export default function DashboardViewerPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" />
+        <Spinner size="lg" />
       </div>
     );
   }

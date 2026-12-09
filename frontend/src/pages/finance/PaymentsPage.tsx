@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { getPayments, createPayment, deletePayment, getSuppliers, getBankAccounts } from '../../api/finance'
 import { useToast } from '../../components/Toast'
 import { Plus, CreditCard, Trash2 } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, Button, Dialog } from '../../components/ui'
 
 interface PaymentItem {
   id: number
@@ -93,8 +96,9 @@ export default function PaymentsPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'این پرداخت حذف شود؟' }))) return
     try {
       await deletePayment(id)
       toast('پرداخت حذف شد', 'success')
@@ -102,12 +106,12 @@ export default function PaymentsPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -156,7 +160,7 @@ export default function PaymentsPage() {
                 <p className="text-nx-danger-400 font-bold text-lg">{formatIRR(p.amount)}</p>
                 <p className="text-xs text-nx-mist">{PAYMENT_METHODS[p.payment_method]}</p>
               </div>
-              <button onClick={() => handleDelete(p.id)} className="p-2 text-nx-mist hover:text-nx-danger-400 transition">
+              <button onClick={() => handleDelete(p.id)} disabled={busy} className="p-2 text-nx-mist hover:text-nx-danger-400 transition disabled:opacity-40">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
@@ -164,11 +168,23 @@ export default function PaymentsPage() {
         </div>
       )}
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-lg p-6" dir="rtl">
-            <h2 className="text-xl font-bold text-white mb-6">پرداخت جدید</h2>
-            <div className="space-y-4">
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="پرداخت جدید"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد پرداخت
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">تاریخ</label>
@@ -183,26 +199,26 @@ export default function PaymentsPage() {
               </div>
               <div>
                 <label className="block text-sm text-nx-mist mb-1">تأمین‌کننده</label>
-                <select value={form.supplier} onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))}
+                <Select value={form.supplier} onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                   <option value="">انتخاب تأمین‌کننده...</option>
                   {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm text-nx-mist mb-1">حساب بانکی</label>
-                <select value={form.bank_account} onChange={e => setForm(f => ({ ...f, bank_account: e.target.value }))}
+                <Select value={form.bank_account} onChange={e => setForm(f => ({ ...f, bank_account: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                   <option value="">انتخاب حساب...</option>
                   {banks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm text-nx-mist mb-1">روش پرداخت</label>
-                <select value={form.payment_method} onChange={e => setForm(f => ({ ...f, payment_method: e.target.value }))}
+                <Select value={form.payment_method} onChange={e => setForm(f => ({ ...f, payment_method: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                   {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -216,18 +232,8 @@ export default function PaymentsPage() {
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
-              <div className="flex items-center gap-3 pt-2">
-                <button onClick={handleCreate} className="flex-1 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
-                  ایجاد پرداخت
-                </button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition">
-                  انصراف
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   )
 }

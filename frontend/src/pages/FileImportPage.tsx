@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Upload, FileSpreadsheet, RefreshCw } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
+import { Select } from '../components/ui'
 
 const MODES = [
   { value: 'replace', label: 'جایگزینی', desc: 'جدول فعلی را خالی کرده و داده جایگزین می‌شود' },
@@ -156,13 +157,13 @@ export default function FileImportPage() {
 
           <div>
             <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1.5">منبع</label>
-            <select
+            <Select
               value={source}
               onChange={(e) => setSource(e.target.value)}
               className="w-full px-4 py-2.5 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-nx-blue"
             >
               <option value="local">Nexivo (local)</option>
-            </select>
+            </Select>
           </div>
 
           <div>

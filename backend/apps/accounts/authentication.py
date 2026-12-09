@@ -5,6 +5,23 @@ from rest_framework import authentication, exceptions
 
 User = get_user_model()
 
+# Presence heartbeat window. Every authenticated request refreshes `last_seen_at`
+# at most once per window, so the "online users" count on the launcher footer is
+# real data without a database write on every single API call.
+PRESENCE_HEARTBEAT_SECONDS = 60
+
+
+def _touch_presence(user):
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    try:
+        if cache.add(f"nx:presence:{user.pk}", 1, PRESENCE_HEARTBEAT_SECONDS):
+            User.objects.filter(pk=user.pk).update(last_seen_at=timezone.now())
+    except Exception:
+        # Presence is best-effort telemetry; it must never fail a request.
+        return
+
 
 class JWTAuthentication(authentication.BaseAuthentication):
     """
@@ -40,6 +57,8 @@ class JWTAuthentication(authentication.BaseAuthentication):
 
         if not user.is_active:
             raise exceptions.AuthenticationFailed("User account is disabled.")
+
+        _touch_presence(user)
 
         return (user, token)
 

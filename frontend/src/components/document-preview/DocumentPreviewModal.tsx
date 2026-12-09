@@ -6,7 +6,8 @@
  * never modified and no permanent public URL exists.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Download, Maximize2, Minimize2, X } from 'lucide-react';
+import { Download, Maximize2, Minimize2 } from 'lucide-react';
+import { Button, Dialog } from '../ui';
 import { detectPreviewKind, formatBytes, type PreviewSource } from './types';
 import PdfPreview from './PdfPreview';
 import ImagePreview from './ImagePreview';
@@ -123,40 +124,41 @@ export default function DocumentPreviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-2 sm:p-4" onClick={onClose}>
-      <div
-        className={`flex w-full flex-col overflow-hidden rounded-xl border border-nx-border bg-white shadow-2xl dark:border-nx-navy-border dark:bg-nx-navy ${
-          fullscreen ? 'h-full max-w-none' : 'h-[90vh] max-w-6xl'
-        }`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-nx-border p-3 dark:border-nx-navy-border">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-nx-navy dark:text-white">{source.file.name}</p>
-            <p className="mt-0.5 text-[10px] text-slate-500 dark:text-nx-mist">
-              {kind === 'unsupported' ? 'قالب ناشناخته' : kind.toUpperCase()} · {formatBytes(source.file.sizeBytes)}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button onClick={download} disabled={!url}
-              className="flex items-center gap-1 rounded-lg border border-nx-border px-2 py-1.5 text-[11px] text-nx-navy disabled:opacity-40 dark:border-nx-navy-border dark:text-white"
-              title="دانلود فایل اصلی">
-              <Download className="h-3.5 w-3.5" /> دانلود
-            </button>
-            <button onClick={() => setFullscreen((value) => !value)}
-              className="rounded-lg border border-nx-border p-1.5 text-nx-navy dark:border-nx-navy-border dark:text-white"
-              title={fullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'}>
-              {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </button>
-            <button onClick={onClose} className="p-1.5 text-nx-mist hover:text-nx-danger" title="بستن">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+    <Dialog
+      open
+      onOpenChange={(next) => { if (!next) onClose() }}
+      size="lg"
+      className={fullscreen ? 'nx-dialog-studio' : 'nx-dialog-wide'}
+      title={
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-sm font-bold">{source.file.name}</span>
+          <span className="text-[10px] font-normal text-nx-mist">
+            {kind === 'unsupported' ? 'قالب ناشناخته' : kind.toUpperCase()} · {formatBytes(source.file.sizeBytes)}
+          </span>
+        </span>
+      }
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" size="sm" icon={Download} onClick={download} disabled={!url}>
+            دانلود فایل اصلی
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={fullscreen ? Minimize2 : Maximize2}
+            onClick={() => setFullscreen((value) => !value)}
+          >
+            {fullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            بستن
+          </Button>
         </div>
-        <div className="min-h-0 flex-1 overflow-hidden bg-slate-100 dark:bg-nx-navy-elevated">
+      }
+    >
+        <div className={`min-h-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-nx-navy-elevated ${fullscreen ? 'h-[70vh]' : 'h-[62vh]'}`}>
           {renderBody()}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

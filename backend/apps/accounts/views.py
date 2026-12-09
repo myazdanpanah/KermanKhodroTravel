@@ -1,8 +1,12 @@
 from rest_framework import status, permissions
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.db import models
+from django.utils import timezone
 from .authentication import JWTAuthentication
 from .serializers import (
     LoginSerializer, RegisterSerializer, UserSerializer,
@@ -526,6 +530,33 @@ def user_modules(request):
         if mid in module_map
     ]
     return Response(result)
+
+
+# ---- Live presence (used by the launcher footer) ----
+
+@api_view(["GET"])
+def online_user_count(request):
+    """
+    How many users of the caller's organization are active right now.
+
+    Shares the messaging presence window, and the request itself refreshes the
+    caller so an open session always counts as one.
+    """
+    user = request.user
+    if not user.is_authenticated:
+        return Response({"count": 0})
+
+    now = timezone.now()
+    ttl = getattr(settings, "NEXIVO_MESSAGING_PRESENCE_TTL_SECONDS", 90)
+    User.objects.filter(pk=user.pk).update(last_seen_at=now)
+
+    active = User.objects.filter(is_active=True, last_seen_at__gte=now - timedelta(seconds=ttl))
+    if user.company_id:
+        active = active.filter(company_id=user.company_id)
+    else:
+        active = active.filter(pk=user.pk)
+
+    return Response({"count": active.count()})
 
 
 # ---- System-wide branding (logo + brand colors) ----

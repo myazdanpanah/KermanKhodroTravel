@@ -1,3 +1,423 @@
+/* ─── Header module switcher: active pill follows the brand primary ─── */
+/* ─── Liquid Glass system ───────────────────────────────────────────────
+   Brand-tinted frosted surfaces: translucent glass, specular edge, a soft
+   brand glow and a highlight sweep when the active item moves.
+   ─────────────────────────────────────────────────────────────────────── */
+.nx-glass {
+  position: relative;
+  isolation: isolate;
+  /* Clear glass: a 15% frost, so the page behind reads through it. */
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.12) 52%,
+    rgba(255, 255, 255, 0.16)
+  );
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.nx-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgb(var(--nx-blue) / 0.09), transparent 58%),
+    radial-gradient(90% 130% at 0% 100%, rgb(var(--nx-blue) / 0.05), transparent 62%);
+}
+
+html.dark .nx-glass {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.06) 55%,
+    rgb(var(--nx-blue) / 0.1)
+  );
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 14px 34px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+}
+
+html.dark .nx-glass::before {
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgb(var(--nx-blue) / 0.16), transparent 60%),
+    radial-gradient(90% 130% at 0% 100%, rgb(var(--nx-blue) / 0.08), transparent 62%);
+}
+
+/* Floating bottom bar / panels */
+.nx-glass--strong {
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  backdrop-filter: blur(16px) saturate(190%);
+}
+
+/* Small glass chip for an active tab */
+.nx-glass-chip {
+  background: linear-gradient(140deg, rgb(var(--nx-blue) / 0.07), rgb(var(--nx-blue) / 0.02));
+  border: 1px solid rgb(var(--nx-blue) / 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  backdrop-filter: blur(10px) saturate(170%);
+}
+
+html.dark .nx-glass-chip {
+  background: linear-gradient(140deg, rgb(var(--nx-blue) / 0.12), rgb(var(--nx-blue) / 0.04));
+  border-color: rgb(var(--nx-blue) / 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Brand orb (mobile quick-action) */
+.nx-glass-orb {
+  background:
+    radial-gradient(120% 120% at 30% 15%, rgba(255, 255, 255, 0.45), transparent 55%),
+    linear-gradient(145deg, rgb(var(--nx-blue) / 0.95), rgb(var(--nx-blue) / 0.68));
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 12px 26px rgb(var(--nx-blue) / 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -10px 18px rgba(6, 32, 60, 0.25);
+}
+
+/* Active pill of the module switcher.
+   A tinted glass chip rather than a solid brand fill: the brand reads as a
+   hint here, in step with the rest of the system, and the label carries the
+   colour instead of a saturated green block. */
+.nx-module-indicator {
+  overflow: hidden;
+  will-change: left, width, transform;
+  background:
+    radial-gradient(130% 150% at 30% -10%, rgba(255, 255, 255, 0.55), transparent 58%),
+    linear-gradient(140deg, rgb(var(--nx-blue) / 0.14), rgb(var(--nx-blue) / 0.05));
+  border: 1px solid rgb(var(--nx-blue) / 0.16);
+  box-shadow:
+    0 6px 16px rgb(var(--nx-blue) / 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 1px rgba(6, 32, 60, 0.04);
+}
+
+html.dark .nx-module-indicator {
+  background:
+    radial-gradient(130% 150% at 30% -10%, rgba(255, 255, 255, 0.12), transparent 58%),
+    linear-gradient(140deg, rgb(var(--nx-blue) / 0.2), rgb(var(--nx-blue) / 0.08));
+  border-color: rgb(var(--nx-blue) / 0.24);
+  box-shadow:
+    0 6px 16px rgba(2, 6, 23, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Label of the active pill: brand ink on the pale chip. */
+.nx-module-indicator-label {
+  color: color-mix(in srgb, rgb(var(--nx-blue)) 58%, #0b2430);
+}
+
+html.dark .nx-module-indicator-label {
+  color: color-mix(in srgb, rgb(var(--nx-blue)) 55%, #eaf7f5);
+}
+
+/* Specular highlight that sweeps across the pill whenever it moves */
+.nx-indicator-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.nx-indicator-shine::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    100deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 62%
+  );
+  animation: nx-shine-sweep 760ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes nx-shine-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-indicator-shine::after {
+    animation: none;
+  }
+  .nx-module-indicator {
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ─── App-wide liquid glass material ───────────────────────────────────
+   The scope class lives on <html> (the app shell sets html.nx-glass), so
+   every surface in the document is covered — including dialogs, sheets and
+   popovers that React portals mount outside the shell subtree. Cards,
+   nested panels, tables, bars and sheets read as one glass system.
+   Only surfaces get a backdrop blur, so text contrast and speed stay
+   predictable. `.nx-glass-scope` still works as a local opt-in wrapper.
+   ───────────────────────────────────────────────────────────────────── */
+.nx-glass-scope.nx-glass-scope,
+html.nx-glass body {
+  background-color: #f4f7fb;
+  /* The bed the clear glass refracts. The login card reads as glass because
+     the photograph behind it has colour and depth; a 15% pane over a flat
+     canvas can only look white. This is the same idea as a soft, out-of-focus
+     photograph: quiet enough for tables, coloured enough that the panes above
+     it visibly bend and tint. */
+  background-image:
+    radial-gradient(70% 70% at 100% 0%, rgb(var(--nx-blue) / 0.12), transparent 72%),
+    radial-gradient(60% 60% at 0% 100%, rgb(var(--nx-teal) / 0.07), transparent 74%),
+    radial-gradient(32% 34% at 14% 2%, rgba(255, 255, 255, 0.85), transparent 72%),
+    linear-gradient(180deg, #fbfcfe 0%, #eef3f9 100%);
+}
+
+html.dark .nx-glass-scope.nx-glass-scope,
+html.dark.nx-glass body {
+  background-color: #07101d;
+  background-image:
+    radial-gradient(42% 46% at 86% 2%, rgb(var(--nx-blue) / 0.42), transparent 72%),
+    radial-gradient(40% 44% at 4% 94%, rgb(var(--nx-teal) / 0.24), transparent 74%),
+    radial-gradient(34% 34% at 18% 6%, rgba(255, 255, 255, 0.06), transparent 74%),
+    radial-gradient(38% 40% at 98% 88%, rgb(var(--nx-blue) / 0.28), transparent 76%);
+}
+
+/* Cards and panels */
+:is(html.nx-glass, .nx-glass-scope)
+  :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl).bg-white {
+  /* One frost level for the whole system: 15% tint, clear enough to read
+     the page through it, with the bevel and rim carrying the edge. */
+  /* The login card's material, verbatim: 15% tint, 16px blur, saturation
+     1.5, and a lit rim. Same numbers as Glisse's `Glass` regular variant. */
+  background-color: rgba(255, 255, 255, 0.15);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.05)
+  );
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+html.dark
+  :is(html.nx-glass, .nx-glass-scope)
+  :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-white, .dark\:bg-nx-navy) {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.03)
+  );
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 12px 30px rgba(2, 6, 23, 0.4),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+/* Nested inset panels (stat tiles, sub-cards, table headers) were the last
+   flat surfaces inside an otherwise glass card. */
+:is(html.nx-glass, .nx-glass-scope)
+  :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-slate-50, .bg-slate-100) {
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.04)
+  );
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+}
+
+html.dark
+  :is(html.nx-glass, .nx-glass-scope)
+  :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-slate-50, .bg-slate-100) {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Sticky bars, drawers and sheets sit above content: stronger frost */
+:is(html.nx-glass, .nx-glass-scope) :is(.sticky, .fixed) > .bg-white,
+:is(html.nx-glass, .nx-glass-scope) :is(.sticky, .fixed).bg-white,
+:is(html.nx-glass, .nx-glass-scope) :is([role='dialog'], [role='menu'], [role='listbox']).bg-white {
+  background-color: rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+}
+
+html.dark :is(html.nx-glass, .nx-glass-scope) :is(.sticky, .fixed) > .bg-white,
+html.dark :is(html.nx-glass, .nx-glass-scope) :is(.sticky, .fixed).bg-white,
+html.dark :is(html.nx-glass, .nx-glass-scope) :is([role='dialog'], [role='menu'], [role='listbox']).bg-white {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+/* Sidebars / rails become frosted glass columns */
+:is(html.nx-glass, .nx-glass-scope) :is(aside, .nx-glass-rail).bg-white {
+  background-color: rgba(255, 255, 255, 0.15);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+html.dark :is(html.nx-glass, .nx-glass-scope) :is(aside, .nx-glass-rail).bg-white {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Fields are the same clear pane as the card they sit in: 15% frost with a
+   lit bevel. Checkboxes, radios and ranges keep their native box. */
+:is(html.nx-glass, .nx-glass-scope)
+  :is(input, textarea, select):not([class*='lg-']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']) {
+  background-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+  /* One field box everywhere: same type size, height, padding and alignment,
+     so a form in any module lines up with the same rhythm. */
+  min-height: 2.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+  text-align: start;
+}
+
+html.dark
+  :is(html.nx-glass, .nx-glass-scope)
+  :is(input, textarea, select):not([class*='lg-']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']) {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* One-line fields share one exact height, so a row of mixed controls (text,
+   select, date) reads as a single band instead of three near-misses. */
+:is(html.nx-glass, .nx-glass-scope)
+  :is(input, select):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([class*='lg-']) {
+  height: 2.5rem;
+}
+
+/* Table bodies inherit the panel material instead of a flat white */
+:is(html.nx-glass, .nx-glass-scope) table {
+  background-color: transparent;
+}
+
+/* Page canvases must not paint over the brand backdrop, otherwise the glass
+   has nothing to refract and every card sits on flat white again. */
+:is(html.nx-glass, .nx-glass-scope) :is(.min-h-screen, .flex-1).bg-white {
+  background-color: transparent;
+}
+
+html.dark :is(html.nx-glass, .nx-glass-scope) :is(.min-h-screen, .flex-1).bg-white,
+:is(html.nx-glass, .nx-glass-scope) :is(.min-h-screen, .flex-1).dark\:bg-nx-navy {
+  background-color: transparent;
+}
+
+/* The shell itself is a pane of the same glass. It is not `min-h-screen` in
+   the ERP (it is a bounded `h-[100dvh]`), so the rule above missed it and an
+   opaque white shell sat between the clear cards and the brand backdrop —
+   every pane then read as flat white no matter how low its own tint was. */
+.nx-glass-scope.bg-white,
+.nx-glass-scope.dark\:bg-nx-navy,
+html.dark .nx-glass-scope.bg-white,
+html.dark .nx-glass-scope.dark\:bg-nx-navy {
+  background-color: transparent;
+}
+
+/* Explicit opt-in surface for places that are not a .bg-white + rounded
+   utility pair (login card, standalone panels). */
+.nx-glass-card {
+  background-color: rgba(255, 255, 255, 0.15);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.06)
+  );
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 24px 60px rgba(2, 6, 23, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+}
+
+/* One loading placeholder for every page (see components/ui → Skeleton). */
+.nx-skeleton {
+  background-image: linear-gradient(
+    100deg,
+    rgba(226, 232, 240, 0.65) 20%,
+    rgba(203, 213, 225, 0.45) 38%,
+    rgba(226, 232, 240, 0.65) 56%
+  );
+  background-size: 220% 100%;
+  animation: nx-skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+html.dark .nx-skeleton {
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.05) 20%,
+    rgba(255, 255, 255, 0.1) 38%,
+    rgba(255, 255, 255, 0.05) 56%
+  );
+}
+
+@keyframes nx-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-skeleton {
+    animation: none;
+  }
+}
+
+html.dark .nx-glass-card {
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.03)
+  );
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 24px 60px rgba(2, 6, 23, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 /* ─── Modern Custom Scrollbars ─────────────────────────────────────── */
 * {
   scrollbar-width: thin;
@@ -236,14 +656,6 @@ html:not(.dark) .dark-surface .text-slate-600,
 html:not(.dark) .dark-surface .text-slate-700,
 html:not(.dark) .dark-surface .text-slate-800 {
   color: #475569;
-}
-
-/* The shared Jalali picker ships its own label colour and ignores the theme. */
-html.dark .dark-surface .pc-date-picker__label {
-  color: #cbd5e1 !important;
-}
-html:not(.dark) .pc-date-picker__label {
-  color: #475569 !important;
 }
 
 /* Grid layout styles */
@@ -538,4 +950,587 @@ select option {
   --pc-input-background: #101D35;
   --pc-input-color: #E6EDF8;
   --pc-input-border-color: #2C4060;
+}
+
+/* ─── Glisse (Liquid Glass) brand mapping ──────────────────────────────
+   Glisse draws its material from --lg-* custom properties. Mapping the
+   brand here once means every Glisse control (buttons, fields, segmented
+   controls, tab bars, sheets) matches the rest of the system. Only the
+   documented properties are set — the rest are Glisse's internals. */
+:root,
+[data-theme='light'] {
+  /* --nx-blue is the brand ink: 82 158 152 */
+  --lg-fill: #529e98;
+  --lg-on: #529e98;
+  --lg-off: rgba(100, 116, 139, 0.25);
+  --lg-destructive: #dc2626;
+  --lg-corner-shape: round;
+  /* The same clear material as the rest of the system: 15% frost, so the
+     page shows through every Glisse control and panel too. */
+  --lg-glass: rgb(255 255 255 / 0.15);
+  --lg-sidebar-glass: rgb(255 255 255 / 0.15);
+  --lg-glass-active: rgb(255 255 255 / 0.24);
+  --lg-surface: rgb(255 255 255 / 0.18);
+}
+
+html.dark,
+[data-theme='dark'] {
+  --lg-fill: #6bb9b2;
+  --lg-on: #6bb9b2;
+  --lg-off: rgba(203, 213, 225, 0.22);
+  --lg-glass: rgb(255 255 255 / 0.08);
+  --lg-sidebar-glass: rgb(255 255 255 / 0.06);
+  --lg-glass-active: rgb(255 255 255 / 0.14);
+  --lg-surface: rgb(16 27 46 / 0.35);
+}
+
+/* ─── ERP shell: Glisse Sidebar ────────────────────────────────────────
+   Glisse already reserves the panel's column on the inset (a transparent
+   border) and keeps its own panel inset. The only thing it has no variable
+   for is the visible gutter between the glass and the page, plus the height
+   the shell needs so the sidebar stays put — that is all this block adds. */
+.lg-sidebar-wrapper:has(> .lg-sidebar) {
+  --nx-erp-gutter: 50px;
+  /* The shell gives this wrapper a bounded height (see AppShellLayout), so
+     the inset scrolls and the sidebar stays put. */
+  min-height: 0;
+}
+
+.lg-sidebar-wrapper:has(> .lg-sidebar) > .lg-sidebar-inset {
+  padding-inline-start: var(--nx-erp-gutter);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.lg-sidebar-wrapper:has(> .lg-sidebar) > .lg-sidebar-inset::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* The icon rail keeps the panel's own inset on both edges; centre it so the
+   icons sit in the middle of the narrow column instead of drifting. */
+.lg-sidebar-wrapper:has(> .lg-sidebar) > .lg-sidebar[data-state='collapsed'] .lg-sidebar-panel {
+  align-items: center;
+}
+
+.lg-sidebar-wrapper:has(> .lg-sidebar) > .lg-sidebar[data-state='collapsed'] .lg-sidebar-menu-button {
+  justify-content: center;
+}
+
+/* ─── One corner radius for surfaces ──────────────────────────────────────
+   Cards, panels and sheets use the same radius as the mobile bar's glass, so
+   phone, tablet and desktop read as one system instead of four. */
+:root {
+  --nx-surface-radius: 24px;
+}
+
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: var(--nx-surface-radius);
+}
+
+/* ─── Mobile bottom bar ────────────────────────────────────────────────
+   Glisse sizes an icon tab from fixed tokens and lets its label wrap, so the
+   labels landed on the bar's own rim and «منوی ERP» could break onto a second
+   line and spill past the glass. The tab is taller here and its label is
+   pinned to one line, which also keeps the longer Persian labels off the
+   bar's rounded ends. The + is a filled brand button so it reads as its own
+   control instead of a bump in the bar's glass. */
+.nx-mobile-bar .lg-tab-bar {
+  --lg-tab-height: 58px;
+  --lg-tab-inset: 5px;
+}
+
+.nx-mobile-bar .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.nx-mobile-bar .lg-tab-icon > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.nx-mobile-bar .lg-tab-label {
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 14px;
+  /* The bar is an LTR host (Glisse positions its selection left to right), so
+     without this «منوی ERP» is laid out in Latin order. Plaintext takes the
+     direction from each label's own first letter. */
+  unicode-bidi: plaintext;
+}
+
+.nx-mobile-plus.lg-button {
+  color: #fff;
+  background-color: #529e98;
+  background-image: linear-gradient(145deg, #6fc3ba 0%, #529e98 48%, #37787a 100%);
+  box-shadow:
+    0 10px 22px -6px rgb(39 105 101 / 0.55),
+    0 2px 6px rgb(15 23 42 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.28);
+}
+
+.nx-mobile-plus.lg-button svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.4;
+}
+
+.nx-mobile-plus.lg-button:is(:active, [data-pressed]) {
+  background-color: #37787a;
+  background-image: linear-gradient(145deg, #529e98 0%, #37787a 100%);
+  box-shadow:
+    0 4px 10px -4px rgb(39 105 101 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+/* ─── Header module switcher ──────────────────────────────────────────
+   Glisse wraps a segment's label in `.lg-tab-text`, which trims its box down
+   to the capitals so a word alone sits optically centred. With an icon inside
+   that wrapper, the trim lifts the whole icon-and-label off the middle of the
+   pill and the space at its left and right stops matching. The wrapper is a
+   plain centred row here, so the icon and its word share one centre line. */
+.nx-segmented .lg-tab-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-box: normal;
+  line-height: 1;
+}
+
+.nx-segmented .lg-tab-text > span {
+  line-height: 1;
+}
+
+/* The lock screen owns the window: the app shell underneath is not painted. */
+body.nx-session-locked #root {
+  display: none;
+}
+
+/* Low-emphasis actions (kit `variant="ghost"`): tint only. In a dense table
+   row or a modal footer a full glass rim reads as heavy as the primary
+   action, so these keep the shape and the label colour but drop the pane. */
+.nx-btn-quiet.lg-button {
+  background: transparent !important;
+  --lg-field-glass: transparent;
+  --lg-field-glass-active: rgb(255 255 255 / 0.28);
+  /* The frost is off for cost, so without an edge these read as bare links in a
+     dense table row. A hairline rim and a 1px lift restore the affordance and
+     cost nothing to paint; the heavy glass stays off. */
+  box-shadow:
+    inset 0 0 0 1px rgb(15 23 42 / 0.1),
+    0 1px 2px rgb(15 23 42 / 0.07) !important;
+}
+
+html.dark .nx-btn-quiet.lg-button {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.35) !important;
+}
+
+.nx-btn-quiet.lg-button:hover {
+  background: rgb(255 255 255 / 0.35) !important;
+}
+
+html.dark .nx-btn-quiet.lg-button:hover {
+  background: rgb(255 255 255 / 0.08) !important;
+}
+
+/* An icon-only Glisse button is a fixed circle; inside a tight flex row a
+   flex-shrink would squeeze it and the rims of neighbours would overlap. */
+.lg-button[data-icon='only'] {
+  flex: 0 0 auto;
+}
+
+/* ─── Fields: the Glisse `Input` shape, one pane, no nested box ────────
+   Glisse draws the field itself (`.lg-input` pill) around an unclassed
+   <input>, so the global field recipe must never paint that inner input:
+   it produced a box inside a box. Native fields get the same single pill so
+   every text box in the system reads like <Input /> from Glisse. */
+:is(html.nx-glass, .nx-glass-scope) .lg-input input,
+:is(html.nx-glass, .nx-glass-scope) .lg-input textarea,
+:is(html.nx-glass, .nx-glass-scope) .lg-input select {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: inherit !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:is(html.nx-glass, .nx-glass-scope)
+  :is(input, textarea, select):not(.lg-input):not(.lg-input *):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']) {
+  /* Pale, readable pane over the white backdrop: the glass tint is there, the
+     text and placeholder stay legible in light mode. */
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 1.25rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(15, 23, 42, 0.04);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+html.dark
+  :is(html.nx-glass, .nx-glass-scope)
+  :is(input, textarea, select):not(.lg-input):not(.lg-input *):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']) {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* A combobox that stands in a filter card must read as one more text field:
+   same pane, same pill radius, same height as the native inputs beside it. */
+.nx-field-combo .lg-combobox-field {
+  min-height: 2.5rem;
+  border-radius: 1.25rem !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+html.dark .nx-field-combo .lg-combobox-field {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ─── Persian date picker: brand glass instead of its own palette ──────
+   The card, the day grid and the close button follow the same tokens as the
+   rest of the system, so a Jalali date control no longer looks imported. */
+:is(html.nx-glass, .nx-glass-scope) .pc-calendar {
+  --pc-calendar-background: rgba(255, 255, 255, 0.6);
+  --pc-calendar-border-color: rgba(15, 23, 42, 0.1);
+  --pc-calendar-border-width: 1px;
+  --pc-calendar-radius: 1.25rem;
+  --pc-color-text: #0f172a;
+  --pc-color-muted: rgba(15, 23, 42, 0.55);
+  --pc-color-hover: rgba(82, 158, 152, 0.14);
+  --pc-color-selected: #529e98;
+  --pc-color-selected-text: #ffffff;
+  --pc-color-today: #529e98;
+  --pc-color-holiday: #dc2626;
+  --pc-color-focus: rgba(82, 158, 152, 0.5);
+  --pc-day-radius: 0.75rem;
+  --pc-day-size: 2.25rem;
+  --pc-day-background: transparent;
+  --pc-day-color: #0f172a;
+  --pc-day-hover-background: rgba(82, 158, 152, 0.14);
+  --pc-day-active-background: rgba(82, 158, 152, 0.22);
+  --pc-day-selected-background: #529e98;
+  --pc-day-selected-color: #ffffff;
+  --pc-day-today-border-color: rgba(82, 158, 152, 0.55);
+  --pc-calendar-padding: 0.75rem;
+  --pc-dialog-background: rgba(255, 255, 255, 0.62);
+  --pc-dialog-radius: 1.5rem;
+  --pc-dialog-border-color: rgba(255, 255, 255, 0.7);
+  --pc-dialog-border-width: 1px;
+  --pc-backdrop-background: rgba(15, 23, 42, 0.35);
+  --pc-close-button-background: rgba(255, 255, 255, 0.65);
+  --pc-close-button-radius: 9999px;
+}
+
+/* ─── Phones: no zoom on focus ──────────────────────────────────────────
+   iOS zooms the page when a focused field is under 16px, which leaves the
+   field cropped; 16px on phones keeps the layout still. */
+@media (max-width: 640px) {
+  :is(html.nx-glass, .nx-glass-scope)
+    :is(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+  :is(html.nx-glass, .nx-glass-scope) .lg-input input {
+    font-size: 16px !important;
+  }
+}
+
+/* ─── The calendar dialog: one window over the whole page ───────────────
+   The calendar is shown in a Glisse Modal portalled to the body, so its
+   backdrop covers the viewport (not the card the field sits in) and dims and
+   blurs the page behind it. */
+dialog.lg-modal::backdrop {
+  /* Blur only: no tint, no colour shift — the page behind stays the same
+     colour, just out of focus. Every Glisse dialog in the app shows this
+     way, so a dialog never changes the page's colours. */
+  background: transparent;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* A confirmation is a sentence and two buttons, not a page-width sheet. */
+dialog.nx-confirm-modal {
+  --lg-modal-width: 26rem;
+}
+
+/* With a transparent backdrop the glass card needs its own edge, or it
+   dissolves into a light page: a hairline border and a soft shadow do it
+   without tinting what is behind. Its surface is steadier than the
+   page-tinted glass too, so a dialog never takes on the colour behind it. */
+dialog.lg-modal .lg-dialog-card {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.16), 0 2px 8px rgba(2, 6, 23, 0.06);
+}
+
+html.dark dialog.lg-modal .lg-dialog-card {
+  background-color: rgba(16, 27, 46, 0.94);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+/* One flat calendar inside the window: no card inside a card, and no second
+   "today" row — the dialog's own footer carries the actions. */
+dialog.lg-modal .lg-dialog-scrim {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+dialog.nx-date-modal {
+  --lg-modal-width: 26rem;
+}
+
+dialog.nx-date-modal .pc-calendar {
+  /* Use the window's width: the shipped calendar keeps a fixed inline size,
+     which left narrow columns with wide empty margins around them. */
+  --pc-calendar-inline-size: 100%;
+  --pc-day-size: 2.5rem;
+  width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+dialog.nx-date-modal .lg-modal-body {
+  padding-bottom: 0.25rem;
+}
+
+dialog.nx-date-modal .pc-calendar__footer {
+  display: none;
+}
+
+dialog.nx-date-modal .pc-calendar__weekday {
+  font-weight: 650;
+  opacity: 0.75;
+}
+
+/* Dark theme. The old selector demanded a glass ancestor *inside* html.dark,
+   which <html> itself never is, so the light tokens stayed in place and the
+   day numbers were navy ink on a navy card. */
+html.dark .pc-calendar {
+  --pc-calendar-border-color: rgba(255, 255, 255, 0.14);
+  --pc-color-text: #e9eef9;
+  --pc-color-muted: rgba(233, 238, 249, 0.72);
+  --pc-color-hover: rgba(107, 185, 178, 0.2);
+  --pc-color-today: #6bb9b2;
+  --pc-color-holiday: #f87171;
+  --pc-color-focus: rgba(107, 185, 178, 0.65);
+  --pc-color-border: rgba(255, 255, 255, 0.12);
+  --pc-color-disabled: rgba(233, 238, 249, 0.32);
+  --pc-color-selected: #6bb9b2;
+  --pc-color-selected-text: #052622;
+  --pc-day-color: #e9eef9;
+  --pc-day-hover-background: rgba(107, 185, 178, 0.2);
+  --pc-day-active-background: rgba(107, 185, 178, 0.3);
+  --pc-day-selected-background: #6bb9b2;
+  --pc-day-selected-color: #052622;
+  --pc-day-today-border-color: rgba(107, 185, 178, 0.75);
+  --pc-dialog-background: rgba(16, 27, 46, 0.88);
+  --pc-dialog-border-color: rgba(255, 255, 255, 0.12);
+  --pc-close-button-background: rgba(255, 255, 255, 0.12);
+}
+
+/* Glisse's dark primary is a light teal with white ink (about 2:1); the
+   calendar's own primary keeps the brand fill but uses dark ink instead. */
+html.dark dialog.nx-date-modal .lg-modal-footer .lg-button:last-child {
+  color: #052622;
+}
+
+/* ─── ERP sidebar: glass menu, with a lens for the current page ────────
+   The list scrolls, but a scrollbar would take its width out of the column
+   and push the icons off the centre of the rail, so it stays hidden: the
+   wheel, the keyboard and touch all still scroll the menu. */
+.lg-sidebar-panel.lg-glass:has(.nx-sidebar) {
+  --lg-blur: 14px;
+  --lg-saturate: 1.9;
+}
+
+/* In the icon rail the label is still a flex child, so it kept its share of
+   the 34px button and pushed the icon off centre. Taken out of the flow (but
+   left readable for screen readers), the icon centres in the square. */
+.lg-sidebar[data-state='collapsed'][data-collapsible='icon'] .nx-sidebar .lg-sidebar-menu-button > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nx-sidebar.lg-sidebar-content {
+  position: relative;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.nx-sidebar.lg-sidebar-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* The current page's glass. It is measured onto the item it belongs to and
+   moves with the same curve as the module switcher's selection, so a change
+   of page reads as the lens travelling and settling rather than a redraw. */
+.nx-sidebar-lens {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.18)),
+    color-mix(in srgb, rgb(var(--nx-blue)) 14%, transparent);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.7),
+    inset 0 1px 1px rgb(255 255 255 / 0.55),
+    0 6px 16px -8px rgb(15 23 42 / 0.32);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8);
+  backdrop-filter: blur(12px) saturate(1.8);
+  transition:
+    top 420ms cubic-bezier(0.34, 1.28, 0.64, 1),
+    left 380ms cubic-bezier(0.34, 1.28, 0.64, 1),
+    width 380ms cubic-bezier(0.34, 1.28, 0.64, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.nx-sidebar-lens--instant {
+  transition: none;
+}
+
+html.dark .nx-sidebar-lens {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04)),
+    color-mix(in srgb, rgb(var(--nx-blue)) 26%, transparent);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
+    inset 0 1px 1px rgb(255 255 255 / 0.12),
+    0 6px 16px -8px rgb(0 0 0 / 0.5);
+}
+
+/* The lens carries the selection, so the item gives up its flat fill and
+   keeps only the type colour — plus bold weight — that marks it. */
+.nx-sidebar .lg-sidebar-menu-button[data-active],
+.nx-sidebar .lg-sidebar-menu-sub-button[data-active] {
+  background: transparent;
+  font-weight: 700;
+  color: color-mix(in srgb, rgb(var(--nx-blue)) 70%, #0b1524);
+}
+
+html.dark .nx-sidebar .lg-sidebar-menu-button[data-active],
+html.dark .nx-sidebar .lg-sidebar-menu-sub-button[data-active] {
+  color: #fff;
+}
+
+.nx-sidebar .lg-sidebar-menu-button[data-active] > svg,
+.nx-sidebar .lg-sidebar-menu-sub-button[data-active] > svg {
+  color: rgb(var(--nx-blue));
+}
+
+/* ─── Login → launcher ────────────────────────────────────────────────
+   Both screens carry the same photograph (`nx-hero`), so the trip is one
+   morph rather than a cut: the artwork eases into its banner while the page
+   beneath it fades in slowly enough to read as a single surface. */
+::view-transition-group(nx-hero) {
+  animation-duration: 640ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(nx-hero),
+::view-transition-new(nx-hero) {
+  animation-duration: 640ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root) {
+  animation: nx-vt-out 300ms ease both;
+}
+
+::view-transition-new(root) {
+  animation: nx-vt-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nx-vt-out {
+  to { opacity: 0; }
+}
+
+@keyframes nx-vt-in {
+  from { opacity: 0; }
+}
+
+/* ─── Glass cost: where it pays and where it does not ────────────────────
+   Glisse bends the layer behind every glass part through an SVG filter
+   (`url(#glisse-backdrop-N)`), and Chromium re-runs that filter for each such
+   element on every frame. Measured on the invoice list (523 of them, 500 of
+   them table buttons): 27.5 ms per frame and 134 ms worst frame while the
+   content moves — a slide show. With backdrop sampling off the same motion
+   costs 7.4 ms. A 3px frost is invisible at control size, so the small,
+   repeated parts keep their translucent look and stop sampling; the large
+   chrome (header, sidebar, dialogs) keeps the full effect.
+   ────────────────────────────────────────────────────────────────────────── */
+.lg-button,
+.lg-input,
+.lg-combobox-field,
+.lg-tab-bar-glass,
+.lg-segmented,
+.lg-segmented-thumb,
+.lg-chip,
+.lg-checkbox,
+.lg-switch,
+.lg-radio {
+  --lg-filter: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Windows' "transparency effects" (and Edge's high-contrast mode) ask for flat
+   surfaces; the brand glass keeps its tint and edge but stops blurring. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .nx-glass,
+  .nx-glass--strong,
+  .nx-glass-chip,
+  .lg-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ─── Dialog sizes ────────────────────────────────────────────────────────
+   Glisse's Modal takes `className` on its <dialog> element, not on the card,
+   so a page that needs a wider card — or a body that scrolls — names it here.
+   The kit `Dialog` passes the class through untouched. */
+.lg-dialog.nx-dialog-wide .lg-modal-card {
+  width: min(64rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+}
+
+.lg-dialog.nx-dialog-wide .lg-modal-scroll,
+.lg-dialog.nx-dialog-studio .lg-modal-scroll {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.lg-dialog.nx-dialog-studio .lg-modal-card {
+  width: min(90rem, calc(100vw - 1.5rem));
+  height: calc(100vh - 2rem);
+  max-height: calc(100vh - 2rem);
+}
+
+/* A dialog with nothing to put in its footer keeps no bottom gap. */
+.lg-dialog .lg-modal-footer:empty {
+  display: none;
 }

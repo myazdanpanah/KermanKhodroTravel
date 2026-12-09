@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { serviceManagementApi, WorkOrder } from '../../api/serviceManagement';
 import { useToast } from '../../components/Toast';
+import { Spinner } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: typeof Clock }> = {
   created: { label: 'ایجاد شده', color: 'bg-nx-mist/10 text-nx-navy', icon: Clock },
@@ -81,7 +82,7 @@ export default function WorkOrderDetailPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" />
+        <Spinner size="lg" />
       </div>
     );
   }

@@ -2,9 +2,12 @@
  * Payroll Page
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, DollarSign, Play } from 'lucide-react';
+import { Plus, DollarSign, Play } from 'lucide-react';
 import { hrApi, PayrollPeriod, PayrollRecord } from '../../api/hr';
 import { useToast } from '../../components/Toast';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Spinner, SearchInput } from '../../components/ui'
 
 export default function PayrollPage() {
   const { toast } = useToast();
@@ -39,15 +42,21 @@ export default function PayrollPage() {
     } catch { toast('خطا در ایجاد دوره', 'error'); }
   };
 
-  const handleGenerate = async (periodId: number) => {
-    if (!window.confirm('آیا از تولید لیست حقوق اطمینان دارید؟')) return;
+  const { runOnce } = useActionLock()
+  const handleGenerate = (periodId: number) => runOnce(async () => {
+    const confirmed = await confirmAction({
+      title: 'تولید لیست حقوق',
+      message: 'لیست حقوق این دوره بر اساس اطلاعات فعلی کارکنان تولید شود؟',
+      confirmText: 'تولید کن',
+    });
+    if (!confirmed) return;
     try {
       await hrApi.generatePayroll(periodId);
       const res = await hrApi.getPayrollRecords({ period: String(periodId) });
       setRecords(prev => [...prev, ...res.data.data.filter(r => !prev.some(p => p.id === r.id))]);
       toast('لیست حقوق تولید شد', 'success');
     } catch { toast('خطا در تولید لیست حقوق', 'error'); }
-  };
+  });
 
   const filteredPeriods = periods.filter(p => !search || p.name.includes(search));
 
@@ -79,17 +88,13 @@ export default function PayrollPage() {
         </div>
       )}
 
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-        <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-          className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm" />
 
       {/* Periods */}
       <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
         <h3 className="text-sm font-semibold text-nx-navy dark:text-white mb-4">دوره‌های پرداخت</h3>
         {loading ? (
-          <div className="flex items-center justify-center h-24"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-nx-blue" /></div>
+          <div className="flex items-center justify-center h-24"><Spinner size="md" /></div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {filteredPeriods.map(p => (

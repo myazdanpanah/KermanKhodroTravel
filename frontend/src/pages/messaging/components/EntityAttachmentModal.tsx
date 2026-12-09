@@ -1,20 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import {
-  X,
-  Search,
-  FileText,
-  Receipt,
-  CreditCard,
-  Building2,
-  Calendar,
-  Hash,
-  ArrowRight,
-  Check,
-  Target,
-  TrendingUp,
-} from 'lucide-react'
+import { FileText, Receipt, CreditCard, Building2, Calendar, Hash, ArrowRight, Check, Target, TrendingUp } from 'lucide-react'
 import { messagingApi, EntityItem } from '../../../api/messaging'
 import { toPersianDigits } from '../presenceUtils'
+import { Button, Dialog, Spinner, SearchInput } from '../../../components/ui'
 
 interface Props {
   isOpen: boolean
@@ -60,8 +48,6 @@ export const EntityAttachmentModal: React.FC<Props> = ({ isOpen, onClose, onSele
     }
   }, [isOpen, activeTab, searchQuery])
 
-  if (!isOpen) return null
-
   const handleConfirm = () => {
     if (selectedItem) {
       onSelect(selectedItem)
@@ -75,30 +61,17 @@ export const EntityAttachmentModal: React.FC<Props> = ({ isOpen, onClose, onSele
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn" dir="rtl">
-      <div className="flex h-[620px] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl dark:bg-nx-surface border border-slate-200 dark:border-nx-border overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-nx-border bg-slate-50/70 dark:bg-nx-surface-raised">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
-              <FileText className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                پیوست سند و اطلاعات یکپارچه سازمانی
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-nx-mist">
-                نامه اداری، صورت‌حساب مالی یا تراکنش پرداختی را جهت ارسال در گفتگو انتخاب کنید
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-200 dark:hover:bg-nx-surface dark:text-nx-mist"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title="پیوست سند و اطلاعات یکپارچه سازمانی"
+      size="lg"
+    >
+      <p className="mb-3 text-xs text-nx-muted dark:text-nx-mist">
+        نامه اداری، صورت‌حساب مالی یا تراکنش پرداختی را جهت ارسال در گفتگو انتخاب کنید.
+      </p>
 
         {/* Tab Selector */}
         <div className="flex flex-wrap border-b border-slate-200 px-4 dark:border-nx-border bg-white dark:bg-nx-surface">
@@ -135,29 +108,20 @@ export const EntityAttachmentModal: React.FC<Props> = ({ isOpen, onClose, onSele
 
         {/* Search Bar */}
         <div className="p-4 border-b border-slate-100 dark:border-nx-border/50">
-          <div className="relative">
-            <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
+          <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={
                 activeTab === 'correspondence'
                   ? 'جستجو بر اساس شماره نامه، موضوع یا فرستنده...'
                   : activeTab === 'invoice'
                   ? 'جستجو بر اساس شماره صورت‌حساب، نام شرکت یا نوع خدمت...'
                   : 'جستجو بر اساس شماره پیگیری، نام شرکت یا شرح پرداخت...'
-              }
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-4 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white dark:border-nx-border dark:bg-nx-surface-raised dark:text-white dark:focus:border-blue-400"
-            />
-          </div>
+              } />
         </div>
 
         {/* List of items */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
           {loading ? (
             <div className="flex h-40 flex-col items-center justify-center gap-2 text-slate-400 dark:text-nx-mist">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+              <Spinner size="md" />
               <span className="text-xs">در حال بارگذاری اسناد...</span>
             </div>
           ) : items.length === 0 ? (
@@ -263,35 +227,23 @@ export const EntityAttachmentModal: React.FC<Props> = ({ isOpen, onClose, onSele
           )}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4 dark:border-nx-border bg-slate-50/70 dark:bg-nx-surface-raised">
-          <div className="text-xs text-slate-500 dark:text-nx-mist">
-            {selectedItem ? (
-              <span className="font-medium text-slate-700 dark:text-slate-200">
-                سند انتخاب‌شده: <span className="font-bold">{selectedItem.title}</span>
-              </span>
-            ) : (
-              <span>یک سند را برای پیوست کردن انتخاب کنید</span>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:border-nx-border dark:text-nx-mist dark:hover:bg-nx-surface"
-            >
-              انصراف
-            </button>
-            <button
-              disabled={!selectedItem}
-              onClick={handleConfirm}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none"
-            >
-              <span>افزودن به گفتگو</span>
-              <ArrowRight className="h-4 w-4 rotate-180" />
-            </button>
-          </div>
+        <div className="mt-3 border-t border-nx-border pt-3 text-xs text-nx-muted dark:border-nx-navy-border dark:text-nx-mist">
+          {selectedItem ? (
+            <span className="font-medium text-nx-navy dark:text-white">
+              سند انتخاب‌شده: <span className="font-bold">{selectedItem.title}</span>
+            </span>
+          ) : (
+            <span>یک سند را برای پیوست کردن انتخاب کنید</span>
+          )}
         </div>
-      </div>
-    </div>
+        <div className="mt-3 flex items-center justify-end gap-2">
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            انصراف
+          </Button>
+          <Button size="sm" icon={ArrowRight} disabled={!selectedItem} onClick={handleConfirm}>
+            افزودن به گفتگو
+          </Button>
+        </div>
+    </Dialog>
   )
 }

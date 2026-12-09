@@ -10,6 +10,7 @@ import {
   AlertTriangle, CheckCircle, XCircle, ArrowLeft,
 } from 'lucide-react';
 import { serviceManagementApi, ServiceSummary } from '../../api/serviceManagement';
+import { Spinner } from '../../components/ui'
 
 const STATUSES = [
   { key: 'new', label: 'جدید', icon: Clock, color: 'text-nx-blue', bg: 'bg-nx-blue/10 dark:bg-nx-blue' },
@@ -35,7 +36,7 @@ export default function ServiceManagementDashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" />
+        <Spinner size="lg" />
       </div>
     );
   }

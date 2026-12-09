@@ -114,6 +114,13 @@ class UserDirectoryView(APIView):
         company_id = request.user.company_id
         q = request.query_params.get("q", "").strip()
         qs = User.objects.filter(company_id=company_id, is_active=True).exclude(id=request.user.id)
+        # A picker for an existing conversation asks for its members to be left out,
+        # so the 50-row cap goes to people who can actually be added.
+        exclude_ids = [
+            int(part) for part in request.query_params.get("exclude", "").split(",") if part.strip().isdigit()
+        ]
+        if exclude_ids:
+            qs = qs.exclude(id__in=exclude_ids)
         if getattr(request.user, "role", "") in ("shareholder", "chairman"):
             mgr_roles = _senior_manager_role_values()
             qs = qs.filter(
@@ -263,6 +270,16 @@ class GroupConversationCreateView(APIView):
         ser.is_valid(raise_exception=True)
 
         data = ser.validated_data
+
+        # An announcement channel is a managed broadcast space: only managers open one.
+        if data.get("kind") == "CHANNEL":
+            if getattr(request.user, "role", "") not in ("admin", "ceo") and not getattr(
+                request.user, "can_manage_users", False
+            ):
+                return Response(
+                    {"detail": "ایجاد کانال اطلاع‌رسانی فقط برای مدیران سازمان مجاز است."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         if getattr(request.user, "role", "") in ("shareholder", "chairman"):
             for mid in data.get("member_ids", []):
@@ -424,6 +441,32 @@ class ConversationMemberDetailView(APIView):
     """Remove member or update their role."""
     permission_classes = [IsAuthenticated, IsActiveCompanyUser]
 
+    def patch(self, request, pk, user_id):
+        """Grant or take back a member's admin role (channel managers, group moderators)."""
+        conv = Conversation.objects.filter(id=pk, company_id=request.user.company_id).first()
+        if not conv:
+            raise Http404()
+
+        current_m = conv.memberships.filter(user=request.user, state="ACTIVE").first()
+        if not current_m or current_m.role not in ("OWNER", "MODERATOR"):
+            if getattr(request.user, "role", "") not in ("admin", "ceo"):
+                return Response({"detail": "مجوز تغییر نقش اعضا را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+
+        target_m = conv.memberships.filter(user_id=user_id, state="ACTIVE").first()
+        if not target_m:
+            return Response({"detail": "عضو یافت نشد."}, status=status.HTTP_404_NOT_FOUND)
+
+        if target_m.role == "OWNER":
+            return Response({"detail": "نقش مالک قابل تغییر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+
+        role = str(request.data.get("role", "")).upper()
+        if role not in ("MODERATOR", "MEMBER", "READ_ONLY"):
+            return Response({"detail": "نقش نامعتبر است."}, status=status.HTTP_400_BAD_REQUEST)
+
+        target_m.role = role
+        target_m.save(update_fields=["role", "updated_at"])
+        return Response(ConversationMembershipSerializer(target_m).data)
+
     def delete(self, request, pk, user_id):
         conv = Conversation.objects.filter(id=pk, company_id=request.user.company_id).first()
         if not conv:
@@ -528,6 +571,25 @@ class MessageListCreateView(APIView):
         ser = MessageSendSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
+
+        conv = Conversation.objects.filter(id=pk, company_id=request.user.company_id).first()
+        if not conv:
+            raise Http404()
+
+        # A channel publishes: only its managers (and the company's admins) may post.
+        if conv.kind == "CHANNEL":
+            membership = ConversationMembership.objects.filter(
+                conversation=conv, user=request.user, state="ACTIVE"
+            ).first()
+            is_channel_admin = (
+                bool(membership and membership.role in ("OWNER", "MODERATOR"))
+                or getattr(request.user, "role", "") in ("admin", "ceo")
+            )
+            if not is_channel_admin:
+                return Response(
+                    {"detail": "فقط مدیران این کانال می‌توانند پیام منتشر کنند."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         if getattr(request.user, "role", None) in ("shareholder", "chairman") and data.get("message_type") in ("ENTITY_LINK", "ANNOUNCEMENT"):
             return Response(

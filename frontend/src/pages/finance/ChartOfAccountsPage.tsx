@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { getChartOfAccountsTree } from '../../api/finance'
 import { useToast } from '../../components/Toast'
 import { ChevronDown, ChevronRight, FolderOpen } from 'lucide-react'
+import { Spinner } from '../../components/ui'
 
 interface TafziliItem {
   id: number
@@ -97,7 +98,7 @@ export default function ChartOfAccountsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }

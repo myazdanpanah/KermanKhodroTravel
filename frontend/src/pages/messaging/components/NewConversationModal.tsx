@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { X, Search, UserPlus, Users, Check } from 'lucide-react'
+import { UserPlus, Users, Megaphone, Check } from 'lucide-react'
 import { messagingApi, UserSummary } from '../../../api/messaging'
 import { useMessagingStore } from '../../../store/messagingStore'
+import { useAuthStore } from '../../../store/authStore'
+import { Button, Dialog, Field, FilterTabs, SearchInput, inputClass } from '../../../components/ui'
+import UserAvatar from '../../../components/UserAvatar'
 
 interface Props {
   isOpen: boolean
@@ -35,18 +38,22 @@ function getUserTitle(u: UserSummary): string {
 }
 
 export default function NewConversationModal({ isOpen, onClose }: Props) {
-  const [tab, setTab] = useState<'direct' | 'group'>('direct')
+  const [tab, setTab] = useState<'direct' | 'group' | 'channel'>('direct')
   const [search, setSearch] = useState('')
   const [users, setUsers] = useState<UserSummary[]>([])
   const [loading, setLoading] = useState(false)
 
-  // Group state
+  // Group / channel state
   const [groupTitle, setGroupTitle] = useState('')
   const [groupDesc, setGroupDesc] = useState('')
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([])
   const [submitting, setSubmitting] = useState(false)
 
   const { selectConversation, fetchConversations } = useMessagingStore()
+  const { user: currentUser } = useAuthStore()
+  // Only managers open an announcement channel; the API enforces it too.
+  const canCreateChannel =
+    currentUser?.role === 'admin' || currentUser?.role === 'ceo'
 
   useEffect(() => {
     if (!isOpen) return
@@ -65,8 +72,6 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
     }
   }, [isOpen, search])
 
-  if (!isOpen) return null
-
   const handleStartDirect = async (user: UserSummary) => {
     try {
       setSubmitting(true)
@@ -79,7 +84,7 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
     }
   }
 
-  const handleCreateGroup = async (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!groupTitle.trim()) return
 
@@ -89,11 +94,14 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
         title: groupTitle.trim(),
         description: groupDesc.trim(),
         member_ids: selectedUserIds,
-        kind: 'GROUP',
+        kind: tab === 'channel' ? 'CHANNEL' : 'GROUP',
       })
       await fetchConversations()
       await selectConversation(conv.id)
       onClose()
+      setGroupTitle('')
+      setGroupDesc('')
+      setSelectedUserIds([])
     } finally {
       setSubmitting(false)
     }
@@ -105,187 +113,145 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
     )
   }
 
+  const isChannel = tab === 'channel'
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl bg-white shadow-2xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated rounded-t-2xl">
-          <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-nx-blue dark:text-nx-teal" />
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
-              گفتگوی جدید
-            </h3>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title="گفتگوی جدید"
+      size="md"
+    >
+      <div className="px-6 pt-2">
+        <FilterTabs
+          label="نوع گفتگو"
+          value={tab}
+          onChange={(next) => setTab(next as typeof tab)}
+          items={[
+            { value: 'direct', label: <><UserPlus className="h-3.5 w-3.5" /> پیام خصوصی</>, searchLabel: 'پیام خصوصی' },
+            { value: 'group', label: <><Users className="h-3.5 w-3.5" /> گروه</>, searchLabel: 'ایجاد گروه' },
+            ...(canCreateChannel
+              ? [{ value: 'channel', label: <><Megaphone className="h-3.5 w-3.5" /> کانال اطلاع‌رسانی</>, searchLabel: 'کانال اطلاع‌رسانی' }]
+              : []),
+          ]}
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-6">
+        {tab === 'direct' ? (
+          <div className="space-y-4">
+            <SearchInput value={search} onChange={setSearch} placeholder="جستجوی همکاران بر اساس نام، نام خانوادگی، دپارتمان..." />
+
+            <div className="divide-y divide-slate-100 dark:divide-nx-navy-border/60">
+              {loading ? (
+                <div className="py-8 text-center text-sm text-slate-400">در حال بارگذاری...</div>
+              ) : users.length === 0 ? (
+                <div className="py-8 text-center text-sm text-slate-400">همکاری یافت نشد.</div>
+              ) : (
+                users.map((u) => (
+                  <div
+                    key={u.id}
+                    onClick={() => handleStartDirect(u)}
+                    className="flex cursor-pointer items-center justify-between gap-3 py-3 px-2 rounded-xl transition-colors hover:bg-slate-50/80 dark:hover:bg-nx-navy-elevated/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="relative shrink-0">
+                        <UserAvatar src={u.avatar_url} name={u.full_name || u.username} className="h-10 w-10 text-sm" />
+                        {u.presence === 'online' && (
+                          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-nx-navy" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-slate-800 dark:text-slate-200">
+                          {u.full_name}
+                        </div>
+                        <div className="truncate text-xs text-slate-400 dark:text-nx-mist">
+                          {getUserTitle(u)}
+                        </div>
+                      </div>
+                    </div>
+                    <Button size="sm" variant="secondary" disabled={submitting}>
+                      شروع گفتگو
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-nx-navy dark:hover:text-slate-300"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        ) : (
+          <form onSubmit={handleCreate} className="space-y-4">
+            {isChannel && (
+              <p className="rounded-lg bg-nx-teal/10 px-3 py-2 text-[11px] leading-5 text-nx-teal">
+                کانال اطلاع‌رسانی یک‌طرفه است: فقط مدیران کانال پیام منتشر می‌کنند و بقیهٔ اعضا آن را می‌خوانند.
+                هر عضو را می‌توانید بعداً از «مشخصات گفتگو» به مدیر کانال ارتقا دهید.
+              </p>
+            )}
 
-        {/* Tabs */}
-        <div className="flex border-b border-slate-200 px-6 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated">
-          <button
-            onClick={() => setTab('direct')}
-            className={`flex items-center gap-2 border-b-2 py-3 text-sm font-medium transition-colors ${
-              tab === 'direct'
-                ? 'border-nx-blue text-nx-blue dark:border-nx-teal dark:text-nx-teal font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-nx-mist dark:hover:text-slate-200'
-            }`}
-          >
-            <UserPlus className="h-4 w-4" />
-            پیام خصوصی
-          </button>
-          <button
-            onClick={() => setTab('group')}
-            className={`flex items-center gap-2 border-b-2 py-3 text-sm font-medium transition-colors ms-6 ${
-              tab === 'group'
-                ? 'border-nx-blue text-nx-blue dark:border-nx-teal dark:text-nx-teal font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-nx-mist dark:hover:text-slate-200'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            ایجاد گروه
-          </button>
-        </div>
+            <Field label={isChannel ? 'نام کانال' : 'نام گروه'} required htmlFor="new-conv-title">
+              <input
+                id="new-conv-title"
+                type="text"
+                required
+                placeholder={isChannel ? 'مثال: اطلاعیه‌های منابع انسانی' : 'مثال: تیم بازاریابی و فروش'}
+                value={groupTitle}
+                onChange={(e) => setGroupTitle(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 bg-white dark:bg-nx-navy">
-          {tab === 'direct' ? (
-            <div className="space-y-4">
-              <div className="relative">
-                <Search className="absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="جستجوی همکاران بر اساس نام، نام خانوادگی، دپارتمان..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pe-3 ps-9 text-sm text-slate-800 placeholder-slate-400 focus:border-nx-blue focus:bg-white focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 dark:focus:border-nx-teal"
-                />
-              </div>
+            <Field label="توضیحات (اختیاری)" htmlFor="new-conv-desc">
+              <textarea
+                id="new-conv-desc"
+                rows={2}
+                placeholder={isChannel ? 'موضوع و دامنهٔ اطلاع‌رسانی…' : 'هدف و حوزه کاری گروه...'}
+                value={groupDesc}
+                onChange={(e) => setGroupDesc(e.target.value)}
+                className={`${inputClass} resize-y`}
+              />
+            </Field>
 
-              <div className="divide-y divide-slate-100 dark:divide-nx-navy-border/60">
-                {loading ? (
-                  <div className="py-8 text-center text-sm text-slate-400">در حال بارگذاری...</div>
-                ) : users.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-slate-400">همکاری یافت نشد.</div>
-                ) : (
-                  users.map((u) => (
+            <div>
+              <p className="mb-2 text-xs font-medium text-nx-navy dark:text-nx-mist">
+                انتخاب اعضای اولیه ({selectedUserIds.length} نفر انتخاب شده)
+              </p>
+              <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-nx-navy-border">
+                {users.map((u) => {
+                  const selected = selectedUserIds.includes(u.id)
+                  return (
                     <div
                       key={u.id}
-                      onClick={() => handleStartDirect(u)}
-                      className="flex cursor-pointer items-center justify-between py-3 hover:bg-slate-50/80 px-2 rounded-xl transition-colors dark:hover:bg-nx-navy-elevated/50"
+                      onClick={() => toggleUserSelect(u.id)}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg p-2 text-xs transition-colors ${
+                        selected
+                          ? 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal'
+                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-nx-navy-elevated'
+                      }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="relative">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-nx-blue to-nx-teal text-sm font-bold text-white shadow-sm">
-                            {u.first_name?.[0] || u.username[0].toUpperCase()}
-                          </div>
-                          {u.presence === 'online' && (
-                            <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-nx-navy" />
-                          )}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
-                            {u.full_name}
-                          </div>
-                          <div className="text-xs text-slate-400 dark:text-nx-mist">
-                            {getUserTitle(u)}
-                          </div>
-                        </div>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <UserAvatar src={u.avatar_url} name={u.full_name || u.username} className="h-6 w-6 text-[10px]" />
+                        <span className="truncate font-medium">{u.full_name}</span>
+                        <span className="truncate text-[11px] text-slate-400 dark:text-nx-mist">({getUserTitle(u)})</span>
                       </div>
-                      <button
-                        disabled={submitting}
-                        className="rounded-lg bg-nx-blue/10 px-3 py-1.5 text-xs font-semibold text-nx-blue hover:bg-nx-blue/20 dark:bg-nx-blue/20 dark:text-nx-teal dark:hover:bg-nx-blue/30 transition-colors"
-                      >
-                        شروع گفتگو
-                      </button>
+                      {selected && <Check className="h-4 w-4 shrink-0 text-nx-blue dark:text-nx-teal" />}
                     </div>
-                  ))
-                )}
+                  )
+                })}
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleCreateGroup} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  نام گروه *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="مثال: تیم بازاریابی و فروش"
-                  value={groupTitle}
-                  onChange={(e) => setGroupTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-nx-blue focus:bg-white focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 dark:focus:border-nx-teal"
-                />
-              </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  توضیحات (اختیاری)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="هدف و حوزه کاری گروه..."
-                  value={groupDesc}
-                  onChange={(e) => setGroupDesc(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-nx-blue focus:bg-white focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 dark:focus:border-nx-teal"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  انتخاب اعضای اولیه ({selectedUserIds.length} نفر انتخاب شده)
-                </label>
-                <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-nx-navy-border space-y-1">
-                  {users.map((u) => {
-                    const selected = selectedUserIds.includes(u.id)
-                    return (
-                      <div
-                        key={u.id}
-                        onClick={() => toggleUserSelect(u.id)}
-                        className={`flex cursor-pointer items-center justify-between rounded-lg p-2 text-xs transition-colors ${
-                          selected
-                            ? 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal'
-                            : 'hover:bg-slate-100 text-slate-700 dark:hover:bg-nx-navy-elevated dark:text-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="h-6 w-6 rounded-full bg-slate-200 dark:bg-nx-navy-elevated flex items-center justify-center font-bold text-[10px]">
-                            {u.first_name?.[0] || u.username[0].toUpperCase()}
-                          </div>
-                          <span className="font-medium">{u.full_name}</span>
-                          <span className="text-[11px] text-slate-400 dark:text-nx-mist">({getUserTitle(u)})</span>
-                        </div>
-                        {selected && <Check className="h-4 w-4 text-nx-blue dark:text-nx-teal" />}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-nx-navy-border dark:text-slate-300 dark:hover:bg-nx-navy-elevated"
-                >
-                  انصراف
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting || !groupTitle.trim()}
-                  className="rounded-xl bg-nx-blue px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-nx-blue/90 disabled:opacity-50 transition-all active:scale-95"
-                >
-                  {submitting ? 'در حال ایجاد...' : 'ایجاد گروه'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={onClose}>
+                انصراف
+              </Button>
+              <Button type="submit" disabled={submitting || !groupTitle.trim()} loading={submitting}>
+                {isChannel ? 'ایجاد کانال' : 'ایجاد گروه'}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
-    </div>
+    </Dialog>
   )
 }

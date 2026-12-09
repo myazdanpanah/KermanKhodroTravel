@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react'
 import { getInvoices, createInvoice, confirmInvoice, deleteInvoice, getCustomers, getSuppliers } from '../../api/finance'
 import { useToast } from '../../components/Toast'
-import { Plus, FileText, Check, Trash2, Filter } from 'lucide-react'
+import { Plus, FileText, Check, Trash2 } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, Button, Dialog, FilterTabs } from '../../components/ui'
 
 interface InvoiceItem {
   id: number
@@ -113,8 +116,9 @@ export default function InvoicesPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف این فاکتور مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این فاکتور مطمئن هستید؟' }))) return
     try {
       await deleteInvoice(id)
       toast('فاکتور حذف شد', 'success')
@@ -122,7 +126,7 @@ export default function InvoicesPage() {
     } catch {
       toast('خطا در حذف فاکتور', 'error')
     }
-  }
+  })
 
   const handleCreate = async () => {
     try {
@@ -153,7 +157,7 @@ export default function InvoicesPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -174,23 +178,15 @@ export default function InvoicesPage() {
         </button>
       </div>
 
-      {/* Filter */}
-      <div className="flex items-center gap-2">
-        <Filter className="w-4 h-4 text-nx-mist" />
-        {['', 'sales', 'purchase', 'sales_return', 'purchase_return'].map(t => (
-          <button
-            key={t}
-            onClick={() => setTypeFilter(t)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
-              typeFilter === t
-                ? 'bg-nx-teal/10 text-nx-teal border border-nx-teal/20'
-                : 'bg-nx-navy-elevated text-nx-mist hover:text-white border border-transparent'
-            }`}
-          >
-            {t ? TYPE_LABELS[t] : 'همه'}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label="نوع فاکتور"
+        value={typeFilter}
+        onChange={setTypeFilter}
+        items={['', 'sales', 'purchase', 'sales_return', 'purchase_return'].map((t) => ({
+          value: t,
+          label: t ? TYPE_LABELS[t] : 'همه',
+        }))}
+      />
 
       {/* Invoice List */}
       {invoices.length === 0 ? (
@@ -247,7 +243,8 @@ export default function InvoicesPage() {
                 )}
                 <button
                   onClick={() => handleDelete(inv.id)}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-nx-danger-500/10 text-nx-danger-400 rounded-lg text-xs font-medium hover:bg-nx-danger-500/20 transition mr-auto"
+                  disabled={busy}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-nx-danger-500/10 text-nx-danger-400 rounded-lg text-xs font-medium hover:bg-nx-danger-500/20 transition mr-auto disabled:opacity-40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   حذف
@@ -259,15 +256,27 @@ export default function InvoicesPage() {
       )}
 
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6" dir="rtl">
-            <h2 className="text-xl font-bold text-white mb-6">فاکتور جدید</h2>
-            <div className="space-y-4">
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="فاکتور جدید"
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد فاکتور
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">نوع فاکتور</label>
-                  <select
+                  <Select
                     value={form.type}
                     onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal"
@@ -275,7 +284,7 @@ export default function InvoicesPage() {
                     {Object.entries(TYPE_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>{v}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">تاریخ</label>
@@ -291,7 +300,7 @@ export default function InvoicesPage() {
               {form.type.includes('sales') && (
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">مشتری</label>
-                  <select
+                  <Select
                     value={form.customer}
                     onChange={e => setForm(f => ({ ...f, customer: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal"
@@ -300,13 +309,13 @@ export default function InvoicesPage() {
                     {customers.map(c => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
               {form.type.includes('purchase') && (
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">تأمین‌کننده</label>
-                  <select
+                  <Select
                     value={form.supplier}
                     onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal"
@@ -315,7 +324,7 @@ export default function InvoicesPage() {
                     {suppliers.map(s => (
                       <option key={s.id} value={s.id}>{s.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
               <div>
@@ -402,24 +411,8 @@ export default function InvoicesPage() {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  onClick={handleCreate}
-                  className="flex-1 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition"
-                >
-                  ایجاد فاکتور
-                </button>
-                <button
-                  onClick={() => setShowCreate(false)}
-                  className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition"
-                >
-                  انصراف
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   )
 }

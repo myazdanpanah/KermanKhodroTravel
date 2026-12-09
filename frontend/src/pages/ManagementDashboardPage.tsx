@@ -9,10 +9,10 @@ import api from '../api/client';
 import { rial, num, toPersianDigits } from './billing/shared';
 import PayerStatementModal from './billing/PayerStatementModal';
 import { useToast } from '../components/Toast';
-import { useBrandLogo, useBrandingStore } from '../store/brandingStore';
+import { useThemeStore } from '../store/themeStore';
 import {
   Wallet, AlertCircle, ReceiptText, Users, FileSignature, Target, Building2, UserRound,
-  PieChart as PieIcon, LayoutDashboard, Calendar, Loader2
+  PieChart as PieIcon, Calendar, Loader2
 } from 'lucide-react';
 
 const CARD = 'rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy';
@@ -47,8 +47,7 @@ const DEBTOR_PALETTE = ['#EF4444', '#F97316', '#F59E0B', '#3678F6', '#8B5CF6', '
 
 export default function ManagementDashboardPage() {
   const { toast } = useToast();
-  const brandLogo = useBrandLogo();
-  const branding = useBrandingStore((s) => s.branding);
+  const isDark = useThemeStore((s) => s.dark);
   const [data, setData] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPayer, setSelectedPayer] = useState<{ code: string; name: string } | null>(null);
@@ -85,7 +84,7 @@ export default function ManagementDashboardPage() {
   // 1. Monthly invoiced vs collected bar chart
   useEffect(() => {
     if (!barRef.current || !data?.monthly?.length) return;
-    const dark = document.documentElement.classList.contains('dark');
+    const dark = isDark;
     const axis = dark ? '#94A3B8' : '#64748B';
     const split = dark ? 'rgba(148,163,184,0.15)' : 'rgba(100,116,139,0.15)';
     const text = dark ? '#E2E8F0' : '#1E293B';
@@ -123,7 +122,7 @@ export default function ManagementDashboardPage() {
       window.removeEventListener('resize', onResize);
       bar.dispose();
     };
-  }, [data?.monthly]);
+  }, [data?.monthly, isDark]);
 
   // 2. Organization Activity Mix
   const mixData = useMemo(() => {
@@ -132,7 +131,7 @@ export default function ManagementDashboardPage() {
 
   useEffect(() => {
     if (!pieRef.current || mixData.length === 0) return;
-    const dark = document.documentElement.classList.contains('dark');
+    const dark = isDark;
     const text = dark ? '#E2E8F0' : '#1E293B';
 
     const pie = echarts.getInstanceByDom(pieRef.current) || echarts.init(pieRef.current);
@@ -165,12 +164,12 @@ export default function ManagementDashboardPage() {
       window.removeEventListener('resize', onResize);
       pie.dispose();
     };
-  }, [mixData]);
+  }, [mixData, isDark]);
 
   // 3. Top Debtors Donut Chart (padAngle: 3, borderRadius: 8)
   useEffect(() => {
     if (!payerPieRef.current || !data?.top_payers?.length) return;
-    const dark = document.documentElement.classList.contains('dark');
+    const dark = isDark;
     const text = dark ? '#E2E8F0' : '#1E293B';
 
     const payerPie = echarts.getInstanceByDom(payerPieRef.current) || echarts.init(payerPieRef.current);
@@ -237,7 +236,7 @@ export default function ManagementDashboardPage() {
       window.removeEventListener('resize', onResize);
       payerPie.dispose();
     };
-  }, [data?.top_payers]);
+  }, [data?.top_payers, isDark]);
 
   if (loading) {
     return (
@@ -271,34 +270,6 @@ export default function ManagementDashboardPage() {
 
   return (
     <div className="space-y-5" dir="rtl">
-      {/* Page Title */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {brandLogo ? (
-            <img
-              src={brandLogo}
-              alt={branding.name || 'Logo'}
-              className="h-10 w-auto max-w-[140px] object-contain select-none shrink-0"
-            />
-          ) : (
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-nx-blue/10 text-nx-blue">
-              <LayoutDashboard className="h-5 w-5" />
-            </span>
-          )}
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold text-nx-navy dark:text-white">داشبورد مدیریتی</h1>
-              {branding.name && (
-                <span className="rounded-full bg-nx-blue/10 px-2 py-0.5 text-[11px] font-bold text-nx-blue dark:bg-nx-blue/20">
-                  {branding.name}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-nx-mist">تصویر یکپارچه از شاخص‌های کلیدی مالی، فروش، CRM، اداری و منابع انسانی</p>
-          </div>
-        </div>
-      </div>
-
       {/* 8 Primary KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
@@ -333,7 +304,7 @@ export default function ManagementDashboardPage() {
             <h2 className="text-sm font-semibold text-nx-navy dark:text-white">ترکیب فعالیت سازمان</h2>
           </div>
           {mixData.length === 0 ? (
-            <div className="h-72 w-full flex flex-col items-center justify-center text-xs text-slate-400 dark:text-nx-mist gap-1">
+            <div className="h-72 w-full flex flex-col items-center justify-center text-xs text-slate-500 dark:text-nx-mist gap-1">
               <p>فعالیتی ثبت نشده است.</p>
             </div>
           ) : (
@@ -367,7 +338,7 @@ export default function ManagementDashboardPage() {
                       title="مشاهده ریز گردش و کاردکس حساب"
                     >
                       <span className="flex items-center gap-1.5 text-slate-700 dark:text-nx-mist truncate group-hover:text-nx-blue dark:group-hover:text-blue-400 font-medium">
-                        <span className="text-[10px] w-4 text-slate-400">{toPersianDigits(index + 1)}.</span>
+                        <span className="text-[10px] w-4 text-slate-500 dark:text-nx-mist">{toPersianDigits(index + 1)}.</span>
                         {payer.payer}
                       </span>
                       <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0">{rial(payer.amount)}</span>

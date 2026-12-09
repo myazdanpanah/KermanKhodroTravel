@@ -20,10 +20,12 @@ export function useQuickActions(): QuickAction[] {
   return useMemo(() => {
     const privileged = user?.role === 'admin' || user?.role === 'ceo' || Boolean(user?.is_superuser);
 
-    const hasFinanceModule = privileged || Boolean(user?.accessible_modules?.includes('finance') || user?.accessible_modules?.includes('billing'));
-    const hasCrmModule = privileged || Boolean(user?.accessible_modules?.includes('crm'));
-    const hasOfficeModule = privileged || Boolean(user?.accessible_modules?.includes('office'));
-    const hasOrbitModule = privileged || Boolean(user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging'));
+    // Modules come from the organization's subscription (no administrator
+    // bypass); `privileged` only relaxes the per-user permission flags.
+    const hasFinanceModule = Boolean(user?.accessible_modules?.includes('finance') || user?.accessible_modules?.includes('billing'));
+    const hasCrmModule = Boolean(user?.accessible_modules?.includes('crm'));
+    const hasOfficeModule = Boolean(user?.accessible_modules?.includes('office'));
+    const hasOrbitModule = Boolean(user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging'));
 
     const canIssue = hasFinanceModule && (privileged || Boolean(user?.permissions?.issue));
     const canPay = hasFinanceModule && (privileged || Boolean(user?.permissions?.pay));

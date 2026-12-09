@@ -49,8 +49,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      {/* Toast container */}
-      <div className="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm" dir="rtl">
+      {/* Toast container — clears the quick-add (+ / chat) buttons in the corner */}
+      <div className="fixed bottom-28 left-4 z-50 flex flex-col gap-2 max-w-sm" dir="rtl">
         {toasts.map((t) => (
           <div
             key={t.id}

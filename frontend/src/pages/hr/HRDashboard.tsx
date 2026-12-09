@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, Building2, Calendar, DollarSign, TrendingUp, GraduationCap, Briefcase } from 'lucide-react';
 import { hrApi, HRSummary } from '../../api/hr';
+import { Spinner } from '../../components/ui'
 
 export default function HRDashboard() {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ export default function HRDashboard() {
     hrApi.getSummary().then(r => setSummary(r.data.data)).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-64"><Spinner size="lg" /></div>;
 
   return (
     <div className="space-y-6">

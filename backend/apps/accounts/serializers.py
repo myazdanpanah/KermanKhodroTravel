@@ -18,6 +18,28 @@ class UserSerializer(serializers.ModelSerializer):
     permission_flags = serializers.SerializerMethodField()
     role = serializers.CharField(max_length=50, required=False)
 
+    def validate_phone(self, value):
+        """Store one canonical Iranian number instead of any 20-char string."""
+        raw = str(value or "").strip()
+        if not raw:
+            return ""
+        digits = "".join(
+            ch
+            for ch in raw.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+            if ch.isdigit()
+        )
+        if digits.startswith("0098"):
+            digits = digits[4:]
+        elif digits.startswith("98") and len(digits) == 12:
+            digits = digits[2:]
+        elif digits.startswith("0"):
+            digits = digits[1:]
+        if len(digits) == 10:
+            return f"0{digits}"
+        raise serializers.ValidationError(
+            "شمارهٔ موبایل باید به شکل ۰۹۱۲۱۲۳۴۵۶۷ باشد."
+        )
+
     def validate_role(self, value):
         val = (value or "").strip()
         if not val:
@@ -30,7 +52,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "username", "email", "first_name", "last_name",
+            "id", "username", "email", "first_name", "last_name", "phone",
             "role", "department", "is_staff", "is_superuser", "avatar", "avatar_url",
             "company", "company_name",
             "division", "division_name",
@@ -45,6 +67,7 @@ class UserSerializer(serializers.ModelSerializer):
             "can_export", "can_manage_companies", "can_submit", "can_approve",
             "can_edit_template", "can_manage_circulars",
             "can_view_operational_docs", "can_manage_operational_docs",
+            "is_office_manager",
         ]
         read_only_fields = ["id"]
 
@@ -75,7 +98,17 @@ class UserSerializer(serializers.ModelSerializer):
         """Return the list of module slugs this user can access based on company entitlement and user role/permissions."""
         is_sysadmin = bool(getattr(obj, "is_superuser", False) or obj.role == "admin")
         if is_sysadmin:
-            return ALL_MODULE_IDS
+            # The organization's subscription still decides which business
+            # modules exist: switching HR off in Settings must hide it from the
+            # system administrator too. Only the system tools are the
+            # administrator's own and stay outside that list.
+            if not obj.company:
+                return ALL_MODULE_IDS
+            modules = list(obj.company.enabled_modules or [])
+            for tool in ("settings", "db_manager"):
+                if tool in ALL_MODULE_IDS and tool not in modules:
+                    modules.append(tool)
+            return modules
 
         if not obj.company:
             raw_modules = [m for m in ("bi_dashboard", "finance", "crm", "office", "orbit") if m in ALL_MODULE_IDS]
@@ -89,10 +122,10 @@ class UserSerializer(serializers.ModelSerializer):
         if obj.role in ("ceo", "deputy"):
             return enabled
 
-        # Shareholders and Chairman of Board have access to BI Dashboards + Messenger (restricted to senior managers)
+        # Shareholders and Chairman of Board have access to BI Dashboards + Orbit Messenger + Office Correspondence
         if obj.role in ("shareholder", "chairman"):
-            allowed_sh = [m for m in enabled if m in ("bi_dashboard", "bi", "orbit", "messaging", "datasets")]
-            for req in ("bi_dashboard", "orbit", "datasets"):
+            allowed_sh = [m for m in enabled if m in ("bi_dashboard", "bi", "orbit", "messaging", "datasets", "office")]
+            for req in ("bi_dashboard", "orbit", "datasets", "office"):
                 if req not in allowed_sh:
                     allowed_sh.append(req)
             return allowed_sh

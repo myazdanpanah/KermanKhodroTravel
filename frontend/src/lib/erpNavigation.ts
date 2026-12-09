@@ -18,9 +18,19 @@ import {
   FileSignature,
   Bell,
   BellRing,
+  CalendarDays,
+  Plane,
   FolderLock,
   BookOpen,
   Settings,
+  ShoppingCart,
+  Receipt,
+  RotateCcw,
+  Clock,
+  Building2,
+  Wallet,
+  Star,
+  UserPlus,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -70,6 +80,17 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    id: 'sales',
+    label: 'فروش',
+    items: [
+      { to: '/erp/sales', icon: TrendingUp, label: 'داشبورد فروش', end: true },
+      { to: '/erp/sales/quotations', icon: FileText, label: 'پیش‌فاکتورها' },
+      { to: '/erp/sales/orders', icon: ShoppingCart, label: 'سفارش‌های فروش' },
+      { to: '/erp/sales/invoices', icon: Receipt, label: 'فاکتورهای فروش' },
+      { to: '/erp/sales/returns', icon: RotateCcw, label: 'برگشتی‌های فروش' },
+    ],
+  },
+  {
     id: 'office',
     label: 'اداری',
     items: [
@@ -79,6 +100,23 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
       { to: '/erp/office/operational-docs', icon: FolderLock, label: 'اسناد عملیاتی' },
       { to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' },
       { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' },
+      { to: '/erp/office/leave', icon: CalendarDays, label: 'مرخصی' },
+      { to: '/erp/office/missions', icon: Plane, label: 'ماموریت' },
+    ],
+  },
+  {
+    id: 'hr',
+    label: 'منابع انسانی',
+    items: [
+      { to: '/erp/hr', icon: Users, label: 'داشبورد منابع انسانی', end: true },
+      { to: '/erp/hr/employees', icon: Users, label: 'کارکنان' },
+      { to: '/erp/hr/attendance', icon: Clock, label: 'حضور و غیاب' },
+      { to: '/erp/hr/leave', icon: Calendar, label: 'مرخصی' },
+      { to: '/erp/hr/payroll', icon: Wallet, label: 'حقوق و دستمزد' },
+      { to: '/erp/hr/evaluations', icon: Star, label: 'ارزیابی عملکرد' },
+      { to: '/erp/hr/recruitment', icon: UserPlus, label: 'استخدام' },
+      { to: '/erp/hr/departments', icon: Building2, label: 'بخش‌ها' },
+      { to: '/erp/hr/leave-types', icon: Calendar, label: 'انواع مرخصی' },
     ],
   },
   {
@@ -108,18 +146,22 @@ export function getFilteredNavSections(user: any): NavSection[] {
   const isSuperUser = Boolean(user.is_superuser)
   const isSysAdmin = user.role === 'admin' || isSuperUser
   const isCeo = user.role === 'ceo'
+  const isBoardOrShareholder = user.role === 'shareholder' || user.role === 'chairman'
   const isFinanceRole = user.role === 'finance'
   const isSalesRole = user.role === 'sales' || user.department === 'sales'
 
-  // Organization-level module entitlements
+  // Organization-level module entitlements. Being a system administrator is
+  // not a licence for a module the organization does not have: Settings is the
+  // single switch, so a module turned off there is hidden for admins too.
   const accessibleModules: string[] = user.accessible_modules || []
-  const hasModule = (slug: string) =>
-    isSysAdmin || accessibleModules.includes(slug)
+  const hasModule = (slug: string) => accessibleModules.includes(slug)
 
-  const hasFinanceModule = hasModule('finance') || hasModule('billing')
-  const hasCrmModule = hasModule('crm')
-  const hasOfficeModule = hasModule('office')
+  const hasFinanceModule = !isBoardOrShareholder && (hasModule('finance') || hasModule('billing'))
+  const hasCrmModule = !isBoardOrShareholder && hasModule('crm')
+  const hasOfficeModule = hasModule('office') || isBoardOrShareholder
   const hasBiModule = hasModule('bi_dashboard') || hasModule('bi')
+  const hasSalesModule = !isBoardOrShareholder && hasModule('sales')
+  const hasHrModule = !isBoardOrShareholder && hasModule('hr')
 
   // User-level permission checks
   const canViewFinance =
@@ -136,9 +178,10 @@ export function getFilteredNavSections(user: any): NavSection[] {
     hasCrmModule &&
     (isSysAdmin || isCeo || isSalesRole || Boolean(user.permissions?.crm))
   const canAccessOffice = hasOfficeModule
+  const canAccessSales = hasSalesModule
+  const canAccessHr = hasHrModule
   const canAccessManagement =
-    (isSysAdmin || isCeo || (canViewFinance && isFinanceRole)) &&
-    (hasBiModule || isSysAdmin || isCeo)
+    (isSysAdmin || isCeo || (canViewFinance && isFinanceRole)) && hasBiModule
   const canAccessSettings = isSysAdmin
 
   const sections: NavSection[] = []
@@ -194,26 +237,46 @@ export function getFilteredNavSections(user: any): NavSection[] {
     })
   }
 
-  // 4. Office
+  // 4. Sales (module entitlement `sales`)
+  if (canAccessSales) {
+    sections.push({
+      id: 'sales',
+      label: 'فروش',
+      items: [
+        { to: '/erp/sales', icon: TrendingUp, label: 'داشبورد فروش', end: true },
+        { to: '/erp/sales/quotations', icon: FileText, label: 'پیش‌فاکتورها' },
+        { to: '/erp/sales/orders', icon: ShoppingCart, label: 'سفارش‌های فروش' },
+        { to: '/erp/sales/invoices', icon: Receipt, label: 'فاکتورهای فروش' },
+        { to: '/erp/sales/returns', icon: RotateCcw, label: 'برگشتی‌های فروش' },
+      ],
+    })
+  }
+
+  // 5. Office
   if (canAccessOffice) {
     const canViewOperationalDocs =
-      isSysAdmin ||
-      isCeo ||
-      Boolean(user.permissions?.view_operational_docs) ||
-      Boolean(user.permissions?.manage_operational_docs)
+      !isBoardOrShareholder &&
+      (isSysAdmin ||
+        isCeo ||
+        Boolean(user.permissions?.view_operational_docs) ||
+        Boolean(user.permissions?.manage_operational_docs))
 
     const officeItems: NavItem[] = [
       { to: '/erp/office', icon: Inbox, label: 'میزکار اداری', end: true },
       { to: '/erp/office/correspondence', icon: Mail, label: 'نامه‌ها' },
-      { to: '/erp/office/circulars', icon: BookOpen, label: 'بخش‌نامه‌ها' },
     ]
+    if (!isBoardOrShareholder) {
+      officeItems.push({ to: '/erp/office/circulars', icon: BookOpen, label: 'بخش‌نامه‌ها' })
+    }
     if (canViewOperationalDocs) {
       officeItems.push({ to: '/erp/office/operational-docs', icon: FolderLock, label: 'اسناد عملیاتی' })
     }
-    officeItems.push(
-      { to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' },
-      { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' }
-    )
+    officeItems.push({ to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' })
+    if (!isBoardOrShareholder) {
+      officeItems.push({ to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' })
+    }
+    officeItems.push({ to: '/erp/office/leave', icon: CalendarDays, label: 'مرخصی' })
+    officeItems.push({ to: '/erp/office/missions', icon: Plane, label: 'ماموریت' })
 
     sections.push({
       id: 'office',
@@ -222,7 +285,26 @@ export function getFilteredNavSections(user: any): NavSection[] {
     })
   }
 
-  // 5. Notifications (General for all authenticated users)
+  // 6. HR (module entitlement `hr`)
+  if (canAccessHr) {
+    sections.push({
+      id: 'hr',
+      label: 'منابع انسانی',
+      items: [
+        { to: '/erp/hr', icon: Users, label: 'داشبورد منابع انسانی', end: true },
+        { to: '/erp/hr/employees', icon: Users, label: 'کارکنان' },
+        { to: '/erp/hr/attendance', icon: Clock, label: 'حضور و غیاب' },
+        { to: '/erp/hr/leave', icon: Calendar, label: 'مرخصی' },
+        { to: '/erp/hr/payroll', icon: Wallet, label: 'حقوق و دستمزد' },
+        { to: '/erp/hr/evaluations', icon: Star, label: 'ارزیابی عملکرد' },
+        { to: '/erp/hr/recruitment', icon: UserPlus, label: 'استخدام' },
+        { to: '/erp/hr/departments', icon: Building2, label: 'بخش‌ها' },
+        { to: '/erp/hr/leave-types', icon: Calendar, label: 'انواع مرخصی' },
+      ],
+    })
+  }
+
+  // 7. Notifications (General for all authenticated users)
   sections.push({
     id: 'notifications',
     label: 'اعلانات',
@@ -231,7 +313,7 @@ export function getFilteredNavSections(user: any): NavSection[] {
     ],
   })
 
-  // 6. Settings (Exclusively System Admin)
+  // 8. Settings (Exclusively System Admin)
   if (canAccessSettings) {
     sections.push({
       id: 'settings',

@@ -1,18 +1,46 @@
+import { Button, Dialog } from '../../components/ui'
 import React, { useEffect, useState } from 'react';
 import {
-  FileText, Sparkles, Check, Plus, Trash2, ChevronDown, BookOpen, X,
+  FileText, Sparkles, Check, Plus, Trash2, BookOpen,
 } from 'lucide-react';
-import { officeApi, LetterTemplate } from '../../api/office';
+import { officeApi, LetterTemplate, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
+import HotelReservationView from './HotelReservationView';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+
+const SAMPLE_HOTEL_PREVIEW: HotelReservationData = {
+  hotel_name: '<<نام هتل>>',
+  check_in_gregorian: 'تاریخ میلادی ورود',
+  check_in_jalali: 'تاریخ شمسی ورود',
+  check_out_gregorian: 'تاریخ میلادی خروج',
+  check_out_jalali: 'تاریخ شمسی خروج',
+  nights: 2,
+  rooms: { single: 0, double: 0, suite: 0 },
+  passengers: [
+    { honorific: 'آقای', name: '<<اسم مسافر>>', national_id: '<<کد ملی>>' },
+  ],
+  services: {
+    accommodation: true,
+    breakfast: true,
+    lunch: false,
+    dinner: false,
+    vip: false,
+  },
+  remarks: 'احتراماً خواهشمند است اتاق‌های تمیز و مرتب و با نور کافی در نظر گرفته شود با تشکر',
+  contact_phone: '<<شماره تلفن اطلاع رسانی>>',
+};
 
 interface Props {
   correspondenceType?: string;
+  isSales?: boolean;
   onSelect: (template: LetterTemplate) => void;
   onSaveCurrentAsTemplate?: () => { title: string; subject: string; body: string } | null;
 }
 
 export default function LetterTemplateSelector({
   correspondenceType = 'outgoing',
+  isSales = true,
   onSelect,
   onSaveCurrentAsTemplate,
 }: Props) {
@@ -29,7 +57,17 @@ export default function LetterTemplateSelector({
     setLoading(true);
     try {
       const res = await officeApi.getTemplates(correspondenceType);
-      setTemplates(res.data.data);
+      const rawList = res.data.data || [];
+      setTemplates(
+        isSales
+          ? rawList
+          : rawList.filter(
+              (t) =>
+                !t.title.includes('معرفی‌نامه مسافر به هتل') &&
+                !t.body_template.includes('درخواست  رزرو اتاق') &&
+                !t.body_template.includes('درخواست رزرو اتاق'),
+            ),
+      );
     } catch {
       toast('خطا در دریافت لیست قالب‌های نامه', 'error');
     } finally {
@@ -75,9 +113,10 @@ export default function LetterTemplateSelector({
     }
   };
 
-  const handleDeleteTemplate = async (e: React.MouseEvent, id: number) => {
+  const { busy, runOnce } = useActionLock()
+  const handleDeleteTemplate = (e: React.MouseEvent, id: number) => runOnce(async () => {
     e.stopPropagation();
-    if (!window.confirm('آیا از حذف این قالب اطمینان دارید؟')) return;
+    if (!(await confirmAction({ message: 'آیا از حذف این قالب اطمینان دارید؟' }))) return;
     try {
       await officeApi.deleteTemplate(id);
       setTemplates((prev) => prev.filter((t) => t.id !== id));
@@ -86,58 +125,56 @@ export default function LetterTemplateSelector({
     } catch {
       toast('خطا در حذف قالب', 'error');
     }
-  };
+  });
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setOpenModal(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-nx-blue/40 bg-nx-blue/10 px-3 py-1.5 text-xs font-medium text-nx-blue hover:bg-nx-blue/20 transition shadow-xs"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-nx-blue" />
-          <span>قالب‌های آماده نامه اداری</span>
-          <ChevronDown className="h-3 w-3 opacity-70" />
-        </button>
+        <Button type="button" variant="secondary" size="sm" icon={Sparkles} onClick={() => setOpenModal(true)}>
+          قالب‌های آماده نامه اداری
+        </Button>
 
         {onSaveCurrentAsTemplate && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            icon={Plus}
             onClick={() => setShowSaveDialog(true)}
-            className="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-nx-navy-border px-2.5 py-1.5 text-xs text-slate-600 dark:text-nx-mist hover:text-slate-900 dark:hover:text-white transition"
             title="ذخیره متن فعلی به عنوان یک قالب جدید"
           >
-            <Plus className="h-3 w-3" />
-            <span>ذخیره به عنوان قالب جدید</span>
-          </button>
+            ذخیره به عنوان قالب جدید
+          </Button>
         )}
       </div>
 
       {/* Template Browser Modal */}
       {openModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn"
-          dir="rtl"
-        >
-          <div className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy-elevated">
-              <div className="flex items-center gap-2 text-slate-800 dark:text-white font-bold text-sm">
-                <BookOpen className="h-4 w-4 text-nx-blue" />
-                <span>بانک قالب‌های استاندارد نامه‌های اداری و صادره</span>
+        <Dialog
+          open
+          onOpenChange={(next) => { if (!next) setOpenModal(false) }}
+          size="lg"
+          className="nx-dialog-wide"
+          title={
+            <span className="flex items-center gap-2 text-sm font-bold">
+              <BookOpen className="h-4 w-4 text-nx-blue" />
+              بانک قالب‌های استاندارد نامه‌های اداری و صادره
+            </span>
+          }
+          footer={
+            selectedTemplate ? (
+              <div className="flex items-center justify-end gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setOpenModal(false)}>
+                  انصراف
+                </Button>
+                <Button size="sm" icon={Check} onClick={() => handleApply(selectedTemplate)}>
+                  اعمال قالب در نامه
+                </Button>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpenModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 dark:hover:bg-nx-navy dark:text-nx-mist transition"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Content: Master-Detail List */}
-            <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+            ) : undefined
+          }
+        >
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
               {/* Template List Column */}
               <div className="md:col-span-5 border-b md:border-b-0 md:border-l border-slate-200 dark:border-nx-navy-border overflow-y-auto p-3 space-y-2 max-h-[55vh]">
                 {loading ? (
@@ -173,14 +210,17 @@ export default function LetterTemplateSelector({
                         </div>
 
                         {!tpl.is_default && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
+                            icon={Trash2}
                             onClick={(e) => handleDeleteTemplate(e, tpl.id)}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 transition"
+                            disabled={busy}
+                            className="opacity-0 group-hover:opacity-100"
                             title="حذف قالب"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                            aria-label="حذف قالب"
+                          />
                         )}
                       </div>
                     );
@@ -199,10 +239,18 @@ export default function LetterTemplateSelector({
                       </p>
                     </div>
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-nx-mist">متن قالب:</span>
-                      <div className="mt-1 p-3 rounded-lg border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-xs leading-relaxed text-slate-800 dark:text-white/90 whitespace-pre-wrap font-sans max-h-72 overflow-y-auto">
-                        {selectedTemplate.body_template}
-                      </div>
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-nx-mist">متن / پیش‌نمایش قالب:</span>
+                      {selectedTemplate.title.includes('معرفی‌نامه مسافر به هتل') ||
+                      selectedTemplate.body_template.includes('درخواست رزرو اتاق') ||
+                      selectedTemplate.body_template.includes('درخواست  رزرو اتاق') ? (
+                        <div className="mt-1 p-3 rounded-lg border border-slate-200 bg-white max-h-80 overflow-y-auto">
+                          <HotelReservationView data={SAMPLE_HOTEL_PREVIEW} compact />
+                        </div>
+                      ) : (
+                        <div className="mt-1 p-3 rounded-lg border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-xs leading-relaxed text-slate-800 dark:text-white/90 whitespace-pre-wrap font-sans max-h-72 overflow-y-auto">
+                          {selectedTemplate.body_template}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -212,41 +260,41 @@ export default function LetterTemplateSelector({
                   </div>
                 )}
 
-                {selectedTemplate && (
-                  <div className="pt-4 border-t border-slate-200 dark:border-nx-navy-border flex justify-end gap-2 mt-4">
-                    <button
-                      type="button"
-                      onClick={() => setOpenModal(false)}
-                      className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-nx-navy-border text-xs text-slate-600 dark:text-nx-mist"
-                    >
-                      انصراف
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleApply(selectedTemplate)}
-                      className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-nx-blue text-xs font-bold text-white hover:bg-nx-blue/90 shadow-xs"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>اعمال قالب در نامه</span>
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Save As Template Dialog */}
-      {showSaveDialog && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn"
-          dir="rtl"
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-              <Plus className="h-4 w-4 text-nx-blue" /> ذخیره نامه جاری به عنوان قالب جدید
-            </h4>
+      <Dialog
+        open={showSaveDialog}
+        onOpenChange={setShowSaveDialog}
+        title="ذخیره نامه جاری به عنوان قالب جدید"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowSaveDialog(false)}>
+              انصراف
+            </Button>
+            <Button
+              size="sm"
+              disabled={savingNew || !newTitle.trim()}
+              loading={savingNew}
+              onClick={() => {
+                if (onSaveCurrentAsTemplate) {
+                  const current = onSaveCurrentAsTemplate()
+                  if (current) {
+                    current.title = newTitle
+                  }
+                }
+                handleSaveAsTemplate()
+              }}
+            >
+              ذخیره قالب
+            </Button>
+          </>
+        }
+      >
             <p className="text-xs text-slate-600 dark:text-nx-mist mb-3">
               با ذخیره این قالب، در آینده می‌توانید هنگام صدور نامه‌های صادره با یک کلیک این متن را بارگذاری کنید.
             </p>
@@ -262,34 +310,7 @@ export default function LetterTemplateSelector({
                 className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-3 py-2 text-xs bg-transparent dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
               />
             </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowSaveDialog(false)}
-                className="rounded-lg border border-slate-300 dark:border-nx-navy-border px-3 py-1.5 text-xs text-slate-600 dark:text-nx-mist"
-              >
-                انصراف
-              </button>
-              <button
-                type="button"
-                disabled={savingNew || !newTitle.trim()}
-                onClick={() => {
-                  if (onSaveCurrentAsTemplate) {
-                    const current = onSaveCurrentAsTemplate();
-                    if (current) {
-                      current.title = newTitle;
-                    }
-                  }
-                  handleSaveAsTemplate();
-                }}
-                className="rounded-lg bg-nx-blue px-4 py-1.5 text-xs font-bold text-white hover:bg-nx-blue/90 disabled:opacity-50"
-              >
-                {savingNew ? 'در حال ذخیره…' : 'ذخیره قالب'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   );
 }

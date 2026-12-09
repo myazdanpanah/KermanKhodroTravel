@@ -277,7 +277,7 @@ class GroupConversationCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=255, required=True)
     description = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
-    kind = serializers.ChoiceField(choices=["GROUP", "DEPARTMENT", "PROJECT"], default="GROUP")
+    kind = serializers.ChoiceField(choices=["GROUP", "DEPARTMENT", "PROJECT", "CHANNEL"], default="GROUP")
     division_id = serializers.IntegerField(required=False, allow_null=True, default=None)
     is_private = serializers.BooleanField(default=True)
 

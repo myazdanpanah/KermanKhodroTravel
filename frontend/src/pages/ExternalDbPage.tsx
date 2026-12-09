@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Server, Plus, Trash2, RefreshCw, PlugZap, Edit3 } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
 
 interface ExternalDb {
   id: number
@@ -73,8 +75,9 @@ export default function ExternalDbPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('آیا از حذف این اتصال اطمینان دارید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این اتصال اطمینان دارید؟' }))) return
     try {
       await api.delete(`/db-manager/databases/${id}/`)
       toast('اتصال حذف شد', 'success')
@@ -82,7 +85,7 @@ export default function ExternalDbPage() {
     } catch {
       toast('خطا در حذف اتصال', 'error')
     }
-  }
+  })
 
   const startEdit = (db: ExternalDb) => {
     setForm({ name: db.name, host: db.host, port: db.port, database: db.database, username: db.username, password: '' })
@@ -176,7 +179,7 @@ export default function ExternalDbPage() {
                     <button onClick={() => startEdit(db)} className="p-1.5 text-nx-mist hover:text-nx-blue transition">
                       <Edit3 className="w-4 h-4" />
                     </button>
-                    <button onClick={() => handleDelete(db.id)} className="p-1.5 text-nx-mist hover:text-nx-danger-600 transition">
+                    <button onClick={() => handleDelete(db.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

@@ -1,5 +1,6 @@
 /** TXT/LOG viewer with line numbers, search and a size guard. */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SearchInput } from '../ui';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_LINES = 5000;
@@ -41,9 +42,13 @@ export default function TextPreview({ blob }: { blob: Blob }) {
   return (
     <div className="nx-uploaded-fonts flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-nx-border px-3 py-2 dark:border-nx-navy-border">
-        <input value={query} onChange={(event) => setQuery(event.target.value)}
+        <SearchInput
+          size="sm"
+          className="w-48"
+          value={query}
+          onChange={setQuery}
           placeholder="جستجو در متن…"
-          className="w-48 rounded-lg border border-nx-border bg-transparent px-2 py-1 text-[11px] dark:border-nx-navy-border dark:text-white" />
+        />
         {query.trim() && (
           <span className="text-[10px] text-slate-500 dark:text-nx-mist">
             {matchIndex >= 0 ? `خط ${(matchIndex + 1).toLocaleString('fa-IR')}` : 'یافت نشد'}

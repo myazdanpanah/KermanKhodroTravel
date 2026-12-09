@@ -17,6 +17,7 @@ import {
   Hash,
   Target,
   TrendingUp,
+  Copy,
 } from 'lucide-react'
 import { MessageItem, AttachmentItem } from '../../../api/messaging'
 import { messagingApi } from '../../../api/messaging'
@@ -34,6 +35,10 @@ import {
   getMessageDateDivider,
   formatFullJalaliDateTime,
 } from '../presenceUtils'
+import { confirmAction } from '../../../components/ConfirmDialog'
+import { useActionLock } from '../../../lib/useActionLock'
+import { Button, ContextMenuArea, Spinner } from '../../../components/ui'
+import UserAvatar from '../../../components/UserAvatar'
 
 interface Props {
   messages: MessageItem[]
@@ -82,7 +87,7 @@ function ChatImageAttachment({
     <div className="group relative my-1 max-w-[280px] sm:max-w-[340px] overflow-hidden rounded-xl border border-black/10 dark:border-white/10 shadow-sm transition hover:shadow-md">
       {loading ? (
         <div className="flex h-44 w-full items-center justify-center bg-slate-100 dark:bg-zinc-800">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-nx-blue border-t-transparent" />
+          <Spinner size="md" />
         </div>
       ) : src ? (
         <img
@@ -185,14 +190,15 @@ export default function MessageTimeline({ messages }: Props) {
     setActiveEmojiMsgId(null)
   }
 
-  const handleDeleteMessage = async (msgId: string) => {
-    if (!window.confirm('آیا از حذف این پیام اطمینان دارید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDeleteMessage = (msgId: string) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این پیام اطمینان دارید؟' }))) return
     try {
       await deleteMessage(msgId)
     } catch (err: any) {
       alert(err?.response?.data?.detail || 'خطا در حذف پیام.')
     }
-  }
+  })
 
   const handleDownloadFile = async (att: AttachmentItem) => {
     try {
@@ -265,7 +271,7 @@ export default function MessageTimeline({ messages }: Props) {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
       {messages.length === 0 ? (
         <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
           <p className="text-sm font-medium">هنوز پیامی در این گفتگو ارسال نشده است.</p>
@@ -274,7 +280,7 @@ export default function MessageTimeline({ messages }: Props) {
       ) : (
         (() => {
           let lastDateDivider = ''
-          return messages.map((msg) => {
+          return messages.map((msg, index) => {
             const isMe = msg.sender?.id === currentUser?.id
             const isDeleted = !!msg.deleted_at
             const isSystem = msg.message_type === 'SYSTEM'
@@ -288,6 +294,26 @@ export default function MessageTimeline({ messages }: Props) {
             if (showDateDivider) {
               lastDateDivider = currentDateDivider
             }
+
+            // iMessage grouping: consecutive messages from one sender inside five
+            // minutes share a run — one avatar, one name, and only the bubble that
+            // closes the run gets the small tail corner.
+            const prev = messages[index - 1]
+            const next = messages[index + 1]
+            const continuesRun = (a?: (typeof messages)[number], b?: (typeof messages)[number]) =>
+              Boolean(
+                a &&
+                  b &&
+                  a.sender?.id === b.sender?.id &&
+                  a.message_type === b.message_type &&
+                  a.message_type !== 'SYSTEM' &&
+                  !a.deleted_at &&
+                  !b.deleted_at &&
+                  Math.abs(new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) < 5 * 60 * 1000 &&
+                  getMessageDateDivider(a.created_at) === getMessageDateDivider(b.created_at)
+              )
+            const isFirstOfRun = !continuesRun(prev, msg)
+            const isLastOfRun = !continuesRun(msg, next)
 
             return (
               <React.Fragment key={msg.id}>
@@ -309,20 +335,59 @@ export default function MessageTimeline({ messages }: Props) {
                     </span>
                   </div>
                 ) : (
-                  <div
-                    className={`group flex items-end gap-2.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}
+                  <ContextMenuArea
+                    label={`گزینه‌های پیام ${msg.sender?.full_name || msg.sender?.username || ''}`}
+                    items={[
+                      {
+                        label: 'کپی متن پیام',
+                        icon: Copy,
+                        disabled: !msg.content,
+                        onSelect: () => {
+                          void navigator.clipboard?.writeText(msg.content).catch(() => undefined)
+                        },
+                      },
+                      ...(isMe && !isDeleted && !isEntityLink
+                        ? [
+                            {
+                              label: 'ویرایش پیام',
+                              icon: Edit2,
+                              onSelect: () => handleStartEdit(msg),
+                            },
+                          ]
+                        : []),
+                      ...((isMe || currentUser?.role === 'admin' || currentUser?.role === 'ceo') && !isDeleted
+                        ? [
+                            {
+                              label: 'حذف پیام',
+                              icon: Trash2,
+                              destructive: true,
+                              disabled: busy,
+                              onSelect: () => handleDeleteMessage(msg.id),
+                            },
+                          ]
+                        : []),
+                    ]}
                   >
-                    {/* Avatar (for others) with Corporate Gradient */}
-                    {!isMe && (
-                      <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-nx-blue to-nx-teal text-xs font-bold text-white flex items-center justify-center shadow-sm">
-                        {msg.sender?.first_name?.[0] || msg.sender?.username?.[0]?.toUpperCase() || 'U'}
-                      </div>
+                  <div
+                    className={`group flex items-end gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'} ${
+                      isFirstOfRun ? 'mt-3' : 'mt-0.5'
+                    }`}
+                  >
+                    {/* One avatar per run; an empty slot keeps the column aligned */}
+                    {isFirstOfRun ? (
+                      <UserAvatar
+                        src={msg.sender?.avatar_url || (isMe ? currentUser?.avatar_url : '')}
+                        name={msg.sender?.full_name || msg.sender?.username || currentUser?.full_name}
+                        className="h-7 w-7 text-[11px]"
+                      />
+                    ) : (
+                      <span aria-hidden="true" className="h-7 w-7 shrink-0" />
                     )}
 
                     {/* Message Bubble Container */}
-                    <div className={`relative max-w-[85%] md:max-w-[75%] ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
-                      {/* Author Name */}
-                      {!isMe && (
+                    <div className={`relative max-w-[78%] md:max-w-[65%] ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
+                      {/* Author Name (first message of a run only) */}
+                      {!isMe && isFirstOfRun && (
                         <span className="mb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 px-1">
                           {msg.sender?.full_name || msg.sender?.username}
                         </span>
@@ -330,15 +395,15 @@ export default function MessageTimeline({ messages }: Props) {
 
                       {/* Bubble */}
                       <div
-                        className={`relative rounded-2xl px-4 py-2.5 shadow-xs text-sm transition-all ${
+                        className={`relative rounded-[20px] px-3.5 py-2 text-sm transition-colors ${
                           isAnnouncement
-                            ? 'border-2 border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100'
+                            ? 'bg-amber-50 text-amber-950 ring-1 ring-amber-500/40 dark:bg-amber-950/60 dark:text-amber-100'
                             : isDeleted
-                            ? 'italic bg-slate-100 text-slate-500 dark:bg-zinc-800/70 dark:text-slate-300 border border-slate-200/60 dark:border-zinc-700'
+                            ? 'bg-slate-100 italic text-slate-500 dark:bg-zinc-800/70 dark:text-slate-300'
                             : isMe
-                            ? 'orbit-bubble-own bg-nx-blue text-white rounded-br-none shadow-sm'
-                            : 'bg-white text-slate-900 rounded-bl-none border border-slate-200/90 dark:border-zinc-600/80 dark:bg-zinc-800 dark:text-white shadow-xs'
-                        }`}
+                            ? 'orbit-bubble-own bg-[#0b84ff] text-white'
+                            : 'bg-[#e9e9eb] text-[#0b0b0f] dark:bg-[#2c2c2e] dark:text-white'
+                        } ${isLastOfRun ? (isMe ? 'rounded-bl-[7px]' : 'rounded-br-[7px]') : ''}`}
                       >
                         {/* Announcement Badge */}
                         {isAnnouncement && (
@@ -542,18 +607,12 @@ export default function MessageTimeline({ messages }: Props) {
                               rows={2}
                             />
                             <div className="flex justify-end gap-1.5">
-                              <button
-                                onClick={() => setEditingId(null)}
-                                className="rounded px-2 py-0.5 text-[10px] text-slate-500 hover:bg-slate-200 dark:hover:bg-nx-navy"
-                              >
+                              <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
                                 انصراف
-                              </button>
-                              <button
-                                onClick={() => handleSaveEdit(msg.id)}
-                                className="rounded bg-nx-blue px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-nx-blue/90"
-                              >
+                              </Button>
+                              <Button size="sm" onClick={() => handleSaveEdit(msg.id)}>
                                 ذخیره
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ) : (
@@ -597,22 +656,20 @@ export default function MessageTimeline({ messages }: Props) {
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0 text-[10px] opacity-85">
                                   <span>{formatFileSize(att.file_size)}</span>
-                                  <button
-                                    type="button"
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    icon={Eye}
                                     onClick={() => openAttachmentPreview(att)}
-                                    className="rounded p-1 hover:bg-white/20 dark:hover:bg-zinc-600"
                                     title="مشاهده پیش‌نمایش داخل برنامه"
-                                  >
-                                    <Eye className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
+                                  />
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    icon={Download}
                                     onClick={() => handleDownloadFile(att)}
-                                    className="rounded p-1 hover:bg-white/20 dark:hover:bg-zinc-600"
                                     title="دانلود مستقیم"
-                                  >
-                                    <Download className="h-3.5 w-3.5" />
-                                  </button>
+                                  />
                                 </div>
                               </div>
                             ))}
@@ -653,18 +710,21 @@ export default function MessageTimeline({ messages }: Props) {
                               (r) => r.emoji === emoji && r.user_id === currentUser?.id
                             )
                             return (
-                              <button
+                              <Button
                                 key={emoji}
-                                onClick={() => handleReactionClick(msg, emoji)}
-                                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium border transition-colors ${
+                                size="sm"
+                                variant="secondary"
+                                className={`!h-6 !gap-1 !rounded-full !px-2 text-[11px] ${
                                   hasMyReaction
-                                    ? 'border-nx-blue/50 bg-nx-blue/10 text-nx-blue dark:border-nx-teal/50 dark:bg-nx-teal/20 dark:text-nx-teal'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-300'
+                                    ? '!text-nx-blue ring-1 ring-nx-blue/50 dark:!text-nx-teal dark:ring-nx-teal/40'
+                                    : ''
                                 }`}
+                                onClick={() => handleReactionClick(msg, emoji)}
+                                aria-label={`واکنش ${emoji}`}
                               >
                                 <span>{emoji}</span>
                                 <span>{toPersianDigits(count)}</span>
-                              </button>
+                              </Button>
                             )
                           })}
                         </div>
@@ -677,32 +737,39 @@ export default function MessageTimeline({ messages }: Props) {
                             isMe ? 'left-0' : 'right-0'
                           }`}
                         >
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={Smile}
+                            className="!h-6 !w-6"
                             onClick={() =>
                               setActiveEmojiMsgId(activeEmojiMsgId === msg.id ? null : msg.id)
                             }
-                            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-nx-navy"
                             title="افزودن واکنش"
-                          >
-                            <Smile className="h-3.5 w-3.5" />
-                          </button>
+                            aria-label="افزودن واکنش"
+                          />
                           {isMe && (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon={Edit2}
+                              className="!h-6 !w-6"
                               onClick={() => handleStartEdit(msg)}
-                              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-nx-navy"
                               title="ویرایش پیام"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </button>
+                              aria-label="ویرایش پیام"
+                            />
                           )}
                           {(isMe || currentUser?.role === 'admin' || currentUser?.role === 'ceo') && (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon={Trash2}
+                              className="!h-6 !w-6 text-nx-danger-600 dark:text-nx-danger-300"
                               onClick={() => handleDeleteMessage(msg.id)}
-                              className="rounded p-1 text-red-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/60"
+                              disabled={busy}
                               title="حذف پیام"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                              aria-label="حذف پیام"
+                            />
                           )}
                         </div>
                       )}
@@ -711,18 +778,22 @@ export default function MessageTimeline({ messages }: Props) {
                       {activeEmojiMsgId === msg.id && (
                         <div className="absolute z-20 -top-8 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 shadow-lg dark:border-nx-navy-border dark:bg-nx-navy-elevated">
                           {QUICK_EMOJIS.map((emoji) => (
-                            <button
+                            <Button
                               key={emoji}
+                              variant="ghost"
+                              size="sm"
+                              className="!h-7 !w-7 text-base"
                               onClick={() => handleReactionClick(msg, emoji)}
-                              className="rounded p-1 text-base hover:scale-125 transition-transform"
+                              aria-label={`واکنش ${emoji}`}
                             >
                               {emoji}
-                            </button>
+                            </Button>
                           ))}
                         </div>
                       )}
                     </div>
                   </div>
+                  </ContextMenuArea>
                 )}
               </React.Fragment>
             )

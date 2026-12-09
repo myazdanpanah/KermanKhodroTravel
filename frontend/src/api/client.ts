@@ -69,7 +69,10 @@ api.interceptors.response.use(
     const isAuthFailure =
       status === 401 ||
       (status === 403 && /token has expired|invalid token|user not found|disabled/i.test(detail))
-    if (isAuthFailure) {
+    // A failed sign-in (the login screen, or the lock screen's password check)
+    // is a credentials error to show, not an expired session to wipe.
+    const isLoginCall = String(error.config?.url || '').startsWith('/auth/login')
+    if (isAuthFailure && !isLoginCall) {
       clearApiCache()
       useAuthStore.getState().logout()
       if (window.location.pathname !== '/login') {

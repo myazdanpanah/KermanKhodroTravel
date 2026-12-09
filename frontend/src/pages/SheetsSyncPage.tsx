@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Plus, Trash2, RefreshCw, Play, Clock, CheckCircle, XCircle, Pause } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
+import { Select } from '../components/ui'
 
 interface SyncConfig {
   id: number
@@ -79,8 +82,9 @@ export default function SheetsSyncPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('آیا از حذف این همگام‌سازی اطمینان دارید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف این همگام‌سازی اطمینان دارید؟' }))) return
     try {
       await api.delete(`/db-manager/syncs/${id}/`)
       toast('همگام‌سازی حذف شد', 'success')
@@ -88,7 +92,7 @@ export default function SheetsSyncPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   const startEdit = (s: SyncConfig) => {
     setForm({
@@ -141,11 +145,11 @@ export default function SheetsSyncPage() {
                 className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue" />
               <input placeholder="Table name" value={form.table_name} onChange={(e) => setForm({ ...form, table_name: e.target.value })}
                 className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue font-mono" />
-              <select value={form.sync_mode} onChange={(e) => setForm({ ...form, sync_mode: e.target.value })}
+              <Select value={form.sync_mode} onChange={(e) => setForm({ ...form, sync_mode: e.target.value })}
                 className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue">
                 <option value="replace">Replace</option>
                 <option value="upsert">Upsert</option>
-              </select>
+              </Select>
               {form.sync_mode === 'upsert' && (
                 <input placeholder="Key column" value={form.key_column} onChange={(e) => setForm({ ...form, key_column: e.target.value })}
                   className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue font-mono" />
@@ -188,7 +192,7 @@ export default function SheetsSyncPage() {
                       اجرای دستی
                     </button>
                     <button onClick={() => startEdit(s)} className="text-xs text-nx-blue hover:underline">ویرایش</button>
-                    <button onClick={() => handleDelete(s.id)} className="p-1.5 text-nx-mist hover:text-nx-danger-600 transition">
+                    <button onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { getCheques, createCheque, updateCheque, deleteCheque } from '../../api/finance'
 import { useToast } from '../../components/Toast'
 import { Plus, Landmark, Trash2, Check } from 'lucide-react'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, Button, Dialog, FilterTabs } from '../../components/ui'
 
 interface ChequeItem {
   id: number
@@ -96,8 +99,9 @@ export default function ChequesPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('آیا از حذف مطمئن هستید؟')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'این چک حذف شود؟' }))) return
     try {
       await deleteCheque(id)
       toast('چک حذف شد', 'success')
@@ -105,12 +109,12 @@ export default function ChequesPage() {
     } catch {
       toast('خطا در حذف', 'error')
     }
-  }
+  })
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-2 border-nx-teal border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     )
   }
@@ -129,16 +133,12 @@ export default function ChequesPage() {
         </button>
       </div>
 
-      <div className="flex items-center gap-2">
-        {['', 'received', 'issued'].map(t => (
-          <button key={t} onClick={() => setTypeFilter(t)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
-              typeFilter === t ? 'bg-nx-teal/10 text-nx-teal border border-nx-teal/20' : 'bg-nx-navy-elevated text-nx-mist hover:text-white border border-transparent'
-            }`}>
-            {t ? TYPE_LABELS[t] : 'همه'}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label="نوع چک"
+        value={typeFilter}
+        onChange={setTypeFilter}
+        items={['', 'received', 'issued'].map((t) => ({ value: t, label: t ? TYPE_LABELS[t] : 'همه' }))}
+      />
 
       {cheques.length === 0 ? (
         <div className="text-center py-16 text-nx-mist">
@@ -184,8 +184,8 @@ export default function ChequesPage() {
                     </button>
                   </>
                 )}
-                <button onClick={() => handleDelete(ch.id)}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-nx-danger-500/10 text-nx-danger-400 rounded-lg text-xs font-medium hover:bg-nx-danger-500/20 transition mr-auto">
+                <button onClick={() => handleDelete(ch.id)} disabled={busy}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-nx-danger-500/10 text-nx-danger-400 rounded-lg text-xs font-medium hover:bg-nx-danger-500/20 transition mr-auto disabled:opacity-40">
                   <Trash2 className="w-3.5 h-3.5" /> حذف
                 </button>
               </div>
@@ -194,18 +194,30 @@ export default function ChequesPage() {
         </div>
       )}
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-nx-navy border border-nx-navy-border rounded-2xl w-full max-w-lg p-6" dir="rtl">
-            <h2 className="text-xl font-bold text-white mb-6">چک جدید</h2>
-            <div className="space-y-4">
+      <Dialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        title="چک جدید"
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
+              انصراف
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              ایجاد چک
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">نوع چک</label>
-                  <select value={form.cheque_type} onChange={e => setForm(f => ({ ...f, cheque_type: e.target.value }))}
+                  <Select value={form.cheque_type} onChange={e => setForm(f => ({ ...f, cheque_type: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                     {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm text-nx-mist mb-1">شماره چک</label>
@@ -247,18 +259,8 @@ export default function ChequesPage() {
                 <input type="text" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
               </div>
-              <div className="flex items-center gap-3 pt-2">
-                <button onClick={handleCreate} className="flex-1 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
-                  ایجاد چک
-                </button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 bg-nx-navy hover:bg-nx-navy text-nx-mist rounded-xl transition">
-                  انصراف
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   )
 }

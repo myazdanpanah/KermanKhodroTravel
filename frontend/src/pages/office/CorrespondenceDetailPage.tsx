@@ -5,11 +5,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowRight, Archive, BadgeCheck, Building2, Download, Eye, FileText, Link2, MessageSquare,
-  Paperclip, Pencil, Plus, Printer, Send, Tag, Trash2, Upload, Users, X,
+  ArrowRight, Archive, BadgeCheck, Building2, Download, Eye, FileText, Link2, Maximize2, MessageSquare,
+  Minimize2, Paperclip, Pencil, Plus, Printer, Send, Tag, Trash2, Upload, Users, X,
 } from 'lucide-react';
-import { Select } from 'antd';
-import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent } from '../../api/office';
+import { Select as AntDSelect } from 'antd';
+import { Button, SearchInput } from '../../components/ui';
+import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import DocumentPreviewModal from '../../components/document-preview/DocumentPreviewModal';
 import type { PreviewSource } from '../../components/document-preview/types';
@@ -17,8 +18,18 @@ import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
 import OfficialLetterPrintModal from './OfficialLetterPrintModal';
 import LetterTemplateSelector from './LetterTemplateSelector';
+import HierarchicalUserSelect from './HierarchicalUserSelect';
+import HotelReservationForm, {
+  createDefaultHotelReservation,
+  formatHotelReservationBody,
+} from './HotelReservationForm';
+import HotelReservationView from './HotelReservationView';
+import CounterpartyOrgInput from './CounterpartyOrgInput';
 import { EntityAttachmentModal } from '../messaging/components/EntityAttachmentModal';
 import type { EntityItem } from '../../api/messaging';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select } from '../../components/ui'
 
 const TYPE_LABEL: Record<string, string> = {
   incoming: 'وارده',
@@ -102,8 +113,16 @@ export default function CorrespondenceDetailPage() {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({
-    subject: '', body: '', priority: 'normal', due_at: '', recipients: [] as RecipientDraft[],
+    subject: '',
+    body: '',
+    priority: 'normal',
+    due_at: '',
+    sender_organization: '',
+    counterparty_customer_code: '',
+    recipients: [] as RecipientDraft[],
   });
+  const [editHotelForm, setEditHotelForm] = useState<HotelReservationData | null>(null);
+  const [bodyExpanded, setBodyExpanded] = useState(false);
   const [newRecipient, setNewRecipient] = useState({ user_id: '', delivery_type: 'primary' });
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ attachment: Attachment; source: PreviewSource } | null>(null);
@@ -169,11 +188,15 @@ export default function CorrespondenceDetailPage() {
 
   const startEdit = () => {
     if (!letter) return;
+    const existingRes = letter.extra_data?.hotel_reservation;
+    setEditHotelForm(existingRes ? JSON.parse(JSON.stringify(existingRes)) : null);
     setEditForm({
       subject: letter.subject,
       body: letter.body || '',
       priority: letter.priority,
       due_at: letter.due_at ? new Date(letter.due_at).toISOString().slice(0, 10) : '',
+      sender_organization: letter.sender_organization || '',
+      counterparty_customer_code: String(letter.extra_data?.counterparty_customer_code || ''),
       recipients: (letter.recipients || []).map((recipient) => ({
         label: recipient.user_name || recipient.team_name || recipient.division_name || recipient.external_name,
         recipient_type: recipient.recipient_type,
@@ -191,9 +214,22 @@ export default function CorrespondenceDetailPage() {
     if (!letter) return;
     setBusy(true);
     try {
+      const nextExtra: Record<string, unknown> = { ...(letter.extra_data || {}) };
+      if (editHotelForm) {
+        nextExtra.hotel_reservation = editHotelForm;
+      } else {
+        delete nextExtra.hotel_reservation;
+      }
+      if (editForm.counterparty_customer_code) {
+        nextExtra.counterparty_customer_code = editForm.counterparty_customer_code;
+      } else {
+        delete nextExtra.counterparty_customer_code;
+      }
       await officeApi.updateLetter(letter.id, {
         subject: editForm.subject,
-        body: editForm.body,
+        body: editHotelForm ? formatHotelReservationBody(editHotelForm) : editForm.body,
+        sender_organization: editForm.sender_organization.trim(),
+        extra_data: nextExtra,
         priority: editForm.priority,
         due_at: editForm.due_at ? new Date(`${editForm.due_at}T23:59:59`).toISOString() : null,
         recipients: editForm.recipients.map((recipient) => ({
@@ -254,9 +290,15 @@ export default function CorrespondenceDetailPage() {
     }
   };
 
-  const removeLetter = async () => {
+  const { runOnce } = useActionLock()
+  const removeLetter = () => runOnce(async () => {
     if (!letter) return;
-    if (!window.confirm('این نامه و پیوست‌هایش حذف می‌شود و شمارهٔ آن آزاد می‌شود. ادامه می‌دهید؟')) return;
+    const confirmed = await confirmAction({
+      title: 'حذف نامه',
+      message: 'این نامه و پیوست‌هایش حذف می‌شود و شمارهٔ آن آزاد می‌شود.',
+      confirmText: 'حذف نامه',
+    })
+    if (!confirmed) return;
     setBusy(true);
     try {
       const res = await officeApi.deleteLetter(letter.id);
@@ -267,7 +309,7 @@ export default function CorrespondenceDetailPage() {
     } finally {
       setBusy(false);
     }
-  };
+  });
 
   const openPreview = (attachment: Attachment) => {
     if (!letter) return;
@@ -317,9 +359,14 @@ export default function CorrespondenceDetailPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <button onClick={() => navigate('/erp/office')} className="mt-1 text-nx-mist hover:text-nx-blue">
-            <ArrowRight className="h-5 w-5" />
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={ArrowRight}
+            onClick={() => navigate('/erp/office')}
+            title="بازگشت به میزکار"
+            aria-label="بازگشت به میزکار"
+          />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="nx-number rounded bg-black/5 px-2 py-1 text-[11px] text-nx-mist dark:bg-white/10">
@@ -345,43 +392,28 @@ export default function CorrespondenceDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setPrintModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-nx-blue/40 bg-nx-blue/10 px-3 py-2 text-xs font-bold text-nx-blue hover:bg-nx-blue/20 transition shadow-xs"
-          >
-            <Printer className="h-4 w-4 text-nx-blue" /> چاپ نامه با سربرگ
-          </button>
+          <Button variant="secondary" icon={Printer} onClick={() => setPrintModalOpen(true)}>چاپ نامه با سربرگ</Button>
           {letter.can_edit && !editing && (
-            <button onClick={startEdit}
-              className="flex items-center gap-1.5 rounded-lg border border-nx-border px-3 py-2 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white">
-              <Pencil className="h-4 w-4" /> ویرایش پیش‌نویس
-            </button>
+            <Button variant="secondary" icon={Pencil} onClick={startEdit}>ویرایش پیش‌نویس</Button>
           )}
           {canRegister && (
-            <button disabled={busy}
-              onClick={() => act(() => officeApi.registerLetter(letter.id), 'نامه ثبت شد')}
-              className="flex items-center gap-1.5 rounded-lg bg-nx-teal px-3 py-2 text-xs font-medium text-white disabled:opacity-50">
-              <BadgeCheck className="h-4 w-4" /> ثبت در دبیرخانه
-            </button>
+            <Button icon={BadgeCheck} disabled={busy}
+              onClick={() => act(() => officeApi.registerLetter(letter.id), 'نامه ثبت شد')}>
+              ثبت در دبیرخانه
+            </Button>
           )}
-          <button onClick={() => setReferOpen((open) => !open)}
-            className="flex items-center gap-1.5 rounded-lg border border-nx-border px-3 py-2 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white">
-            <Send className="h-4 w-4" /> ارجاع
-          </button>
+          <Button variant="secondary" icon={Send} onClick={() => setReferOpen((open) => !open)}>ارجاع</Button>
           {!letter.archived_at && (
-            <button disabled={busy}
-              onClick={() => act(() => officeApi.archiveLetter(letter.id), 'نامه بایگانی شد')}
-              className="flex items-center gap-1.5 rounded-lg border border-nx-border px-3 py-2 text-xs text-nx-mist dark:border-nx-navy-border">
-              <Archive className="h-4 w-4" /> بایگانی
-            </button>
+            <Button variant="ghost" icon={Archive} disabled={busy}
+              onClick={() => act(() => officeApi.archiveLetter(letter.id), 'نامه بایگانی شد')}>
+              بایگانی
+            </Button>
           )}
           {letter.can_delete && (
-            <button disabled={busy}
-              onClick={removeLetter}
-              className="flex items-center gap-1.5 rounded-lg border border-nx-danger/40 px-3 py-2 text-xs text-nx-danger disabled:opacity-50">
-              <Trash2 className="h-4 w-4" /> حذف نامه
-            </button>
+            <Button variant="ghost" icon={Trash2} disabled={busy} onClick={removeLetter}
+              className="text-nx-danger-600 dark:text-nx-danger-300">
+              حذف نامه
+            </Button>
           )}
         </div>
       </div>
@@ -391,7 +423,7 @@ export default function CorrespondenceDetailPage() {
           <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
         </span>
         <div className="min-w-[220px] flex-1">
-          <Select
+          <AntDSelect
             mode={letter.correspondence_type === 'circular' ? 'multiple' : 'tags'}
             allowClear
             size="small"
@@ -420,43 +452,135 @@ export default function CorrespondenceDetailPage() {
             <h2 className="flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
               <Pencil className="h-4 w-4 text-nx-blue" /> ویرایش پیش‌نویس
             </h2>
-            <LetterTemplateSelector
-              correspondenceType={letter.correspondence_type}
-              onSelect={(tpl) => {
-                setEditForm((prev) => ({
-                  ...prev,
-                  subject: tpl.subject_template || prev.subject,
-                  body: tpl.body_template || prev.body,
-                }));
-              }}
-              onSaveCurrentAsTemplate={() => ({
-                title: editForm.subject || 'قالب بدون عنوان',
-                subject: editForm.subject,
-                body: editForm.body,
-              })}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {meta?.capabilities?.can_use_hotel_reservation_form && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={editHotelForm ? 'primary' : 'secondary'}
+                  onClick={() => {
+                    if (editHotelForm) {
+                      setEditHotelForm(null);
+                    } else {
+                      const initial = createDefaultHotelReservation();
+                      setEditHotelForm(initial);
+                      setEditForm((prev) => ({
+                        ...prev,
+                        subject: prev.subject || 'درخواست رزرو اتاق',
+                        body: formatHotelReservationBody(initial),
+                      }));
+                    }
+                  }}
+                >
+                  {editHotelForm ? 'بازگشت به متن ساده' : 'فرم معرفی‌نامه هتل'}
+                </Button>
+              )}
+              <LetterTemplateSelector
+                correspondenceType={letter.correspondence_type}
+                isSales={Boolean(meta?.capabilities?.can_use_hotel_reservation_form)}
+                onSelect={(tpl) => {
+                  const isHotelTpl =
+                    tpl.title.includes('معرفی‌نامه مسافر به هتل') ||
+                    tpl.body_template.includes('درخواست رزرو اتاق');
+                  if (isHotelTpl) {
+                    const initial = editHotelForm || createDefaultHotelReservation();
+                    setEditHotelForm(initial);
+                    setEditForm((prev) => ({
+                      ...prev,
+                      subject: tpl.subject_template || 'درخواست رزرو اتاق',
+                      body: formatHotelReservationBody(initial),
+                    }));
+                  } else {
+                    setEditHotelForm(null);
+                    setEditForm((prev) => ({
+                      ...prev,
+                      subject: tpl.subject_template || prev.subject,
+                      body: tpl.body_template || prev.body,
+                    }));
+                  }
+                }}
+                onSaveCurrentAsTemplate={() => ({
+                  title: editForm.subject || 'قالب بدون عنوان',
+                  subject: editForm.subject,
+                  body: editForm.body,
+                })}
+              />
+            </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <input value={editForm.subject}
               onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })}
               placeholder="موضوع نامه"
               className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm sm:col-span-2 dark:border-nx-navy-border dark:text-white" />
-            <select value={editForm.priority}
+            <Select value={editForm.priority}
               onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
               className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
               {Object.entries(PRIORITY_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="mt-2 text-xs text-nx-mist">
             <JalaliDateInput label="مهلت اقدام" value={editForm.due_at}
               onChange={(iso) => setEditForm({ ...editForm, due_at: iso })} />
           </div>
-          <textarea rows={5} value={editForm.body}
-            onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
-            placeholder="متن نامه…"
-            className="mt-2 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+          {(letter.correspondence_type === 'incoming' ||
+            letter.correspondence_type === 'outgoing' ||
+            editForm.sender_organization) && (
+            <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 text-xs dark:border-indigo-900/50 dark:bg-indigo-950/20">
+              <span className="mb-1.5 flex items-center gap-1.5 font-semibold text-indigo-900 dark:text-indigo-200">
+                <Building2 className="h-3.5 w-3.5" />
+                {letter.correspondence_type === 'incoming'
+                  ? 'سازمان / ایرلاین / هتل / مشتری فرستنده به سازمان'
+                  : 'سازمان / ایرلاین / هتل / مشتری مخاطب نامه صادره'}
+              </span>
+              <CounterpartyOrgInput
+                meta={meta}
+                value={editForm.sender_organization}
+                correspondenceType={letter.correspondence_type}
+                onChange={(nextVal, customerCode) =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    sender_organization: nextVal,
+                    counterparty_customer_code: customerCode || '',
+                  }))
+                }
+              />
+            </div>
+          )}
+          {editHotelForm ? (
+            <div className="mt-3">
+              <HotelReservationForm
+                value={editHotelForm}
+                onChange={(next) => {
+                  setEditHotelForm(next);
+                  setEditForm((prev) => ({ ...prev, body: formatHotelReservationBody(next) }));
+                }}
+              />
+            </div>
+          ) : (
+            <div className="mt-3">
+              <div className="mb-1.5 flex items-center justify-between text-xs text-nx-mist">
+                <span>متن نامه</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  icon={bodyExpanded ? Minimize2 : Maximize2}
+                  onClick={() => setBodyExpanded((prev) => !prev)}
+                >
+                  {bodyExpanded ? 'اندازه عادی' : 'بزرگ‌نمایی ویرایشگر'}
+                </Button>
+              </div>
+              <textarea
+                rows={bodyExpanded ? 24 : 14}
+                value={editForm.body}
+                onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
+                placeholder="متن کامل نامه…"
+                className="w-full min-h-[320px] resize-y rounded-lg border border-nx-border bg-transparent p-3.5 text-sm leading-7 outline-none focus:border-nx-blue dark:border-nx-navy-border dark:text-white"
+              />
+            </div>
+          )}
 
           <div className="mt-3 border-t border-nx-border pt-3 dark:border-nx-navy-border">
             <p className="text-xs font-medium text-nx-navy dark:text-white">گیرندگان</p>
@@ -468,7 +592,7 @@ export default function CorrespondenceDetailPage() {
                   <li key={`${recipient.recipient_type}-${recipient.label}-${index}`}
                     className="flex items-center gap-2 text-xs">
                     <span className="flex-1 text-nx-navy dark:text-white">{recipient.label}</span>
-                    <select value={recipient.delivery_type}
+                    <Select value={recipient.delivery_type}
                       onChange={(e) => {
                         const recipients = [...editForm.recipients];
                         recipients[index] = { ...recipient, delivery_type: e.target.value };
@@ -478,46 +602,48 @@ export default function CorrespondenceDetailPage() {
                       {Object.entries(DELIVERY_LABEL).map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
-                    </select>
-                    <button onClick={() => setEditForm({
-                      ...editForm, recipients: editForm.recipients.filter((_, i) => i !== index),
-                    })} className="text-nx-mist hover:text-nx-danger" title="حذف گیرنده">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    </Select>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={X}
+                      onClick={() => setEditForm({
+                        ...editForm, recipients: editForm.recipients.filter((_, i) => i !== index),
+                      })}
+                      title="حذف گیرنده"
+                      aria-label="حذف گیرنده"
+                    />
                   </li>
                 ))}
               </ul>
             )}
             <div className="mt-2 flex flex-wrap gap-2">
-              <select value={newRecipient.user_id}
-                onChange={(e) => setNewRecipient({ ...newRecipient, user_id: e.target.value })}
-                className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
-                <option value="">افزودن گیرنده…</option>
-                {meta?.users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-              </select>
-              <select value={newRecipient.delivery_type}
+              <HierarchicalUserSelect
+                meta={meta}
+                value={newRecipient.user_id}
+                onChange={(val) => setNewRecipient({ ...newRecipient, user_id: val })}
+                placeholder="افزودن گیرنده…"
+              />
+              <Select value={newRecipient.delivery_type}
                 onChange={(e) => setNewRecipient({ ...newRecipient, delivery_type: e.target.value })}
                 className="rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
                 {Object.entries(DELIVERY_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </select>
-              <button disabled={!newRecipient.user_id} onClick={addRecipient}
-                className="rounded-lg border border-nx-border px-2 py-1.5 text-xs text-nx-navy disabled:opacity-50 dark:border-nx-navy-border dark:text-white">
+              </Select>
+              <Button variant="secondary" size="sm" disabled={!newRecipient.user_id} onClick={addRecipient}>
                 افزودن
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="mt-3 flex gap-2">
-            <button disabled={busy || !editForm.subject.trim()} onClick={saveDraft}
-              className="rounded-lg bg-nx-blue px-4 py-2 text-sm text-white disabled:opacity-50">
+            <Button loading={busy} disabled={busy || !editForm.subject.trim()} onClick={saveDraft}>
               ذخیره تغییرات
-            </button>
-            <button onClick={() => setEditing(false)}
-              className="rounded-lg border border-nx-border px-4 py-2 text-sm text-nx-mist dark:border-nx-navy-border">
+            </Button>
+            <Button variant="secondary" onClick={() => setEditing(false)}>
               انصراف
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -526,19 +652,22 @@ export default function CorrespondenceDetailPage() {
         <div className={CARD}>
           <h3 className="mb-3 text-sm font-semibold text-nx-navy dark:text-white">ارجاع نامه</h3>
           <div className="grid gap-2 sm:grid-cols-3">
-            <select value={referForm.user_id} onChange={(e) => setReferForm({ ...referForm, user_id: e.target.value })}
-              className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
-              <option value="">انتخاب کاربر…</option>
-              {meta?.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select>
-            <select value={referForm.route_type} onChange={(e) => setReferForm({ ...referForm, route_type: e.target.value })}
+            <HierarchicalUserSelect
+              meta={meta}
+              value={referForm.user_id}
+              onChange={(val) => setReferForm({ ...referForm, user_id: val })}
+              placeholder="انتخاب کاربر…"
+              className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+            />
+            <Select value={referForm.route_type} onChange={(e) => setReferForm({ ...referForm, route_type: e.target.value })}
               className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
               <option value="action">اقدام</option>
               <option value="review">بررسی</option>
               <option value="signature">امضا</option>
               <option value="information">اطلاع</option>
-            </select>
-            <button
+            </Select>
+            <Button
+              loading={busy}
               disabled={!referForm.user_id || busy}
               onClick={async () => {
                 await act(
@@ -551,9 +680,9 @@ export default function CorrespondenceDetailPage() {
                 setReferOpen(false);
                 setReferForm({ user_id: '', route_type: 'action', instruction: '' });
               }}
-              className="rounded-lg bg-nx-blue px-3 py-2 text-sm text-white disabled:opacity-50">
+            >
               ارجاع
-            </button>
+            </Button>
           </div>
           <input value={referForm.instruction}
             onChange={(e) => setReferForm({ ...referForm, instruction: e.target.value })}
@@ -568,9 +697,15 @@ export default function CorrespondenceDetailPage() {
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
               <FileText className="h-4 w-4 text-nx-blue" /> متن نامه
             </h2>
-            <p className="whitespace-pre-wrap text-sm leading-7 text-nx-navy dark:text-white/90">
-              {letter.body || 'بدون متن'}
-            </p>
+            {letter.extra_data?.hotel_reservation ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <HotelReservationView data={letter.extra_data.hotel_reservation} />
+              </div>
+            ) : (
+              <p className="whitespace-pre-wrap text-sm leading-7 text-nx-navy dark:text-white/90">
+                {letter.body || 'بدون متن'}
+              </p>
+            )}
           </div>
 
           <div className={CARD}>
@@ -593,22 +728,35 @@ export default function CorrespondenceDetailPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {(
-                        <button onClick={() => openPreview(attachment)}
-                          className="text-nx-blue hover:opacity-70" title="پیش‌نمایش">
-                          <Eye className="h-4 w-4" />
-                        </button>
-                      )}
-                      <button onClick={() => downloadAttachment(attachment)}
-                        className="text-nx-blue hover:opacity-70" title="دانلود">
-                        <Download className="h-4 w-4" />
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={Eye}
+                        onClick={() => openPreview(attachment)}
+                        title="پیش‌نمایش"
+                        aria-label="پیش‌نمایش پیوست"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={Download}
+                        onClick={() => downloadAttachment(attachment)}
+                        title="دانلود"
+                        aria-label="دانلود پیوست"
+                      />
                       {!letter.archived_at && (
-                        <button onClick={() => act(
-                          () => officeApi.deleteAttachment(letter.id, attachment.id), 'پیوست حذف شد',
-                        )} className="text-nx-mist hover:text-nx-danger" title="حذف پیوست">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Trash2}
+                          className="text-nx-danger-600 dark:text-nx-danger-300"
+                          disabled={busy}
+                          onClick={() => act(
+                            () => officeApi.deleteAttachment(letter.id, attachment.id), 'پیوست حذف شد',
+                          )}
+                          title="حذف پیوست"
+                          aria-label="حذف پیوست"
+                        />
                       )}
                     </div>
                   </li>
@@ -624,10 +772,9 @@ export default function CorrespondenceDetailPage() {
                     e.target.value = '';
                     if (file) void uploadAttachment(file);
                   }} />
-                <button disabled={busy} onClick={() => fileInput.current?.click()}
-                  className="flex items-center gap-1.5 rounded-lg border border-nx-border px-3 py-1.5 text-xs text-nx-navy disabled:opacity-50 dark:border-nx-navy-border dark:text-white">
-                  <Upload className="h-3.5 w-3.5" /> افزودن پیوست
-                </button>
+                <Button variant="secondary" size="sm" icon={Upload} disabled={busy} onClick={() => fileInput.current?.click()}>
+                  افزودن پیوست
+                </Button>
                 {upload && (
                   <div className="mt-2">
                     <div className="flex items-center justify-between gap-2 text-[10px] text-nx-mist">
@@ -714,11 +861,10 @@ export default function CorrespondenceDetailPage() {
               <input value={comment} onChange={(e) => setComment(e.target.value)}
                 placeholder="یادداشت داخلی…"
                 className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
-              <button disabled={!comment.trim() || busy}
-                onClick={() => act(() => officeApi.addComment(letter.id, comment), 'یادداشت ثبت شد').then(() => setComment(''))}
-                className="rounded-lg border border-nx-border px-3 py-2 text-sm text-nx-navy disabled:opacity-50 dark:border-nx-navy-border dark:text-white">
+              <Button variant="secondary" disabled={!comment.trim() || busy}
+                onClick={() => act(() => officeApi.addComment(letter.id, comment), 'یادداشت ثبت شد').then(() => setComment(''))}>
                 ثبت
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -727,11 +873,10 @@ export default function CorrespondenceDetailPage() {
             <textarea value={replyBody} onChange={(e) => setReplyBody(e.target.value)} rows={3}
               placeholder="متن پاسخ…"
               className="w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
-            <button disabled={!replyBody.trim() || busy}
-              onClick={() => act(() => officeApi.replyLetter(letter.id, { body: replyBody }), 'پاسخ ثبت شد').then(() => setReplyBody(''))}
-              className="mt-2 rounded-lg bg-nx-blue px-4 py-2 text-sm text-white disabled:opacity-50">
+            <Button className="mt-2" disabled={!replyBody.trim() || busy}
+              onClick={() => act(() => officeApi.replyLetter(letter.id, { body: replyBody }), 'پاسخ ثبت شد').then(() => setReplyBody(''))}>
               ثبت پاسخ
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -742,6 +887,7 @@ export default function CorrespondenceDetailPage() {
             </h2>
             <dl className="space-y-2 text-xs">
               <Row label="دبیرخانه" value={letter.secretariat_name || '—'} />
+              <Row label="سازمان / طرف مکاتبه" value={letter.sender_organization || '—'} />
               <Row label="مسئول" value={letter.owner_name || '—'} />
               <Row label="اولویت" value={PRIORITY_LABEL[letter.priority]} />
               <Row label="محرمانگی" value={CONF_LABEL[letter.confidentiality]} />
@@ -774,19 +920,20 @@ export default function CorrespondenceDetailPage() {
             )}
           </div>
 
-          <div className={CARD}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
-                <Link2 className="h-4 w-4 text-nx-blue" /> رکوردهای مالی مرتبط
-              </h2>
-              <button
-                type="button"
+          {!meta?.capabilities?.is_board_or_shareholder && (
+            <div className={CARD}>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+                  <Link2 className="h-4 w-4 text-nx-blue" /> رکوردهای مالی مرتبط
+                </h2>
+              <Button
+                size="sm"
+                icon={Plus}
                 onClick={() => setEntityModalOpen(true)}
-                className="flex items-center gap-1 rounded-lg bg-nx-blue px-2.5 py-1 text-xs font-medium text-white hover:bg-nx-blue/90 transition shadow-sm"
                 title="انتخاب سند از طریق انتخاب‌گر یکپارچه سیستم"
               >
-                <Plus className="h-3.5 w-3.5" /> انتخاب سند
-              </button>
+                انتخاب سند
+              </Button>
             </div>
 
             {links.length === 0 ? (
@@ -826,9 +973,15 @@ export default function CorrespondenceDetailPage() {
                             )}
                             <div className="mt-1.5 flex gap-2 text-[11px] text-nx-blue">
                               {Object.entries(link.record.links).map(([key, href]) => (
-                                <button key={key} onClick={() => navigate(href)} className="hover:underline font-medium">
+                                <Button
+                                  key={key}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="!h-6 !px-1 text-[11px]"
+                                  onClick={() => navigate(href)}
+                                >
                                   {key === 'customer' ? 'مشتری' : key === 'invoice' ? 'صورت‌حساب' : 'پرداخت‌ها'}
-                                </button>
+                                </Button>
                               ))}
                             </div>
                           </>
@@ -836,11 +989,16 @@ export default function CorrespondenceDetailPage() {
                           <p className="text-nx-danger">{link.error || 'رکورد در دسترس نیست'}</p>
                         )}
                       </div>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={Trash2}
+                        className="text-nx-danger-600 dark:text-nx-danger-300"
+                        disabled={busy}
                         onClick={() => act(() => officeApi.deleteBusinessLink(letter.id, link.id), 'پیوند حذف شد')}
-                        className="text-nx-mist hover:text-nx-danger p-1" title="حذف پیوند">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                        title="حذف پیوند"
+                        aria-label="حذف پیوند"
+                      />
                     </div>
                   </li>
                 ))}
@@ -848,27 +1006,34 @@ export default function CorrespondenceDetailPage() {
             )}
 
             <div className="mt-3 space-y-2 border-t border-nx-border pt-3 dark:border-nx-navy-border">
-              <select value={linkForm.entity_type}
+              <Select value={linkForm.entity_type}
                 onChange={(e) => { setLinkForm({ ...linkForm, entity_type: e.target.value }); setSearchResults([]); }}
                 className="w-full rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
                 {Object.entries(ENTITY_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </select>
-              <div className="flex gap-2">
-                <input value={linkForm.q} onChange={(e) => setLinkForm({ ...linkForm, q: e.target.value })}
+              </Select>
+              <div className="flex items-center gap-2">
+                <SearchInput
+                  size="sm"
+                  className="min-w-0 flex-1"
+                  value={linkForm.q}
+                  onChange={(value) => setLinkForm({ ...linkForm, q: value })}
                   onKeyDown={(e) => { if (e.key === 'Enter') searchRecord(); }}
                   placeholder="جستجو…"
-                  className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white" />
-                <button onClick={searchRecord} className="rounded-lg border border-nx-border px-2 py-1.5 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white">
+                />
+                <Button variant="secondary" size="sm" onClick={searchRecord}>
                   جستجو
-                </button>
+                </Button>
               </div>
               {searchResults.length > 0 && (
                 <ul className="space-y-1">
                   {searchResults.map((result) => (
                     <li key={result.id}>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="!h-auto w-full flex-col items-start gap-0 py-1.5 text-right text-xs"
                         onClick={() => act(
                           () => officeApi.addBusinessLink(letter.id, {
                             entity_type: linkForm.entity_type,
@@ -877,16 +1042,17 @@ export default function CorrespondenceDetailPage() {
                           }),
                           'رکورد پیوند شد',
                         ).then(() => { setSearchResults([]); setLinkForm({ ...linkForm, q: '' }); })}
-                        className="w-full rounded bg-nx-blue/5 px-2 py-1.5 text-right text-xs hover:bg-nx-blue/10">
+                      >
                         <span className="text-nx-navy dark:text-white">{result.label}</span>
                         {result.sublabel && <span className="block text-[10px] text-nx-mist">{result.sublabel}</span>}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
           </div>
+          )}
         </aside>
       </div>
 

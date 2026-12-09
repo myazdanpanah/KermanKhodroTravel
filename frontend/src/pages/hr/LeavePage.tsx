@@ -2,9 +2,10 @@
  * Leave Management Page
  */
 import { useState, useEffect } from 'react';
-import { Plus, Search, Calendar, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Calendar, CheckCircle, XCircle } from 'lucide-react';
 import { hrApi, LeaveRequest, LeaveType } from '../../api/hr';
 import { useToast } from '../../components/Toast';
+import { Select, Spinner, SearchInput } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: 'در انتظار', color: 'bg-nx-warning-100 text-nx-warning-700' },
@@ -76,7 +77,7 @@ export default function LeavePage() {
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className="block text-xs text-nx-mist mb-1">شناسه کارمند *</label><input type="number" value={form.employee_id || ''} onChange={e => setForm({ ...form, employee_id: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">نوع مرخصی *</label><select value={form.leave_type_id} onChange={e => setForm({ ...form, leave_type_id: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"><option value={0}>انتخاب...</option>{leaveTypes.map(lt => <option key={lt.id} value={lt.id}>{lt.name}</option>)}</select></div>
+            <div><label className="block text-xs text-nx-mist mb-1">نوع مرخصی *</label><Select value={form.leave_type_id} onChange={e => setForm({ ...form, leave_type_id: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"><option value={0}>انتخاب...</option>{leaveTypes.map(lt => <option key={lt.id} value={lt.id}>{lt.name}</option>)}</Select></div>
             <div><label className="block text-xs text-nx-mist mb-1">تاریخ شروع *</label><input type="date" value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
             <div><label className="block text-xs text-nx-mist mb-1">تاریخ پایان *</label><input type="date" value={form.end_date} onChange={e => setForm({ ...form, end_date: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
             <div><label className="block text-xs text-nx-mist mb-1">دلیل</label><input type="text" value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
@@ -89,21 +90,17 @@ export default function LeavePage() {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-            className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-        </div>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+        <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="flex-1 min-w-[200px]" />
+        <Select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
           className="px-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
           <option value="">همه وضعیت‌ها</option>
           {Object.entries(STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-        </select>
+        </Select>
       </div>
 
       <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center h-48"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue" /></div>
+          <div className="flex items-center justify-center h-48"><Spinner size="lg" /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-nx-mist"><Calendar className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ درخواستی یافت نشد</p></div>
         ) : (

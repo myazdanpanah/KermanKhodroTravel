@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { useToast } from '../components/Toast'
 import api from '../api/client'
-import { useBrandingStore } from '../store/brandingStore'
 import { useThemeStore, syncThemeClass } from '../store/themeStore'
-import MobileAppNavBar from '../components/MobileAppNavBar'
 import {
   BarChart3,
   DollarSign,
@@ -27,12 +25,14 @@ import {
   Inbox,
   MessageSquare,
   Search,
-  Sparkles,
-  Layers,
-  Activity,
   X,
   ChevronLeft,
+  Layers,
+  Server,
+  Clock,
 } from 'lucide-react'
+import { Button, Chip, EmptyState, Skeleton, StatusPill, Surface, SegmentedTabs, inputClass } from '../components/ui'
+import './launcher.css'
 
 interface ModuleInfo {
   id: string
@@ -50,7 +50,7 @@ interface ModuleConfig {
   description: string
   icon: React.ElementType
   route: string
-  gradient: string
+  accent: string
   badgeText: string
   shortcuts: Array<{ label: string; route: string }>
 }
@@ -65,7 +65,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'صدور رسمی صورت‌حساب، ثبت پرداخت‌ها و چک‌ها، اعلامیه بدهی و تسویه‌حساب مشتریان',
     icon: DollarSign,
     route: '/erp/billing',
-    gradient: 'from-blue-600 to-indigo-600',
+    accent: '#3678f6',
     badgeText: 'عملیاتی و حیاتی',
     shortcuts: [
       { label: 'صدور صورت‌حساب', route: '/erp/billing/issue' },
@@ -82,7 +82,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'مشاهده و تحلیل شاخص‌های عملکرد، نمودارهای فروش و خدمات، و طراحی داشبوردهای پویا',
     icon: BarChart3,
     route: '/dashboards',
-    gradient: 'from-emerald-600 to-teal-600',
+    accent: '#24c6b2',
     badgeText: 'تحلیل داده زنده',
     shortcuts: [
       { label: 'داشبوردهای فعال', route: '/dashboards' },
@@ -99,7 +99,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'پیام‌رسانی یکپارچه با قابلیت پیوست مستقیم نامه‌های اتوماسیون، صورت‌حساب‌ها و پرداخت‌ها',
     icon: MessageSquare,
     route: '/orbit',
-    gradient: 'from-violet-600 to-purple-600',
+    accent: '#7c3aed',
     badgeText: 'همکاری و چت تیمی',
     shortcuts: [
       { label: 'ورود به پیام‌رسان', route: '/orbit' },
@@ -115,7 +115,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'پیام‌رسانی یکپارچه با قابلیت پیوست مستقیم نامه‌های اتوماسیون، صورت‌حساب‌ها و پرداخت‌ها',
     icon: MessageSquare,
     route: '/orbit',
-    gradient: 'from-violet-600 to-purple-600',
+    accent: '#7c3aed',
     badgeText: 'همکاری و چت تیمی',
     shortcuts: [
       { label: 'ورود به پیام‌رسان', route: '/orbit' },
@@ -131,7 +131,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'مدیریت یکپارچه نامه‌های اداری وارده و صادره، ثبت در دبیرخانه، گردش کار و بایگانی اسناد',
     icon: Inbox,
     route: '/erp/office',
-    gradient: 'from-amber-600 to-orange-600',
+    accent: '#e08610',
     badgeText: 'دبیرخانه متمرکز',
     shortcuts: [
       { label: 'کارتابل مکاتبات', route: '/erp/office' },
@@ -148,7 +148,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'مدیریت پرونده مشتریان، ثبت فرصت‌های فروش و تحلیل رضایت‌مندی مشتریان سازمان',
     icon: Users,
     route: '/erp/crm',
-    gradient: 'from-rose-600 to-pink-600',
+    accent: '#e11d63',
     badgeText: 'فروش و تعامل',
     shortcuts: [{ label: 'فرصت‌های تجاری', route: '/erp/crm' }],
   },
@@ -161,7 +161,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'شخصی‌سازی لوگو و رنگ‌های سازمانی، مدیریت دسترسی کاربران و فونت‌های سربرگ',
     icon: Settings,
     route: '/erp/settings',
-    gradient: 'from-slate-700 to-zinc-800',
+    accent: '#475569',
     badgeText: 'سطح دسترسی مدیران',
     shortcuts: [
       { label: 'هویت سازمانی و برندینگ', route: '/erp/settings' },
@@ -177,7 +177,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'محیط اختصاصی ادمین اصلی (مشابه SSMS) جهت مشاهده، ویرایش ردیف‌ها، حذف، درج داده و اجرای کوئری‌های مستقیم SQL',
     icon: Database,
     route: '/db-manager',
-    gradient: 'from-slate-800 via-indigo-950 to-blue-900',
+    accent: '#4338ca',
     badgeText: 'مخصوص ادمین اصلی',
     shortcuts: [
       { label: 'مدیریت و ویرایش جداول', route: '/db-manager' },
@@ -193,7 +193,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'آپلود داده‌های تجاری، تطبیق ستون‌ها و تبدیل فرمت به جداول ساختاریافته',
     icon: Upload,
     route: '/data/upload',
-    gradient: 'from-teal-600 to-emerald-700',
+    accent: '#0d9488',
     badgeText: 'ورود داده',
     shortcuts: [{ label: 'آپلود فایل جدید', route: '/data/upload' }],
   },
@@ -218,6 +218,16 @@ const FALLBACK_ICONS: Record<string, React.ElementType> = {
 // Licensed modules in this deployment
 const DELIVERED_MODULES = new Set(['bi_dashboard', 'finance', 'crm', 'office', 'orbit', 'messaging'])
 
+const CATEGORY_TABS: Array<{ value: CategoryType; label: string }> = [
+  { value: 'all', label: 'همه سامانه‌ها' },
+  { value: 'finance', label: 'مالی و مشتریان' },
+  { value: 'bi', label: 'هوش تجاری و آمار' },
+  { value: 'office', label: 'مکاتبات و ارتباطات' },
+  { value: 'system', label: 'مدیریت و زیرساخت' },
+]
+
+const faDigits = (value: number) => value.toLocaleString('fa-IR')
+
 export default function LauncherPage() {
   const { user } = useAuthStore()
   const navigate = useNavigate()
@@ -227,10 +237,10 @@ export default function LauncherPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<CategoryType>('all')
+  const [onlineUsers, setOnlineUsers] = useState<number | null>(null)
 
   // Theme & Branding
   const { dark } = useThemeStore()
-  const { branding } = useBrandingStore()
 
   useEffect(() => {
     syncThemeClass(dark)
@@ -238,6 +248,30 @@ export default function LauncherPage() {
 
   useEffect(() => {
     fetchModules()
+  }, [])
+
+  // Live presence for the footer. The first request also refreshes this user's
+  // heartbeat, so an open launcher session always counts as one online user.
+  useEffect(() => {
+    let cancelled = false
+
+    const loadPresence = async () => {
+      try {
+        const res = await api.get('/auth/online-users/')
+        if (!cancelled) {
+          setOnlineUsers(typeof res.data?.count === 'number' ? res.data.count : null)
+        }
+      } catch {
+        if (!cancelled) setOnlineUsers(null)
+      }
+    }
+
+    loadPresence()
+    const timer = window.setInterval(loadPresence, 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
   }, [])
 
   const processAndSetModules = (rawModules: ModuleInfo[]) => {
@@ -300,10 +334,14 @@ export default function LauncherPage() {
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours()
-    if (hour < 12) return 'صبح بخیر'
-    if (hour < 17) return 'عصر بخیر'
-    return 'وقت بخیر'
+    if (hour >= 5 && hour < 12) return 'صبح بخیر'
+    if (hour >= 12 && hour < 16) return 'ظهر بخیر'
+    if (hour >= 16 && hour < 20) return 'عصر بخیر'
+    return 'شب بخیر'
   }, [])
+
+  const userFullName =
+    [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim() || user?.username || 'کاربر گرامی'
 
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
   const canIssue = isSysAdmin || user?.role === 'ceo' || Boolean(user?.permissions?.issue)
@@ -314,9 +352,11 @@ export default function LauncherPage() {
     return modules.map((mod) => {
       const def = MODULE_DEFINITIONS[mod.id]
       if (def) {
+        const isBoardOrShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
         const shortcuts = (def.shortcuts || []).filter((sc) => {
           if (sc.route === '/erp/billing/issue') return canIssue
           if (sc.route === '/management' || sc.route === '/erp/management') return canAccessManagement
+          if (isBoardOrShareholder && sc.route === '/erp/office/contracts') return false
           return true
         })
         return { ...def, shortcuts }
@@ -331,7 +371,7 @@ export default function LauncherPage() {
         description: `سامانه و ابزارهای مرتبط با ${mod.label}`,
         icon: FallbackIcon,
         route: `/erp/${mod.id}`,
-        gradient: 'from-slate-600 to-slate-700',
+        accent: '#475569',
         badgeText: 'فعال',
         shortcuts: [],
       }
@@ -358,237 +398,214 @@ export default function LauncherPage() {
     })
   }, [resolvedModules, activeCategory, searchQuery])
 
-  const companyName = branding.name || user?.company_name || 'کرمان خودرو'
-  const userFullName =
-    user?.first_name || user?.last_name
-      ? `${user.first_name || ''} ${user.last_name || ''}`.trim()
-      : user?.username || 'کاربر گرامی'
+  const systemsAvailable = resolvedModules.length
+  const statusText = loading
+    ? 'در حال بررسی سامانه‌ها'
+    : systemsAvailable > 0
+      ? 'همه سامانه‌ها در دسترس هستند'
+      : 'سامانه‌ای در دسترس نیست'
 
   return (
-    <div className="relative min-h-screen bg-slate-100/70 text-slate-900 transition-colors duration-300 dark:bg-nx-navy dark:text-white flex flex-col font-sans overflow-x-hidden" dir="rtl">
-      {/* Background Ambient Glows */}
-      <div className="pointer-events-none absolute -top-40 right-10 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl dark:bg-nx-blue/15" />
-      <div className="pointer-events-none absolute top-1/3 -left-20 h-96 w-96 rounded-full bg-teal-500/10 blur-3xl dark:bg-nx-teal/10" />
-
-      {/* Main Body */}
-      <main className="flex-1 px-4 py-8 sm:px-6 sm:py-10 pb-20 lg:pb-10">
-        <div className="mx-auto max-w-7xl">
-          {/* Hero Banner Section */}
-          <div className="relative mb-8 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 p-6 sm:p-8 shadow-sm backdrop-blur-md dark:border-nx-navy-border dark:bg-nx-navy-elevated/85 dark:shadow-nx-elevated transition">
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                    <Sparkles className="h-3 w-3 text-blue-500" />
-                    <span>مرکز فرماندهی سازمانی (Command Center)</span>
-                  </span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
-                  {greeting}، {userFullName}
-                </h2>
-                <p className="mt-2 text-sm text-slate-500 dark:text-nx-mist max-w-xl">
-                  به سامانه یکپارچه <span className="font-semibold text-slate-800 dark:text-slate-200">{companyName}</span> خوش آمدید. ماژول یا ابزار مورد نظر خود را جهت شروع فعالیت انتخاب فرمایید.
-                </p>
-              </div>
-
-              {/* Status / Quick Summary Badge */}
-              <div className="flex items-center gap-4 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-3 px-4 dark:border-nx-navy-border dark:bg-nx-navy/60 shrink-0">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                  <Activity className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-xs font-bold text-slate-800 dark:text-white">وضعیت سیستم: پایدار</span>
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-nx-mist">
-                    {resolvedModules.length} سامانه سازمانی در دسترس
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Search & Filter Controls */}
-            <div className="mt-8 pt-6 border-t border-slate-100 dark:border-nx-navy-border/70 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-              {/* Search Bar */}
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها..."
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-9 text-xs sm:text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white dark:focus:border-blue-400"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Category Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-                {[
-                  { key: 'all', label: 'همه سامانه‌ها' },
-                  { key: 'finance', label: 'مالی و مشتریان' },
-                  { key: 'bi', label: 'هوش تجاری و آمار' },
-                  { key: 'office', label: 'مکاتبات و ارتباطات' },
-                  { key: 'system', label: 'مدیریت و زیرساخت' },
-                ].map((tab) => (
-                  <button
-                    key={tab.key}
-                    onClick={() => setActiveCategory(tab.key as CategoryType)}
-                    className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                      activeCategory === tab.key
-                        ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30 dark:bg-nx-blue'
-                        : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80 dark:bg-nx-navy dark:border-nx-navy-border dark:text-nx-mist dark:hover:text-white dark:hover:bg-nx-navy-elevated'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+    <div className="flex min-h-full flex-1 flex-col" dir="rtl">
+      <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 pt-5 sm:px-6 lg:px-8">
+        {/* ── Banner ───────────────────────────────────────────────────── */}
+        <section className="kkt-hero" aria-labelledby="kkt-hero-title">
+          <div className="kkt-hero__art" aria-hidden="true" />
+          <div className="kkt-hero__copy">
+            <span className="text-xs font-bold text-nx-blue">سامانه برخط مدیریتی سفرهای کرمان خودرو</span>
+            <h2
+              id="kkt-hero-title"
+              className="mt-3 mb-2.5 text-[clamp(22px,2.6vw,34px)] font-extrabold leading-relaxed text-nx-navy"
+            >
+              {greeting}، {userFullName} عزیز
+            </h2>
+            <p className="m-0 max-w-[540px] text-sm leading-8 text-nx-muted">
+              سامانه مورد نظر خود را انتخاب کنید.
+            </p>
+            <div className="kkt-hero__rule" />
           </div>
 
-          {/* Module Cards Grid */}
-          {loading ? (
-            <div className="flex h-64 flex-col items-center justify-center gap-3 text-slate-400 dark:text-nx-mist">
-              <div className="h-8 w-8 animate-spin rounded-full border-3 border-blue-600 border-t-transparent dark:border-nx-teal" />
-              <p className="text-sm font-medium">در حال فراخوانی دسترسی‌ها و ماژول‌های سازمان...</p>
-            </div>
-          ) : filteredModules.length === 0 ? (
-            <div className="flex h-64 flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 p-8 text-center dark:border-nx-navy-border">
-              <Layers className="h-12 w-12 text-slate-300 dark:text-nx-mist/40 mb-3" />
-              <h3 className="text-base font-bold text-slate-700 dark:text-white">
-                ماژولی با این مشخصات یافت نشد
-              </h3>
-              <p className="text-xs text-slate-400 dark:text-nx-mist mt-1 max-w-sm">
-                عبارت جستجو یا فیلتر دسته‌بندی را تغییر دهید، یا با مدیر سیستم تماس بگیرید.
-              </p>
+          {/* Search + category filters — docked inside the banner so the hero
+              and the launcher controls read as a single surface. */}
+          <div className="kkt-toolbar">
+            <div className="kkt-search">
+              <Search className="kkt-search__icon" aria-hidden="true" />
+              <input
+                type="text"
+                className={inputClass}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها..."
+                aria-label="جستجوی ماژول‌ها"
+              />
               {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="mt-4 rounded-xl border border-slate-300 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-nx-navy-border dark:text-white dark:hover:bg-nx-navy-elevated"
-                >
-                  پاک کردن جستجو
+                <button type="button" className="kkt-search__clear" onClick={() => setSearchQuery('')} title="پاک کردن جستجو">
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredModules.map((mod) => {
-                const IconComponent = mod.icon
-                return (
-                  <div
-                    key={mod.id}
-                    onClick={() => handleModuleClick(mod.route)}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/80 hover:shadow-xl dark:border-nx-navy-border dark:bg-nx-navy-elevated/90 dark:hover:border-nx-blue dark:hover:shadow-nx-elevated cursor-pointer"
-                  >
-                    {/* Top ambient color edge accent */}
-                    <div
-                      className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${mod.gradient} opacity-80 group-hover:opacity-100 transition-opacity`}
-                    />
 
-                    <div>
-                      {/* Card Top: Category Pill + Status */}
-                      <div className="flex items-center justify-between mb-4">
-                        <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-nx-navy dark:text-nx-mist">
-                          {mod.categoryName}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                          <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                            {mod.badgeText}
-                          </span>
-                        </div>
-                      </div>
+            <SegmentedTabs
+              label="دسته‌بندی سامانه‌ها"
+              className="kkt-categories"
+              style={{ '--lg-tab-width': '118px' } as React.CSSProperties}
+              value={activeCategory}
+              onChange={(value) => setActiveCategory(value as CategoryType)}
+              items={CATEGORY_TABS}
+            />
+          </div>
+        </section>
 
-                      {/* Icon & Title */}
-                      <div className="flex items-start gap-4 mb-3">
-                        <div
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${mod.gradient} text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform duration-300`}
-                        >
-                          <IconComponent className="h-6 w-6 stroke-[1.8]" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-nx-teal transition-colors">
-                            {mod.label}
-                          </h3>
-                          <p className="text-xs text-slate-500 dark:text-nx-mist mt-0.5">
-                            {mod.sublabel}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Description */}
-                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300/90 line-clamp-2 mb-4">
-                        {mod.description}
-                      </p>
-
-                      {/* Direct Shortcuts Pills */}
-                      {mod.shortcuts && mod.shortcuts.length > 0 && (
-                        <div className="pt-3 border-t border-slate-100 dark:border-nx-navy-border/60">
-                          <span className="text-[10px] font-bold text-slate-400 dark:text-nx-mist/80 block mb-2">
-                            دسترسی سریع به بخش‌ها:
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {mod.shortcuts.map((sc, idx) => (
-                              <button
-                                key={idx}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  navigate(sc.route)
-                                }}
-                                className="rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-nx-navy-border dark:bg-nx-navy dark:text-slate-300 dark:hover:border-nx-teal dark:hover:text-white transition"
-                              >
-                                {sc.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Bottom Action Bar */}
-                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-nx-navy-border/60 flex items-center justify-between">
-                      <span className="text-xs font-bold text-blue-600 dark:text-nx-teal flex items-center gap-1 group-hover:translate-x-[-4px] transition-transform">
-                        <span>ورود به سامانه</span>
-                        <ChevronLeft className="h-4 w-4" />
-                      </span>
-                      <span className="text-[10px] text-slate-400 dark:text-nx-mist">
-                        مجوز دسترسی فعال
-                      </span>
-                    </div>
+        {/* ── Modules grid ─────────────────────────────────────────────── */}
+        {loading ? (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="در حال بارگذاری سامانه‌ها">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-[236px]" />
+            ))}
+          </div>
+        ) : filteredModules.length === 0 ? (
+          <EmptyState
+            className="mt-5"
+            icon={Layers}
+            title="سامانه‌ای با این مشخصات یافت نشد"
+            description="عبارت جستجو یا فیلتر دسته‌بندی را تغییر دهید، یا با مدیر سیستم تماس بگیرید."
+            action={
+              searchQuery ? (
+                <Button variant="secondary" size="sm" onClick={() => setSearchQuery('')}>
+                  پاک کردن جستجو
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredModules.map((mod) => {
+              const IconComponent = mod.icon
+              return (
+                <Surface
+                  key={mod.id}
+                  as="article"
+                  padding="none"
+                  className="kkt-accent-card flex flex-col p-4"
+                  style={{ '--accent': mod.accent } as React.CSSProperties}
+                  onClick={() => handleModuleClick(mod.route)}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Chip>{mod.categoryName}</Chip>
+                    <StatusPill tone="success" dot>
+                      {mod.badgeText}
+                    </StatusPill>
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
+
+                  <div className="flex-1">
+                    <div className="mt-4 mb-2.5 flex items-center gap-3">
+                      <div className="kkt-accent-tile">
+                        <IconComponent aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold leading-7 text-nx-navy dark:text-white">{mod.label}</h3>
+                        <p className="mt-1 text-[11px] leading-6 text-nx-muted dark:text-nx-mist">{mod.sublabel}</p>
+                      </div>
+                    </div>
+
+                    <p className="mb-3 min-h-[40px] text-xs leading-7 text-nx-muted dark:text-nx-mist">
+                      {mod.description}
+                    </p>
+                  </div>
+
+                  {mod.shortcuts && mod.shortcuts.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 border-t border-nx-border pt-3 dark:border-nx-navy-border">
+                      {mod.shortcuts.map((sc, idx) => (
+                        <Button
+                          key={idx}
+                          variant="secondary"
+                          size="sm"
+                          className="text-[11px]"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            navigate(sc.route)
+                          }}
+                        >
+                          {sc.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-nx-border pt-3 dark:border-nx-navy-border">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="font-bold"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleModuleClick(mod.route)
+                      }}
+                    >
+                      <span>ورود به سامانه</span>
+                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                    <span className="whitespace-nowrap text-[10px] text-nx-mist">مجوز دسترسی فعال</span>
+                  </div>
+                </Surface>
+              )
+            })}
+          </div>
+        )}
       </main>
 
-      {/* Footer */}
-      <footer className="mt-auto border-t border-slate-200/80 bg-white/60 px-6 pt-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] lg:pb-4 backdrop-blur-sm dark:border-nx-navy-border dark:bg-nx-navy/80 text-xs text-slate-500 dark:text-nx-mist transition">
-        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700 dark:text-white">{companyName}</span>
-            <span>•</span>
-            <span>سامانه جامع مدیریت و هوش تجاری سازمانی</span>
+      {/* ── Footer ─────────────────────────────────────────────────────── */}
+      <div className="mx-auto w-full max-w-[1520px] px-4 pb-6 pt-5 sm:px-6 lg:px-8">
+        <Surface className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex items-center gap-3">
+            <img src="/brand/nexivo-mark.png" alt="" className="h-9 w-auto object-contain" />
+            <div className="text-center">
+              <span className="block text-base font-extrabold text-nx-navy dark:text-white">Nexivo</span>
+              <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">
+                From Data to Intelligence
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-4 text-[11px]">
-            <span>نسخه نرم‌افزار: V 1.0.0</span>
-            <span>پشتیبانی فنی و نگهداری داده فعال</span>
-          </div>
-        </div>
-      </footer>
 
-      {/* Mobile Navigation Dock */}
-      <MobileAppNavBar />
+          <div className="flex flex-wrap items-center divide-x divide-nx-border dark:divide-nx-navy-border">
+            <div className="flex items-center gap-2 px-4 first:ps-0 last:pe-0">
+              <Server className="h-4 w-4 text-nx-blue" aria-hidden="true" />
+              <div>
+                <span className="block text-[11px] font-bold text-nx-navy dark:text-white">وضعیت سامانه‌ها</span>
+                <span
+                  className={
+                    !loading && systemsAvailable > 0
+                      ? 'mt-0.5 block text-[10px] text-nx-teal'
+                      : 'mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist'
+                  }
+                >
+                  {statusText}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 px-4 first:ps-0 last:pe-0">
+              <Users className="h-4 w-4 text-nx-blue" aria-hidden="true" />
+              <div>
+                <span className="block text-[11px] font-bold text-nx-navy dark:text-white">کاربران آنلاین</span>
+                <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">
+                  {onlineUsers === null ? '—' : `${faDigits(onlineUsers)} نفر`}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 px-4 first:ps-0 last:pe-0">
+              <Clock className="h-4 w-4 text-nx-blue" aria-hidden="true" />
+              <div>
+                <span className="block text-[11px] font-bold text-nx-navy dark:text-white">نسخه نرم‌افزار</span>
+                <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">1.5</span>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-sm font-medium text-nx-muted dark:text-nx-mist">با نکسیوو، هوشمندانه تصمیم بگیرید</p>
+        </Surface>
+      </div>
     </div>
   )
 }

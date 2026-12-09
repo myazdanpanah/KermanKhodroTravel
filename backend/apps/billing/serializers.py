@@ -88,12 +88,22 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "payment_reminder_at", "payment_reminder_sent",
         ]
 
+    def _approval(self, obj: Invoice):
+        """The row's approval request, from the list view's prefetched map when
+        it gave one (otherwise a single-row lookup, as for a detail request)."""
+        approval_map = self.context.get("approval_map")
+        if approval_map is not None:
+            return approval_map.get(obj.letter_number)
+        return (
+            ApprovalRequest.objects.filter(letter_number=obj.letter_number)
+            .select_related("requester", "approved_by")
+            .first()
+        )
+
     def get_requester_name(self, obj: Invoice) -> str:
         if obj.requester_id:
             return obj.requester.get_full_name() or obj.requester.username
-        req = ApprovalRequest.objects.filter(
-            letter_number=obj.letter_number
-        ).select_related("requester").first()
+        req = self._approval(obj)
         if req:
             if req.requester_name:
                 return req.requester_name
@@ -102,9 +112,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
         return ""
 
     def get_approved_by_name(self, obj: Invoice) -> str:
-        req = ApprovalRequest.objects.filter(
-            letter_number=obj.letter_number
-        ).select_related("approved_by").first()
+        req = self._approval(obj)
         if req and req.approved_by:
             return req.approved_by.get_full_name() or req.approved_by.username
         return ""
@@ -155,6 +163,35 @@ class InvoiceSerializer(serializers.ModelSerializer):
         return InvoiceItemSerializer(items, many=True).data
 
     def get_issue_date_jalali(self, obj) -> str:
+        from .services.normalize import gregorian_to_persian
+
+        return gregorian_to_persian(obj.issue_date)
+
+
+class InvoiceListSerializer(serializers.ModelSerializer):
+    """The ledger table's own shape: only the columns it draws.
+
+    The full ``InvoiceSerializer`` (items, file ids, requester/approver names)
+    stays on the detail endpoint; sending it 398 times per page was ~250 KB of
+    mostly unread fields.
+    """
+
+    issue_date_jalali = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "letter_number",
+            "payer",
+            "payer_code",
+            "invoice_type",
+            "amount",
+            "issue_date_jalali",
+            "period_range",
+        ]
+
+    def get_issue_date_jalali(self, obj: Invoice) -> str:
         from .services.normalize import gregorian_to_persian
 
         return gregorian_to_persian(obj.issue_date)

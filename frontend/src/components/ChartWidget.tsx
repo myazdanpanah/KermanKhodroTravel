@@ -11,6 +11,7 @@ import { isMapRegistered, registerMap } from '../utils/mapRegistry'
 import { getPaletteColors } from '../utils/palettes'
 import api from '../api/client'
 import PayerStatementModal from '../pages/billing/PayerStatementModal'
+import { SearchInput } from './ui'
 
 const MANAGER_STATEMENT_ROLES = new Set([
   'admin',
@@ -1803,25 +1804,12 @@ export default function ChartWidget({
       <div className="h-full flex flex-col overflow-hidden text-xs bg-white dark:bg-nx-navy" dir="rtl">
         {/* Search bar & summary header — matches Pivot Table style */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-white/[0.03] shrink-0">
-          <div className="relative flex-1 min-w-[140px] max-w-xs">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={pivotSearch}
-              onChange={(e) => setPivotSearch(e.target.value)}
-              placeholder="جستجو در جدول..."
-              className="w-full pr-8 pl-6 py-1 text-xs rounded-lg border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-nx-blue"
-            />
-            {pivotSearch && (
-              <button
-                type="button"
-                onClick={() => setPivotSearch('')}
-                className="absolute left-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            className="min-w-[140px] max-w-xs flex-1"
+            value={pivotSearch}
+            onChange={setPivotSearch}
+            placeholder="جستجو در جدول..."
+          />
           <div className="flex items-center gap-1.5">
             <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
               {toPersianDigits(visibleRows.length)} سطر

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { aiApi, type Anomaly } from '../../api/aiInsights'
 import { useToast } from '../../components/Toast'
 import { AlertTriangle, Search, CheckCircle, Shield, RefreshCw } from 'lucide-react'
+import { Select, Spinner } from '../../components/ui'
 
 export default function AnomaliesPage() {
   const { toast } = useToast()
@@ -81,7 +82,7 @@ export default function AnomaliesPage() {
 
       {/* Filters */}
       <div className="flex gap-3">
-        <select value={filterModule} onChange={(e) => setFilterModule(e.target.value)}
+        <Select value={filterModule} onChange={(e) => setFilterModule(e.target.value)}
           className="px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm">
           <option value="">All Modules</option>
           <option value="finance">Finance</option>
@@ -89,15 +90,15 @@ export default function AnomaliesPage() {
           <option value="manufacturing">Manufacturing</option>
           <option value="hr">HR</option>
           <option value="service_management">Service Management</option>
-        </select>
-        <select value={filterSeverity} onChange={(e) => setFilterSeverity(e.target.value)}
+        </Select>
+        <Select value={filterSeverity} onChange={(e) => setFilterSeverity(e.target.value)}
           className="px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm">
           <option value="">All Severities</option>
           <option value="critical">Critical</option>
           <option value="high">High</option>
           <option value="medium">Medium</option>
           <option value="low">Low</option>
-        </select>
+        </Select>
         <button onClick={() => { setLoading(true); fetchAnomalies() }}
           className="flex items-center gap-1 px-3 py-2 text-sm text-slate-600 dark:text-slate-200 border border-nx-mist dark:border-nx-muted rounded-xl hover:bg-white dark:hover:bg-nx-navy">
           <RefreshCw className="w-4 h-4" /> Refresh
@@ -107,7 +108,7 @@ export default function AnomaliesPage() {
       {/* Anomalies List */}
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-nx-blue"></div>
+          <Spinner size="lg" />
         </div>
       ) : anomalies.length === 0 ? (
         <div className="text-center py-12 text-slate-600 dark:text-slate-200">

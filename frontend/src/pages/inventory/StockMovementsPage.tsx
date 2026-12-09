@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpDown, Plus, ArrowUp, ArrowDown, RefreshCw } from 'lucide-react'
 import client from '../../api/client'
+import { Select } from '../../components/ui'
 
 interface Movement {
   id: number
@@ -75,7 +76,7 @@ export default function StockMovementsPage() {
         <div className="bg-nx-navy border border-nx-navy-border rounded-xl p-4 space-y-4">
           <h3 className="text-white font-bold">ثبت حرکت جدید</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <select
+            <Select
               value={form.movement_type}
               onChange={(e) => setForm({ ...form, movement_type: e.target.value })}
               className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-nx-blue"
@@ -83,7 +84,7 @@ export default function StockMovementsPage() {
               <option value="receipt">ورود</option>
               <option value="issue">خروج</option>
               <option value="transfer">انتقال</option>
-            </select>
+            </Select>
             <input placeholder="کد انبار" value={form.warehouse} onChange={(e) => setForm({ ...form, warehouse: e.target.value })} className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm" />
             <input placeholder="نام محصول" value={form.product_name} onChange={(e) => setForm({ ...form, product_name: e.target.value })} className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm" />
             <input placeholder="کد محصول" value={form.product_code} onChange={(e) => setForm({ ...form, product_code: e.target.value })} className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm" />

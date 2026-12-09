@@ -360,7 +360,13 @@ class DeleteLetterTests(OfficeTestBase):
         from .models import SecretariatMember
 
         self.member = create_test_user(username="office_deleter", company=self.company, role="sales")
-        SecretariatMember.objects.create(secretariat=self.secretariat, user=self.member)
+        SecretariatMember.objects.create(
+            secretariat=self.secretariat, user=self.member, can_register=True, is_manager=True,
+        )
+        self.registrar_only = create_test_user(username="office_registrar_only", company=self.company, role="sales")
+        SecretariatMember.objects.create(
+            secretariat=self.secretariat, user=self.registrar_only, can_register=True, is_manager=False,
+        )
 
     def test_manager_deletes_and_number_is_reused(self):
         letter = self.draft()
@@ -384,6 +390,30 @@ class DeleteLetterTests(OfficeTestBase):
         response = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
         self.assertEqual(response.status_code, 403)
         self.assertTrue(Correspondence.objects.filter(pk=letter.id).exists())
+
+    def test_only_admin_and_secretariat_manager_can_delete_registered_letter(self):
+        letter = self.draft(user=self.sales)
+        register_correspondence(letter, self.member)
+        letter.refresh_from_db()
+
+        # Regular registrar (is_manager=False) cannot delete registered letter
+        self.client.force_authenticate(self.registrar_only)
+        res_reg = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
+        self.assertEqual(res_reg.status_code, 403)
+
+        # CEO (non-admin) cannot delete registered letter either
+        self.client.force_authenticate(self.ceo)
+        res_ceo = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
+        self.assertEqual(res_ceo.status_code, 403)
+
+        # Admin CAN delete registered letter
+        admin_user = create_test_user(username="office_admin_deleter", company=self.company, role="admin")
+        self.client.force_authenticate(admin_user)
+        detail = self.client.get(f"/api/v1/office/correspondence/{letter.id}/")
+        self.assertTrue(detail.data["data"]["can_delete"])
+        res_admin = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
+        self.assertEqual(res_admin.status_code, 200)
+        self.assertFalse(Correspondence.objects.filter(pk=letter.id).exists())
 
 
 class UnitScopedTagsAndCircularsTests(OfficeTestBase):

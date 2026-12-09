@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage'
 import AppShellLayout from './components/AppShellLayout'
 import LauncherPage from './pages/LauncherPage'
 import ERPLayout from './pages/ERPLayout'
+import SessionLockScreen from './components/SessionLockScreen'
 
 // ── Route-level code splitting ─────────────────────────────────
 // Every page below is loaded on demand so the initial bundle stays small.
@@ -89,6 +90,7 @@ const OfficeLettersPage = lazy(() => import('./pages/office/CorrespondenceListPa
 const OfficeCorrespondencePage = lazy(() => import('./pages/office/CorrespondenceDetailPage'))
 const OfficeContractsPage = lazy(() => import('./pages/office/ContractsPage'))
 const OfficeRemindersPage = lazy(() => import('./pages/office/RemindersPage'))
+const OfficeStaffRequestsPage = lazy(() => import('./pages/office/StaffRequestsPage'))
 const UserSettingsPage = lazy(() => import('./pages/UserSettingsPage'))
 const ManagementDashboardPage = lazy(() => import('./pages/ManagementDashboardPage'))
 const SmsPage = lazy(() => import('./pages/crm/SmsPage'))
@@ -156,20 +158,18 @@ function SystemAdminRoute({ children }: { children: React.ReactNode }) {
 function OrbitRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
-  const isOrbitEnabled =
-    user?.is_superuser ||
-    user?.role === 'admin' ||
-    Boolean(user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging'))
+  const isOrbitEnabled = Boolean(
+    user?.accessible_modules?.some((m) => m === 'orbit' || m === 'messaging')
+  )
   return isOrbitEnabled ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 
 function BIRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
-  const isBiEnabled =
-    user?.is_superuser ||
-    user?.role === 'admin' ||
-    Boolean(user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi'))
+  const isBiEnabled = Boolean(
+    user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi')
+  )
   return isBiEnabled ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 
@@ -179,7 +179,10 @@ function ManagementRoute({ children }: { children: React.ReactNode }) {
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
   const isCeo = user?.role === 'ceo'
   const isFinanceWithView = user?.role === 'finance' && Boolean(user?.permissions?.view)
-  const canAccessManagement = isSysAdmin || isCeo || isFinanceWithView
+  const hasBiModule = Boolean(
+    user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi')
+  )
+  const canAccessManagement = (isSysAdmin || isCeo || isFinanceWithView) && hasBiModule
   return canAccessManagement ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 
@@ -187,9 +190,9 @@ function FinanceRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
-  const hasFinanceModule =
-    isSysAdmin ||
-    Boolean(user?.accessible_modules?.includes('finance') || user?.accessible_modules?.includes('billing'))
+  const hasFinanceModule = Boolean(
+    user?.accessible_modules?.includes('finance') || user?.accessible_modules?.includes('billing')
+  )
   const canViewFinance =
     hasFinanceModule &&
     (isSysAdmin || user?.role === 'ceo' || user?.role === 'finance' || Boolean(user?.permissions?.view))
@@ -200,9 +203,9 @@ function FinanceIssueRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
-  const hasFinanceModule =
-    isSysAdmin ||
-    Boolean(user?.accessible_modules?.includes('finance') || user?.accessible_modules?.includes('billing'))
+  const hasFinanceModule = Boolean(
+    user?.accessible_modules?.includes('finance') || user?.accessible_modules?.includes('billing')
+  )
   const canIssue =
     hasFinanceModule &&
     (isSysAdmin || user?.role === 'ceo' || Boolean(user?.permissions?.issue))
@@ -213,7 +216,7 @@ function CRMRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
-  const hasCrmModule = isSysAdmin || Boolean(user?.accessible_modules?.includes('crm'))
+  const hasCrmModule = Boolean(user?.accessible_modules?.includes('crm'))
   const canAccessCrm =
     hasCrmModule &&
     (isSysAdmin ||
@@ -227,8 +230,7 @@ function CRMRoute({ children }: { children: React.ReactNode }) {
 function OfficeRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
-  const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
-  const hasOfficeModule = isSysAdmin || Boolean(user?.accessible_modules?.includes('office'))
+  const hasOfficeModule = Boolean(user?.accessible_modules?.includes('office'))
   return hasOfficeModule ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 
@@ -236,7 +238,7 @@ function OperationalDocsRoute({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuthStore()
   if (!token) return <Navigate to="/login" replace />
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
-  const hasOfficeModule = isSysAdmin || Boolean(user?.accessible_modules?.includes('office'))
+  const hasOfficeModule = Boolean(user?.accessible_modules?.includes('office'))
   const canViewOps =
     isSysAdmin ||
     user?.role === 'ceo' ||
@@ -269,6 +271,7 @@ function PageFallback() {
 export default function App() {
   return (
     <Suspense fallback={<PageFallback />}>
+      <SessionLockScreen />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
 
@@ -368,6 +371,8 @@ export default function App() {
           <Route path="office/operational-docs" element={<OperationalDocsRoute><OfficeLettersPage mode="operational_doc" /></OperationalDocsRoute>} />
           <Route path="office/reminders" element={<OfficeRoute><OfficeRemindersPage /></OfficeRoute>} />
           <Route path="office/contracts" element={<OfficeRoute><OfficeContractsPage /></OfficeRoute>} />
+          <Route path="office/leave" element={<OfficeRoute><OfficeStaffRequestsPage type="leave" /></OfficeRoute>} />
+          <Route path="office/missions" element={<OfficeRoute><OfficeStaffRequestsPage type="mission" /></OfficeRoute>} />
           <Route path="profile" element={<UserSettingsPage />} />
           {/* HR */}
           <Route path="hr" element={<HRDashboard />} />

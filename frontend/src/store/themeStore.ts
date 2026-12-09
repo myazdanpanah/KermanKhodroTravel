@@ -18,11 +18,13 @@ export const useThemeStore = create<ThemeStore>()(
   )
 )
 
-/** Apply or remove the `dark` class on <html> based on store state. */
+/** Apply or remove the `dark` class on <html> based on store state, and mirror
+ * it into `data-theme` so Glisse's glass follows the same appearance. */
 export function syncThemeClass(dark: boolean) {
   if (dark) {
     document.documentElement.classList.add('dark')
   } else {
     document.documentElement.classList.remove('dark')
   }
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
 }

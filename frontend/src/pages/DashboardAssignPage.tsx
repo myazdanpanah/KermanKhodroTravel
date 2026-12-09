@@ -5,6 +5,8 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { ArrowRight, UserPlus, Trash2, Pencil, X, Shield, Filter, Eye, ChevronDown, ChevronUp, Users, Check } from 'lucide-react'
 import ThemeToggle from '../components/ThemeToggle'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
 
 interface Dashboard {
   id: number
@@ -200,8 +202,12 @@ export default function DashboardAssignPage() {
     }
   }
 
-  const handleDelete = async (assignment: Assignment) => {
-    if (!window.confirm(`آیا از حذف تخصیص «${assignment.dashboard_name}» برای «${assignment.assigned_to_name || assignment.assigned_to_username}» اطمینان دارید؟`)) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (assignment: Assignment) => runOnce(async () => {
+    const confirmed = await confirmAction({
+      message: `آیا از حذف تخصیص «${assignment.dashboard_name}» برای «${assignment.assigned_to_name || assignment.assigned_to_username}» اطمینان دارید؟`,
+    })
+    if (!confirmed) return
     try {
       await api.delete(`/dashboards/assignments/${assignment.id}/`)
       toast('تخصیص حذف شد', 'success')
@@ -209,7 +215,7 @@ export default function DashboardAssignPage() {
     } catch {
       toast('خطا در حذف تخصیص', 'error')
     }
-  }
+  })
 
   const addDataFilter = () => {
     setForm((prev) => ({
@@ -411,7 +417,8 @@ export default function DashboardAssignPage() {
                       </button>
                       <button
                         onClick={() => handleDelete(assignment)}
-                        className="p-1.5 text-nx-mist hover:text-nx-danger-500 hover:bg-nx-danger-50 rounded-lg transition"
+                        disabled={busy}
+                        className="p-1.5 text-nx-mist hover:text-nx-danger-500 hover:bg-nx-danger-50 rounded-lg transition disabled:opacity-40"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

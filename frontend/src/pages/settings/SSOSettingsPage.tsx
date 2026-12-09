@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { ssoApi, type SSOProvider, type SSOLoginAttempt, type SSOUserMapping } from '../../api/sso'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Select, Spinner, Button, Dialog, SegmentedTabs, Switch } from '../../components/ui'
 
 // ─── Types ──────────────────────────────────────────────────────
 type Tab = 'providers' | 'audit' | 'mappings' | 'settings'
@@ -12,12 +15,14 @@ function ProviderCard({
   onToggle,
   onTest,
   onDelete,
+  deleting,
 }: {
   provider: SSOProvider
   onEdit: (p: SSOProvider) => void
   onToggle: (id: number) => void
   onTest: (id: number) => void
   onDelete: (id: number) => void
+  deleting?: boolean
 }) {
   const statusColor = {
     active: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/30 dark:text-nx-teal',
@@ -71,30 +76,24 @@ function ProviderCard({
       </div>
 
       <div className="flex items-center gap-2 pt-3 border-t border-nx-border dark:border-nx-navy-border">
-        <button
-          onClick={() => onEdit(provider)}
-          className="px-3 py-1.5 text-xs font-medium text-nx-blue dark:text-nx-blue hover:bg-nx-blue/10 dark:hover:bg-nx-blue/20 rounded-lg transition-colors"
-        >
+        <Button size="sm" variant="ghost" onClick={() => onEdit(provider)}>
           Edit
-        </button>
-        <button
-          onClick={() => onTest(provider.id)}
-          className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 hover:bg-white dark:hover:bg-nx-navy rounded-lg transition-colors"
-        >
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => onTest(provider.id)}>
           Test
-        </button>
-        <button
-          onClick={() => onToggle(provider.id)}
-          className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 hover:bg-white dark:hover:bg-nx-navy rounded-lg transition-colors"
-        >
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => onToggle(provider.id)}>
           {provider.status === 'active' ? 'Disable' : 'Enable'}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          className="ml-auto"
           onClick={() => onDelete(provider.id)}
-          className="px-3 py-1.5 text-xs font-medium text-nx-danger-500 hover:bg-nx-danger-50 dark:hover:bg-nx-danger-900/20 rounded-lg transition-colors ml-auto"
+          disabled={deleting}
         >
           Delete
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -161,19 +160,25 @@ function ProviderFormModal({
   const update = (field: keyof ProviderForm, value: unknown) => setForm(f => ({ ...f, [field]: value }))
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto mx-4"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="sticky top-0 bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-6 py-4 flex items-center justify-between z-10">
-          <h2 className="text-lg font-bold text-nx-navy dark:text-white">
-            {provider ? 'Edit Provider' : 'Add SSO Provider'}
-          </h2>
-          <button onClick={onClose} className="text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist text-xl">×</button>
-        </div>
-
-        <div className="p-6 space-y-6">
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={provider ? 'Edit Provider' : 'Add SSO Provider'}
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button size="sm" onClick={handleSave} disabled={!form.name}>
+            {provider ? 'Save Changes' : 'Add Provider'}
+          </Button>
+        </>
+      }
+    >
+        <div className="space-y-6">
           {/* Basic Info */}
           <div>
             <h3 className="text-sm font-semibold text-nx-navy dark:text-nx-mist mb-3 uppercase tracking-wider">Basic Information</h3>
@@ -189,14 +194,14 @@ function ProviderFormModal({
               </div>
               <div>
                 <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">Protocol *</label>
-                <select
+                <Select
                   value={form.protocol}
                   onChange={e => update('protocol', e.target.value)}
                   className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm focus:ring-2 focus:ring-nx-blue"
                 >
                   <option value="oidc">OpenID Connect (OIDC)</option>
                   <option value="saml">SAML 2.0</option>
-                </select>
+                </Select>
               </div>
               <div className="col-span-2">
                 <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">Description</label>
@@ -308,16 +313,11 @@ function ProviderFormModal({
             <h3 className="text-sm font-semibold text-nx-navy dark:text-nx-mist mb-3 uppercase tracking-wider">User Provisioning</h3>
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <button
-                  onClick={() => update('jit_provisioning', !form.jit_provisioning)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    form.jit_provisioning ? 'bg-nx-blue' : 'bg-nx-mist dark:bg-nx-muted'
-                  }`}
-                >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    form.jit_provisioning ? 'translate-x-6' : 'translate-x-1'
-                  }`} />
-                </button>
+                <Switch
+                  checked={form.jit_provisioning}
+                  onCheckedChange={(checked) => update('jit_provisioning', checked)}
+                  aria-label="JIT provisioning"
+                />
                 <div>
                   <div className="text-sm font-medium text-nx-navy dark:text-white">JIT Provisioning</div>
                   <div className="text-xs text-nx-mist">Auto-create users on first SSO login</div>
@@ -336,23 +336,7 @@ function ProviderFormModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 bg-white dark:bg-nx-navy border-t border-nx-border dark:border-nx-navy-border px-6 py-4 flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-nx-navy dark:text-nx-mist hover:bg-white dark:hover:bg-nx-navy rounded-lg transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={!form.name}
-            className="px-4 py-2 text-sm font-medium text-white bg-nx-blue hover:bg-nx-blue rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {provider ? 'Save Changes' : 'Add Provider'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }
 
@@ -485,13 +469,14 @@ export default function SSOSettingsPage() {
     } catch { /* ignore */ }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Delete this SSO provider? This cannot be undone.')) return
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'این ارائه‌دهندهٔ SSO حذف شود؟ این عمل قابل بازگشت نیست.' }))) return
     try {
       await ssoApi.deleteProvider(id)
       fetchProviders()
     } catch { /* ignore */ }
-  }
+  })
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'providers', label: 'Providers', icon: '🏢' },
@@ -509,19 +494,18 @@ export default function SSOSettingsPage() {
             Configure SAML and OIDC identity providers for single sign-on
           </p>
         </div>
-        <button
-          onClick={() => { setEditingProvider(null); setShowForm(true) }}
-          className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue transition-colors text-sm font-medium flex items-center gap-2"
-        >
-          <span>+</span> Add Provider
-        </button>
+        <Button onClick={() => { setEditingProvider(null); setShowForm(true) }}>
+          Add Provider
+        </Button>
       </div>
 
       {/* Error Banner */}
       {error && (
         <div className="bg-nx-danger-50 dark:bg-nx-danger-900/20 border border-nx-danger-200 dark:border-nx-danger-800 rounded-xl p-4 flex items-center justify-between">
           <span className="text-nx-danger-700 dark:text-nx-danger-400 text-sm">{error}</span>
-          <button onClick={() => setError(null)} className="text-nx-danger-500 hover:text-nx-danger-700">×</button>
+          <Button size="sm" variant="ghost" onClick={() => setError(null)} aria-label="بستن خطا">
+            ×
+          </Button>
         </div>
       )}
 
@@ -538,32 +522,32 @@ export default function SSOSettingsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-nx-border dark:border-nx-navy-border">
-        {tabs.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-              tab === t.key
-                ? 'border-nx-blue text-nx-blue dark:text-nx-blue dark:border-nx-blue'
-                : 'border-transparent text-nx-mist hover:text-nx-navy dark:hover:text-nx-mist'
-            }`}
-          >
-            <span className="mr-1.5">{t.icon}</span>
-            {t.label}
-            {t.key === 'audit' && attempts.length > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.5 bg-nx-mist/10 dark:bg-nx-navy rounded-full text-xs">
-                {attempts.length}
-              </span>
-            )}
-          </button>
-        ))}
+      <div className="overflow-x-auto">
+        <SegmentedTabs
+          label="بخش‌های SSO"
+          value={tab}
+          onChange={(next) => setTab(next as typeof tab)}
+          items={tabs.map((t) => ({
+            value: t.key,
+            label: (
+              <>
+                <span>{t.icon}</span>
+                {t.label}
+                {t.key === 'audit' && attempts.length > 0 && (
+                  <span className="rounded-full bg-black/10 px-1.5 text-[10px] dark:bg-white/10">
+                    {attempts.length}
+                  </span>
+                )}
+              </>
+            ),
+          }))}
+        />
       </div>
 
       {/* Content */}
       {loading ? (
         <div className="flex items-center justify-center h-48">
-          <div className="w-5 h-5 border-2 border-nx-blue border-t-transparent rounded-full animate-spin" />
+          <Spinner size="sm" />
         </div>
       ) : (
         <>
@@ -578,6 +562,7 @@ export default function SSOSettingsPage() {
                   onToggle={handleToggle}
                   onTest={handleTest}
                   onDelete={handleDelete}
+                  deleting={busy}
                 />
               ))}
               {providers.length === 0 && (

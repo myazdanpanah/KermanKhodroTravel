@@ -45,7 +45,21 @@ urlpatterns = [
     path("secretariats/", views.secretariat_list, name="office-secretariat-list"),
     path("secretariats/<int:pk>/", views.secretariat_detail, name="office-secretariat-detail"),
     path("secretariats/<int:pk>/members/", views.secretariat_member, name="office-secretariat-members"),
+    path("signatures/", views.office_user_signatures, name="office-user-signatures"),
+    path("users/<int:user_id>/signature/", views.office_user_signature_detail, name="office-user-signature-detail"),
     path("integrations/business/health/", views.integration_health),
     path("integrations/business/search/", views.integration_search),
     path("integrations/business/records/<str:entity_type>/<str:record_id>/", views.integration_record),
+]
+
+# مرخصی و ماموریت
+from . import staff_requests as staff_request_views  # noqa: E402
+
+urlpatterns += [
+    path("staff-requests/", staff_request_views.staff_requests, name="office-staff-requests"),
+    path("staff-requests/meta/", staff_request_views.staff_request_meta, name="office-staff-requests-meta"),
+    path("staff-requests/<int:pk>/", staff_request_views.staff_request_detail, name="office-staff-request-detail"),
+    path("staff-requests/<int:pk>/approve/", staff_request_views.staff_request_approve, name="office-staff-request-approve"),
+    path("staff-requests/<int:pk>/reject/", staff_request_views.staff_request_reject, name="office-staff-request-reject"),
+    path("staff-requests/<int:pk>/cancel/", staff_request_views.staff_request_cancel, name="office-staff-request-cancel"),
 ]

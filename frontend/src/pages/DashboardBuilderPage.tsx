@@ -23,6 +23,8 @@ import { clampGridItem } from '../utils/widgetConstraints'
 
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
+import { confirmAction } from '../components/ConfirmDialog'
+import { useActionLock } from '../lib/useActionLock'
 
 const ResponsiveGridLayout = WidthProvider(Responsive)
 
@@ -472,9 +474,10 @@ export default function DashboardBuilderPage() {
     }
   }
 
-  const deleteWidget = async (widgetId: string) => {
+  const { busy, runOnce } = useActionLock()
+  const deleteWidget = (widgetId: string) => runOnce(async () => {
     if (!id || isEffectiveDesignLocked) return
-    if (!window.confirm('آیا از حذف این نمودار اطمینان دارید؟')) return
+    if (!(await confirmAction({ message: 'آیا از حذف این نمودار اطمینان دارید؟' }))) return
     try {
       await api.delete(`/dashboards/${id}/widgets/${widgetId}/`)
       removeWidget(widgetId)
@@ -484,7 +487,7 @@ export default function DashboardBuilderPage() {
     } catch {
       toast('خطا در حذف نمودار', 'error')
     }
-  }
+  })
 
   // Copy chart to clipboard
   const handleCopyChart = async (w: { id: string; title: string }) => {
@@ -840,7 +843,8 @@ export default function DashboardBuilderPage() {
                   </button>
                   <button
                     onClick={() => deleteWidget(w.id)}
-                    className="p-1 text-nx-mist hover:text-nx-danger-500 active:text-nx-danger-600 transition md:opacity-0 md:group-hover:opacity-100"
+                    disabled={busy}
+                    className="p-1 text-nx-mist hover:text-nx-danger-500 active:text-nx-danger-600 transition md:opacity-0 md:group-hover:opacity-100 disabled:opacity-40"
                     title="حذف نمودار"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

@@ -4,20 +4,20 @@
  */
 
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Calendar, CheckCircle, X } from 'lucide-react';
+import { Calendar, CheckCircle } from 'lucide-react';
 import { crmApi, Activity, CRMTask, Opportunity } from '../../api/crm';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
+import { Button, Dialog, Select, StatusPill, inputClass } from '../../components/ui'
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  prospecting: { label: 'جستجو', color: 'bg-nx-blue/10 text-nx-blue' },
-  qualification: { label: 'تایید', color: 'bg-nx-blue/10 text-nx-blue' },
-  proposal: { label: 'پیشنهاد', color: 'bg-nx-warning-100 text-nx-warning-700' },
-  negotiation: { label: 'مذاکره', color: 'bg-nx-blue/10 text-nx-blue' },
-  closed_won: { label: 'برده شده', color: 'bg-nx-teal/10 text-nx-teal' },
-  closed_lost: { label: 'از دست رفته', color: 'bg-nx-danger-100 text-nx-danger-700' },
+const STATUS_LABELS: Record<string, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' }> = {
+  prospecting: { label: 'جستجو', tone: 'info' },
+  qualification: { label: 'تایید', tone: 'info' },
+  proposal: { label: 'پیشنهاد', tone: 'warning' },
+  negotiation: { label: 'مذاکره', tone: 'info' },
+  closed_won: { label: 'برده شده', tone: 'success' },
+  closed_lost: { label: 'از دست رفته', tone: 'danger' },
 };
 
 const STAGE_LABELS: Record<string, string> = {
@@ -25,7 +25,7 @@ const STAGE_LABELS: Record<string, string> = {
   verbal_agreement: 'توافق شفاهی', contract_sent: 'قرارداد ارسال شده', closed: 'بسته شده',
 };
 
-const INPUT = 'px-2 py-1.5 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-xs';
+const INPUT = `${inputClass} !min-h-0 !py-1.5 !text-xs`;
 
 export default function OpportunityRecordPanel({ opportunity, onClose }: { opportunity: Opportunity; onClose: () => void }) {
   const { toast } = useToast();
@@ -87,28 +87,30 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
     } catch { toast('خطا در تکمیل وظیفه', 'error'); }
   };
 
-  // Portal to <body>: the ERP layout's transforms would otherwise become the
-  // containing block and leave the overlay offset instead of covering the viewport.
-  return createPortal(
-    <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute inset-y-0 left-0 w-full max-w-md overflow-y-auto bg-white dark:bg-nx-navy border-r border-nx-border dark:border-nx-navy-border shadow-xl">
-        <div className="sticky top-0 bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-5 py-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-nx-navy dark:text-white">{opp.name}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-300 mt-1">{opp.customer_name || 'بدون مشتری'}</p>
-          </div>
-          <button onClick={onClose} aria-label="بستن" className="p-1 rounded-lg text-slate-500 hover:bg-nx-mist/40">
-            <X className="h-5 w-5" />
-          </button>
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => { if (!next) onClose() }}
+      size="lg"
+      className="nx-dialog-wide"
+      title={
+        <span className="flex flex-col gap-0.5">
+          <span className="text-base font-bold">{opp.name}</span>
+          <span className="text-xs font-normal text-nx-mist">{opp.customer_name || 'بدون مشتری'}</span>
+        </span>
+      }
+      footer={
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onClose}>بستن</Button>
         </div>
-
-        <div className="px-5 py-4 space-y-5">
+      }
+    >
+        <div className="space-y-5">
           <div className="flex items-center gap-2">
-            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${(STATUS_LABELS[opp.status] || STATUS_LABELS.prospecting).color}`}>
+            <StatusPill tone={(STATUS_LABELS[opp.status] || STATUS_LABELS.prospecting).tone}>
               {(STATUS_LABELS[opp.status] || STATUS_LABELS.prospecting).label}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-300">مرحله: {STAGE_LABELS[opp.stage] || opp.stage}</span>
+            </StatusPill>
+            <span className="text-xs text-nx-muted dark:text-nx-mist">مرحله: {STAGE_LABELS[opp.stage] || opp.stage}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-sm">
@@ -145,9 +147,9 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
                       </p>
                     </div>
                     {activity.status !== 'completed' && (
-                      <button onClick={() => void completeActivity(activity.id)} className="text-nx-teal text-xs flex items-center gap-1">
-                        <CheckCircle className="h-3.5 w-3.5" /> تکمیل
-                      </button>
+                      <Button variant="ghost" size="sm" icon={CheckCircle} onClick={() => void completeActivity(activity.id)}>
+                        تکمیل
+                      </Button>
                     )}
                   </li>
                 ))}
@@ -155,14 +157,14 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
               </ul>
             )}
             <div className="mt-2 flex gap-2">
-              <select value={activityForm.activity_type} onChange={e => setActivityForm({ ...activityForm, activity_type: e.target.value })} className={INPUT}>
+              <Select value={activityForm.activity_type} onChange={e => setActivityForm({ ...activityForm, activity_type: e.target.value })} className={INPUT}>
                 <option value="call">تماس</option>
                 <option value="email">ایمیل</option>
                 <option value="meeting">جلسه</option>
                 <option value="note">یادداشت</option>
-              </select>
+              </Select>
               <input value={activityForm.subject} onChange={e => setActivityForm({ ...activityForm, subject: e.target.value })} placeholder="موضوع فعالیت" className={`flex-1 min-w-0 ${INPUT}`} />
-              <button onClick={() => void addActivity()} className="px-3 py-1.5 bg-nx-blue text-white rounded-lg text-xs">ثبت</button>
+              <Button size="sm" onClick={() => void addActivity()}>ثبت</Button>
             </div>
           </section>
 
@@ -181,7 +183,7 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
                     </p>
                   </div>
                   {task.status !== 'completed' && (
-                    <button onClick={() => void completeTask(task.id)} className="text-nx-teal text-xs">انجام شد</button>
+                    <Button variant="ghost" size="sm" onClick={() => void completeTask(task.id)}>انجام شد</Button>
                   )}
                 </li>
               ))}
@@ -192,12 +194,10 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
               <div className="min-w-[150px]">
                 <JalaliDateInput value={taskForm.due_date} onChange={iso => setTaskForm({ ...taskForm, due_date: iso })} />
               </div>
-              <button onClick={() => void addTask()} className="px-3 py-1.5 bg-nx-blue text-white rounded-lg text-xs">افزودن</button>
+              <Button size="sm" onClick={() => void addTask()}>افزودن</Button>
             </div>
           </section>
         </div>
-      </aside>
-    </div>,
-    document.body,
+    </Dialog>
   );
 }

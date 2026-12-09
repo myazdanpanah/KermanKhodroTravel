@@ -23,6 +23,7 @@ import {
   colorSchemeDark,
 } from 'ag-grid-community'
 import api from '../api/client'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore } from '../store/themeStore'
@@ -516,40 +517,20 @@ export default function TableEditorPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-nx-navy-elevated border border-rose-200 dark:border-rose-900/40 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
-            <div className="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-7 h-7" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">
-              تأیید حذف {selectedRows.length} سطر از جدول
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-nx-mist mb-6 leading-relaxed">
-              آیا از حذف سطرهای انتخابی از جدول <span className="font-mono font-bold">{table}</span> اطمینان دارید؟ این عمل غیرقابل بازگشت است.
-            </p>
-            <div className="flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-nx-mist hover:bg-slate-100 rounded-xl transition"
-              >
-                انصراف
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteSelected}
-                disabled={deleting}
-                className="px-5 py-2 text-xs font-semibold bg-rose-600 text-white rounded-xl hover:bg-rose-700 transition shadow-xs flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {deleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
-                بله، حذف کن
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        onOpenChange={(next) => {
+          if (!next) setShowDeleteConfirm(false)
+        }}
+        onConfirm={() => void handleDeleteSelected()}
+        title={`تأیید حذف ${selectedRows.length} سطر از جدول`}
+        confirmText="بله، حذف کن"
+        busy={deleting}
+      >
+        <p>
+          آیا از حذف سطرهای انتخابی از جدول <span className="font-mono font-bold">{table}</span> اطمینان دارید؟ این عمل غیرقابل بازگشت است.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

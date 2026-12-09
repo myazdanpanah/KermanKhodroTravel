@@ -4,9 +4,11 @@ import { useToast } from '../../components/Toast';
 import { rial, num, toPersianDigits } from './shared';
 import { printCardElement } from '../../utils/printCard';
 import {
-  X, Download, FileText, Wallet, ArrowUpRight, ArrowDownLeft,
-  Building2, Search, Loader2, Hash, ArrowDown, ArrowUp, Printer, CheckCircle2
+  Download, FileText, Wallet, ArrowUpRight, ArrowDownLeft,
+  Hash, ArrowDown, ArrowUp, Printer, CheckCircle2
 } from 'lucide-react';
+import { Spinner } from 'glisse';
+import { Button, Dialog, FilterTabs, SearchInput, StatCard } from '../../components/ui';
 
 interface StatementRow {
   date: string;
@@ -150,71 +152,56 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
   if (!payerCode) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs transition-opacity"
-      dir="rtl"
-    >
-      <div
-        ref={cardPrintRef}
-        className="w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20">
-              <Building2 className="w-5 h-5" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  {data?.payer.name || payerName || 'ریز گردش حساب'}
-                </h2>
-                <span className="text-xs px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300 font-medium">
-                  کد: {toPersianDigits(payerCode)}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-nx-mist mt-0.5">
-                ریز کامل تراکنش‌ها، بدهی‌ها، پرداخت‌ها و مانده گردش حساب
-              </p>
-            </div>
-          </div>
-
-          <div className="print-hide flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => printCardElement(cardPrintRef.current, `کاردکس حساب ${data?.payer.name || payerName || payerCode}`)}
+    <Dialog
+      open
+      onOpenChange={(next) => { if (!next) onClose() }}
+      size="lg"
+      className="nx-dialog-wide"
+      title={
+        <span className="flex flex-col gap-0.5">
+          <span className="text-[10px] font-semibold text-nx-mist">
+            ریز گردش حساب · کد {toPersianDigits(payerCode)}
+          </span>
+          <span className="text-base font-bold">{data?.payer.name || payerName || 'ریز گردش حساب'}</span>
+        </span>
+      }
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] text-nx-mist">کلید Esc یا دکمه بستن را برای خروج بزنید.</span>
+          <div className="print-hide flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Printer}
               disabled={loading || !data}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nx-navy-border dark:bg-nx-navy dark:text-slate-200 dark:hover:bg-white/5 transition shadow-xs disabled:opacity-50"
+              onClick={() =>
+                printCardElement(
+                  cardPrintRef.current,
+                  `کاردکس حساب ${data?.payer.name || payerName || payerCode}`
+                )
+              }
             >
-              <Printer className="w-3.5 h-3.5" />
               چاپ کاردکس
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Download}
+              loading={exporting}
+              disabled={loading}
               onClick={handleDownloadExcel}
-              disabled={exporting || loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-nx-navy-border dark:bg-nx-navy dark:text-slate-200 dark:hover:bg-white/5 transition shadow-xs disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5" />
               {exporting ? 'در حال خروجی…' : 'دانلود اکسل'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:text-white dark:hover:bg-white/10 transition"
-              title="بستن (Esc)"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            </Button>
+            <Button variant="secondary" size="sm" onClick={onClose}>بستن</Button>
           </div>
         </div>
-
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+      }
+    >
+        <div ref={cardPrintRef} className="space-y-4">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-500 dark:text-nx-mist gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-nx-blue" />
+              <Spinner size="md" className="text-nx-blue" aria-label="در حال دریافت ریز گردش حساب" />
               <p className="text-xs">در حال دریافت ریز گردش حساب…</p>
             </div>
           ) : !data ? (
@@ -224,88 +211,51 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
           ) : (
             <>
               {/* Summary Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5">
-                  <span className="text-[11px] text-slate-500 dark:text-nx-mist">کل صورت‌حساب‌ها و بدهی</span>
-                  <p className="text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 mt-1 truncate">
-                    {rial(data.breakdown.debit)}
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5">
-                  <span className="text-[11px] text-slate-500 dark:text-nx-mist">کل پرداخت‌ها و بستانکاری</span>
-                  <p className="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400 mt-1 truncate">
-                    {rial(data.breakdown.credit)}
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5">
-                  <span className="text-[11px] text-slate-500 dark:text-nx-mist">مانده حساب نهایی</span>
-                  <p className={`text-sm sm:text-base font-bold mt-1 truncate ${
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <StatCard label="کل صورت‌حساب‌ها و بدهی" value={rial(data.breakdown.debit)} tone="debit" />
+                <StatCard label="کل پرداخت‌ها و بستانکاری" value={rial(data.breakdown.credit)} tone="credit" />
+                <StatCard
+                  label="مانده حساب نهایی"
+                  value={rial(data.breakdown.balance)}
+                  tone={
                     data.breakdown.balance > 0
-                      ? 'text-rose-600 dark:text-rose-400'
+                      ? 'debit'
                       : data.breakdown.balance < 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-slate-700 dark:text-slate-200'
-                  }`}>
-                    {rial(data.breakdown.balance)}
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5">
-                  <span className="text-[11px] text-slate-500 dark:text-nx-mist">تعداد کل تراکنش‌ها</span>
-                  <p className="text-sm sm:text-base font-bold text-nx-blue dark:text-blue-400 mt-1">
-                    {num(data.rows.length)} تراکنش
-                  </p>
-                </div>
+                        ? 'credit'
+                        : 'neutral'
+                  }
+                />
+                <StatCard label="تعداد کل تراکنش‌ها" value={`${num(data.rows.length)} تراکنش`} tone="accent" />
               </div>
 
               {/* Filters & Search */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                <div className="relative flex-1 min-w-[220px] max-w-sm">
-                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="جستجو در شرح، شماره نامه، پیگیری..."
-                    className="w-full pl-3 pr-9 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-nx-blue outline-none transition dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white"
-                  />
-                  {search && (
-                    <button
-                      onClick={() => setSearch('')}
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                <SearchInput
+                  className="min-w-[220px] max-w-sm flex-1"
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="جستجو در شرح، شماره نامه، پیگیری..."
+                />
 
-                <div className="flex items-center gap-1 overflow-x-auto text-xs">
-                  {[
-                    ['all', 'همه اسناد'],
-                    ['صورتحساب', 'صورت‌حساب'],
-                    ['پرداخت', 'پرداخت'],
-                    ['بدهی دستی', 'بدهی دستی'],
-                    ['بستانکاری', 'بستانکاری'],
-                  ].map(([key, label]) => (
-                    <button
-                      key={key}
-                      onClick={() => setKindFilter(key)}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition ${
-                        kindFilter === key
-                          ? 'bg-nx-blue text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <FilterTabs
+                  label="نوع سند"
+                  value={kindFilter}
+                  onChange={setKindFilter}
+                  items={[
+                    { value: 'all', label: 'همه اسناد' },
+                    { value: 'صورتحساب', label: 'صورت‌حساب' },
+                    { value: 'پرداخت', label: 'پرداخت' },
+                    { value: 'بدهی دستی', label: 'بدهی دستی' },
+                    { value: 'بستانکاری', label: 'بستانکاری' },
+                  ]}
+                />
               </div>
 
               {/* Transaction Ledger Table */}
-              <div className="rounded-xl border border-slate-200 dark:border-nx-navy-border overflow-hidden">
+              <div className="overflow-hidden rounded-xl border border-nx-border dark:border-nx-navy-border">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs min-w-[760px]">
-                    <thead className="bg-slate-100 dark:bg-nx-navy-elevated text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-nx-navy-border">
+                  <table className="w-full min-w-[760px] text-xs">
+                    <thead className="border-b border-nx-navy/10 bg-white/55 text-nx-navy/80 dark:border-nx-navy-border dark:bg-white/5 dark:text-slate-300">
                       <tr>
                         <th className="py-2.5 px-3 text-center w-12 font-semibold">ردیف</th>
                         <th className="py-2.5 px-3 text-right w-28 font-semibold">
@@ -435,19 +385,6 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
             </>
           )}
         </div>
-
-        {/* Modal Footer */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy-elevated/40 text-xs text-slate-500 dark:text-nx-mist">
-          <span>کلید Esc یا دکمه بستن را برای خروج بزنید.</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 transition font-medium"
-          >
-            بستن
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

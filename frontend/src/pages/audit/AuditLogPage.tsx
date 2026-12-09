@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import { auditApi, type AuditLogEntry, type AuditLogSummary } from '../../api/auditLog'
+import { Select, Spinner } from '../../components/ui'
 
 type Tab = 'trail' | 'summary'
 
@@ -199,7 +200,7 @@ export default function AuditLogPage() {
         <div>
           {/* Filters */}
           <div className="flex items-center gap-3 mb-4">
-            <select
+            <Select
               value={filters.action || ''}
               onChange={e => setFilters(f => ({ ...f, action: e.target.value }))}
               className="px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-sm text-nx-navy dark:text-white"
@@ -208,7 +209,7 @@ export default function AuditLogPage() {
               <option value="create">Create</option>
               <option value="update">Update</option>
               <option value="delete">Delete</option>
-            </select>
+            </Select>
             <input
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
@@ -222,7 +223,7 @@ export default function AuditLogPage() {
           <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
             {loading ? (
               <div className="flex items-center justify-center h-48">
-                <div className="w-5 h-5 border-2 border-nx-blue border-t-transparent rounded-full animate-spin" />
+                <Spinner size="sm" />
               </div>
             ) : (
               <AuditTrailTable entries={entries} />

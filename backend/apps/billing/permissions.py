@@ -23,6 +23,7 @@ PERMISSION_FLAGS = [
     "can_manage_circulars",
     "can_view_operational_docs",
     "can_manage_operational_docs",
+    "is_office_manager",
 ]
 
 

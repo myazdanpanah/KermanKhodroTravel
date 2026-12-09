@@ -10,6 +10,8 @@ interface User {
   full_name?: string
   role: 'finance' | 'sales' | 'deputy' | 'ceo' | 'admin' | 'shareholder' | 'chairman'
   department: string
+  /** Mobile number the user edits on their own settings page. */
+  phone?: string
   isStaff?: boolean
   is_superuser?: boolean
   company_name?: string | null

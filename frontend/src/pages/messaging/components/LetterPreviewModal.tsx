@@ -1,6 +1,7 @@
 import React from 'react'
-import { X, FileText, Download, Paperclip, Calendar, Hash, Eye, Shield } from 'lucide-react'
+import { FileText, Download, Paperclip, Calendar, Hash, Eye, Shield } from 'lucide-react'
 import { toPersianDigits } from '../presenceUtils'
+import { Button, Dialog } from '../../../components/ui'
 
 interface LetterAttachment {
   id: number
@@ -40,24 +41,16 @@ export const LetterPreviewModal: React.FC<Props> = ({
   if (!isOpen || !letter) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn" dir="rtl">
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl dark:bg-nx-surface border border-slate-200 dark:border-nx-border overflow-hidden">
-        {/* Modal Top Bar */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-3.5 dark:border-nx-border bg-slate-50 dark:bg-nx-surface-raised">
-          <div className="flex items-center gap-2 text-slate-700 dark:text-white font-bold text-sm">
-            <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <span>مشاهده رسمی نامه اداری اتوماسیون</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-nx-surface dark:text-nx-mist transition"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title="مشاهده رسمی نامه اداری اتوماسیون"
+      size="lg"
+    >
         {/* Formal Letter Paper Container */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-100/60 dark:bg-nx-bg">
+        <div className="rounded-xl bg-slate-100/60 p-3 dark:bg-nx-bg">
           <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-sm border border-slate-200/80 dark:bg-nx-surface dark:border-nx-border">
             {/* Header / Letterhead */}
             <div className="flex items-start justify-between border-b border-slate-200 pb-5 dark:border-nx-border">
@@ -185,19 +178,11 @@ export const LetterPreviewModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-3.5 dark:border-nx-border bg-slate-50 dark:bg-nx-surface-raised">
-          <span className="text-xs text-slate-500 dark:text-nx-mist">
-            اتوماسیون اداری نکسِیو • پیوست یکپارچه سازمانی
-          </span>
-          <button
-            onClick={onClose}
-            className="rounded-xl bg-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-300 dark:bg-nx-surface dark:text-white dark:hover:bg-nx-border transition"
-          >
+        <div className="mt-3 flex items-center justify-end">
+          <Button variant="secondary" size="sm" onClick={onClose}>
             بستن
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }

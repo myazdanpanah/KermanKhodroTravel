@@ -4,8 +4,11 @@ import { useToast } from "../../components/Toast";
  */
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, LayoutDashboard, Trash2, Settings } from 'lucide-react';
+import { Plus, LayoutDashboard, Trash2, Settings } from 'lucide-react';
 import { reportingApi, Dashboard } from '../../api/reporting';
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
+import { Spinner, SearchInput } from '../../components/ui'
 
 export default function DashboardsPage() {
   const navigate = useNavigate();
@@ -35,13 +38,14 @@ export default function DashboardsPage() {
     } catch { toast("خطا", "error"); }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('آیا از حذف اطمینان دارید؟')) return;
+  const { busy, runOnce } = useActionLock()
+  const handleDelete = (id: number) => runOnce(async () => {
+    if (!(await confirmAction({ message: 'آیا از حذف اطمینان دارید؟' }))) return;
     try {
       await reportingApi.deleteDashboard(id);
       setDashboards(prev => prev.filter(d => d.id !== id));
     } catch { toast("خطا", "error"); }
-  };
+  });
 
   return (
     <div className="space-y-6">
@@ -70,15 +74,11 @@ export default function DashboardsPage() {
         </div>
       )}
 
-      <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist" />
-        <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو..."
-          className="w-full pr-10 pl-4 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو..." className="max-w-sm" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
-          <div className="col-span-3 flex items-center justify-center h-32"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-nx-blue" /></div>
+          <div className="col-span-3 flex items-center justify-center h-32"><Spinner size="md" /></div>
         ) : filtered.length === 0 ? (
           <div className="col-span-3 text-center py-8 text-nx-mist text-sm">هیچ داشبوردی یافت نشد</div>
         ) : (
@@ -95,7 +95,7 @@ export default function DashboardsPage() {
                 <span className="text-xs text-nx-mist">{d.widgets?.length || 0} ویجت</span>
                 <div className="flex gap-2">
                   <button className="p-1.5 text-nx-mist hover:text-nx-mist"><Settings className="h-4 w-4" /></button>
-                  <button onClick={(e) => { e.stopPropagation(); handleDelete(d.id); }} className="p-1.5 text-nx-mist hover:text-nx-danger-500"><Trash2 className="h-4 w-4" /></button>
+                  <button onClick={(e) => { e.stopPropagation(); handleDelete(d.id); }} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-500 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
             </div>

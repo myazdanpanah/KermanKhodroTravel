@@ -1,16 +1,20 @@
 import { Moon, Sun } from 'lucide-react'
+import { Button } from 'glisse'
 import { useThemeStore } from '../store/themeStore'
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
   const { dark, toggle } = useThemeStore()
+  const label = dark ? 'روشن کردن حالت روشن' : 'تاریک کردن حالت تاریک'
 
   return (
-    <button
+    <Button
+      size="md"
+      aria-label={dark ? 'حالت روشن' : 'حالت تاریک'}
+      title={label}
+      aria-pressed={dark}
       onClick={toggle}
-      className={`p-2 rounded-xl transition ${dark ? 'bg-nx-navy text-nx-warning-400 hover:bg-nx-muted' : 'bg-nx-mist/10 text-nx-muted hover:bg-nx-mist/20'} ${className}`}
-      title={dark ? 'حالت روشن' : 'حالت تاریک'}
-    >
-      {dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-    </button>
+      className={className}
+      icon={dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+    />
   )
 }
