@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { resolveNotificationRoute } from '../utils/notificationNavigation'
 import { toPersianDigits } from '../utils/kpiFormat'
-import { SearchInput } from '../components/ui'
+import { SearchInput, Spinner } from '../components/ui'
 
 interface NotificationItem {
   id: number
@@ -213,7 +213,7 @@ export default function NotificationsPage() {
             className="p-2 rounded-xl bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border text-slate-600 dark:text-nx-mist hover:text-nx-blue transition shadow-xs disabled:opacity-50"
             title="بروزرسانی"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <Spinner size="sm" aria-label="در حال بارگذاری" /> : <RefreshCw className="w-4 h-4" />}
           </button>
         </div>
       </div>
@@ -278,7 +278,7 @@ export default function NotificationsPage() {
       {/* Notifications List */}
       {loading ? (
         <div className="py-20 text-center text-sm text-slate-500 dark:text-nx-mist flex flex-col items-center gap-2">
-          <RefreshCw className="w-6 h-6 animate-spin text-nx-blue" />
+          <Spinner size="md" className="text-nx-blue" aria-label="در حال بارگذاری" />
           <span>در حال بارگذاری اعلانات…</span>
         </div>
       ) : filteredNotifications.length === 0 ? (

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, X, Inbox, Clock, Send, Eye, FileEdit, AlertTriangle, Archive, Paperclip,
-  CheckCircle2, AlertCircle, Loader2, FileText, Building2, Maximize2, Minimize2,
+  CheckCircle2, AlertCircle, FileText, Building2, Maximize2, Minimize2,
 } from 'lucide-react';
 import { officeApi, Letter, OfficeMeta, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
@@ -20,7 +20,7 @@ import HotelReservationForm, {
   formatHotelReservationBody,
 } from './HotelReservationForm';
 import CounterpartyOrgInput from './CounterpartyOrgInput';
-import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput, ComboBox, TagPicker, inputClass } from '../../components/ui'
+import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput, ComboBox, TagPicker, inputClass, Spinner } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -745,7 +745,7 @@ export default function CorrespondenceListPage({
                           </div>
                           {row.status === 'done' && <CheckCircle2 className="h-4 w-4 shrink-0 text-nx-teal" />}
                           {row.status === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-nx-danger" />}
-                          {row.status === 'uploading' && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-nx-blue" />}
+                          {row.status === 'uploading' && <Spinner size="sm" className="shrink-0 text-nx-blue" aria-label="در حال بارگذاری" />}
                           {row.status !== 'uploading' && (
                             <Button type="button" variant="ghost" size="sm" icon={X}
                               className="shrink-0" onClick={() => removeUpload(index)} title="حذف فایل" aria-label="حذف فایل" />

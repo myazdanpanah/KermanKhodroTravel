@@ -7,14 +7,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle, CheckCircle2, FileSignature, FileText, Link2, Loader2, Paperclip, Plus, X,
+  AlertCircle, CheckCircle2, FileSignature, FileText, Link2, Paperclip, Plus, X,
 } from 'lucide-react';
 import { officeApi, type ContractRecord, type OfficeMeta } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatJalali } from '../../lib/jalali';
-import { Select, Button, Dialog, SearchInput, inputClass } from '../../components/ui'
+import { Select, Button, Dialog, SearchInput, inputClass, Spinner } from '../../components/ui'
 
 const CARD = 'rounded-xl border border-nx-border bg-white p-4 dark:border-nx-navy-border dark:bg-nx-navy';
 const CURRENCIES = [
@@ -226,7 +226,7 @@ export default function ContractsPage() {
                   )}
                   {rowUpload?.id === contract.id && (
                     <span className="flex items-center gap-1 text-[10px] text-nx-mist">
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Spinner size="sm" aria-label="در حال بارگذاری" />
                       {rowUpload.percent === 100 ? 'بارگذاری شد' : `${rowUpload.percent}٪`}
                     </span>
                   )}
@@ -339,7 +339,7 @@ export default function ContractsPage() {
                       <div className="flex items-center gap-2">
                         <FileText className="h-4 w-4 shrink-0 text-nx-mist" />
                         <span className="min-w-0 flex-1 truncate text-nx-navy dark:text-white">{row.file.name}</span>
-                        {row.status === 'uploading' && <Loader2 className="h-3.5 w-3.5 animate-spin text-nx-blue" />}
+                        {row.status === 'uploading' && <Spinner size="sm" className="text-nx-blue" aria-label="در حال بارگذاری" />}
                         {row.status === 'done' && <CheckCircle2 className="h-3.5 w-3.5 text-nx-teal" />}
                         {row.status === 'error' && <AlertCircle className="h-3.5 w-3.5 text-nx-danger" />}
                         {row.status === 'pending' && (

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Download, Eye, EyeOff,
   FileText, Image as ImageIcon, LayoutTemplate, Minus, Pencil, Plus,
-  Printer, Redo2, RefreshCw, RotateCcw, Save, Square, Trash2, Type,
+  Printer, Redo2, RotateCcw, Save, Square, Trash2, Type,
   Undo2, Upload, Check, X,
 } from 'lucide-react';
 import { officeApi, LetterDesignElement, LetterPrintData } from '../../api/office';
@@ -11,7 +11,7 @@ import { toPersianDigits } from '../../utils/kpiFormat';
 import HotelReservationView from './HotelReservationView';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Button, Dialog, Select, inputClass } from '../../components/ui'
+import { Button, Dialog, Select, inputClass, Spinner } from '../../components/ui'
 
 interface Props {
   letterId: number;
@@ -863,7 +863,7 @@ export default function OfficialLetterPrintModal({
         {/* Studio Workspace */}
         {loading ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <RefreshCw className="h-8 w-8 animate-spin text-nx-blue" />
+            <Spinner size="lg" className="text-nx-blue" aria-label="در حال بارگذاری" />
             <p className="text-sm">در حال بارگذاری بوم طراحی سربرگ…</p>
           </div>
         ) : isEditingText ? (

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Upload, FileSpreadsheet, RefreshCw } from 'lucide-react'
+import { ArrowRight, Upload, FileSpreadsheet } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
-import { Select, inputClass } from '../components/ui'
+import { Select, inputClass, Spinner } from '../components/ui'
 
 const MODES = [
   { value: 'replace', label: 'جایگزینی', desc: 'جدول فعلی را خالی کرده و داده جایگزین می‌شود' },
@@ -203,7 +203,7 @@ export default function FileImportPage() {
             disabled={!file || !tableName.trim() || importing}
             className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-nx-blue text-white rounded-xl hover:bg-nx-blue transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {importing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            {importing ? <Spinner size="sm" aria-label="در حال وارد کردن" /> : <Upload className="w-4 h-4" />}
             {importing ? 'در حال وارد کردن...' : 'وارد کردن'}
           </button>
         </div>

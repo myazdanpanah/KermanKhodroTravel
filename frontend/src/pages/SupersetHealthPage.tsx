@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
-import { ArrowRight, RefreshCw, CheckCircle, XCircle, AlertTriangle, Loader2, Database, Zap } from 'lucide-react'
+import { Spinner } from '../components/ui'
+import { ArrowRight, RefreshCw, CheckCircle, XCircle, AlertTriangle, Database, Zap } from 'lucide-react'
 
 interface DatasetSyncStatus {
   id: number
@@ -129,7 +130,7 @@ export default function SupersetHealthPage() {
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-muted text-nx-navy dark:text-nx-mist rounded-xl hover:bg-white dark:hover:bg-nx-muted transition text-sm"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <Spinner size="sm" aria-label="در حال بارگذاری" /> : <RefreshCw className="w-4 h-4" />}
             بروزرسانی
           </button>
         </div>
@@ -185,7 +186,7 @@ export default function SupersetHealthPage() {
             disabled={syncingErp}
             className="flex items-center gap-2 px-5 py-2.5 bg-nx-blue text-white rounded-xl hover:opacity-90 transition text-sm font-medium disabled:opacity-50"
           >
-            {syncingErp ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
+            {syncingErp ? <Spinner size="sm" aria-label="در حال همگام‌سازی" /> : <Database className="w-4 h-4" />}
             شناسایی و اتصال جداول دیتابیس ERP
           </button>
           {unsyncedCount > 0 && health?.status === 'ok' && (
@@ -194,7 +195,7 @@ export default function SupersetHealthPage() {
               disabled={syncingAll}
               className="flex items-center gap-2 px-5 py-2.5 bg-nx-teal text-white rounded-xl hover:opacity-90 transition text-sm font-medium disabled:opacity-50"
             >
-              {syncingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+              {syncingAll ? <Spinner size="sm" aria-label="در حال همگام‌سازی" /> : <Zap className="w-4 h-4" />}
               همگام‌سازی با سوپرست ({unsyncedCount} مورد)
             </button>
           )}
@@ -207,7 +208,7 @@ export default function SupersetHealthPage() {
           </div>
           {loading ? (
             <div className="p-12 text-center text-nx-mist">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
+              <Spinner size="md" className="mx-auto mb-2" aria-label="در حال بارگذاری" />
               در حال بارگذاری...
             </div>
           ) : health?.datasets.length === 0 ? (
@@ -250,7 +251,7 @@ export default function SupersetHealthPage() {
                           disabled={syncingId === ds.id}
                           className="flex items-center gap-1.5 px-3 py-1.5 bg-nx-blue/10 dark:bg-nx-blue/30 text-nx-blue dark:text-nx-blue rounded-lg text-xs font-medium hover:bg-nx-blue/10 dark:hover:bg-nx-blue/40 transition disabled:opacity-50"
                         >
-                          {syncingId === ds.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                          {syncingId === ds.id ? <Spinner size="sm" aria-label="در حال همگام‌سازی" /> : <RefreshCw className="w-3 h-3" />}
                           همگام‌سازی
                         </button>
                       )}

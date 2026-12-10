@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Play, RefreshCw, Copy, Download, Table, ChevronRight, ChevronLeft, Terminal, ShieldAlert, Sparkles } from 'lucide-react'
+import { ArrowRight, Play, Copy, Download, Table, ChevronRight, ChevronLeft, Terminal, ShieldAlert, Sparkles } from 'lucide-react'
 import CodeMirror from '@uiw/react-codemirror'
 import { sql } from '@codemirror/lang-sql'
 import { oneDark } from '@codemirror/theme-one-dark'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
-import { Select, SearchInput } from '../components/ui'
+import { Select, SearchInput, Spinner } from '../components/ui'
 
 export default function SqlEditorPage() {
   const [searchParams] = useSearchParams()
@@ -190,7 +190,7 @@ export default function SqlEditorPage() {
               disabled={loading || !sqlText.trim()}
               className="flex items-center gap-2 px-5 py-2 text-xs bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+              {loading ? <Spinner size="sm" aria-label="در حال اجرا" /> : <Play className="w-4 h-4" />}
               <span>اجرا (Execute)</span>
             </button>
           </div>

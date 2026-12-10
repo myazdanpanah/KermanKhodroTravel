@@ -4,7 +4,7 @@ import { Database, Table, Server, Plus, RefreshCw, ChevronRight, HardDrive, Term
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
-import { SearchInput } from '../components/ui'
+import { SearchInput, Spinner } from '../components/ui'
 
 interface DatabaseEntry {
   id: number
@@ -198,7 +198,7 @@ export default function DatabaseManagerPage() {
               className="shrink-0 p-1 text-slate-400 hover:text-nx-blue transition"
               title="بازخوانی داده‌ها"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-nx-blue' : ''}`} />
+              {loading ? <Spinner size="sm" className="text-nx-blue" aria-label="در حال بارگذاری" /> : <RefreshCw className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -208,7 +208,7 @@ export default function DatabaseManagerPage() {
       <main className="max-w-7xl mx-auto px-6 pb-12">
         {loading ? (
           <div className="text-center py-24 flex flex-col items-center gap-3">
-            <RefreshCw className="w-8 h-8 text-nx-blue animate-spin" />
+            <Spinner size="lg" className="text-nx-blue" aria-label="در حال بارگذاری" />
             <p className="text-sm text-slate-500 dark:text-nx-mist">در حال بارگذاری اطلاعات پایگاه‌داده...</p>
           </div>
         ) : activeTab === 'system' ? (
@@ -382,7 +382,7 @@ function ExternalDbCard({ db }: { db: DatabaseEntry }) {
             <span className="text-sm font-bold text-slate-900 dark:text-white">{db.name}</span>
           </div>
           {loading ? (
-            <RefreshCw className="w-4 h-4 text-nx-mist animate-spin" />
+            <Spinner size="sm" className="text-nx-mist" aria-label="در حال بارگذاری" />
           ) : (
             <ChevronRight className={`w-4 h-4 text-nx-mist transition-transform ${expanded ? 'rotate-90' : ''}`} />
           )}

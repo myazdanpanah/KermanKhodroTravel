@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Plus, Trash2, RefreshCw, Play, Clock, CheckCircle, XCircle, Pause } from 'lucide-react'
+import { ArrowRight, Plus, Trash2, Play, Clock, CheckCircle, XCircle, Pause } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, inputClass } from '../components/ui'
+import { Select, inputClass, Spinner } from '../components/ui'
 
 interface SyncConfig {
   id: number
@@ -169,7 +169,7 @@ export default function SheetsSyncPage() {
         )}
 
         {loading ? (
-          <div className="text-center py-16"><RefreshCw className="w-6 h-6 text-nx-mist mx-auto animate-spin" /></div>
+          <div className="text-center py-16"><Spinner size="md" className="mx-auto text-nx-mist" aria-label="در حال بارگذاری" /></div>
         ) : syncs.length === 0 ? (
           <div className="text-center py-16">
             <Clock className="w-16 h-16 text-nx-mist dark:text-nx-muted mx-auto mb-4" />
@@ -188,7 +188,7 @@ export default function SheetsSyncPage() {
                   <div className="flex items-center gap-2">
                     <button onClick={() => handleRun(s.id)} disabled={runningId === s.id}
                       className="flex items-center gap-1 px-3 py-1.5 text-xs border border-nx-border dark:border-nx-muted rounded-lg hover:bg-white dark:hover:bg-nx-navy transition disabled:opacity-50">
-                      {runningId === s.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
+                      {runningId === s.id ? <Spinner size="sm" aria-label="در حال اجرا" /> : <Play className="w-3 h-3" />}
                       اجرای دستی
                     </button>
                     <button onClick={() => startEdit(s)} className="text-xs text-nx-blue hover:underline">ویرایش</button>

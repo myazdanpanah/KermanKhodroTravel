@@ -10,9 +10,10 @@ import { rial, num, toPersianDigits } from './billing/shared';
 import PayerStatementModal from './billing/PayerStatementModal';
 import { useToast } from '../components/Toast';
 import { useThemeStore } from '../store/themeStore';
+import { Spinner } from '../components/ui';
 import {
   Wallet, AlertCircle, ReceiptText, Users, FileSignature, Target, Building2, UserRound,
-  PieChart as PieIcon, Calendar, Loader2
+  PieChart as PieIcon, Calendar
 } from 'lucide-react';
 
 const CARD = 'rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy';
@@ -241,7 +242,7 @@ export default function ManagementDashboardPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-slate-500 dark:text-nx-mist gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-nx-blue" />
+        <Spinner size="lg" className="text-nx-blue" aria-label="در حال بارگذاری" />
         <p className="text-sm">در حال بارگذاری داشبورد مدیریتی…</p>
       </div>
     );

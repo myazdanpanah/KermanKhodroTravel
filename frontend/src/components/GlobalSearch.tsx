@@ -19,11 +19,10 @@ import {
   Users,
   User,
   FileSignature,
-  RefreshCw,
   Compass,
 } from 'lucide-react';
 import api from '../api/client';
-import { SearchInput } from './ui';
+import { SearchInput, Spinner } from './ui';
 
 const DESTINATIONS = [
   { label: 'داشبورد مدیریتی ERP', to: '/erp', category: 'page' },
@@ -223,7 +222,7 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
             }}
             placeholder="جستجوی همه‌جانبه: موضوع یا شماره نامه، صورت‌حساب، پرداخت، شرکت، مشتری، سرنخ یا صفحه…"
           />
-          {loading && <RefreshCw className="h-4 w-4 text-nx-blue animate-spin shrink-0" />}
+          {loading && <Spinner size="sm" className="shrink-0 text-nx-blue" aria-label="در حال جستجو" />}
           <kbd className="hidden sm:inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-medium text-slate-500 dark:bg-slate-800 dark:text-nx-mist">
             ESC
           </kbd>

@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, Loader2, Lock, Search } from 'lucide-react'
+import { BarChart3, Lock, Search } from 'lucide-react'
 import { useBrandLogo, useBrandingStore } from '../store/brandingStore'
 import { useMessagingStore } from '../store/messagingStore'
 import { useLogout } from '../hooks/useLogout'
 import { useSessionLockStore } from '../store/sessionLockStore'
+import { Spinner } from './ui'
 import ModuleSwitcherNav, { AppModuleId } from './ModuleSwitcherNav'
 import NotificationBell from './NotificationBell'
 import ThemeToggle from './ThemeToggle'
@@ -34,7 +35,7 @@ function ModuleLoadingFallback() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 min-h-[55vh] animate-module-enter">
       <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20">
-        <Loader2 className="h-6 w-6 animate-spin" />
+        <Spinner size="md" aria-label="در حال بارگذاری" />
       </div>
       <div className="w-full max-w-md space-y-2.5">
         <div className="mx-auto h-3 w-40 rounded-full bg-slate-200/80 animate-pulse dark:bg-white/10" />

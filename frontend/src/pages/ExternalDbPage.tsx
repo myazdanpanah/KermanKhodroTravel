@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Server, Plus, Trash2, RefreshCw, PlugZap, Edit3 } from 'lucide-react'
+import { ArrowRight, Server, Plus, Trash2, PlugZap, Edit3 } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { inputClass } from '../components/ui'
+import { inputClass, Spinner } from '../components/ui'
 
 interface ExternalDb {
   id: number
@@ -150,7 +150,7 @@ export default function ExternalDbPage() {
         {/* Connection list */}
         {loading ? (
           <div className="text-center py-16">
-            <RefreshCw className="w-6 h-6 text-nx-mist mx-auto animate-spin" />
+            <Spinner size="md" className="mx-auto text-nx-mist" aria-label="در حال بارگذاری" />
           </div>
         ) : dbs.length === 0 ? (
           <div className="text-center py-16">
@@ -174,7 +174,7 @@ export default function ExternalDbPage() {
                   <div className="flex items-center gap-2">
                     <button onClick={() => handleTest(db.id)} disabled={testingId === db.id}
                       className="flex items-center gap-1 px-3 py-1.5 text-xs border border-nx-border dark:border-nx-muted rounded-lg hover:bg-white dark:hover:bg-nx-navy transition disabled:opacity-50">
-                      {testingId === db.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <PlugZap className="w-3 h-3" />}
+                      {testingId === db.id ? <Spinner size="sm" aria-label="در حال تست اتصال" /> : <PlugZap className="w-3 h-3" />}
                       تست اتصال
                     </button>
                     <button onClick={() => startEdit(db)} className="p-1.5 text-nx-mist hover:text-nx-blue transition">

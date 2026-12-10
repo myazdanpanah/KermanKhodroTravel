@@ -27,7 +27,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore } from '../store/themeStore'
-import { inputClass } from '../components/ui'
+import { inputClass, Spinner } from '../components/ui'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -321,7 +321,7 @@ export default function TableEditorPage() {
                 disabled={saving}
                 className="flex items-center gap-2 px-4 py-1.5 text-xs font-bold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition shadow-sm animate-pulse"
               >
-                {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                {saving ? <Spinner size="sm" aria-label="در حال ذخیره" /> : <Check className="w-4 h-4" />}
                 ذخیره تغییرات ({pendingChanges.length})
               </button>
             )}
@@ -377,7 +377,7 @@ export default function TableEditorPage() {
               className="p-2 text-slate-500 hover:text-nx-blue rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               title="بازخوانی داده‌ها"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-nx-blue' : ''}`} />
+              {loading ? <Spinner size="sm" className="text-nx-blue" aria-label="در حال بارگذاری" /> : <RefreshCw className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -509,7 +509,7 @@ export default function TableEditorPage() {
                   disabled={inserting}
                   className="px-5 py-2 text-xs font-semibold bg-nx-blue text-white rounded-xl hover:bg-blue-600 transition shadow-xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {inserting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                  {inserting ? <Spinner size="sm" aria-label="در حال ثبت" /> : <Plus className="w-3.5 h-3.5" />}
                   ثبت سطر جدید
                 </button>
               </div>

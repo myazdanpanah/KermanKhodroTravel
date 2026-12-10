@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, Paperclip, X, File, Loader2, Link2, FileText, Receipt, CreditCard } from 'lucide-react'
+import { Send, Paperclip, X, File, Link2, FileText, Receipt, CreditCard } from 'lucide-react'
 import { messagingApi, AttachmentItem, EntityItem } from '../../../api/messaging'
 import { useMessagingStore } from '../../../store/messagingStore'
 import { useAuthStore } from '../../../store/authStore'
 import { EntityAttachmentModal } from './EntityAttachmentModal'
 import { toPersianDigits } from '../presenceUtils'
-import { inputClass } from '../../../components/ui'
+import { inputClass, Spinner } from '../../../components/ui'
 
 interface Props {
   conversationId: string
@@ -172,7 +172,7 @@ export default function MessageComposer({ conversationId }: Props) {
           title="افزودن فایل پیوست"
         >
           {uploading ? (
-            <Loader2 className="h-5 w-5 animate-spin text-nx-blue" />
+            <Spinner size="md" className="text-nx-blue" aria-label="در حال بارگذاری" />
           ) : (
             <Paperclip className="h-5 w-5" />
           )}
