@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import api from '../api/client'
@@ -8,7 +8,8 @@ import {
   Puzzle, Users, Building2, FolderTree, Settings,
   ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
   Zap, Save,
-  Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2
+  Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2,
+  ArrowLeftRight, BarChart3, Boxes, BrainCircuit, Briefcase, Factory, HandCoins, ShoppingCart, Sparkles, TrendingUp, Workflow, Wrench
 } from 'lucide-react'
 import BillingLetterheadTab from './BillingLetterheadTab'
 import AdminSettingsPage from './AdminSettingsPage'
@@ -19,7 +20,7 @@ import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, Button, Dialog, SegmentedTabs, Surface, Switch, inputClass } from '../components/ui'
+import { Select, Button, Dialog, SegmentedTabs, Surface, Switch, EmptyState, Field, Skeleton, Spinner, inputClass } from '../components/ui'
 
 // ─── Module Management ────────────────────────────────────────────
 
@@ -36,7 +37,7 @@ interface CompanyModules {
 
 const MODULE_ICONS: Record<string, React.ElementType> = {
   bi_dashboard: Zap,
-  finance: Puzzle,
+  finance: HandCoins,
   crm: Users,
   office: Inbox,
   orbit: MessageSquare,
@@ -44,6 +45,18 @@ const MODULE_ICONS: Record<string, React.ElementType> = {
   db_manager: Building2,
   datasets: FolderTree,
   settings: Settings,
+  manufacturing: Factory,
+  inventory: Boxes,
+  workflow: Workflow,
+  purchasing: ShoppingCart,
+  sales: TrendingUp,
+  trading: ArrowLeftRight,
+  service_sales: HandCoins,
+  service_management: Wrench,
+  hr: Briefcase,
+  reporting: BarChart3,
+  ai_insights: Sparkles,
+  llm: BrainCircuit,
 }
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
@@ -56,6 +69,18 @@ const MODULE_DESCRIPTIONS: Record<string, string> = {
   db_manager: 'مدیریت پایگاه داده و جداول',
   datasets: 'آپلود و مدیریت داده‌ها',
   settings: 'تنظیمات سازمان و ماژول‌ها',
+  manufacturing: 'تولید، خطوط ساخت و برنامهٔ مونتاژ',
+  inventory: 'انبارها، موجودی کالا و گردش انبار',
+  workflow: 'گردش کار، تأیید چندمرحله‌ای و اتوماسیون فرایندها',
+  purchasing: 'سفارش خرید، تأمین‌کنندگان و رسید کالا',
+  sales: 'فروش، پیش‌فاکتور و سفارش مشتریان',
+  trading: 'خرید و فروش کالا و معاملات تجاری',
+  service_sales: 'فروش خدمات و قراردادهای پشتیبانی',
+  service_management: 'خدمات پس از فروش، قرارداد، گارانتی و تعمیرات',
+  hr: 'کارکنان، حضور و غیاب، مرخصی و حقوق',
+  reporting: 'گزارش‌ها، شاخص‌ها و گزارش‌های زمان‌بندی‌شده',
+  ai_insights: 'پیش‌بینی روند و پرسش هوشمند از داده‌ها',
+  llm: 'دروازهٔ مدل‌های زبانی و کلیدهای هوش مصنوعی',
 }
 
 function ModuleManagementTab() {
@@ -66,17 +91,7 @@ function ModuleManagementTab() {
   const [loading, setLoading] = useState(true)
   const [savingModuleId, setSavingModuleId] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetchCompanies()
-  }, [])
-
-  useEffect(() => {
-    if (selectedCompany) {
-      fetchCompanyModules(selectedCompany)
-    }
-  }, [selectedCompany])
-
-  const fetchCompanies = async () => {
+  const fetchCompanies = useCallback(async () => {
     try {
       const res = await api.get('/auth/companies/')
       setCompanies(res.data)
@@ -88,22 +103,40 @@ function ModuleManagementTab() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [toast])
 
-  const fetchCompanyModules = async (companyId: number) => {
+  const fetchCompanyModules = useCallback(async (companyId: number) => {
     try {
       const res = await api.get(`/auth/companies/${companyId}/modules/`)
       setCompanyModules(res.data)
     } catch {
       toast('خطا در دریافت ماژول‌ها', 'error')
     }
-  }
+  }, [toast])
+
+  useEffect(() => {
+    void fetchCompanies()
+  }, [fetchCompanies])
+
+  useEffect(() => {
+    if (selectedCompany) {
+      void fetchCompanyModules(selectedCompany)
+    }
+  }, [selectedCompany, fetchCompanyModules])
 
   const toggleModule = async (moduleId: string) => {
     if (!companyModules || !selectedCompany || savingModuleId) return
     const previous = companyModules
     const current = companyModules.enabled_modules
-    const updated = current.includes(moduleId)
+    const isEnabled = current.includes(moduleId)
+    if (isEnabled) {
+      const label = companyModules.all_modules.find((m) => m.id === moduleId)?.label ?? moduleId
+      const ok = await confirmAction({
+        message: `با خاموش کردن «${label}» این ماژول از منوی همهٔ کاربران این شرکت حذف می‌شود. ادامه می‌دهید؟`,
+      })
+      if (!ok) return
+    }
+    const updated = isEnabled
       ? current.filter((m) => m !== moduleId)
       : [...current, moduleId]
     setCompanyModules({ ...companyModules, enabled_modules: updated })
@@ -124,7 +157,10 @@ function ModuleManagementTab() {
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-nx-mist">در حال بارگذاری...</div>
+      <div className="space-y-3" aria-busy="true">
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
     )
   }
 
@@ -192,7 +228,11 @@ function ModuleManagementTab() {
                           )}
                         </div>
                       </div>
-                      <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <span
+                        className="flex shrink-0 items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {savingModuleId === mod.id && <Spinner size="sm" aria-label="در حال ذخیره" />}
                         <Switch
                           checked={isEnabled}
                           disabled={savingModuleId !== null}
@@ -275,9 +315,7 @@ function OrganizationTab() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({ name: '', description: '', manager: 0, company: 0, division: 0 })
 
-  useEffect(() => { fetchData() }, [])
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [treeRes, usersRes] = await Promise.all([
         api.get('/auth/org-tree/'),
@@ -290,7 +328,9 @@ function OrganizationTab() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [toast])
+
+  useEffect(() => { void fetchData() }, [fetchData])
 
   const toggle = (key: string) => setExpanded((p) => ({ ...p, [key]: !p[key] }))
 
@@ -345,29 +385,33 @@ function OrganizationTab() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-white dark:text-slate-100">درخت سازمانی</h3>
+        <h3 className="font-bold text-nx-navy dark:text-white">درخت سازمانی</h3>
         <Button icon={Building2} onClick={() => openCreate('company')}>
           شرکت جدید
         </Button>
       </div>
 
       {loading ? (
-        <div className="p-12 text-center text-nx-mist">در حال بارگذاری...</div>
-      ) : tree.length === 0 ? (
-        <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-12 text-center">
-          <Building2 className="w-12 h-12 text-nx-mist mx-auto mb-3" />
-          <p className="text-nx-mist mb-4">هنوز شرکتی تعریف نشده</p>
-          <Button onClick={() => openCreate('company')}>ایجاد اولین شرکت</Button>
+        <div className="space-y-3" aria-busy="true">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-40 w-full" />
         </div>
+      ) : tree.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="هنوز شرکتی تعریف نشده"
+          description="اولین شرکت را بسازید تا واحدها و تیم‌ها زیر آن قرار بگیرند."
+          action={<Button onClick={() => openCreate('company')}>ایجاد اولین شرکت</Button>}
+        />
       ) : (
-        <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
+        <Surface padding="none" className="overflow-hidden">
           <div className="divide-y divide-nx-mist/70 dark:divide-nx-navy">
             {tree.map((company) => {
               const compKey = `c${company.id}`
               const isCompOpen = expanded[compKey] !== false
               return (
                 <div key={company.id}>
-                  <div className="px-6 py-4 hover:bg-white dark:hover:bg-nx-navy-elevated transition flex items-center justify-between">
+                  <div className="px-6 py-4 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between">
                     <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggle(compKey)}>
                       {isCompOpen ? <ChevronDown className="w-4 h-4 text-nx-mist" /> : <ChevronRight className="w-4 h-4 text-nx-mist" />}
                       <div className="w-8 h-8 bg-nx-blue/10 dark:bg-nx-blue rounded-lg flex items-center justify-center"><Building2 className="w-4 h-4 text-nx-blue dark:text-nx-blue" /></div>
@@ -389,7 +433,7 @@ function OrganizationTab() {
                         const isDivOpen = expanded[divKey] === true
                         return (
                           <div key={div.id}>
-                            <div className="px-6 py-3 hover:bg-white dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
+                            <div className="px-6 py-3 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
                               <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggle(divKey)}>
                                 {isDivOpen ? <ChevronDown className="w-3.5 h-3.5 text-nx-mist" /> : <ChevronRight className="w-3.5 h-3.5 text-nx-mist" />}
                                 <div className="w-7 h-7 bg-nx-blue/10 dark:bg-nx-blue/30 rounded-lg flex items-center justify-center"><FolderTree className="w-3.5 h-3.5 text-nx-blue dark:text-nx-blue" /></div>
@@ -407,7 +451,7 @@ function OrganizationTab() {
                             {isDivOpen && (
                               <div className="mr-8">
                                 {div.teams.map((team) => (
-                                  <div key={team.id} className="px-6 py-2 hover:bg-white dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
+                                  <div key={team.id} className="px-6 py-2 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
                                     <div className="flex items-center gap-3">
                                       <Users className="w-3.5 h-3.5 text-nx-teal" />
                                       <div>
@@ -432,7 +476,7 @@ function OrganizationTab() {
               )
             })}
           </div>
-        </div>
+        </Surface>
       )}
 
       {/* Modal */}
@@ -455,23 +499,20 @@ function OrganizationTab() {
         }
       >
             <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام *</label>
+              <Field label="نام" required>
                 <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">توضیحات</label>
+              </Field>
+              <Field label="توضیحات">
                 <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className={`${inputClass} resize-none`} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">مدیر</label>
+              </Field>
+              <Field label="مدیر">
                 <Select value={form.manager || ''} onChange={(e) => setForm({ ...form, manager: Number(e.target.value) })} className="min-w-0">
                   <option value="">انتخاب مدیر...</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>{u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username} (@{u.username})</option>
                   ))}
                 </Select>
-              </div>
+              </Field>
             </div>
       </Dialog>
     </div>
@@ -552,7 +593,7 @@ function BrandingTab() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 bg-white dark:bg-nx-navy-elevated border border-slate-200 dark:border-nx-navy-border rounded-nx-card p-6 shadow-xs">
+      <Surface padding="lg" className="lg:col-span-2">
         <div className="flex items-center gap-2 mb-6">
           <Palette className="w-5 h-5 text-nx-blue" />
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">هویت بصری و برندینگ سازمان</h2>
@@ -616,7 +657,7 @@ function BrandingTab() {
                 type="color"
                 value={primary}
                 onChange={(e) => setPrimary(e.target.value.toUpperCase())}
-                className="w-10 h-10 rounded-nx-btn bg-transparent cursor-pointer border border-slate-300 dark:border-nx-navy-border"
+                className="h-10 w-10 cursor-pointer rounded-nx-btn border border-nx-border bg-white p-0.5 dark:border-nx-navy-border dark:bg-nx-navy"
                 aria-label="رنگ اصلی"
               />
               <div className="min-w-0">
@@ -629,7 +670,7 @@ function BrandingTab() {
                 type="color"
                 value={accent}
                 onChange={(e) => setAccent(e.target.value.toUpperCase())}
-                className="w-10 h-10 rounded-nx-btn bg-transparent cursor-pointer border border-slate-300 dark:border-nx-navy-border"
+                className="h-10 w-10 cursor-pointer rounded-nx-btn border border-nx-border bg-white p-0.5 dark:border-nx-navy-border dark:bg-nx-navy"
                 aria-label="رنگ تأکیدی"
               />
               <div className="min-w-0">
@@ -648,10 +689,10 @@ function BrandingTab() {
             بازگردانی رنگ‌های پیش‌فرض
           </Button>
         </div>
-      </div>
+      </Surface>
 
       {/* Live preview */}
-      <div className="bg-white dark:bg-nx-navy-elevated border border-slate-200 dark:border-nx-navy-border rounded-nx-card p-6 shadow-xs h-fit">
+      <Surface padding="lg" className="h-fit">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-4">پیش‌نمایش زنده برندینگ</h3>
         <div className="space-y-4">
           <div className="w-20 h-20 rounded-nx-btn bg-slate-50 dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border flex items-center justify-center overflow-hidden">
@@ -668,7 +709,7 @@ function BrandingTab() {
             <span className="w-2 h-2 rounded-full bg-nx-teal" /> وضعیت موفق
           </div>
         </div>
-      </div>
+      </Surface>
     </div>
   )
 }
@@ -686,7 +727,12 @@ function SecretariatsTab() {
   }, [toast])
 
   if (!meta) {
-    return <div className="p-12 text-center text-nx-mist">در حال بارگذاری...</div>
+    return (
+      <div className="space-y-3" aria-busy="true">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    )
   }
 
   return <SecretariatPanel meta={meta} embedded />
@@ -760,7 +806,7 @@ export default function SettingsPage() {
         {activeTab === 'fonts' && <FontsTab />}
         {activeTab === 'report-design' && (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy">
+            <Surface padding="lg">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -775,10 +821,10 @@ export default function SettingsPage() {
                   ورود به تنظیمات گزارش‌ساز
                 </Button>
               </div>
-            </div>
+            </Surface>
 
             {designerFullscreen && (
-              <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 p-3 sm:p-5 dark:bg-[#0c1626] overflow-hidden">
+              <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-slate-100 p-3 sm:p-5 dark:bg-nx-navy">
                 <ReportDesignerTab onClose={() => setDesignerFullscreen(false)} isFullscreen={true} />
               </div>
             )}
