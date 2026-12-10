@@ -131,7 +131,7 @@ function ModuleManagementTab() {
   return (
     <div className="space-y-6">
       {/* Company Selector */}
-      <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-6">
+      <Surface padding="lg">
         <h3 className="font-bold text-nx-navy dark:text-slate-100 mb-4">انتخاب شرکت</h3>
         {companies.length === 0 ? (
           <p className="text-nx-mist text-sm">هنوز شرکتی تعریف نشده. ابتدا در تب «ساختار سازمانی» شرکت ایجاد کنید.</p>
@@ -148,12 +148,12 @@ function ModuleManagementTab() {
             ))}
           </div>
         )}
-      </div>
+      </Surface>
 
       {/* Module Grid */}
       {selectedCompany && companyModules && (
         <>
-          <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-6">
+          <Surface padding="lg">
             <div className="flex items-center justify-between mb-6">
               <h3 className="font-bold text-nx-navy dark:text-slate-100">
                 ماژول‌های فعال
@@ -205,15 +205,15 @@ function ModuleManagementTab() {
                 )
               })}
             </div>
-          </div>
+          </Surface>
 
           {/* Info */}
-          <div className="bg-nx-blue/10 dark:bg-nx-blue/20 rounded-2xl border border-nx-blue/10 dark:border-nx-blue p-4">
+          <Surface padding="md" className="border-nx-teal/20 bg-nx-teal/5 dark:border-nx-teal/20 dark:bg-nx-teal/10">
             <p className="text-sm text-nx-blue dark:text-nx-blue">
               <strong>نکته:</strong> ماژول‌های فعال‌شده برای کاربران این شرکت قابل مشاهده خواهند بود.
               کاربران فقط ماژول‌هایی را می‌بینند که هم در سطح شرکت فعال باشد و هم مطابق نقش کاربری دسترسی داشته باشند.
             </p>
-          </div>
+          </Surface>
         </>
       )}
     </div>
