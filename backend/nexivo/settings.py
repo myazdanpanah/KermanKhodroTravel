@@ -194,6 +194,14 @@ REDIS_URL = config("REDIS_URL", default="redis://redis:6379/0")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 
+# Outbound email (task-board reminders). Leave EMAIL_HOST empty to disable.
+EMAIL_HOST = config("EMAIL_HOST", default="")
+EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-reply@nexivo.local")
+
 # Redis Cache configuration
 CACHES = {
     "default": {
@@ -209,6 +217,11 @@ CELERY_BEAT_SCHEDULE = {
     # Releases generated-file payloads past the retention window every hour.
     "purge-expired-billing-files": {
         "task": "billing.purge_expired_files",
+        "schedule": 3600.0,
+    },
+    # یادآوری سررسید کارت‌های برد وظایف (اعلان داخلی، ایمیل، پیام‌رسان)
+    "remind-board-cards": {
+        "task": "office.remind_board_cards",
         "schedule": 3600.0,
     },
 }

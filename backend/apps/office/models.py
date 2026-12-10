@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import BaseModel
 
@@ -732,3 +733,218 @@ class StaffRequestApproval(models.Model):
 
     def __str__(self):
         return f"{self.request_id} · {self.get_role_display()} · {self.get_status_display()}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# تختهٔ وظایف تیمی (شبیه WeKan): برد → ستون → کارت، با عضو، ترکینگ زمان و یادآور
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class TaskBoard(BaseModel):
+    """برد وظایف یک واحد یا تیم."""
+
+    VISIBILITY_COMPANY = "company"
+    VISIBILITY_DIVISION = "division"
+    VISIBILITY_TEAM = "team"
+    VISIBILITY_MEMBERS = "members"
+    VISIBILITY_CHOICES = [
+        (VISIBILITY_COMPANY, "کل شرکت"),
+        (VISIBILITY_DIVISION, "واحد سازمانی"),
+        (VISIBILITY_TEAM, "تیم"),
+        (VISIBILITY_MEMBERS, "فقط اعضا"),
+    ]
+
+    name = models.CharField(max_length=150, verbose_name="نام برد")
+    description = models.TextField(blank=True, default="", verbose_name="توضیحات")
+    visibility = models.CharField(
+        max_length=20, choices=VISIBILITY_CHOICES, default=VISIBILITY_TEAM, verbose_name="دامنهٔ دسترسی"
+    )
+    division = models.ForeignKey(
+        "accounts.Division", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="task_boards", verbose_name="واحد",
+    )
+    team = models.ForeignKey(
+        "accounts.Team", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="task_boards", verbose_name="تیم",
+    )
+    is_active = models.BooleanField(default=True, verbose_name="فعال")
+    reminder_enabled = models.BooleanField(default=True, verbose_name="یادآوری فعال")
+    reminder_hours_before = models.PositiveSmallIntegerField(
+        default=24, verbose_name="یادآوری چند ساعت قبل از سررسید"
+    )
+    remind_overdue = models.BooleanField(default=True, verbose_name="یادآوری کارهای عقب‌افتاده")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "برد وظایف"
+        verbose_name_plural = "بردهای وظایف"
+        indexes = [models.Index(fields=["company", "is_active"])]
+
+    def __str__(self):
+        return self.name
+
+
+class BoardMember(models.Model):
+    """عضویت یک کاربر در برد؛ مدیر برد اجازهٔ ویرایش برد و اعضا را دارد."""
+
+    ROLE_MANAGER = "manager"
+    ROLE_MEMBER = "member"
+    ROLE_CHOICES = [
+        (ROLE_MANAGER, "مدیر برد"),
+        (ROLE_MEMBER, "عضو"),
+    ]
+
+    board = models.ForeignKey(TaskBoard, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_board_memberships"
+    )
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_MEMBER)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "عضو برد"
+        verbose_name_plural = "اعضای برد"
+        constraints = [
+            models.UniqueConstraint(fields=["board", "user"], name="uniq_board_member"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} @ {self.board}"
+
+
+class BoardColumn(models.Model):
+    """ستون برد (مثل «در انتظار»، «در انجام»، «انجام‌شده»)."""
+
+    board = models.ForeignKey(TaskBoard, on_delete=models.CASCADE, related_name="columns")
+    name = models.CharField(max_length=100)
+    position = models.PositiveIntegerField(default=0)
+    is_done = models.BooleanField(default=False, help_text="کارت این ستون انجام‌شده حساب می‌شود")
+
+    class Meta:
+        ordering = ["position", "id"]
+        verbose_name = "ستون برد"
+        verbose_name_plural = "ستون‌های برد"
+
+    def __str__(self):
+        return f"{self.board} / {self.name}"
+
+
+class BoardCard(models.Model):
+    """یک کارت وظیفه در ستون یک برد."""
+
+    PRIORITY_CHOICES = [
+        ("low", "کم"),
+        ("normal", "عادی"),
+        ("high", "زیاد"),
+        ("urgent", "فوری"),
+    ]
+
+    board = models.ForeignKey(TaskBoard, on_delete=models.CASCADE, related_name="cards")
+    column = models.ForeignKey(BoardColumn, on_delete=models.CASCADE, related_name="cards")
+    title = models.CharField(max_length=250)
+    description = models.TextField(blank=True, default="")
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default="normal")
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="assigned_board_cards", verbose_name="مسئول کار",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="created_board_cards",
+    )
+    due_at = models.DateTimeField(null=True, blank=True, verbose_name="سررسید")
+    due_at_jalali = models.CharField(max_length=10, blank=True, default="")
+    position = models.PositiveIntegerField(default=0)
+    is_archived = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    time_estimate_minutes = models.PositiveIntegerField(null=True, blank=True)
+    # جلوگیری از تکرار یادآوری برای همان سررسید
+    reminder_sent_for = models.DateTimeField(null=True, blank=True)
+    overdue_reminded_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        verbose_name = "کارت وظیفه"
+        verbose_name_plural = "کارت‌های وظیفه"
+        indexes = [
+            models.Index(fields=["board", "column"]),
+            models.Index(fields=["assignee", "is_archived"]),
+            models.Index(fields=["due_at"]),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_done(self):
+        return bool(self.column and self.column.is_done)
+
+    @property
+    def is_overdue(self):
+        from django.utils import timezone
+
+        return bool(self.due_at and not self.is_done and self.due_at < timezone.now())
+
+
+class BoardCardComment(models.Model):
+    card = models.ForeignKey(BoardCard, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="board_card_comments"
+    )
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+class BoardTimeEntry(models.Model):
+    """ثبت زمان: تایمر باز (ended_at خالی) یا ثبت دستی (minutes پر)."""
+
+    card = models.ForeignKey(BoardCard, on_delete=models.CASCADE, related_name="time_entries")
+    company = models.ForeignKey(
+        "accounts.Company", on_delete=models.CASCADE, related_name="board_time_entries"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="board_time_entries"
+    )
+    started_at = models.DateTimeField(default=timezone.now)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    minutes = models.PositiveIntegerField(default=0)
+    note = models.CharField(max_length=300, blank=True, default="")
+    is_manual = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+        indexes = [models.Index(fields=["card", "user"])]
+
+    @property
+    def is_running(self):
+        return self.ended_at is None
+
+    def duration_minutes(self):
+        if self.ended_at is None:
+            from django.utils import timezone as tz
+
+            return max(0, int((tz.now() - self.started_at).total_seconds() // 60))
+        return self.minutes
+
+
+class BoardCardEvent(models.Model):
+    """تاریخچهٔ تغییرات کارت."""
+
+    card = models.ForeignKey(BoardCard, on_delete=models.CASCADE, related_name="events")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="board_card_events"
+    )
+    action = models.CharField(max_length=30)
+    note = models.CharField(max_length=300, blank=True, default="")
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]

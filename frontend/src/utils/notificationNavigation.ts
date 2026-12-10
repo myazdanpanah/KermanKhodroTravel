@@ -94,6 +94,13 @@ export function resolveNotificationRoute(n: NotificationTarget): NavigationRoute
     }
   }
 
+  // Office task board cards
+  if (targetType === 'office_board_card' || targetType === 'board_card') {
+    return {
+      pathname: '/erp/office/boards',
+    }
+  }
+
   // Office reminders
   if (targetType === 'office_reminder' || targetType === 'reminder') {
     return {

@@ -20,6 +20,7 @@ import {
   BellRing,
   CalendarDays,
   Plane,
+  ClipboardList,
   FolderLock,
   BookOpen,
   Settings,
@@ -101,6 +102,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
       { to: '/erp/office/circulars', icon: BookOpen, label: 'بخش‌نامه‌ها' },
       { to: '/erp/office/operational-docs', icon: FolderLock, label: 'اسناد عملیاتی' },
       { to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' },
+      { to: '/erp/office/boards', icon: ClipboardList, label: 'بردهای وظایف' },
       { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' },
       { to: '/erp/office/leave', icon: CalendarDays, label: 'مرخصی' },
       { to: '/erp/office/missions', icon: Plane, label: 'ماموریت' },
@@ -275,6 +277,7 @@ export function getFilteredNavSections(user: any): NavSection[] {
       officeItems.push({ to: '/erp/office/operational-docs', icon: FolderLock, label: 'اسناد عملیاتی' })
     }
     officeItems.push({ to: '/erp/office/reminders', icon: BellRing, label: 'یادآورها' })
+    officeItems.push({ to: '/erp/office/boards', icon: ClipboardList, label: 'بردهای وظایف' })
     if (!isBoardOrShareholder) {
       officeItems.push({ to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' })
     }

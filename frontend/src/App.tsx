@@ -92,6 +92,7 @@ const OfficeCorrespondencePage = lazy(() => import('./pages/office/Correspondenc
 const OfficeContractsPage = lazy(() => import('./pages/office/ContractsPage'))
 const OfficeRemindersPage = lazy(() => import('./pages/office/RemindersPage'))
 const OfficeStaffRequestsPage = lazy(() => import('./pages/office/StaffRequestsPage'))
+const OfficeBoardsPage = lazy(() => import('./pages/office/BoardsPage'))
 const UserSettingsPage = lazy(() => import('./pages/UserSettingsPage'))
 const ManagementDashboardPage = lazy(() => import('./pages/ManagementDashboardPage'))
 const SmsPage = lazy(() => import('./pages/crm/SmsPage'))
@@ -372,6 +373,7 @@ export default function App() {
           <Route path="office/circulars" element={<OfficeRoute><OfficeLettersPage mode="circular" /></OfficeRoute>} />
           <Route path="office/operational-docs" element={<OperationalDocsRoute><OfficeLettersPage mode="operational_doc" /></OperationalDocsRoute>} />
           <Route path="office/reminders" element={<OfficeRoute><OfficeRemindersPage /></OfficeRoute>} />
+          <Route path="office/boards" element={<OfficeRoute><OfficeBoardsPage /></OfficeRoute>} />
           <Route path="office/contracts" element={<OfficeRoute><OfficeContractsPage /></OfficeRoute>} />
           <Route path="office/leave" element={<OfficeRoute><OfficeStaffRequestsPage type="leave" /></OfficeRoute>} />
           <Route path="office/missions" element={<OfficeRoute><OfficeStaffRequestsPage type="mission" /></OfficeRoute>} />

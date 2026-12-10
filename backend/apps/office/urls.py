@@ -55,6 +55,28 @@ urlpatterns = [
 # مرخصی و ماموریت
 from . import staff_requests as staff_request_views  # noqa: E402
 
+# تختهٔ وظایف (برد کانبان)
+from . import boards as board_views  # noqa: E402
+
+urlpatterns += [
+    path("boards/", board_views.boards, name="office-boards"),
+    path("boards/meta/", board_views.board_meta, name="office-boards-meta"),
+    path("boards/my-tasks/", board_views.my_tasks, name="office-boards-my-tasks"),
+    path("boards/report/", board_views.board_report, name="office-boards-report"),
+    path("boards/<int:pk>/", board_views.board_detail, name="office-board-detail"),
+    path("boards/<int:pk>/members/", board_views.board_members, name="office-board-members"),
+    path("boards/<int:pk>/columns/", board_views.board_columns, name="office-board-columns"),
+    path("boards/<int:pk>/columns/<int:column_id>/", board_views.board_column_detail),
+    path("boards/<int:pk>/cards/", board_views.board_cards, name="office-board-cards"),
+    path("cards/<int:pk>/", board_views.card_detail, name="office-board-card-detail"),
+    path("cards/<int:pk>/move/", board_views.card_move, name="office-board-card-move"),
+    path("cards/<int:pk>/comments/", board_views.card_comments),
+    path("cards/<int:pk>/time/start/", board_views.card_timer_start),
+    path("cards/<int:pk>/time/stop/", board_views.card_timer_stop),
+    path("cards/<int:pk>/time/", board_views.card_time_entry),
+    path("time/<int:pk>/", board_views.time_entry_detail),
+]
+
 urlpatterns += [
     path("staff-requests/", staff_request_views.staff_requests, name="office-staff-requests"),
     path("staff-requests/meta/", staff_request_views.staff_request_meta, name="office-staff-requests-meta"),
