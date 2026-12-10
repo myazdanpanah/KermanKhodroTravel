@@ -13,6 +13,11 @@ All notable changes to the Nexivo platform are documented here.
 - **تب کاربران روی کیت** — کارت‌های آمار، لیست کاربران، تاریخچه تغییرات و مدیریت نقش‌ها روی `Surface`، `PageHeader`، `EmptyState` و `Skeleton` رفتند و عنوان صفحهٔ تکراری با پدینگ مضاعف برداشته شد (`embedded`).
 - **تب فونت‌ها و گزارش‌ساز** — فونت‌ها روی `Surface`/`Field`/`Skeleton`/`EmptyState` رفتند و رنگ‌های `slate` در چهارچوب گزارش‌ساز (نوار ابزار، پنل‌ها، تنظیمات) به توکن‌های `nx` تبدیل شدند؛ خود برگهٔ A4 عمداً سپید و خاکستری ماند چون کاغذ را شبیه‌سازی می‌کند.
 
+### 🔔 اعلانات روی کیت و ترتیب کارت‌های لانچر
+
+- **صفحهٔ اعلانات روی کیت** — `NotificationsPage` دیگر کارت، تب، دکمه و حالت خالی دست‌ساز ندارد. سرصفحه با `PageHeader`، نوار فیلتر با `Surface`/`FilterTabs`/`SearchInput`، هر اعلان با `Surface` و «Tag» آن با `StatusPill` ساخته می‌شود و حالت خالی `EmptyState` است. در بارگذاری، `Skeleton` ردیف‌ها را نشان می‌دهد.
+- **ترتیب دستی کارت‌های لانچر توسط ادمین** — ادمین هر کارت را می‌کشد و روی کارت دیگر رها می‌کند. ترتیب روی سرور در فیلد تازه‌ی `Company.launcher_order` ذخیره می‌شود (`GET`/`PUT /api/v1/auth/launcher-order/`) و همهٔ کاربران همان چیدمان را می‌بینند. کشیدن فقط وقتی روشن است که فیلتر و جستجو خاموش باشند. کارت‌هایی که در ترتیب ذخیره‌شده نیستند، بعد از بقیه می‌مانند.
+
 ### 🎨 کیت رابط کاربری مشترک روی Glisse (Liquid Glass) و یکدست‌سازی کل سامانه
 - **کیت واحد UI (`frontend/src/components/ui/index.tsx`)** — افزودن مجموعهٔ مشترک ساخته‌شده روی کتابخانهٔ `glisse` شامل `Button`، `Dialog`، `Modal`، `Select`، `ComboBox`، `SearchInput`، `Surface`، `SurfaceHeader`، `PageHeader`، `StatCard`، `StatusPill`، `Chip`، `SegmentedTabs`، `FilterTabs`، `FilterBar`، `ContextMenuArea`، `Field`، `Switch`، `EmptyState`، `Skeleton`، `TableLoading`، `Spinner` و `Progress`. تمام صفحات تنظیمات، اداری، CRM، مالی، BI و پیام‌رسان از همین قطعات ساخته می‌شوند و دکمه، کارت، تب و دیالوگ دست‌ساز باقی نمانده است.
 - **واریانت `bare` در `Button`** — افزودن واریانت بومی و بدون شیشه برای ردیف‌ها و کارت‌های کلیک‌شدنی (نتایج جستجو، ردیف نامه، کارت آمار میزکار) تا این المان‌ها ظاهر دکمه نگیرند اما همچنان از کیت استفاده کنند.

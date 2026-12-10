@@ -63,7 +63,7 @@ export default function HierarchicalUserSelect({
       onChange={(e) => onChange(e.target.value)}
       className={
         className ||
-        'min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white'
+        'w-full min-w-0'
       }
     >
       <option value="">{placeholder}</option>

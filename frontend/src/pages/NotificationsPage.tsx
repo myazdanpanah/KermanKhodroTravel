@@ -1,12 +1,21 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, Check, CheckCheck, Trash2, RefreshCw, ExternalLink, Inbox, ShieldAlert, User } from 'lucide-react'
+import { Bell, Check, Trash2, RefreshCw, ExternalLink, Inbox, User } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { resolveNotificationRoute } from '../utils/notificationNavigation'
 import { toPersianDigits } from '../utils/kpiFormat'
-import { SearchInput, Spinner } from '../components/ui'
+import {
+  Button,
+  EmptyState,
+  FilterTabs,
+  PageHeader,
+  SearchInput,
+  Skeleton,
+  StatusPill,
+  Surface,
+} from '../components/ui'
 
 interface NotificationItem {
   id: number
@@ -21,6 +30,8 @@ interface NotificationItem {
   recipient_username?: string
   recipient_name?: string
 }
+
+type PillTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
 export default function NotificationsPage() {
   const user = useAuthStore((s) => s.user)
@@ -124,31 +135,31 @@ export default function NotificationsPage() {
     })
   }, [notifications, systemLogs, activeTab, searchQuery])
 
-  const getTypeBadge = (n: NotificationItem) => {
+  const getTypeBadge = (n: NotificationItem): { label: string; tone: PillTone } => {
     const type = (n.target_type || n.type || '').toLowerCase()
     switch (type) {
       case 'assignment_new':
-        return { label: 'تخصیص داشبورد', color: 'bg-blue-50 text-nx-blue dark:bg-blue-500/10 dark:text-blue-400 border-blue-200 dark:border-blue-500/20' }
+        return { label: 'تخصیص داشبورد', tone: 'info' }
       case 'assignment_updated':
-        return { label: 'ویرایش دسترسی', color: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 border-amber-200 dark:border-amber-500/20' }
+        return { label: 'ویرایش دسترسی', tone: 'warning' }
       case 'assignment_removed':
-        return { label: 'حذف دسترسی', color: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400 border-rose-200 dark:border-rose-500/20' }
+        return { label: 'حذف دسترسی', tone: 'danger' }
       case 'dashboard':
-        return { label: 'داشبورد هوش تجاری', color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400 border-indigo-200 dark:border-indigo-500/20' }
+        return { label: 'داشبورد هوش تجاری', tone: 'info' }
       case 'billing_request':
-        return { label: 'درخواست صورت‌حساب', color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20' }
+        return { label: 'درخواست صورت‌حساب', tone: 'success' }
       case 'office_correspondence':
       case 'correspondence':
       case 'letter':
-        return { label: 'مکاتبات اداری', color: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-400 border-cyan-200 dark:border-cyan-500/20' }
+        return { label: 'مکاتبات اداری', tone: 'info' }
       case 'messaging':
       case 'new_message':
-        return { label: 'پیام‌رسان سازمانی', color: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400 border-purple-200 dark:border-purple-500/20' }
+        return { label: 'پیام‌رسان سازمانی', tone: 'info' }
       case 'invoice':
       case 'billing_invoice':
-        return { label: 'فاکتور مالی', color: 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400 border-teal-200 dark:border-teal-500/20' }
+        return { label: 'فاکتور مالی', tone: 'success' }
       default:
-        return { label: 'اطلاعیه سیستم', color: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' }
+        return { label: 'اطلاعیه سیستم', tone: 'neutral' }
     }
   }
 
@@ -162,231 +173,180 @@ export default function NotificationsPage() {
     return `${toPersianDigits(Math.floor(diff / 86400))} روز پیش`
   }
 
+  const tabs = [
+    { value: 'all', label: `همه (${toPersianDigits(notifications.length)})`, searchLabel: 'همه' },
+    { value: 'unread', label: `خوانده‌نشده (${toPersianDigits(unreadCount)})`, searchLabel: 'خوانده‌نشده' },
+    { value: 'read', label: `خوانده‌شده (${toPersianDigits(readCount)})`, searchLabel: 'خوانده‌شده' },
+    ...(isSystemAdmin
+      ? [
+          {
+            value: 'system_log',
+            label: `لاگ اعلانات کل سیستم (${toPersianDigits(systemLogs.length)})`,
+            searchLabel: 'لاگ اعلانات کل سیستم',
+          },
+        ]
+      : []),
+  ]
+
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-blue-400">
-            <Bell className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">اعلانات و پیام‌ها</h1>
-            <p className="text-xs text-slate-500 dark:text-nx-mist">
-              ثبت وقایع، انتساب داشبوردها و اعلانات درون‌سازمانی (
-              {unreadCount > 0 ? (
-                <span className="font-bold text-rose-500">{toPersianDigits(unreadCount)} پیام جدید</span>
-              ) : (
-                'همه پیام‌ها خوانده شده است'
-              )}
-              )
-            </p>
-          </div>
-        </div>
-
-        {/* Global actions */}
-        <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              onClick={markAllAsRead}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition shadow-xs"
-            >
-              <CheckCheck className="w-4 h-4 text-emerald-500" />
-              <span>همه خوانده شد</span>
-            </button>
-          )}
-
-          {readCount > 0 && (
-            <button
-              onClick={clearRead}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition shadow-xs"
-              title="پاک‌سازی همه پیام‌های خوانده‌شده"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>پاک‌سازی خوانده‌شده‌ها</span>
-            </button>
-          )}
-
-          <button
-            onClick={fetchNotifications}
-            disabled={loading}
-            className="p-2 rounded-xl bg-white dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border text-slate-600 dark:text-nx-mist hover:text-nx-blue transition shadow-xs disabled:opacity-50"
-            title="بروزرسانی"
-          >
-            {loading ? <Spinner size="sm" aria-label="در حال بارگذاری" /> : <RefreshCw className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-nx-navy rounded-2xl border border-slate-200 dark:border-nx-navy-border p-3 shadow-xs">
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-nx-navy-elevated p-1 rounded-xl">
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
-              activeTab === 'all'
-                ? 'bg-white dark:bg-nx-navy text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-nx-mist hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            همه ({toPersianDigits(notifications.length)})
-          </button>
-          <button
-            onClick={() => setActiveTab('unread')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-              activeTab === 'unread'
-                ? 'bg-white dark:bg-nx-navy text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-nx-mist hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <span>خوانده‌نشده</span>
-            {unreadCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-bold">
-                {toPersianDigits(unreadCount)}
-              </span>
+    <div className="space-y-5" dir="rtl">
+      <PageHeader
+        icon={Bell}
+        title="اعلانات و پیام‌ها"
+        subtitle={
+          <>
+            ثبت وقایع، انتساب داشبوردها و اعلانات درون‌سازمانی (
+            {unreadCount > 0 ? (
+              <span className="font-bold text-nx-blue">{toPersianDigits(unreadCount)} پیام جدید</span>
+            ) : (
+              'همه پیام‌ها خوانده شده است'
             )}
-          </button>
-          <button
-            onClick={() => setActiveTab('read')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
-              activeTab === 'read'
-                ? 'bg-white dark:bg-nx-navy text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-nx-mist hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            خوانده‌شده ({toPersianDigits(readCount)})
-          </button>
-          {isSystemAdmin && (
-            <button
-              onClick={() => setActiveTab('system_log')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'system_log'
-                  ? 'bg-nx-blue text-white shadow-xs'
-                  : 'text-slate-600 dark:text-nx-mist hover:text-slate-900 dark:hover:text-white'
-              }`}
+            )
+          </>
+        }
+        actions={
+          <>
+            {unreadCount > 0 && (
+              <Button variant="secondary" size="sm" icon={Check} onClick={markAllAsRead}>
+                همه خوانده شد
+              </Button>
+            )}
+            {readCount > 0 && (
+              <Button variant="danger" size="sm" icon={Trash2} onClick={clearRead}>
+                پاک‌سازی خوانده‌شده‌ها
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={loading ? undefined : RefreshCw}
+              loading={loading}
+              onClick={fetchNotifications}
+              aria-label="بروزرسانی اعلانات"
             >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>لاگ اعلانات کل سیستم ({toPersianDigits(systemLogs.length)})</span>
-            </button>
-          )}
-        </div>
+              بروزرسانی
+            </Button>
+          </>
+        }
+      />
 
-        {/* Search */}
-        <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="جستجو در اعلانات..." className="w-full sm:w-64" />
-      </div>
+      <Surface padding="sm" className="flex flex-wrap items-center justify-between gap-3">
+        <FilterTabs
+          label="فیلتر اعلانات"
+          value={activeTab}
+          onChange={(value) => setActiveTab(value as typeof activeTab)}
+          items={tabs}
+        />
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="جستجو در اعلانات..."
+          className="w-full sm:w-64"
+        />
+      </Surface>
 
-      {/* Notifications List */}
       {loading ? (
-        <div className="py-20 text-center text-sm text-slate-500 dark:text-nx-mist flex flex-col items-center gap-2">
-          <Spinner size="md" className="text-nx-blue" aria-label="در حال بارگذاری" />
-          <span>در حال بارگذاری اعلانات…</span>
+        <div className="space-y-3" aria-busy="true" aria-label="در حال بارگذاری اعلانات">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
         </div>
       ) : filteredNotifications.length === 0 ? (
-        <div className="py-20 text-center bg-white dark:bg-nx-navy rounded-2xl border border-slate-200 dark:border-nx-navy-border shadow-xs">
-          <Inbox className="w-12 h-12 text-slate-300 dark:text-nx-mist/40 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">اعلانی یافت نشد</p>
-          <p className="text-xs text-slate-400 dark:text-nx-mist/60 mt-1">
-            {searchQuery ? 'هیچ پیامی با عبارت جستجو شده تطابق ندارد.' : 'صندوق اعلانات شما خالی است.'}
-          </p>
-        </div>
+        <EmptyState
+          icon={Inbox}
+          title="اعلانی یافت نشد"
+          description={
+            searchQuery
+              ? 'هیچ پیامی با عبارت جستجو شده تطابق ندارد.'
+              : 'صندوق اعلانات شما خالی است.'
+          }
+        />
       ) : (
         <div className="space-y-3">
           {filteredNotifications.map((n) => {
             const badge = getTypeBadge(n)
             const targetRoute = resolveNotificationRoute(n)
             return (
-              <div
+              <Surface
                 key={n.id}
-                onClick={() => {
-                  openTarget(n)
-                }}
-                className={`group relative rounded-2xl border p-4.5 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  !n.is_read
-                    ? 'bg-blue-50/40 dark:bg-nx-navy-elevated/70 border-blue-200/80 dark:border-blue-500/30 shadow-xs'
-                    : 'bg-white dark:bg-nx-navy border-slate-200 dark:border-nx-navy-border hover:border-slate-300 dark:hover:border-nx-navy-border/80'
-                }`}
+                as="article"
+                padding="md"
+                className="cursor-pointer transition-shadow hover:shadow-sm"
+                onClick={() => openTarget(n)}
               >
-                {/* Content */}
-                <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                  <div
-                    className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 transition ${
-                      !n.is_read ? 'bg-nx-blue ring-4 ring-nx-blue/20' : 'bg-transparent'
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${badge.color}`}>
-                        {badge.label}
-                      </span>
-                      {activeTab === 'system_log' && n.recipient_name && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                          <User className="w-3 h-3" />
-                          {n.recipient_name}
-                        </span>
-                      )}
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {n.title}
-                      </h3>
-                      <span className="text-[11px] text-slate-400 dark:text-nx-mist">
-                        • {timeAgo(n.created_at)}
-                      </span>
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                        !n.is_read ? 'bg-nx-blue' : 'bg-transparent'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                        {activeTab === 'system_log' && n.recipient_name && (
+                          <StatusPill tone="neutral">
+                            <User className="h-3 w-3" aria-hidden="true" />
+                            {n.recipient_name}
+                          </StatusPill>
+                        )}
+                        <h3 className="truncate text-sm font-bold text-nx-navy dark:text-white">{n.title}</h3>
+                        <span className="text-[11px] text-nx-mist">{timeAgo(n.created_at)}</span>
+                      </div>
+                      <p className="break-words text-xs leading-6 text-nx-muted dark:text-nx-mist">
+                        {n.message}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed break-words">
-                      {n.message}
-                    </p>
                   </div>
+
+                  {activeTab !== 'system_log' ? (
+                    <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                      {(targetRoute || n.target_id) && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={ExternalLink}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            openTarget(n)
+                          }}
+                        >
+                          مشاهده
+                        </Button>
+                      )}
+
+                      {!n.is_read && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={Check}
+                          aria-label="علامت‌گذاری به‌عنوان خوانده‌شده"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            markAsRead(n.id)
+                          }}
+                        />
+                      )}
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={Trash2}
+                        aria-label="حذف اعلان"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          deleteNotification(n.id)
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <StatusPill tone={n.is_read ? 'neutral' : 'info'}>
+                      {n.is_read ? 'خوانده‌شده' : 'خوانده‌نشده'}
+                    </StatusPill>
+                  )}
                 </div>
-
-                {/* Actions */}
-                {activeTab !== 'system_log' ? (
-                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                    {(targetRoute || n.target_id) && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          openTarget(n)
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-nx-blue/10 hover:bg-nx-blue/20 text-nx-blue dark:bg-nx-blue/20 dark:hover:bg-nx-blue/30 dark:text-blue-300 transition"
-                        title="مشاهده جزئیات مربوطه"
-                      >
-                        <span>مشاهده</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-
-                    {!n.is_read && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          markAsRead(n.id)
-                        }}
-                        className="p-1.5 rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:text-nx-mist dark:hover:text-emerald-400 dark:hover:bg-emerald-500/10 transition"
-                        title="علامت‌گذاری به‌عنوان خوانده‌شده"
-                      >
-                        <Check className="w-4 h-4" />
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        deleteNotification(n.id)
-                      }}
-                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition"
-                      title="حذف اعلان"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${n.is_read ? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'}`}>
-                    {n.is_read ? 'خوانده‌شده' : 'خوانده‌نشده'}
-                  </span>
-                )}
-              </div>
+              </Surface>
             )
           })}
         </div>

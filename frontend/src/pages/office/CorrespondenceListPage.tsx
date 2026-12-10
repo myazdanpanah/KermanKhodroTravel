@@ -596,19 +596,22 @@ export default function CorrespondenceListPage({
                   <ul className="space-y-2">
                     {recipients.map((row, index) => (
                       <li key={index} className="flex flex-wrap items-center gap-2">
-                        <HierarchicalUserSelect
-                          meta={meta}
-                          value={row.user_id}
-                          onChange={(val) => updateRecipient(index, { user_id: val })}
-                          placeholder="— انتخاب گیرنده بر اساس ساختار سازمانی —"
-                        />
-                        <Select value={row.delivery_type}
-                          onChange={(e) => updateRecipient(index, { delivery_type: e.target.value as RecipientDraft['delivery_type'] })}
-                          className="min-w-0">
-                          <option value="primary">گیرنده اصلی</option>
-                          <option value="action_required">نیازمند اقدام</option>
-                          <option value="cc">رونوشت</option>
-                        </Select>
+                        <div className="min-w-0 flex-1">
+                          <HierarchicalUserSelect
+                            meta={meta}
+                            value={row.user_id}
+                            onChange={(val) => updateRecipient(index, { user_id: val })}
+                            placeholder="— انتخاب گیرنده بر اساس ساختار سازمانی —"
+                          />
+                        </div>
+                        <div className="w-36 shrink-0">
+                          <Select value={row.delivery_type}
+                            onChange={(e) => updateRecipient(index, { delivery_type: e.target.value as RecipientDraft['delivery_type'] })}>
+                            <option value="primary">گیرنده اصلی</option>
+                            <option value="action_required">نیازمند اقدام</option>
+                            <option value="cc">رونوشت</option>
+                          </Select>
+                        </div>
                         <Button type="button" variant="ghost" size="sm" icon={X}
                           onClick={() => removeRecipient(index)} title="حذف گیرنده" aria-label="حذف گیرنده" />
                       </li>
