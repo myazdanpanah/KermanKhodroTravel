@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { serviceManagementApi, WorkOrder } from '../../api/serviceManagement';
 import { useToast } from '../../components/Toast';
-import { Spinner } from '../../components/ui'
+import { Spinner, inputClass } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: typeof Clock }> = {
   created: { label: 'ایجاد شده', color: 'bg-nx-mist/10 text-nx-navy', icon: Clock },
@@ -194,7 +194,7 @@ export default function WorkOrderDetailPage() {
                       <label className="block text-xs text-nx-mist mb-1">{label}</label>
                       <input type="number" value={(costs as any)[key]}
                         onChange={e => setCosts({ ...costs, [key]: Number(e.target.value) })}
-                        className="w-full px-3 py-1.5 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                        className={inputClass} />
                     </div>
                   ))}
                 </div>

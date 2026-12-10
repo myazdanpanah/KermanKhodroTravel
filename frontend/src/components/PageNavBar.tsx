@@ -6,6 +6,7 @@ import { Plus, GripVertical, Pencil, Check, Copy, Trash2, Download, Upload, Shie
 import api from '../api/client'
 import { confirmAction } from './ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
+import { Checkbox } from './ui'
 
 const ROLE_OPTIONS = [
   { value: 'ceo', label: 'مدیرعامل' },
@@ -469,11 +470,9 @@ export default function PageNavBar() {
                   key={role.value}
                   className="flex items-center gap-1.5 text-xs text-nx-muted dark:text-nx-mist hover:bg-white dark:hover:bg-nx-navy rounded px-2 py-1 cursor-pointer transition border border-nx-border dark:border-nx-muted"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={checked}
-                    onChange={(e) => handleAccessControlToggle(accessPage.id, role.value, e.target.checked)}
-                    className="w-3 h-3 text-nx-blue rounded border-nx-mist focus:ring-nx-blue"
+                    onCheckedChange={(value) => handleAccessControlToggle(accessPage.id, role.value, value)}
                   />
                   {role.label}
                 </label>

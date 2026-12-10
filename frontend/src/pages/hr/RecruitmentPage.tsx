@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Briefcase, Users } from 'lucide-react';
 import { hrApi, Recruitment, Candidate } from '../../api/hr';
 import { useToast } from '../../components/Toast';
-import { Spinner, SearchInput } from '../../components/ui'
+import { Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   open: { label: 'باز', color: 'bg-nx-teal/10 text-nx-teal' },
@@ -84,9 +84,9 @@ export default function RecruitmentPage() {
       {showJobForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">عنوان *</label><input type="text" value={jobForm.title} onChange={e => setJobForm({ ...jobForm, title: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">توضیحات</label><input type="text" value={jobForm.description} onChange={e => setJobForm({ ...jobForm, description: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">تعداد پست</label><input type="number" value={jobForm.positions_count} onChange={e => setJobForm({ ...jobForm, positions_count: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">عنوان *</label><input type="text" value={jobForm.title} onChange={e => setJobForm({ ...jobForm, title: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">توضیحات</label><input type="text" value={jobForm.description} onChange={e => setJobForm({ ...jobForm, description: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">تعداد پست</label><input type="number" value={jobForm.positions_count} onChange={e => setJobForm({ ...jobForm, positions_count: Number(e.target.value) })} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
             <button onClick={() => setShowJobForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
@@ -141,8 +141,8 @@ export default function RecruitmentPage() {
           {showCandidateForm && selectedJob && (
             <div className="p-4 border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
               <div className="grid grid-cols-2 gap-3">
-                <input type="text" placeholder="نام *" value={candidateForm.first_name} onChange={e => setCandidateForm({ ...candidateForm, first_name: e.target.value })} className="px-3 py-1.5 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
-                <input type="text" placeholder="نام خانوادگی *" value={candidateForm.last_name} onChange={e => setCandidateForm({ ...candidateForm, last_name: e.target.value })} className="px-3 py-1.5 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                <input type="text" placeholder="نام *" value={candidateForm.first_name} onChange={e => setCandidateForm({ ...candidateForm, first_name: e.target.value })} className={inputClass} />
+                <input type="text" placeholder="نام خانوادگی *" value={candidateForm.last_name} onChange={e => setCandidateForm({ ...candidateForm, last_name: e.target.value })} className={inputClass} />
               </div>
               <div className="flex justify-end gap-2 mt-2">
                 <button onClick={() => setShowCandidateForm(false)} className="text-xs text-nx-mist">انصراف</button>

@@ -9,7 +9,7 @@ import {
   Minimize2, Paperclip, Pencil, Plus, Printer, Send, Tag, Trash2, Upload, Users, X,
 } from 'lucide-react';
 
-import { Button, SearchInput } from '../../components/ui';
+import { Button, SearchInput, inputClass } from '../../components/ui';
 import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent, HotelReservationData } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import DocumentPreviewModal from '../../components/document-preview/DocumentPreviewModal';
@@ -509,10 +509,10 @@ export default function CorrespondenceDetailPage() {
             <input value={editForm.subject}
               onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })}
               placeholder="موضوع نامه"
-              className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm sm:col-span-2 dark:border-nx-navy-border dark:text-white" />
+              className={`sm:col-span-2 ${inputClass}`} />
             <Select value={editForm.priority}
               onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
-              className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+              className={inputClass}>
               {Object.entries(PRIORITY_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
@@ -575,7 +575,7 @@ export default function CorrespondenceDetailPage() {
                 value={editForm.body}
                 onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
                 placeholder="متن کامل نامه…"
-                className="w-full min-h-[320px] resize-y rounded-lg border border-nx-border bg-transparent p-3.5 text-sm leading-7 outline-none focus:border-nx-blue dark:border-nx-navy-border dark:text-white"
+                className={`${inputClass} min-h-[320px] resize-y leading-7`}
               />
             </div>
           )}
@@ -624,7 +624,7 @@ export default function CorrespondenceDetailPage() {
               />
               <Select value={newRecipient.delivery_type}
                 onChange={(e) => setNewRecipient({ ...newRecipient, delivery_type: e.target.value })}
-                className="rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
+                className="min-w-0">
                 {Object.entries(DELIVERY_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -655,10 +655,10 @@ export default function CorrespondenceDetailPage() {
               value={referForm.user_id}
               onChange={(val) => setReferForm({ ...referForm, user_id: val })}
               placeholder="انتخاب کاربر…"
-              className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+              className={inputClass}
             />
             <Select value={referForm.route_type} onChange={(e) => setReferForm({ ...referForm, route_type: e.target.value })}
-              className="rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+              className={inputClass}>
               <option value="action">اقدام</option>
               <option value="review">بررسی</option>
               <option value="signature">امضا</option>
@@ -685,7 +685,7 @@ export default function CorrespondenceDetailPage() {
           <input value={referForm.instruction}
             onChange={(e) => setReferForm({ ...referForm, instruction: e.target.value })}
             placeholder="دستور / توضیح برای گیرنده"
-            className="mt-2 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+            className={`mt-2 ${inputClass}`} />
         </div>
       )}
 
@@ -858,7 +858,7 @@ export default function CorrespondenceDetailPage() {
             <div className="mt-4 flex gap-2">
               <input value={comment} onChange={(e) => setComment(e.target.value)}
                 placeholder="یادداشت داخلی…"
-                className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+                className={`min-w-0 flex-1 ${inputClass}`} />
               <Button variant="secondary" disabled={!comment.trim() || busy}
                 onClick={() => act(() => officeApi.addComment(letter.id, comment), 'یادداشت ثبت شد').then(() => setComment(''))}>
                 ثبت
@@ -870,7 +870,7 @@ export default function CorrespondenceDetailPage() {
             <h2 className="mb-2 text-sm font-semibold text-nx-navy dark:text-white">پاسخ</h2>
             <textarea value={replyBody} onChange={(e) => setReplyBody(e.target.value)} rows={3}
               placeholder="متن پاسخ…"
-              className="w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+              className={inputClass} />
             <Button className="mt-2" disabled={!replyBody.trim() || busy}
               onClick={() => act(() => officeApi.replyLetter(letter.id, { body: replyBody }), 'پاسخ ثبت شد').then(() => setReplyBody(''))}>
               ثبت پاسخ

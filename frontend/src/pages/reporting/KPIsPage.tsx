@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Plus, TrendingUp, TrendingDown, Minus, Target } from 'lucide-react';
 import { reportingApi, KPI, KPISummary } from '../../api/reporting';
 import { useToast } from '../../components/Toast';
-import { Select, Spinner, SearchInput } from '../../components/ui'
+import { Select, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const MODULE_LABELS: Record<string, string> = {
   finance: 'مالی', inventory: 'انبار', purchasing: 'خرید', sales: 'فروش',
@@ -94,16 +94,16 @@ export default function KPIsPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">کد *</label><input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">کد *</label><input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className={inputClass} /></div>
             <div><label className="block text-xs text-nx-mist mb-1">ماژول</label>
               <Select value={form.module} onChange={e => setForm({ ...form, module: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
                 {Object.entries(MODULE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Select>
             </div>
-            <div><label className="block text-xs text-nx-mist mb-1">فرمول</label><input type="text" value={form.formula} onChange={e => setForm({ ...form, formula: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">هدف</label><input type="number" value={form.target_value} onChange={e => setForm({ ...form, target_value: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">واحد</label><input type="text" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">فرمول</label><input type="text" value={form.formula} onChange={e => setForm({ ...form, formula: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">هدف</label><input type="number" value={form.target_value} onChange={e => setForm({ ...form, target_value: Number(e.target.value) })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">واحد</label><input type="text" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
             <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>

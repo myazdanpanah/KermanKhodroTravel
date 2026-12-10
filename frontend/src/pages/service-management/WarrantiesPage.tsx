@@ -7,7 +7,7 @@ import { useToast } from '../../components/Toast';
 import { useState, useEffect } from 'react';
 import { Plus, Shield, CheckCircle, XCircle } from 'lucide-react';
 import { serviceManagementApi, Warranty } from '../../api/serviceManagement';
-import { Select, Spinner, SearchInput } from '../../components/ui'
+import { Select, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const TYPE_MAP: Record<string, string> = {
   manufacturer: 'گارانتی تولیدکننده',
@@ -73,17 +73,17 @@ export default function WarrantiesPage() {
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">شناسه مشتری *</label>
               <input type="number" value={form.customer_id || ''} onChange={e => setForm({ ...form, customer_id: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">نام محصول *</label>
               <input type="text" value={form.product_name} onChange={e => setForm({ ...form, product_name: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">شماره سریال</label>
               <input type="text" value={form.serial_number} onChange={e => setForm({ ...form, serial_number: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">نوع گارانتی</label>
@@ -95,12 +95,12 @@ export default function WarrantiesPage() {
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">تاریخ شروع *</label>
               <input type="date" value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">تاریخ پایان *</label>
               <input type="date" value={form.end_date} onChange={e => setForm({ ...form, end_date: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">

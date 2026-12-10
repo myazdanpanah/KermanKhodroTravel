@@ -5,6 +5,7 @@ import { useMessagingStore } from '../../../store/messagingStore'
 import { useAuthStore } from '../../../store/authStore'
 import { EntityAttachmentModal } from './EntityAttachmentModal'
 import { toPersianDigits } from '../presenceUtils'
+import { inputClass } from '../../../components/ui'
 
 interface Props {
   conversationId: string
@@ -207,7 +208,7 @@ export default function MessageComposer({ conversationId }: Props) {
                 : 'پیام خود را بنویسید…'
             }
             title="Enter برای ارسال، Shift+Enter برای خط جدید"
-            className="max-h-32 min-h-[42px] w-full resize-none overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-sm leading-5 text-slate-800 placeholder-slate-400 focus:border-nx-blue focus:bg-white focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-100 dark:focus:border-nx-teal"
+            className={`${inputClass} resize-none`}
           />
         </div>
 

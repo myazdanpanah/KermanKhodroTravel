@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import api from '../../api/client'
 import { useToast } from '../../components/Toast'
-import { ComboBox, Progress } from '../../components/ui'
+import { Checkbox, ComboBox, Progress, inputClass } from '../../components/ui'
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, Barcode, Box, Eye, EyeOff, LayoutGrid,
   Image as ImageIcon, LayoutTemplate, Lock, Minus, MousePointer2, MoveVertical,
@@ -205,8 +205,6 @@ const FIELD_BY_KEY: Record<string, keyof SampleRow> = {
 }
 
 const PANEL = 'rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white'
-const INPUT =
-  'w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs outline-none focus:ring-2 focus:ring-nx-blue dark:border-nx-navy-border dark:bg-nx-navy dark:text-white dark:placeholder:text-nx-mist/45'
 const LABEL = 'block text-[11px] text-slate-600 dark:text-nx-mist mb-1'
 const BTN =
   'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:border-nx-navy-border dark:text-nx-mist dark:hover:text-white dark:hover:bg-nx-navy transition disabled:opacity-40'
@@ -619,7 +617,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
           <LayoutTemplate className="w-4 h-4 text-nx-blue" /> گزارش‌ساز صورت‌حساب
         </span>
         <input
-          className={`${INPUT} max-w-[220px]`}
+          className={`${inputClass} max-w-[220px]`}
           value={name}
           onChange={(event) => {
             setName(event.target.value)
@@ -1202,7 +1200,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               </div>
               <div>
                 <label className={LABEL}>برچسب مهر</label>
-                <input className={INPUT} value={design.signature_label} onChange={(event) => mutate((current) => ({ ...current, signature_label: event.target.value }))} />
+                <input className={inputClass} value={design.signature_label} onChange={(event) => mutate((current) => ({ ...current, signature_label: event.target.value }))} />
               </div>
               <div className="rounded-lg border border-slate-200 dark:border-nx-navy-border/70 p-2 text-[10px] leading-5 text-slate-600 dark:text-nx-mist/80">
                 متغیرهای متن: <br />
@@ -1226,7 +1224,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     <label className={LABEL}>{key === 'x' ? 'X (mm)' : key === 'y' ? 'Y (mm)' : key === 'w' ? 'عرض' : 'ارتفاع'}</label>
                     <input
                       type="number"
-                      className={INPUT}
+                      className={inputClass}
                       value={Math.round(selected[key])}
                       onChange={(event) => updateElement(selected.id, { [key]: Number(event.target.value) || 0 })}
                     />
@@ -1240,7 +1238,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     <label className={LABEL}>متن</label>
                     <textarea
                       rows={3}
-                      className={INPUT}
+                      className={inputClass}
                       value={selected.text || ''}
                       onChange={(event) => updateElement(selected.id, { text: event.target.value }, false)}
                     />
@@ -1248,7 +1246,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className={LABEL}>اندازه (pt)</label>
-                      <input type="number" className={INPUT} value={selected.size || 11} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
+                      <input type="number" className={inputClass} value={selected.size || 11} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
                     </div>
                     <div>
                       <label className={LABEL}>رنگ متن</label>
@@ -1276,10 +1274,10 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 dark:text-nx-mist">
                     <label className="flex items-center gap-1.5">
-                      <input type="checkbox" checked={!!selected.box} onChange={(event) => updateElement(selected.id, { box: event.target.checked })} className="accent-nx-blue" /> کادر رنگی
+                      <Checkbox checked={!!selected.box} onCheckedChange={(value) => updateElement(selected.id, { box: value })} /> کادر رنگی
                     </label>
                     <label className="flex items-center gap-1.5">
-                      <input type="checkbox" checked={!!selected.border} onChange={(event) => updateElement(selected.id, { border: event.target.checked })} className="accent-nx-blue" /> حاشیه
+                      <Checkbox checked={!!selected.border} onCheckedChange={(value) => updateElement(selected.id, { border: value })} /> حاشیه
                     </label>
                   </div>
                   {selected.box && (
@@ -1296,30 +1294,30 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className={LABEL}>سطر در صفحه</label>
-                      <input type="number" min={1} max={20} className={INPUT} value={selected.rows_per_page || 8} onChange={(event) => updateElement(selected.id, { rows_per_page: Math.max(1, Math.min(20, Number(event.target.value) || 8)) })} />
+                      <input type="number" min={1} max={20} className={inputClass} value={selected.rows_per_page || 8} onChange={(event) => updateElement(selected.id, { rows_per_page: Math.max(1, Math.min(20, Number(event.target.value) || 8)) })} />
                     </div>
                     <div>
                       <label className={LABEL}>اندازه فونت</label>
-                      <input type="number" className={INPUT} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
+                      <input type="number" className={inputClass} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-nx-mist">
-                    <input type="checkbox" checked={!!selected.show_page_totals} onChange={(event) => updateElement(selected.id, { show_page_totals: event.target.checked })} className="accent-nx-blue" /> جمع هر صفحه
+                    <Checkbox checked={!!selected.show_page_totals} onCheckedChange={(value) => updateElement(selected.id, { show_page_totals: value })} /> جمع هر صفحه
                   </label>
                   <div>
                     <label className={LABEL}>ستون‌ها (برچسب · عرض ٪)</label>
                     <div className="space-y-1.5">
                       {(selected.columns || []).map((column) => (
                         <div key={column.key} className="flex items-center gap-1">
-                          <input type="checkbox" checked={column.visible} onChange={(event) => updateElement(selected.id, { columns: (selected.columns || []).map((item) => item.key === column.key ? { ...item, visible: event.target.checked } : item) })} className="accent-nx-blue" />
+                          <Checkbox checked={column.visible} onCheckedChange={(value) => updateElement(selected.id, { columns: (selected.columns || []).map((item) => item.key === column.key ? { ...item, visible: value } : item) })} />
                           <input
-                            className={`${INPUT} flex-1`}
+                            className={`${inputClass} flex-1`}
                             value={column.label}
                             onChange={(event) => updateElement(selected.id, { columns: (selected.columns || []).map((item) => item.key === column.key ? { ...item, label: event.target.value } : item) }, false)}
                           />
                           <input
                             type="number"
-                            className={`${INPUT} w-14`}
+                            className={`${inputClass} max-w-14`}
                             value={column.width}
                             onChange={(event) => updateElement(selected.id, { columns: (selected.columns || []).map((item) => item.key === column.key ? { ...item, width: Math.max(3, Math.min(60, Number(event.target.value) || 10)) } : item) })}
                           />
@@ -1338,7 +1336,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   </div>
                   <div>
                     <label className={LABEL}>ضخامت (mm)</label>
-                    <input type="number" step="0.1" min={0.1} max={3} className={INPUT} value={selected.thickness || 0.4} onChange={(event) => updateElement(selected.id, { thickness: Number(event.target.value) || 0.4 })} />
+                    <input type="number" step="0.1" min={0.1} max={3} className={inputClass} value={selected.thickness || 0.4} onChange={(event) => updateElement(selected.id, { thickness: Number(event.target.value) || 0.4 })} />
                   </div>
                   {selected.type === 'rect' && (
                     <div className="col-span-2">
@@ -1355,7 +1353,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               {(selected.type === 'qr' || selected.type === 'barcode') && (
                 <div>
                   <label className={LABEL}>مقدار (می‌تواند متغیر داشته باشد)</label>
-                  <input className={INPUT} dir="ltr" value={selected.data || ''} onChange={(event) => updateElement(selected.id, { data: event.target.value }, false)} />
+                  <input className={inputClass} dir="ltr" value={selected.data || ''} onChange={(event) => updateElement(selected.id, { data: event.target.value }, false)} />
                   <p className="mt-1 text-[10px] text-slate-500 dark:text-nx-mist/60">مثال: {'{number}'} یا {'{buyer_name}'}</p>
                 </div>
               )}
@@ -1378,15 +1376,15 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   </div>
                   <div>
                     <label className={LABEL}>عنوان قاب</label>
-                    <input className={INPUT} value={selected.title || ''} onChange={(event) => updateElement(selected.id, { title: event.target.value }, false)} />
+                    <input className={inputClass} value={selected.title || ''} onChange={(event) => updateElement(selected.id, { title: event.target.value }, false)} />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className={LABEL}>ضخامت (mm)</label>
-                      <input type="number" step="0.1" min={0.1} max={2} className={INPUT} value={selected.thickness || 0.3} onChange={(event) => updateElement(selected.id, { thickness: Number(event.target.value) || 0.3 })} />
+                      <input type="number" step="0.1" min={0.1} max={2} className={inputClass} value={selected.thickness || 0.3} onChange={(event) => updateElement(selected.id, { thickness: Number(event.target.value) || 0.3 })} />
                     </div>
                     <label className="mt-4 flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-nx-mist">
-                      <input type="checkbox" checked={selected.border !== false} onChange={(event) => updateElement(selected.id, { border: event.target.checked })} className="accent-nx-blue" /> خط‌چین
+                      <Checkbox checked={selected.border !== false} onCheckedChange={(value) => updateElement(selected.id, { border: value })} /> خط‌چین
                     </label>
                   </div>
                   <div>
@@ -1403,17 +1401,17 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 <>
                   <div>
                     <label className={LABEL}>قالب هر سطر</label>
-                    <textarea rows={3} className={`${INPUT} resize-y`} value={selected.template || ''} onChange={(event) => updateElement(selected.id, { template: event.target.value }, false)} />
+                    <textarea rows={3} className={`${inputClass} resize-y`} value={selected.template || ''} onChange={(event) => updateElement(selected.id, { template: event.target.value }, false)} />
                     <p className="mt-1 text-[10px] text-nx-mist/60">مثال: {'{passenger}'} — {'{debt}'} ریال</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className={LABEL}>حداکثر سطر</label>
-                      <input type="number" min={1} max={20} className={INPUT} value={selected.max_rows || 6} onChange={(event) => updateElement(selected.id, { max_rows: Math.max(1, Math.min(20, Number(event.target.value) || 6)) })} />
+                      <input type="number" min={1} max={20} className={inputClass} value={selected.max_rows || 6} onChange={(event) => updateElement(selected.id, { max_rows: Math.max(1, Math.min(20, Number(event.target.value) || 6)) })} />
                     </div>
                     <div>
                       <label className={LABEL}>اندازه فونت</label>
-                      <input type="number" min={6} max={20} className={INPUT} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
+                      <input type="number" min={6} max={20} className={inputClass} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
                     </div>
                   </div>
                 </>
@@ -1423,24 +1421,24 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 <>
                   <div>
                     <label className={LABEL}>متن هر برچسب</label>
-                    <textarea rows={2} className={`${INPUT} resize-y`} value={selected.template || ''} onChange={(event) => updateElement(selected.id, { template: event.target.value }, false)} />
+                    <textarea rows={2} className={`${inputClass} resize-y`} value={selected.template || ''} onChange={(event) => updateElement(selected.id, { template: event.target.value }, false)} />
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
                       <label className={LABEL}>ستون</label>
-                      <input type="number" min={1} max={6} className={INPUT} value={selected.cols || 2} onChange={(event) => updateElement(selected.id, { cols: Math.max(1, Math.min(6, Number(event.target.value) || 2)) })} />
+                      <input type="number" min={1} max={6} className={inputClass} value={selected.cols || 2} onChange={(event) => updateElement(selected.id, { cols: Math.max(1, Math.min(6, Number(event.target.value) || 2)) })} />
                     </div>
                     <div>
                       <label className={LABEL}>سطر</label>
-                      <input type="number" min={1} max={12} className={INPUT} value={selected.rows || 4} onChange={(event) => updateElement(selected.id, { rows: Math.max(1, Math.min(12, Number(event.target.value) || 4)) })} />
+                      <input type="number" min={1} max={12} className={inputClass} value={selected.rows || 4} onChange={(event) => updateElement(selected.id, { rows: Math.max(1, Math.min(12, Number(event.target.value) || 4)) })} />
                     </div>
                     <div>
                       <label className={LABEL}>فونت</label>
-                      <input type="number" min={6} max={20} className={INPUT} value={selected.size || 9} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 9 })} />
+                      <input type="number" min={6} max={20} className={inputClass} value={selected.size || 9} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 9 })} />
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5 text-[11px] text-nx-mist">
-                    <input type="checkbox" checked={selected.border !== false} onChange={(event) => updateElement(selected.id, { border: event.target.checked })} className="accent-nx-blue" /> حاشیه برچسب‌ها
+                    <Checkbox checked={selected.border !== false} onCheckedChange={(value) => updateElement(selected.id, { border: value })} /> حاشیه برچسب‌ها
                   </label>
                 </>
               )}
@@ -1463,11 +1461,11 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   </div>
                   <div>
                     <label className={LABEL}>عنوان</label>
-                    <input className={INPUT} value={selected.title || ''} onChange={(event) => updateElement(selected.id, { title: event.target.value }, false)} />
+                    <input className={inputClass} value={selected.title || ''} onChange={(event) => updateElement(selected.id, { title: event.target.value }, false)} />
                   </div>
                   <div>
                     <label className={LABEL}>اندازه فونت</label>
-                    <input type="number" min={6} max={20} className={INPUT} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
+                    <input type="number" min={6} max={20} className={inputClass} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
                   </div>
                 </>
               )}
@@ -1479,7 +1477,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               )}
 
               <label className="flex items-center gap-1.5 text-[11px] text-nx-mist">
-                <input type="checkbox" checked={selected.show} onChange={(event) => updateElement(selected.id, { show: event.target.checked })} className="accent-nx-blue" /> نمایش در PDF
+                <Checkbox checked={selected.show} onCheckedChange={(value) => updateElement(selected.id, { show: value })} /> نمایش در PDF
               </label>
             </div>
           )}

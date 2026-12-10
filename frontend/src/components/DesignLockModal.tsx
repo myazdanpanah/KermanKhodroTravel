@@ -5,6 +5,7 @@ import { useToast } from './Toast'
 import api from '../api/client'
 import { confirmAction } from './ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
+import { inputClass } from './ui'
 
 interface DesignLockModalProps {
   isOpen: boolean
@@ -224,7 +225,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="رمز قفل را وارد کنید..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-nx-navy-light border border-slate-300 dark:border-slate-700 rounded-xl text-nx-navy dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-nx-blue"
+                    className={inputClass}
                     autoFocus
                   />
                   <button
@@ -307,7 +308,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="رمز فعلی..."
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-nx-navy-light border border-slate-300 dark:border-slate-700 rounded-xl"
+                      className={inputClass}
                     />
                   </div>
                   <div>
@@ -319,7 +320,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="رمز جدید..."
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-nx-navy-light border border-slate-300 dark:border-slate-700 rounded-xl"
+                      className={inputClass}
                     />
                   </div>
                   <div>
@@ -331,7 +332,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="تکرار رمز جدید..."
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-nx-navy-light border border-slate-300 dark:border-slate-700 rounded-xl"
+                      className={inputClass}
                     />
                   </div>
                   <div className="flex gap-2 pt-2">
@@ -375,7 +376,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="رمز دلخواه را وارد کنید..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-nx-navy-light border border-slate-300 dark:border-slate-700 rounded-xl text-nx-navy dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-nx-blue"
+                    className={inputClass}
                     autoFocus
                   />
                   <button
@@ -397,7 +398,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="تکرار رمز..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-nx-navy-light border border-slate-300 dark:border-slate-700 rounded-xl text-nx-navy dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-nx-blue"
+                  className={inputClass}
                 />
               </div>
 

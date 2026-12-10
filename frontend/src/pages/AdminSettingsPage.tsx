@@ -9,7 +9,7 @@ import {
 import { ALL_ROLES, ROLE_MAP } from '../utils/roles'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, Button, Dialog, SegmentedTabs, inputClass } from '../components/ui'
+import { Select, Button, Checkbox, Dialog, SegmentedTabs, inputClass } from '../components/ui'
 
 interface User {
   id: number
@@ -862,28 +862,28 @@ export default function AdminSettingsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">شرکت</label>
-                    <Select value={form.company || ''} onChange={(e) => setForm({ ...form, company: Number(e.target.value) || null, division: null, team: null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                    <Select value={form.company || ''} onChange={(e) => setForm({ ...form, company: Number(e.target.value) || null, division: null, team: null })} className="min-w-0">
                       <option value="">بدون شرکت</option>
                       {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </Select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">واحد</label>
-                    <Select value={form.division || ''} onChange={(e) => setForm({ ...form, division: Number(e.target.value) || null, team: null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" disabled={!form.company}>
+                    <Select value={form.division || ''} onChange={(e) => setForm({ ...form, division: Number(e.target.value) || null, team: null })} className="min-w-0" disabled={!form.company}>
                       <option value="">بدون واحد</option>
                       {filteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </Select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">تیم</label>
-                    <Select value={form.team || ''} onChange={(e) => setForm({ ...form, team: Number(e.target.value) || null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" disabled={!form.division}>
+                    <Select value={form.team || ''} onChange={(e) => setForm({ ...form, team: Number(e.target.value) || null })} className="min-w-0" disabled={!form.division}>
                       <option value="">بدون تیم</option>
                       {filteredTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </Select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">گزارش‌دهی به</label>
-                    <Select value={form.reports_to || ''} onChange={(e) => setForm({ ...form, reports_to: Number(e.target.value) || null })} className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                    <Select value={form.reports_to || ''} onChange={(e) => setForm({ ...form, reports_to: Number(e.target.value) || null })} className="min-w-0">
                       <option value="">بدون مدیر</option>
                       {allUsers.filter((u) => u.id !== editingUser?.id).map((u) => (
                         <option key={u.id} value={u.id}>{u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username}</option>
@@ -918,13 +918,11 @@ export default function AdminSettingsPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                   {PERMISSION_ITEMS.map((item) => (
                     <label key={item.key} className="flex items-center gap-2 text-xs text-nx-navy dark:text-nx-mist cursor-pointer select-none">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={Boolean(form.permissions?.[item.key])}
-                        onChange={(e) =>
-                          setForm({ ...form, permissions: { ...form.permissions, [item.key]: e.target.checked } })
+                        onCheckedChange={(value) =>
+                          setForm({ ...form, permissions: { ...form.permissions, [item.key]: value } })
                         }
-                        className="w-4 h-4 rounded border-nx-muted text-nx-blue focus:ring-nx-blue"
                       />
                       {item.label}
                     </label>

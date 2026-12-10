@@ -5,7 +5,7 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { ArrowRight, UserPlus, Trash2, Pencil, X, Shield, Filter, Eye, ChevronDown, ChevronUp, Users, Check } from 'lucide-react'
 import ThemeToggle from '../components/ThemeToggle'
-import { Select } from '../components/ui'
+import { Checkbox, Select, inputClass } from '../components/ui'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 
@@ -550,11 +550,9 @@ export default function DashboardAssignPage() {
                         key={page.id}
                         className="flex items-center gap-3 p-3 rounded-xl border border-nx-border hover:bg-white cursor-pointer transition"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={form.visible_pages.includes(page.id)}
-                          onChange={() => togglePageVisibility(page.id)}
-                          className="w-4 h-4 text-nx-teal rounded border-nx-mist focus:ring-nx-teal"
+                          onCheckedChange={() => togglePageVisibility(page.id)}
                         />
                         <div>
                           <span className="text-sm font-medium text-nx-navy">{page.name}</span>
@@ -589,7 +587,7 @@ export default function DashboardAssignPage() {
                           value={filter.col}
                           onChange={(e) => updateDataFilter(index, 'col', e.target.value)}
                           placeholder="نام ستون"
-                          className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none"
+                          className={`${inputClass} flex-1`}
                         />
                         <div className="w-40 shrink-0">
                           <Select
@@ -608,7 +606,7 @@ export default function DashboardAssignPage() {
                           value={filter.val}
                           onChange={(e) => updateDataFilter(index, 'val', e.target.value)}
                           placeholder="مقدار"
-                          className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none"
+                          className={`${inputClass} flex-1`}
                         />
                         <button
                           onClick={() => removeDataFilter(index)}
@@ -651,7 +649,7 @@ export default function DashboardAssignPage() {
                   onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                   rows={3}
                   placeholder="توضیحات درباره این تخصیص..."
-                  className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-teal focus:border-transparent outline-none resize-none"
+                  className={`${inputClass} resize-none`}
                 />
               </div>
             </div>
@@ -738,20 +736,20 @@ export default function DashboardAssignPage() {
                   <div className="space-y-2 mb-3">
                     {bulkForm.data_filters.map((f, idx) => (
                       <div key={idx} className="flex items-center gap-2">
-                        <input type="text" value={f.col} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], col: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="ستون" className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm outline-none" />
+                        <input type="text" value={f.col} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], col: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="ستون" className={`${inputClass} flex-1`} />
                         <div className="w-36 shrink-0">
                           <Select size="sm" ariaLabel="عملگر فیلتر" value={f.op} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], op: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }}>
                             {FILTER_OPERATORS.map((op) => <option key={op.value} value={op.value}>{op.label}</option>)}
                           </Select>
                         </div>
-                        <input type="text" value={f.val} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], val: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="مقدار" className="flex-1 px-3 py-2 rounded-lg border border-nx-mist text-sm outline-none" />
+                        <input type="text" value={f.val} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], val: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="مقدار" className={`${inputClass} flex-1`} />
                         <button onClick={() => setBulkForm({ ...bulkForm, data_filters: bulkForm.data_filters.filter((_, i) => i !== idx) })} className="p-2 text-nx-mist hover:text-nx-danger-500"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     ))}
                   </div>
                 )}
                 <label className="block text-xs font-medium text-nx-navy mb-1">یادداشت</label>
-                <input type="text" value={bulkForm.notes} onChange={(e) => setBulkForm({ ...bulkForm, notes: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist text-sm focus:ring-2 focus:ring-nx-blue outline-none" placeholder="اختیاری..." />
+                <input type="text" value={bulkForm.notes} onChange={(e) => setBulkForm({ ...bulkForm, notes: e.target.value })} className={inputClass} placeholder="اختیاری..." />
               </div>
             </div>
             <div className="px-6 py-4 border-t border-nx-border flex items-center justify-end gap-3">

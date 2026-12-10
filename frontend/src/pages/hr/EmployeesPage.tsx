@@ -7,7 +7,7 @@ import { hrApi, Employee } from '../../api/hr';
 import { useToast } from '../../components/Toast';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select, Spinner, SearchInput } from '../../components/ui'
+import { Select, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal' },
@@ -71,14 +71,14 @@ export default function EmployeesPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">نام خانوادگی *</label><input type="text" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">شماره کارمندی *</label><input type="text" value={form.employee_id} onChange={e => setForm({ ...form, employee_id: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">سمت</label><input type="text" value={form.position} onChange={e => setForm({ ...form, position: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">تلفن</label><input type="text" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">ایمیل</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">حقوق پایه</label><input type="number" value={form.base_salary} onChange={e => setForm({ ...form, base_salary: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">تاریخ استخدام</label><input type="date" value={form.hire_date} onChange={e => setForm({ ...form, hire_date: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">نام خانوادگی *</label><input type="text" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">شماره کارمندی *</label><input type="text" value={form.employee_id} onChange={e => setForm({ ...form, employee_id: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">سمت</label><input type="text" value={form.position} onChange={e => setForm({ ...form, position: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">تلفن</label><input type="text" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">ایمیل</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">حقوق پایه</label><input type="number" value={form.base_salary} onChange={e => setForm({ ...form, base_salary: Number(e.target.value) })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">تاریخ استخدام</label><input type="date" value={form.hire_date} onChange={e => setForm({ ...form, hire_date: e.target.value })} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
             <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>

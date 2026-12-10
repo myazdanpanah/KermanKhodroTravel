@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Tag } from 'lucide-react';
 import { hrApi, LeaveType } from '../../api/hr';
 import { useToast } from '../../components/Toast';
-import { Spinner, SearchInput } from '../../components/ui'
+import { Checkbox, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 export default function LeaveTypesPage() {
   const { toast } = useToast();
@@ -54,22 +54,21 @@ export default function LeaveTypesPage() {
             <div>
               <label className="block text-xs text-nx-mist mb-1">نام *</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-xs text-nx-mist mb-1">کد *</label>
               <input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-xs text-nx-mist mb-1">روزهای پیش‌فرض</label>
               <input type="number" value={form.default_days} onChange={e => setForm({ ...form, default_days: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-2 px-3 py-2">
-                <input type="checkbox" checked={form.is_paid} onChange={e => setForm({ ...form, is_paid: e.target.checked })}
-                  className="rounded border-nx-mist text-nx-blue" />
+                <Checkbox checked={form.is_paid} onCheckedChange={(value) => setForm({ ...form, is_paid: value })} />
                 <span className="text-sm text-nx-navy dark:text-nx-mist">مرخصی استحقاقی</span>
               </label>
             </div>

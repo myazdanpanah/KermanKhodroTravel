@@ -19,7 +19,7 @@ import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, Button, Dialog, SegmentedTabs } from '../components/ui'
+import { Select, Button, Dialog, SegmentedTabs, inputClass } from '../components/ui'
 
 // ─── Module Management ────────────────────────────────────────────
 
@@ -465,15 +465,15 @@ function OrganizationTab() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام *</label>
-                <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none" />
+                <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">توضیحات</label>
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none resize-none" />
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className={`${inputClass} resize-none`} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">مدیر</label>
-                <Select value={form.manager || ''} onChange={(e) => setForm({ ...form, manager: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none">
+                <Select value={form.manager || ''} onChange={(e) => setForm({ ...form, manager: Number(e.target.value) })} className="min-w-0">
                   <option value="">انتخاب مدیر...</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>{u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username} (@{u.username})</option>
@@ -576,7 +576,7 @@ function BrandingTab() {
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
             placeholder="مثلاً: کرمان خودرو"
-            className="w-full max-w-md px-4 py-2.5 rounded-nx-btn border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-nx-blue outline-none transition"
+            className={`${inputClass} max-w-md`}
           />
           <p className="text-xs text-slate-500 dark:text-nx-mist/80 mt-1.5">
             این نام در هدر سیستم، تب‌های مرورگر و به عنوان نام اپلیکیشن در هنگام افزودن به صفحه اصلی آیفون (Home Screen) نمایش داده می‌شود.

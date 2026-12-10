@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Plus, TrendingUp } from 'lucide-react';
 import { hrApi, PerformanceEvaluation } from '../../api/hr';
 import { useToast } from '../../components/Toast';
-import { Spinner, SearchInput } from '../../components/ui'
+import { Spinner, SearchInput, inputClass } from '../../components/ui'
 
 export default function EvaluationsPage() {
   const { toast } = useToast();
@@ -52,9 +52,9 @@ export default function EvaluationsPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">شناسه کارمند *</label><input type="number" value={form.employee_id || ''} onChange={e => setForm({ ...form, employee_id: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">دوره ارزیابی *</label><input type="text" value={form.period_label} onChange={e => setForm({ ...form, period_label: e.target.value })} placeholder="Q1 2026" className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">تاریخ</label><input type="date" value={form.evaluation_date} onChange={e => setForm({ ...form, evaluation_date: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">شناسه کارمند *</label><input type="number" value={form.employee_id || ''} onChange={e => setForm({ ...form, employee_id: Number(e.target.value) })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">دوره ارزیابی *</label><input type="text" value={form.period_label} onChange={e => setForm({ ...form, period_label: e.target.value })} placeholder="Q1 2026" className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-mist mb-1">تاریخ</label><input type="date" value={form.evaluation_date} onChange={e => setForm({ ...form, evaluation_date: e.target.value })} className={inputClass} /></div>
             {[
               { key: 'productivity_score', label: ' بهره‌وری' },
               { key: 'quality_score', label: 'کیفیت' },
@@ -62,9 +62,9 @@ export default function EvaluationsPage() {
               { key: 'initiative_score', label: 'ابتکار' },
               { key: 'communication_score', label: 'ارتباطات' },
             ].map(({ key, label }) => (
-              <div key={key}><label className="block text-xs text-nx-mist mb-1">{label} (1-5)</label><input type="number" min={1} max={5} value={(form as any)[key]} onChange={e => setForm({ ...form, [key]: Number(e.target.value) })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+              <div key={key}><label className="block text-xs text-nx-mist mb-1">{label} (1-5)</label><input type="number" min={1} max={5} value={(form as any)[key]} onChange={e => setForm({ ...form, [key]: Number(e.target.value) })} className={inputClass} /></div>
             ))}
-            <div className="md:col-span-3"><label className="block text-xs text-nx-mist mb-1">نظرات</label><textarea value={form.comments} onChange={e => setForm({ ...form, comments: e.target.value })} rows={2} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" /></div>
+            <div className="md:col-span-3"><label className="block text-xs text-nx-mist mb-1">نظرات</label><textarea value={form.comments} onChange={e => setForm({ ...form, comments: e.target.value })} rows={2} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
             <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>

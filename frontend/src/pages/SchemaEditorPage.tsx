@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select } from '../components/ui'
+import { Select, inputClass } from '../components/ui'
 
 interface SchemaColumn {
   name: string
@@ -150,12 +150,12 @@ export default function SchemaEditorPage() {
                 placeholder="نام ستون"
                 value={newCol.name}
                 onChange={(e) => setNewCol({ ...newCol, name: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue"
+                className={inputClass}
               />
               <Select
                 value={newCol.type}
                 onChange={(e) => setNewCol({ ...newCol, type: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue"
+                className={inputClass}
               >
                 {PG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </Select>
@@ -163,7 +163,7 @@ export default function SchemaEditorPage() {
                 placeholder="مقدار پیش‌فرض (اختیاری)"
                 value={newCol.default}
                 onChange={(e) => setNewCol({ ...newCol, default: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue"
+                className={inputClass}
               />
               <div className="flex items-center gap-2">
                 <button onClick={handleAdd} className="px-4 py-2 text-sm bg-nx-blue text-white rounded-lg hover:bg-nx-blue transition">

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { ssoApi, type SSOProvider, type SSOLoginAttempt, type SSOUserMapping } from '../../api/sso'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select, Spinner, Button, Dialog, SegmentedTabs, Switch } from '../../components/ui'
+import { Select, Spinner, Button, Dialog, SegmentedTabs, Switch, inputClass } from '../../components/ui'
 
 // ─── Types ──────────────────────────────────────────────────────
 type Tab = 'providers' | 'audit' | 'mappings' | 'settings'
@@ -188,7 +188,7 @@ function ProviderFormModal({
                 <input
                   value={form.name || ''}
                   onChange={e => update('name', e.target.value)}
-                  className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent"
+                  className={inputClass}
                   placeholder="e.g. Okta Production"
                 />
               </div>
@@ -197,7 +197,7 @@ function ProviderFormModal({
                 <Select
                   value={form.protocol}
                   onChange={e => update('protocol', e.target.value)}
-                  className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm focus:ring-2 focus:ring-nx-blue"
+                  className="min-w-0"
                 >
                   <option value="oidc">OpenID Connect (OIDC)</option>
                   <option value="saml">SAML 2.0</option>
@@ -208,7 +208,7 @@ function ProviderFormModal({
                 <input
                   value={form.description || ''}
                   onChange={e => update('description', e.target.value)}
-                  className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                  className={inputClass}
                   placeholder="Optional description"
                 />
               </div>
@@ -225,7 +225,7 @@ function ProviderFormModal({
                   <input
                     value={form.oidc_discovery_url || ''}
                     onChange={e => update('oidc_discovery_url', e.target.value)}
-                    className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                    className={`${inputClass} font-mono`}
                     placeholder="https://your-idp.com/.well-known/openid-configuration"
                   />
                 </div>
@@ -235,7 +235,7 @@ function ProviderFormModal({
                     <input
                       value={form.oidc_client_id || ''}
                       onChange={e => update('oidc_client_id', e.target.value)}
-                      className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                      className={`${inputClass} font-mono`}
                     />
                   </div>
                   <div>
@@ -244,7 +244,7 @@ function ProviderFormModal({
                       type="password"
                       value={form.oidc_client_secret || ''}
                       onChange={e => update('oidc_client_secret', e.target.value)}
-                      className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                      className={`${inputClass} font-mono`}
                     />
                   </div>
                 </div>
@@ -253,7 +253,7 @@ function ProviderFormModal({
                   <input
                     value={scopesInput}
                     onChange={e => setScopesInput(e.target.value)}
-                    className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                    className={inputClass}
                     placeholder="openid, email, profile"
                   />
                 </div>
@@ -272,7 +272,7 @@ function ProviderFormModal({
                     <input
                       value={form.saml_entity_id || ''}
                       onChange={e => update('saml_entity_id', e.target.value)}
-                      className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                      className={`${inputClass} font-mono`}
                       placeholder="https://your-app.com/saml/metadata"
                     />
                   </div>
@@ -281,7 +281,7 @@ function ProviderFormModal({
                     <input
                       value={form.saml_sso_url || ''}
                       onChange={e => update('saml_sso_url', e.target.value)}
-                      className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                      className={`${inputClass} font-mono`}
                       placeholder="https://your-idp.com/sso/saml"
                     />
                   </div>
@@ -291,7 +291,7 @@ function ProviderFormModal({
                   <input
                     value={form.saml_metadata_url || ''}
                     onChange={e => update('saml_metadata_url', e.target.value)}
-                    className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                    className={`${inputClass} font-mono`}
                   />
                 </div>
                 <div>
@@ -300,7 +300,7 @@ function ProviderFormModal({
                     value={form.saml_certificate || ''}
                     onChange={e => update('saml_certificate', e.target.value)}
                     rows={4}
-                    className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm font-mono"
+                    className={`${inputClass} font-mono`}
                     placeholder="-----BEGIN CERTIFICATE-----"
                   />
                 </div>
@@ -328,7 +328,7 @@ function ProviderFormModal({
                 <input
                   value={domainsInput}
                   onChange={e => setDomainsInput(e.target.value)}
-                  className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                  className={inputClass}
                   placeholder="acme.com, example.org"
                 />
               </div>

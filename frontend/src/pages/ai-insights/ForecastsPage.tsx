@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { aiApi, type Forecast } from '../../api/aiInsights'
 import { useToast } from '../../components/Toast'
 import { TrendingUp, Plus, BarChart3 } from 'lucide-react'
-import { Select, Spinner } from '../../components/ui'
+import { Select, Spinner, inputClass } from '../../components/ui'
 
 export default function ForecastsPage() {
   const { toast } = useToast()
@@ -68,7 +68,7 @@ export default function ForecastsPage() {
             <div>
               <label className="block text-sm text-slate-600 dark:text-slate-200 mb-1">Module</label>
               <Select value={form.module} onChange={(e) => setForm({ ...form, module: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm">
+                className={inputClass}>
                 <option value="finance">Finance</option>
                 <option value="sales">Sales</option>
                 <option value="manufacturing">Manufacturing</option>
@@ -78,7 +78,7 @@ export default function ForecastsPage() {
             <div>
               <label className="block text-sm text-slate-600 dark:text-slate-200 mb-1">Metric</label>
               <Select value={form.metric_name} onChange={(e) => setForm({ ...form, metric_name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm">
+                className={inputClass}>
                 <option value="revenue">Revenue</option>
                 <option value="orders">Orders</option>
                 <option value="cost">Cost</option>
@@ -87,7 +87,7 @@ export default function ForecastsPage() {
             <div>
               <label className="block text-sm text-slate-600 dark:text-slate-200 mb-1">Periods (days)</label>
               <input type="number" value={form.periods} onChange={(e) => setForm({ ...form, periods: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy text-sm" />
+                className={inputClass} />
             </div>
           </div>
           <div className="flex gap-3 mt-4">

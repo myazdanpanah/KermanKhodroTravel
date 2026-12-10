@@ -1,4 +1,4 @@
-import { Button, Dialog, FilterTabs } from '../../components/ui'
+import { Button, Dialog, FilterTabs, inputClass } from '../../components/ui'
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BellRing, Link2, Plus, Trash2, X, Clock, CheckCircle2 } from 'lucide-react';
@@ -259,7 +259,7 @@ export default function RemindersPage() {
                 <input
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+                  className={`mt-1 ${inputClass}`}
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -276,7 +276,7 @@ export default function RemindersPage() {
                     type="time"
                     value={form.time}
                     onChange={(e) => setForm({ ...form, time: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+                    className={`mt-1 ${inputClass}`}
                   />
                 </label>
               </div>
@@ -322,7 +322,7 @@ export default function RemindersPage() {
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+                  className={`mt-1 ${inputClass}`}
                 />
               </label>
         </form>

@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { Modal } from 'glisse'
-import { Button } from './ui'
+import { Button, inputClass } from './ui'
 
 export interface ConfirmInputOptions {
   /** Small caption above the field; keep it a noun phrase. */
@@ -191,7 +191,7 @@ export function ConfirmDialog({
                 }
               }}
               placeholder={input.placeholder}
-              className="w-full rounded-lg border border-nx-border bg-white px-3 py-2 text-base text-nx-navy outline-none focus:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+              className={inputClass}
             />
           </label>
         )}

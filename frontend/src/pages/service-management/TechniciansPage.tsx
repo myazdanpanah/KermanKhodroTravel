@@ -9,7 +9,7 @@ import { Plus, Users, Trash2, Star } from 'lucide-react';
 import { serviceManagementApi, Technician } from '../../api/serviceManagement';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Spinner, SearchInput } from '../../components/ui'
+import { Spinner, SearchInput, inputClass } from '../../components/ui'
 
 export default function TechniciansPage() {
   const { toast } = useToast();
@@ -82,7 +82,7 @@ export default function TechniciansPage() {
                 type="text"
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                className={inputClass}
               />
             </div>
             <div>
@@ -91,7 +91,7 @@ export default function TechniciansPage() {
                 type="text"
                 value={form.employee_id}
                 onChange={e => setForm({ ...form, employee_id: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                className={inputClass}
               />
             </div>
             <div>
@@ -100,7 +100,7 @@ export default function TechniciansPage() {
                 type="text"
                 value={form.department}
                 onChange={e => setForm({ ...form, department: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                className={inputClass}
               />
             </div>
             <div>
@@ -109,7 +109,7 @@ export default function TechniciansPage() {
                 type="text"
                 value={form.phone}
                 onChange={e => setForm({ ...form, phone: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                className={inputClass}
               />
             </div>
             <div>
@@ -119,7 +119,7 @@ export default function TechniciansPage() {
                 value={form.skills}
                 onChange={e => setForm({ ...form, skills: e.target.value })}
                 placeholder="الکتریکی, مکانیک"
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                className={inputClass}
               />
             </div>
             <div>
@@ -128,7 +128,7 @@ export default function TechniciansPage() {
                 type="number"
                 value={form.hourly_rate}
                 onChange={e => setForm({ ...form, hourly_rate: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm"
+                className={inputClass}
               />
             </div>
           </div>

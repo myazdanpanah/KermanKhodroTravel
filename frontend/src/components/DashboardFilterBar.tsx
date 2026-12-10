@@ -3,7 +3,7 @@ import { useDashboardStore, controlFiltersToQuery, type DashboardFilterControl }
 import { X, Plus, Filter, ChevronDown, ChevronUp, Calendar, Search, CheckSquare, Sliders, Trash2, Shield, RotateCcw } from 'lucide-react'
 import api from '../api/client'
 import { useAuthStore } from '../store/authStore'
-import { SearchInput, Select, inputClass } from './ui'
+import { Checkbox, SearchInput, Select, Slider, inputClass } from './ui'
 
 interface Dataset {
   id: number
@@ -342,14 +342,13 @@ export default function DashboardFilterBar() {
                       <div className="text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">دسترسی فیلتر:</div>
                       {FILTER_ROLE_OPTIONS.map((r) => (
                         <label key={r.value} className="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-white dark:hover:bg-nx-navy cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={!control.allowedRoles || control.allowedRoles.length === 0 || control.allowedRoles.includes(r.value)}
-                            onChange={(e) => {
+                            onCheckedChange={(value) => {
                               const current = control.allowedRoles || []
                               const allRoles = FILTER_ROLE_OPTIONS.map((x) => x.value)
                               let newRoles: string[]
-                              if (e.target.checked) {
+                              if (value) {
                                 newRoles = [...current, r.value]
                                 if (newRoles.length === allRoles.length) newRoles = []
                               } else {
@@ -357,7 +356,6 @@ export default function DashboardFilterBar() {
                               }
                               updateFilterControl(control.id, { allowedRoles: newRoles })
                             }}
-                            className="w-3 h-3 text-nx-blue rounded border-nx-mist dark:border-nx-muted focus:ring-nx-blue"
                           />
                           <span className="text-[10px] text-nx-muted dark:text-nx-mist">{r.label}</span>
                         </label>
@@ -427,7 +425,7 @@ export default function DashboardFilterBar() {
                   value={newControlLabel}
                   onChange={(e) => setNewControlLabel(e.target.value)}
                   placeholder="برچسب (اختیاری)"
-                  className="w-full px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                  className={inputClass}
                 />
 
                 {/* Filter access control */}
@@ -563,16 +561,14 @@ function FilterControlWidget({
         <div className="max-h-32 overflow-y-auto border border-nx-mist dark:border-nx-muted rounded-lg p-1.5 space-y-0.5">
           {(control.options || []).map((opt) => (
             <label key={opt} className="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-white dark:hover:bg-nx-navy cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selected.includes(opt)}
-                onChange={(e) => {
-                  const next: string[] = e.target.checked
+                onCheckedChange={(value) => {
+                  const next: string[] = value
                     ? [...selected, opt]
                     : selected.filter((s) => s !== opt)
                   onChange(next.length > 0 ? (next as string[]) : null)
                 }}
-                className="w-3 h-3 text-nx-blue rounded border-nx-mist dark:border-nx-muted focus:ring-nx-blue"
               />
               <span className="text-xs text-nx-navy dark:text-nx-mist truncate">{opt}</span>
             </label>
@@ -601,16 +597,16 @@ function FilterControlWidget({
               const v = Number(e.target.value)
               onChange([v, currentMax])
             }}
-            className="w-16 px-1.5 py-1 rounded border border-nx-mist dark:border-nx-muted text-xs text-center focus:ring-1 focus:ring-nx-blue outline-none"
+            className={`${inputClass} max-w-20 px-1.5 py-1 text-center text-xs`}
           />
-          <input
-            type="range"
+          <Slider
+            aria-label={control.label}
             min={min}
             max={max}
             step={control.step || 1}
             value={currentMax}
-            onChange={(e) => onChange([currentMin, Number(e.target.value)])}
-            className="flex-1 accent-nx-blue"
+            onValueChange={(value) => onChange([currentMin, value])}
+            className="flex-1"
           />
           <input
             type="number"
@@ -619,7 +615,7 @@ function FilterControlWidget({
               const v = Number(e.target.value)
               onChange([currentMin, v])
             }}
-            className="w-16 px-1.5 py-1 rounded border border-nx-mist dark:border-nx-muted text-xs text-center focus:ring-1 focus:ring-nx-blue outline-none"
+            className={`${inputClass} max-w-20 px-1.5 py-1 text-center text-xs`}
           />
         </div>
       </div>

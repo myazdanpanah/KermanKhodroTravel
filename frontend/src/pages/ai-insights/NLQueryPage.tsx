@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { aiApi, type NLQuery } from '../../api/aiInsights'
 import { useToast } from '../../components/Toast'
 import { MessageSquare, Send, Clock, CheckCircle, XCircle } from 'lucide-react'
+import { inputClass } from '../../components/ui'
 
 export default function NLQueryPage() {
   const { toast } = useToast()
@@ -66,7 +67,7 @@ export default function NLQueryPage() {
         <div className="flex gap-3">
           <input type="text" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="مثلاً: مجموع فاکتورهای این ماه چقدر است؟"
-            className="flex-1 px-4 py-3 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none transition"
+            className={`${inputClass} flex-1`}
             dir="rtl"
           />
           <button type="submit" disabled={submitting || !query.trim()}

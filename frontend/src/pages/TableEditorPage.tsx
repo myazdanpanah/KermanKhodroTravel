@@ -27,6 +27,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore } from '../store/themeStore'
+import { inputClass } from '../components/ui'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -488,7 +489,7 @@ export default function TableEditorPage() {
                             [col.name]: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 bg-slate-50 dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-nx-blue outline-none"
+                        className={inputClass}
                       />
                     </div>
                   )

@@ -5,6 +5,7 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
+import { inputClass } from '../components/ui'
 
 interface ExternalDb {
   id: number
@@ -123,17 +124,17 @@ export default function ExternalDbPage() {
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <input placeholder="نام" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-teal" />
+                className={inputClass} />
               <input placeholder="هاست" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-teal" />
+                className={inputClass} />
               <input placeholder="پورت" type="number" value={form.port} onChange={(e) => setForm({ ...form, port: parseInt(e.target.value) || 5432 })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-teal" />
+                className={inputClass} />
               <input placeholder="نام دیتابیس" value={form.database} onChange={(e) => setForm({ ...form, database: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-teal" />
+                className={inputClass} />
               <input placeholder="نام کاربری" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-teal" />
+                className={inputClass} />
               <input placeholder="رمز عبور" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-teal" />
+                className={inputClass} />
             </div>
             <div className="flex items-center gap-3">
               <button onClick={handleSave} className="px-4 py-2 text-sm bg-nx-teal text-white rounded-lg hover:bg-nx-teal transition font-medium">

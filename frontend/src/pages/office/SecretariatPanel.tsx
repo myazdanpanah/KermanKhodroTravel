@@ -9,7 +9,7 @@ import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Button, Dialog, Select } from '../../components/ui'
+import { Button, Checkbox, Dialog, Select, inputClass } from '../../components/ui'
 
 const ROLE_LABEL: Record<string, string> = {
   admin: 'مدیر سیستم',
@@ -157,7 +157,7 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
               value={form.pattern}
               onChange={(e) => setForm({ ...form, pattern: e.target.value })}
               dir="ltr"
-              className="mt-1 w-full rounded-lg border border-nx-border bg-white px-3 py-2 font-mono text-xs text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+              className={`${inputClass} mt-1 font-mono`}
             />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -167,7 +167,7 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
                 value={form.padding}
                 onChange={(e) => setForm({ ...form, padding: e.target.value })}
                 inputMode="numeric"
-                className="mt-1 w-full rounded-lg border border-nx-border bg-white px-3 py-2 text-xs text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                className={`${inputClass} mt-1`}
               />
             </label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -185,18 +185,16 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
                     value={form.letters[key]}
                     placeholder={DEFAULT_LETTERS[key]}
                     onChange={(e) => setForm({ ...form, letters: { ...form.letters, [key]: e.target.value } })}
-                    className="mt-1 w-full rounded-lg border border-nx-border bg-white px-2 py-2 text-center text-xs font-medium text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                    className={`${inputClass} mt-1 text-center`}
                   />
                 </label>
               ))}
             </div>
           </div>
           <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={form.persian}
-              onChange={(e) => setForm({ ...form, persian: e.target.checked })}
-              className="rounded border-nx-border text-nx-teal focus:ring-nx-teal dark:border-nx-navy-border"
+              onCheckedChange={(value) => setForm({ ...form, persian: value })}
             />
             نمایش اعداد شماره با ارقام فارسی (۰۱۲۳۴۵۶۷۸۹)
           </label>
@@ -250,7 +248,7 @@ function TagManagerSection({
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void submit())}
           placeholder={placeholder}
-          className="min-w-0 flex-1 rounded-lg border border-nx-border bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-nx-teal focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+          className={`${inputClass} min-w-0 flex-1`}
         />
         <input
           type="color"
@@ -530,13 +528,13 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
             value={draft.name}
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             placeholder="نام دبیرخانه"
-            className="rounded-lg border border-nx-border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+            className={inputClass}
           />
           <input
             value={draft.code}
             onChange={(e) => setDraft({ ...draft, code: e.target.value })}
             placeholder="کد (مثلاً CEN)"
-            className="rounded-lg border border-nx-border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+            className={inputClass}
           />
           <Button icon={Plus} onClick={create}>ایجاد</Button>
         </div>
@@ -572,24 +570,20 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                         </span>
                         <span className="flex items-center gap-3">
                           <label className="flex items-center gap-1 cursor-pointer text-[11px] text-slate-600 dark:text-slate-300">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={Boolean(member.is_manager)}
-                              onChange={(e) =>
-                                void toggleMemberRole(row.id, member.id, { is_manager: e.target.checked })
+                              onCheckedChange={(value) =>
+                                void toggleMemberRole(row.id, member.id, { is_manager: value })
                               }
-                              className="rounded border-nx-border text-amber-600"
                             />
                             مدیر دبیرخانه
                           </label>
                           <label className="flex items-center gap-1 cursor-pointer text-[11px] text-nx-teal">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={Boolean(member.can_register)}
-                              onChange={(e) =>
-                                void toggleMemberRole(row.id, member.id, { can_register: e.target.checked })
+                              onCheckedChange={(value) =>
+                                void toggleMemberRole(row.id, member.id, { can_register: value })
                               }
-                              className="rounded border-nx-border text-nx-teal"
                             />
                             حق ثبت
                           </label>
@@ -630,31 +624,31 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                     ))}
                   </Select>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-                    <input type="checkbox"
+                    <Checkbox
                       checked={memberDraft[row.id]?.canRegister ?? true}
-                      onChange={(e) => setMemberDraft((prev) => ({
+                      onCheckedChange={(value) => setMemberDraft((prev) => ({
                         ...prev,
                         [row.id]: {
                           userId: prev[row.id]?.userId || '',
-                          canRegister: e.target.checked,
+                          canRegister: value,
                           isManager: prev[row.id]?.isManager ?? false,
                         },
                       }))}
-                      className="rounded border-nx-border text-nx-teal focus:ring-nx-teal dark:border-nx-navy-border" />
+                    />
                     حق ثبت
                   </label>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                    <input type="checkbox"
+                    <Checkbox
                       checked={memberDraft[row.id]?.isManager ?? false}
-                      onChange={(e) => setMemberDraft((prev) => ({
+                      onCheckedChange={(value) => setMemberDraft((prev) => ({
                         ...prev,
                         [row.id]: {
                           userId: prev[row.id]?.userId || '',
                           canRegister: prev[row.id]?.canRegister ?? true,
-                          isManager: e.target.checked,
+                          isManager: value,
                         },
                       }))}
-                      className="rounded border-nx-border text-amber-600 focus:ring-amber-500 dark:border-nx-navy-border" />
+                    />
                     مدیر دبیرخانه
                   </label>
                   <Button variant="secondary" size="sm" onClick={() => addMember(row.id)}>افزودن</Button>
@@ -818,12 +812,12 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                   placeholder="عنوان قالب (نمایش در لیست)"
                   value={editingTpl.title}
                   onChange={(e) => setEditingTpl({ ...editingTpl, title: e.target.value })}
-                  className="sm:col-span-2 rounded-lg border border-nx-border bg-transparent px-3 py-2 text-xs text-slate-900 dark:border-nx-navy-border dark:text-white"
+                  className={`sm:col-span-2 ${inputClass}`}
                 />
                 <Select
                   value={editingTpl.template_type}
                   onChange={(e) => setEditingTpl({ ...editingTpl, template_type: e.target.value })}
-                  className="rounded-lg border border-nx-border bg-transparent px-2.5 py-2 text-xs text-slate-900 dark:border-nx-navy-border dark:text-white"
+                  className="min-w-0 px-2.5"
                 >
                   <option value="outgoing">نامه صادره</option>
                   <option value="internal">نامه داخلی</option>
@@ -837,14 +831,14 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                 placeholder="موضوع پیش‌فرض نامه"
                 value={editingTpl.subject_template}
                 onChange={(e) => setEditingTpl({ ...editingTpl, subject_template: e.target.value })}
-                className="w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-xs text-slate-900 dark:border-nx-navy-border dark:text-white"
+                className={inputClass}
               />
               <textarea
                 rows={8}
                 placeholder="متن قالب آماده…"
                 value={editingTpl.body_template}
                 onChange={(e) => setEditingTpl({ ...editingTpl, body_template: e.target.value })}
-                className="w-full resize-y rounded-lg border border-nx-border bg-transparent p-3 text-xs leading-6 text-slate-900 dark:border-nx-navy-border dark:text-white"
+                className={`${inputClass} resize-y leading-6`}
               />
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" size="sm" onClick={() => setEditingTpl(null)}>انصراف</Button>

@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/authStore'
 import { useBrandingStore } from '../store/brandingStore'
 import { Save, Upload, FileText, Image as ImageIcon, PenTool, Stamp, Building2, CreditCard, User, FolderOpen, Eye, X, LayoutTemplate } from 'lucide-react'
 import { toPersianDigits } from '../utils/kpiFormat'
+import { inputClass } from '../components/ui'
 
 /**
  * Settings → سربرگ و اطلاعات نامه
@@ -83,8 +84,6 @@ const EMPTY: BillingSettings = {
   approved_output_path: '',
 }
 
-const INPUT =
-  'w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-nx-mist/45 text-sm focus:ring-2 focus:ring-nx-blue focus:border-nx-blue outline-none transition'
 const LABEL = 'block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1.5'
 
 function Field({
@@ -114,7 +113,7 @@ function Field({
           placeholder={placeholder}
           rows={2}
           disabled={disabled}
-          className={`${INPUT} resize-none disabled:opacity-60`}
+          className={`${inputClass} resize-none disabled:opacity-60`}
         />
       ) : (
         <input
@@ -123,7 +122,7 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           disabled={disabled}
-          className={`${INPUT} disabled:opacity-60`}
+          className={`${inputClass} disabled:opacity-60`}
         />
       )}
       {hint && <p className="mt-1 text-[10px] text-slate-500 dark:text-nx-mist/70">{hint}</p>}
@@ -522,7 +521,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.number_top_mm ?? 26)}
               onChange={(e) => setCfg('number_top_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -534,7 +533,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.number_left_mm ?? 22)}
               onChange={(e) => setCfg('number_left_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -546,7 +545,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.date_top_mm ?? 34)}
               onChange={(e) => setCfg('date_top_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -558,7 +557,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.date_left_mm ?? 22)}
               onChange={(e) => setCfg('date_left_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -570,7 +569,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.attachment_top_mm ?? 42)}
               onChange={(e) => setCfg('attachment_top_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -582,7 +581,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.attachment_left_mm ?? 22)}
               onChange={(e) => setCfg('attachment_left_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -594,7 +593,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.body_margin_top_mm ?? 65)}
               onChange={(e) => setCfg('body_margin_top_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -606,7 +605,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.body_margin_bottom_mm ?? 35)}
               onChange={(e) => setCfg('body_margin_bottom_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
           <div>
@@ -618,7 +617,7 @@ export default function BillingLetterheadTab() {
               value={Number(form.letterhead_config?.body_margin_side_mm ?? 25)}
               onChange={(e) => setCfg('body_margin_side_mm', Number(e.target.value))}
               disabled={!canEdit}
-              className={INPUT}
+              className={inputClass}
             />
           </div>
         </div>

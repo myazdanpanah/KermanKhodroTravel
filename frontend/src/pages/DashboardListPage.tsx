@@ -8,6 +8,7 @@ import MobileAppNavBar from '../components/MobileAppNavBar'
 import { ALL_ROLES } from '../utils/roles'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
+import { Checkbox, inputClass } from '../components/ui'
 
 interface Dashboard {
   id: number
@@ -438,7 +439,7 @@ export default function DashboardListPage() {
                   type="text"
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                  className={inputClass}
                   dir="rtl"
                   autoFocus
                 />
@@ -449,7 +450,7 @@ export default function DashboardListPage() {
                   value={editForm.description}
                   onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                   rows={3}
-                  className="w-full px-4 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none resize-none"
+                  className={`${inputClass} resize-none`}
                   dir="rtl"
                   placeholder="توضیحات داشبورد..."
                 />
@@ -493,11 +494,9 @@ export default function DashboardListPage() {
                     key={r.value}
                     className="flex items-center gap-3 p-3 rounded-xl border border-nx-border dark:border-nx-muted hover:bg-white dark:hover:bg-nx-navy-elevated cursor-pointer transition"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={shareRoles.includes(r.value)}
-                      onChange={() => toggleShareRole(r.value)}
-                      className="w-4 h-4 text-nx-blue rounded border-nx-mist focus:ring-nx-blue"
+                      onCheckedChange={() => toggleShareRole(r.value)}
                     />
                     <span className="text-sm font-medium text-nx-navy dark:text-nx-mist">{r.label}</span>
                   </label>

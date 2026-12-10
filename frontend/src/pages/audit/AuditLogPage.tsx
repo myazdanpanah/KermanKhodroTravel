@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import { auditApi, type AuditLogEntry, type AuditLogSummary } from '../../api/auditLog'
-import { Select, Spinner } from '../../components/ui'
+import { Select, Spinner, inputClass } from '../../components/ui'
 
 type Tab = 'trail' | 'summary'
 
@@ -215,7 +215,7 @@ export default function AuditLogPage() {
               onChange={e => setSearchInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
               placeholder="Search descriptions..."
-              className="flex-1 px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-sm text-nx-navy dark:text-white"
+              className={`${inputClass} flex-1`}
             />
             <button onClick={handleSearch} className="px-4 py-2 bg-nx-blue text-white rounded-lg text-sm font-medium hover:bg-nx-blue transition">Search</button>
           </div>

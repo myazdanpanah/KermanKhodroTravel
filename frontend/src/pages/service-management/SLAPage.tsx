@@ -9,7 +9,7 @@ import { Plus, Clock, Trash2 } from 'lucide-react';
 import { serviceManagementApi, SLARule } from '../../api/serviceManagement';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select, Spinner, SearchInput } from '../../components/ui'
+import { Select, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const PRIORITY_MAP: Record<string, { label: string; color: string }> = {
   low: { label: 'کم', color: 'bg-nx-mist/10 text-nx-navy dark:bg-nx-navy dark:text-nx-mist' },
@@ -83,7 +83,7 @@ export default function SLAPage() {
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">نام *</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">اولویت</label>
@@ -95,22 +95,22 @@ export default function SLAPage() {
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">زمان پاسخ (ساعت)</label>
               <input type="number" value={form.response_time_hours} onChange={e => setForm({ ...form, response_time_hours: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">زمان حل مشکل (ساعت)</label>
               <input type="number" value={form.resolution_time_hours} onChange={e => setForm({ ...form, resolution_time_hours: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">ساعت شروع کار</label>
               <input type="number" value={form.working_hours_start} onChange={e => setForm({ ...form, working_hours_start: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">ساعت پایان کار</label>
               <input type="number" value={form.working_hours_end} onChange={e => setForm({ ...form, working_hours_end: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">

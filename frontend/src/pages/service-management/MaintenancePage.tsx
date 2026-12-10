@@ -7,7 +7,7 @@ import { useToast } from '../../components/Toast';
 import { useState, useEffect } from 'react';
 import { Plus, Wrench, Calendar, CheckCircle } from 'lucide-react';
 import { serviceManagementApi, MaintenancePlan } from '../../api/serviceManagement';
-import { Select, Spinner, SearchInput } from '../../components/ui'
+import { Select, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const TYPE_MAP: Record<string, string> = {
   time_based: 'بر اساس زمان',
@@ -75,12 +75,12 @@ export default function MaintenancePage() {
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">نام *</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">محصول</label>
               <input type="text" value={form.product_name} onChange={e => setForm({ ...form, product_name: e.target.value })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">نوع نگهداری</label>
@@ -92,18 +92,18 @@ export default function MaintenancePage() {
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">فاصله (روز)</label>
               <input type="number" value={form.interval_days} onChange={e => setForm({ ...form, interval_days: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">هزینه تخمینی (ریال)</label>
               <input type="number" value={form.estimated_cost} onChange={e => setForm({ ...form, estimated_cost: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
             <div className="md:col-span-3">
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">چک‌لیست (هر خط یک آیتم)</label>
               <textarea value={form.checklist} onChange={e => setForm({ ...form, checklist: e.target.value })}
                 rows={3}
-                className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm" />
+                className={inputClass} />
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">

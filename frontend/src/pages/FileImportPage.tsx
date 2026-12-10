@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Upload, FileSpreadsheet, RefreshCw } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
-import { Select } from '../components/ui'
+import { Select, inputClass } from '../components/ui'
 
 const MODES = [
   { value: 'replace', label: 'جایگزینی', desc: 'جدول فعلی را خالی کرده و داده جایگزین می‌شود' },
@@ -150,7 +150,7 @@ export default function FileImportPage() {
               value={tableName}
               onChange={(e) => setTableName(e.target.value)}
               placeholder="nexivo_my_data یا نام جدول موجود"
-              className="w-full px-4 py-2.5 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-nx-blue font-mono"
+              className={`${inputClass} font-mono`}
             />
             <p className="text-[10px] text-nx-mist mt-1">اگر جدول وجود نداشته باشد، ساخته می‌شود</p>
           </div>
@@ -160,7 +160,7 @@ export default function FileImportPage() {
             <Select
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-nx-blue"
+              className="min-w-0"
             >
               <option value="local">Nexivo (local)</option>
             </Select>
@@ -193,7 +193,7 @@ export default function FileImportPage() {
                 value={keyColumn}
                 onChange={(e) => setKeyColumn(e.target.value)}
                 placeholder="id"
-                className="w-full px-4 py-2.5 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-nx-blue font-mono"
+                className={`${inputClass} font-mono`}
               />
             </div>
           )}

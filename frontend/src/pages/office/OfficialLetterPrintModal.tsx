@@ -11,7 +11,7 @@ import { toPersianDigits } from '../../utils/kpiFormat';
 import HotelReservationView from './HotelReservationView';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Button, Dialog, Select } from '../../components/ui'
+import { Button, Dialog, Select, inputClass } from '../../components/ui'
 
 interface Props {
   letterId: number;
@@ -772,7 +772,7 @@ export default function OfficialLetterPrintModal({
                   setSignatoryKey(e.target.value);
                   setUploadedSignatureUri(null);
                 }}
-                className="bg-transparent text-xs font-bold text-slate-800 dark:text-white outline-none cursor-pointer max-w-[180px]"
+                className="min-w-0"
               >
                 {dynamicSignatories.map((s) => (
                   <option key={s.key} value={s.key} className="text-slate-900">
@@ -879,7 +879,7 @@ export default function OfficialLetterPrintModal({
                   type="text"
                   value={editSubject}
                   onChange={(e) => setEditSubject(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-3 py-2 text-sm bg-transparent dark:text-white"
+                  className={inputClass}
                 />
               </div>
               <div>
@@ -888,7 +888,7 @@ export default function OfficialLetterPrintModal({
                   rows={14}
                   value={editBody}
                   onChange={(e) => setEditBody(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border p-3 text-sm leading-relaxed bg-transparent dark:text-white"
+                  className={inputClass}
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -1092,7 +1092,7 @@ export default function OfficialLetterPrintModal({
                   <Select
                     value={selectedFont}
                     onChange={(e) => { setSelectedFont(e.target.value); setDirty(true); }}
-                    className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
+                    className="min-w-0"
                   >
                     {OFFICIAL_FONTS.map((f) => (
                       <option key={f.id} value={f.id}>{f.label}</option>
@@ -1104,7 +1104,7 @@ export default function OfficialLetterPrintModal({
                   <Select
                     value={lineHeight}
                     onChange={(e) => { setLineHeight(Number(e.target.value)); setDirty(true); }}
-                    className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
+                    className="min-w-0"
                   >
                     <option value={1.8}>۱.۸x</option>
                     <option value={2.0}>۲.۰x</option>
@@ -1138,14 +1138,14 @@ export default function OfficialLetterPrintModal({
                     placeholder="نام و نام خانوادگی"
                     value={customSignerName}
                     onChange={(e) => setCustomSignerName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-2.5 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
+                    className={inputClass}
                   />
                   <input
                     type="text"
                     placeholder="سمت سازمانی"
                     value={customSignerPosition}
                     onChange={(e) => setCustomSignerPosition(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-2.5 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
+                    className={inputClass}
                   />
                 </div>
               )}
@@ -1168,19 +1168,19 @@ export default function OfficialLetterPrintModal({
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <label className="block text-[10px] text-slate-500 mb-0.5">موقعیت X (mm)</label>
-                      <input type="number" value={Math.round(selectedEl.x)} onChange={(e) => updateElement(selectedEl.id, { x: Number(e.target.value) })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1 text-center font-mono bg-white dark:bg-nx-navy dark:text-white" />
+                      <input type="number" value={Math.round(selectedEl.x)} onChange={(e) => updateElement(selectedEl.id, { x: Number(e.target.value) })} className={`${inputClass} text-center font-mono`} />
                     </div>
                     <div>
                       <label className="block text-[10px] text-slate-500 mb-0.5">موقعیت Y (mm)</label>
-                      <input type="number" value={Math.round(selectedEl.y)} onChange={(e) => updateElement(selectedEl.id, { y: Number(e.target.value) })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1 text-center font-mono bg-white dark:bg-nx-navy dark:text-white" />
+                      <input type="number" value={Math.round(selectedEl.y)} onChange={(e) => updateElement(selectedEl.id, { y: Number(e.target.value) })} className={`${inputClass} text-center font-mono`} />
                     </div>
                     <div>
                       <label className="block text-[10px] text-slate-500 mb-0.5">عرض W (mm)</label>
-                      <input type="number" value={Math.round(selectedEl.w)} onChange={(e) => updateElement(selectedEl.id, { w: Number(e.target.value) })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1 text-center font-mono bg-white dark:bg-nx-navy dark:text-white" />
+                      <input type="number" value={Math.round(selectedEl.w)} onChange={(e) => updateElement(selectedEl.id, { w: Number(e.target.value) })} className={`${inputClass} text-center font-mono`} />
                     </div>
                     <div>
                       <label className="block text-[10px] text-slate-500 mb-0.5">ارتفاع H (mm)</label>
-                      <input type="number" value={Math.round(selectedEl.h)} onChange={(e) => updateElement(selectedEl.id, { h: Number(e.target.value) })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1 text-center font-mono bg-white dark:bg-nx-navy dark:text-white" />
+                      <input type="number" value={Math.round(selectedEl.h)} onChange={(e) => updateElement(selectedEl.id, { h: Number(e.target.value) })} className={`${inputClass} text-center font-mono`} />
                     </div>
                   </div>
 
@@ -1189,7 +1189,7 @@ export default function OfficialLetterPrintModal({
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
                           <label className="block text-[10px] text-slate-500 mb-0.5">اندازه قلم (pt)</label>
-                          <input type="number" min={7} max={36} value={selectedEl.fontSize || 12} onChange={(e) => updateElement(selectedEl.id, { fontSize: Number(e.target.value) })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1 text-center font-mono bg-white dark:bg-nx-navy dark:text-white" />
+                          <input type="number" min={7} max={36} value={selectedEl.fontSize || 12} onChange={(e) => updateElement(selectedEl.id, { fontSize: Number(e.target.value) })} className={`${inputClass} text-center font-mono`} />
                         </div>
                         <div className="flex items-end">
                           <Button
@@ -1286,7 +1286,7 @@ export default function OfficialLetterPrintModal({
                           'با احترام و آرزوی توفیق\n{company_name}\n{signatory_name}\n{signatory_position}'
                         }
                         onChange={(e) => updateElement(selectedEl.id, { text: e.target.value })}
-                        className="w-full rounded border border-slate-300 dark:border-nx-navy-border p-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white leading-relaxed"
+                        className={inputClass}
                       />
                       <p className="text-[10px] text-slate-400">
                         متغیرها: {'{company_name}'}, {'{signatory_name}'}, {'{signatory_position}'}
@@ -1302,7 +1302,7 @@ export default function OfficialLetterPrintModal({
                       <Select
                         value={(selectedEl.text || 'both').trim()}
                         onChange={(e) => updateElement(selectedEl.id, { text: e.target.value })}
-                        className="w-full rounded border border-slate-300 dark:border-nx-navy-border px-2 py-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white"
+                        className="min-w-0"
                       >
                         <option value="both">هم امضا و هم مهر شرکت</option>
                         <option value="signature">فقط اسکن امضا</option>
@@ -1314,7 +1314,7 @@ export default function OfficialLetterPrintModal({
                   {selectedEl.type === 'text' && (
                     <div>
                       <label className="block text-[10px] text-slate-500 mb-0.5">متن باکس (پشتیبانی از {'{number}'}, {'{date}'}, {'{subject}'})</label>
-                      <textarea rows={3} value={selectedEl.text || ''} onChange={(e) => updateElement(selectedEl.id, { text: e.target.value })} className="w-full rounded border border-slate-300 dark:border-nx-navy-border p-1.5 text-xs bg-white dark:bg-nx-navy dark:text-white" />
+                      <textarea rows={3} value={selectedEl.text || ''} onChange={(e) => updateElement(selectedEl.id, { text: e.target.value })} className={inputClass} />
                     </div>
                   )}
                 </div>

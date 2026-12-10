@@ -20,11 +20,13 @@ import {
 import clsx from 'clsx'
 import {
   Button as GlisseButton,
+  Checkbox,
   Combobox,
   ContextMenu as GlisseContextMenu,
   Modal,
   Progress,
   SearchField,
+  Slider,
   Spinner,
   Switch,
 } from 'glisse'
@@ -33,7 +35,7 @@ import RtlSegmented, { type SegmentedOption } from '../RtlSegmented'
 
 /* Glisse's own primitives, re-exported so a screen imports its loading,
    progress and dialog chrome from the kit and never hand-rolls it again. */
-export { Modal, Progress, Spinner, Switch }
+export { Checkbox, Modal, Progress, Slider, Spinner, Switch }
 
 /* ── Dialog ──────────────────────────────────────────────────────────────── */
 

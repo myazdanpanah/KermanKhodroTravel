@@ -22,7 +22,7 @@ import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
 import { apiErrorMessage } from '../../lib/apiError';
-import { Select, Button, Dialog, FilterTabs } from '../../components/ui'
+import { Select, Button, Checkbox, Dialog, FilterTabs, inputClass } from '../../components/ui'
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   pending: { label: 'در انتظار تأیید', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
@@ -61,7 +61,7 @@ function Time24Field({
 }) {
   const [hour, minute] = (value || '00:00').split(':');
   const selectCls =
-    'w-full cursor-pointer rounded-lg border border-nx-border bg-transparent px-2 py-2 text-center text-sm tabular-nums dark:border-nx-navy-border dark:bg-nx-navy dark:text-white';
+    `${inputClass} cursor-pointer px-2 text-center tabular-nums`;
   return (
     <div className="block text-xs text-nx-mist">
       {label}
@@ -467,11 +467,9 @@ export default function StaffRequestsPage({ type }: Props) {
                           : 'border-nx-border text-nx-mist dark:border-nx-navy-border'
                       }`}
                     >
-                      <input
-                        type="checkbox"
-                        className="h-3.5 w-3.5 accent-nx-blue"
+                      <Checkbox
                         checked={form.mode === mode}
-                        onChange={() => setForm({ ...form, mode })}
+                        onCheckedChange={() => setForm({ ...form, mode })}
                       />
                       {mode === 'daily' ? 'روزانه' : 'ساعتی'}
                     </label>
@@ -520,7 +518,7 @@ export default function StaffRequestsPage({ type }: Props) {
                       rows={2}
                       value={form.mission_description}
                       onChange={(e) => setForm({ ...form, mission_description: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+                      className={`mt-1 ${inputClass}`}
                     />
                   </label>
                   <label className="block text-xs text-nx-mist">
@@ -528,7 +526,7 @@ export default function StaffRequestsPage({ type }: Props) {
                     <input
                       value={form.mission_location}
                       onChange={(e) => setForm({ ...form, mission_location: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+                      className={`mt-1 ${inputClass}`}
                     />
                   </label>
                   <label className="block text-xs text-nx-mist">
@@ -555,7 +553,7 @@ export default function StaffRequestsPage({ type }: Props) {
                   rows={2}
                   value={form.reason}
                   onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+                  className={`mt-1 ${inputClass}`}
                 />
               </label>
 
@@ -586,7 +584,7 @@ export default function StaffRequestsPage({ type }: Props) {
               rows={3}
               value={rejectNote}
               onChange={(e) => setRejectNote(e.target.value)}
-              className="mt-3 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white"
+              className={`mt-3 ${inputClass}`}
               placeholder="دلیل رد…"
             />
       </Dialog>

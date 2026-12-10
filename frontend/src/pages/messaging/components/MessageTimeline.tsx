@@ -37,7 +37,7 @@ import {
 } from '../presenceUtils'
 import { confirmAction } from '../../../components/ConfirmDialog'
 import { useActionLock } from '../../../lib/useActionLock'
-import { Button, ContextMenuArea, Spinner } from '../../../components/ui'
+import { Button, ContextMenuArea, Spinner, inputClass } from '../../../components/ui'
 import UserAvatar from '../../../components/UserAvatar'
 
 interface Props {
@@ -603,7 +603,7 @@ export default function MessageTimeline({ messages }: Props) {
                             <textarea
                               value={editContent}
                               onChange={(e) => setEditContent(e.target.value)}
-                              className="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none dark:border-nx-navy-border dark:bg-nx-navy dark:text-slate-100"
+                              className={inputClass}
                               rows={2}
                             />
                             <div className="flex justify-end gap-1.5">

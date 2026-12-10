@@ -5,7 +5,7 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select } from '../components/ui'
+import { Select, inputClass } from '../components/ui'
 
 interface SyncConfig {
   id: number
@@ -138,24 +138,24 @@ export default function SheetsSyncPage() {
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <input placeholder="نام" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue" />
+                className={inputClass} />
               <input placeholder="Spreadsheet ID" value={form.spreadsheet_id} onChange={(e) => setForm({ ...form, spreadsheet_id: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue font-mono" />
+                className={`${inputClass} font-mono`} />
               <input placeholder="Sheet name" value={form.sheet_name} onChange={(e) => setForm({ ...form, sheet_name: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue" />
+                className={inputClass} />
               <input placeholder="Table name" value={form.table_name} onChange={(e) => setForm({ ...form, table_name: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue font-mono" />
+                className={`${inputClass} font-mono`} />
               <Select value={form.sync_mode} onChange={(e) => setForm({ ...form, sync_mode: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue">
+                className={inputClass}>
                 <option value="replace">Replace</option>
                 <option value="upsert">Upsert</option>
               </Select>
               {form.sync_mode === 'upsert' && (
                 <input placeholder="Key column" value={form.key_column} onChange={(e) => setForm({ ...form, key_column: e.target.value })}
-                  className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue font-mono" />
+                  className={`${inputClass} font-mono`} />
               )}
               <input placeholder="Cron schedule" value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })}
-                className="px-3 py-2 text-sm border border-nx-border dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-2 focus:ring-nx-blue font-mono" />
+                className={`${inputClass} font-mono`} />
             </div>
             <div className="flex items-center gap-3">
               <button onClick={handleSave} className="px-4 py-2 text-sm bg-nx-blue text-white rounded-lg hover:bg-nx-blue transition font-medium">

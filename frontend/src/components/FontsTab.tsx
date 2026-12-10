@@ -12,6 +12,7 @@ import { CompanyFont, applyCompanyFonts, loadCompanyFonts } from '../lib/company
 import { confirmAction } from './ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 import { Button } from './ui'
+import { inputClass } from './ui'
 
 const SAMPLE = 'بسم الله الرحمن الرحیم — نمونهٔ نمایش فونت فارسی ۱۲۳۴۵۶۷۸۹';
 
@@ -85,13 +86,13 @@ export default function FontsTab() {
             نام فونت (مثلاً B Nazanin)
             <input value={name} onChange={(event) => setName(event.target.value)}
               placeholder="B Nazanin"
-              className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm text-nx-navy dark:border-nx-navy-border dark:text-white" />
+              className={inputClass} />
           </label>
           <label className="block text-[11px] text-slate-500 dark:text-nx-mist">
             فایل فونت (ttf / otf / woff / woff2)
             <input ref={inputRef} type="file" accept=".ttf,.otf,.woff,.woff2"
               onChange={(event) => setFile(event.target.files?.[0] || null)}
-              className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-1.5 text-xs text-nx-navy file:me-2 file:rounded file:border-0 file:bg-nx-blue/10 file:px-2 file:py-1 file:text-nx-blue dark:border-nx-navy-border dark:text-white" />
+              className={`${inputClass} mt-1 file:me-2 file:rounded file:border-0 file:bg-nx-blue/10 file:px-2 file:py-1 file:text-nx-blue`} />
           </label>
         </div>
         <Button icon={FileUp} className="mt-3" loading={uploading} onClick={upload}>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { messagingApi } from '../../../api/messaging'
 import { useMessagingStore } from '../../../store/messagingStore'
-import { Button, Dialog } from '../../../components/ui'
+import { Button, Checkbox, Dialog, inputClass } from '../../../components/ui'
 
 interface Props {
   conversationId: string
@@ -116,17 +116,15 @@ export default function AnnouncementModal({ conversationId, isOpen, onClose }: P
               placeholder="متن بخشنامه، دستورالعمل یا اطلاعیه رسمی را وارد کنید..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className={inputClass}
             />
           </div>
 
           <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
+            <Checkbox
               id="reqAck"
               checked={requiresAck}
-              onChange={(e) => setRequiresAck(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              onCheckedChange={(value) => setRequiresAck(value)}
             />
             <label htmlFor="reqAck" className="text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
               نیاز به ثبت تاییدیه و امضای مطالعه توسط کاربران

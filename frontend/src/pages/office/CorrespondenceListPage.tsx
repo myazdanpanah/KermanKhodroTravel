@@ -514,14 +514,14 @@ export default function CorrespondenceListPage({
               <label className="text-xs text-nx-mist">
                 نوع نامه
                 <Select value={form.correspondence_type} onChange={(e) => setForm({ ...form, correspondence_type: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+                  className="mt-1">
                   {meta?.types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </Select>
               </label>
               <label className="text-xs text-nx-mist">
                 دبیرخانه
                 <Select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+                  className="mt-1">
                   <option value="">— بدون دبیرخانه —</option>
                   {meta?.secretariats.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
                 </Select>
@@ -529,14 +529,14 @@ export default function CorrespondenceListPage({
               <label className="text-xs text-nx-mist">
                 اولویت
                 <Select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+                  className="mt-1">
                   {meta?.priorities.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                 </Select>
               </label>
               <label className="text-xs text-nx-mist">
                 محرمانگی
                 <Select value={form.confidentiality} onChange={(e) => setForm({ ...form, confidentiality: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+                  className="mt-1">
                   {meta?.confidentialities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </Select>
               </label>
@@ -604,7 +604,7 @@ export default function CorrespondenceListPage({
                         />
                         <Select value={row.delivery_type}
                           onChange={(e) => updateRecipient(index, { delivery_type: e.target.value as RecipientDraft['delivery_type'] })}
-                          className="rounded-lg border border-nx-border bg-transparent px-2 py-1.5 text-xs dark:border-nx-navy-border dark:text-white">
+                          className="min-w-0">
                           <option value="primary">گیرنده اصلی</option>
                           <option value="action_required">نیازمند اقدام</option>
                           <option value="cc">رونوشت</option>

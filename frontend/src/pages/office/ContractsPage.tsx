@@ -14,7 +14,7 @@ import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatJalali } from '../../lib/jalali';
-import { Select, Button, Dialog, SearchInput } from '../../components/ui'
+import { Select, Button, Dialog, SearchInput, inputClass } from '../../components/ui'
 
 const CARD = 'rounded-xl border border-nx-border bg-white p-4 dark:border-nx-navy-border dark:bg-nx-navy';
 const CURRENCIES = [
@@ -265,29 +265,30 @@ export default function ContractsPage() {
               <label className="block text-[11px] text-nx-mist">
                 عنوان قرارداد *
                 <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+                  className={`mt-1 ${inputClass}`} />
               </label>
               <label className="block text-[11px] text-nx-mist">
                 طرف قرارداد *
                 <input value={form.counterparty} onChange={(e) => setForm({ ...form, counterparty: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+                  className={`mt-1 ${inputClass}`} />
               </label>
               <label className="block text-[11px] text-nx-mist">
                 شمارهٔ قرارداد
                 <input value={form.contract_number} onChange={(e) => setForm({ ...form, contract_number: e.target.value })}
                   dir="ltr"
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+                  className={`mt-1 ${inputClass}`} />
               </label>
               <label className="block text-[11px] text-nx-mist">
                 مبلغ قرارداد
                 <div className="mt-1 flex gap-2">
                   <input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
                     inputMode="numeric" dir="ltr" placeholder="0"
-                    className="min-w-0 flex-1 rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
-                  <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                    className="rounded-lg border border-nx-border bg-transparent px-2 text-xs dark:border-nx-navy-border dark:text-white">
-                    {CURRENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </Select>
+                    className={`min-w-0 flex-1 ${inputClass}`} />
+                  <div className="w-24 shrink-0">
+                    <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                      {CURRENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                    </Select>
+                  </div>
                 </div>
               </label>
               <label className="block text-[11px] text-nx-mist">
@@ -303,7 +304,7 @@ export default function ContractsPage() {
               <label className="block text-[11px] text-nx-mist">
                 دبیرخانهٔ صادرکنندهٔ نامه
                 <Select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white">
+                  className={`mt-1 ${inputClass}`}>
                   <option value="">— انتخاب دبیرخانه —</option>
                   {(meta?.secretariats || []).map((item) => (
                     <option key={item.id} value={item.id}>{item.name} ({item.code})</option>
@@ -314,7 +315,7 @@ export default function ContractsPage() {
                 توضیحات
                 <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
                   rows={3}
-                  className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:text-white" />
+                  className={`mt-1 ${inputClass}`} />
               </label>
             </div>
 

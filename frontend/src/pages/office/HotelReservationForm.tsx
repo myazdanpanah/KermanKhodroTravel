@@ -6,7 +6,7 @@ import type {
 } from '../../api/office';
 import { formatJalali } from '../../lib/jalali';
 import { Plus, Trash2, BedDouble, Users, CheckSquare, Phone } from 'lucide-react';
-import { Button, Select } from '../../components/ui'
+import { Button, Checkbox, Select, inputClass } from '../../components/ui'
 
 export const DEFAULT_HOTEL_REMARKS =
   'احتراماً خواهشمند است اتاق‌های تمیز و مرتب و با نور کافی در نظر گرفته شود با تشکر';
@@ -170,7 +170,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
           <label className="mb-1 block font-medium text-slate-700">نام هتل *</label>
           <input
             type="text"
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs outline-none focus:border-indigo-500"
+            className={inputClass}
             placeholder="مثلاً: هتل اسپیناس پالاس"
             value={value.hotel_name}
             onChange={(e) => update({ hotel_name: e.target.value })}
@@ -209,7 +209,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
           <input
             type="number"
             min={0}
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs outline-none focus:border-indigo-500"
+            className={inputClass}
             value={value.nights}
             onChange={(e) => update({ nights: Math.max(0, Number.parseInt(e.target.value || '0', 10) || 0) })}
           />
@@ -225,7 +225,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
             <input
               type="number"
               min={0}
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+              className={inputClass}
               value={value.rooms.single}
               onChange={(e) => updateRoom('single', e.target.value)}
             />
@@ -235,7 +235,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
             <input
               type="number"
               min={0}
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+              className={inputClass}
               value={value.rooms.double}
               onChange={(e) => updateRoom('double', e.target.value)}
             />
@@ -245,7 +245,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
             <input
               type="number"
               min={0}
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+              className={inputClass}
               value={value.rooms.suite}
               onChange={(e) => updateRoom('suite', e.target.value)}
             />
@@ -269,7 +269,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
           {(value.passengers || []).map((p, idx) => (
             <div key={idx} className="grid grid-cols-12 items-center gap-2">
               <Select
-                className="col-span-3 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs sm:col-span-2"
+                className="col-span-3 min-w-0 sm:col-span-2"
                 value={p.honorific}
                 onChange={(e) =>
                   updatePassenger(idx, { honorific: e.target.value as 'آقای' | 'خانم' })
@@ -281,7 +281,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
               <input
                 type="text"
                 placeholder={`نام و نام خانوادگی مسافر ${idx + 1}`}
-                className="col-span-5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500 sm:col-span-5"
+                className={`${inputClass} col-span-5 sm:col-span-5`}
                 value={p.name}
                 onChange={(e) => updatePassenger(idx, { name: e.target.value })}
               />
@@ -289,7 +289,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
                 type="text"
                 dir="ltr"
                 placeholder="کد ملی (۱۰ رقم)"
-                className="col-span-3 rounded-lg border border-slate-200 px-2.5 py-1.5 text-left text-xs outline-none focus:border-indigo-500 sm:col-span-4"
+                className={`${inputClass} col-span-3 text-left sm:col-span-4`}
                 value={p.national_id}
                 onChange={(e) => updatePassenger(idx, { national_id: e.target.value })}
               />
@@ -327,11 +327,9 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={active}
-                  onChange={() => toggleService(opt.key)}
-                  className="h-3.5 w-3.5 accent-indigo-600"
+                  onCheckedChange={() => toggleService(opt.key)}
                 />
                 <span>{opt.label}</span>
               </label>
@@ -346,7 +344,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
           <label className="mb-1 block font-medium text-slate-700">توضیحات</label>
           <textarea
             rows={2}
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+            className={inputClass}
             value={value.remarks}
             onChange={(e) => update({ remarks: e.target.value })}
           />
@@ -360,7 +358,7 @@ export default function HotelReservationForm({ value, onChange }: HotelReservati
             type="text"
             dir="ltr"
             placeholder="مثلاً: 021-88540000 / 0912..."
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-left text-xs outline-none focus:border-indigo-500"
+            className={`${inputClass} text-left`}
             value={value.contact_phone}
             onChange={(e) => update({ contact_phone: e.target.value })}
           />

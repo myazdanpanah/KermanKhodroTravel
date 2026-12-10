@@ -7,7 +7,7 @@ import { formatKpiValue, DEFAULT_KPI_FORMAT, type KpiFormat } from '../utils/kpi
 import { PRESET_PALETTES } from '../utils/palettes'
 import { DEFAULT_WIDGET_STYLE, type WidgetStyle } from '../utils/themeConfig'
 import type { FontConfig } from '../utils/chartDefaults'
-import { Select } from './ui'
+import { Checkbox, Select, Slider, Switch, inputClass } from './ui'
 
 interface WidgetFilter {
   col: string
@@ -642,7 +642,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+              className={inputClass}
               dir="rtl"
             />
           </div>
@@ -677,7 +677,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
             <Select
               value={selectedDatasetId || ''}
               onChange={(e) => setSelectedDatasetId(e.target.value ? parseInt(e.target.value) : null)}
-              className="w-full px-4 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+              className="min-w-0"
             >
               <option value="">انتخاب کنید...</option>
               {datasets.map((ds) => (
@@ -704,15 +704,11 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   </p>
                 </div>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
+                              <Switch
+                  aria-label="کوئری SQL سفارشی"
                   checked={useCustomSql}
-                  onChange={(e) => setUseCustomSql(e.target.checked)}
-                  className="sr-only peer"
+                  onCheckedChange={(value) => setUseCustomSql(value)}
                 />
-                <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-nx-blue"></div>
-              </label>
             </div>
 
             {useCustomSql && (
@@ -756,7 +752,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   }
                   rows={4}
                   dir="ltr"
-                  className="w-full text-xs font-mono p-2.5 rounded-xl border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-nx-blue outline-none transition"
+                  className={`${inputClass} text-xs font-mono`}
                 />
 
                 <div className="flex items-center justify-between gap-2">
@@ -817,15 +813,11 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   </div>
                 </div>
                 {chartType === 'table' && (
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(pivotConfig.enabled)}
-                      onChange={(e) => setPivotConfig({ ...pivotConfig, enabled: e.target.checked })}
-                      className="sr-only peer"
-                    />
-                    <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-nx-blue"></div>
-                  </label>
+                  <Switch
+                    aria-label="جدول محوری"
+                    checked={Boolean(pivotConfig.enabled)}
+                    onCheckedChange={(value) => setPivotConfig({ ...pivotConfig, enabled: value })}
+                  />
                 )}
               </div>
 
@@ -840,7 +832,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     <Select
                       value={pivotConfig.rowDimension}
                       onChange={(e) => setPivotConfig({ ...pivotConfig, rowDimension: e.target.value })}
-                      className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
+                      className="min-w-0"
                     >
                       <option value="">انتخاب ستون ردیف...</option>
                       {selectedDataset.column_names.map((c) => (
@@ -861,7 +853,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     <Select
                       value={pivotConfig.colDimension}
                       onChange={(e) => setPivotConfig({ ...pivotConfig, colDimension: e.target.value })}
-                      className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
+                      className="min-w-0"
                     >
                       <option value="">انتخاب ستون عناوین پویا...</option>
                       {selectedDataset.column_names.map((c) => (
@@ -882,7 +874,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       <Select
                         value={pivotConfig.metricCol}
                         onChange={(e) => setPivotConfig({ ...pivotConfig, metricCol: e.target.value })}
-                        className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
+                        className="min-w-0"
                       >
                         <option value="">(پیش‌فرض: شمارش تعداد صورت‌حساب‌ها)</option>
                         {selectedDataset.column_names.map((c) => (
@@ -898,7 +890,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       <Select
                         value={pivotConfig.aggFunc || 'COUNT'}
                         onChange={(e) => setPivotConfig({ ...pivotConfig, aggFunc: e.target.value as any })}
-                        className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
+                        className="min-w-0"
                       >
                         <option value="COUNT">تعداد (COUNT - شمارش تعداد)</option>
                         <option value="SUM">مجموع (SUM - جمع مبالغ)</option>
@@ -913,21 +905,17 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   {/* Totals Options */}
                   <div className="pt-2 space-y-1.5 border-t border-slate-200 dark:border-white/10">
                     <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={pivotConfig.showRowTotals !== false}
-                        onChange={(e) => setPivotConfig({ ...pivotConfig, showRowTotals: e.target.checked })}
-                        className="w-3.5 h-3.5 text-nx-blue rounded"
+                        onCheckedChange={(value) => setPivotConfig({ ...pivotConfig, showRowTotals: value })}
                       />
                       <span>محاسبه و نمایش ستون «جمع کل» برای هر سطر (مجموع خدمات مشتری)</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={pivotConfig.showColTotals !== false}
-                        onChange={(e) => setPivotConfig({ ...pivotConfig, showColTotals: e.target.checked })}
-                        className="w-3.5 h-3.5 text-nx-blue rounded"
+                        onCheckedChange={(value) => setPivotConfig({ ...pivotConfig, showColTotals: value })}
                       />
                       <span>محاسبه و نمایش سطر «جمع کل» در انتهای جدول (مجموع خدمت برای کل شرکت)</span>
                     </label>
@@ -973,12 +961,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         checked ? 'bg-white dark:bg-nx-navy-elevated' : 'opacity-50'
                       }`}
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleColumn(col)}
-                        className="w-4 h-4 text-nx-blue rounded border-nx-mist focus:ring-nx-blue"
-                      />
+                      <Checkbox checked={checked} onCheckedChange={() => toggleColumn(col)} />
                       <span className="text-sm text-nx-navy dark:text-nx-mist flex-1 truncate">{col}</span>
 
                       {chartType === 'table' && checked && (
@@ -992,7 +975,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                             }))
                           }
                           placeholder="عنوان دلخواه ستون..."
-                          className="w-36 px-2 py-1 text-xs rounded-lg border border-nx-border dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy text-nx-navy dark:text-white placeholder:text-nx-mist outline-none focus:border-nx-blue"
+                          className={`${inputClass} text-xs`}
                         />
                       )}
 
@@ -1056,11 +1039,9 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               </div>
               {chartType === 'table' && (
                 <label className="mt-2.5 flex items-center gap-2 rounded-xl border border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-white/[0.03] px-3 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={enableCustomerStatementClick}
-                    onChange={(e) => setEnableCustomerStatementClick(e.target.checked)}
-                    className="w-4 h-4 text-nx-blue rounded border-nx-mist focus:ring-nx-blue"
+                    onCheckedChange={(value) => setEnableCustomerStatementClick(value)}
                   />
                   <Lock className="w-3.5 h-3.5 text-nx-blue shrink-0" />
                   <span>قفل کلیک روی نام مشتری (نمایش کارت عملکرد فقط برای مدیران داخلی سازمان)</span>
@@ -1100,7 +1081,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                             return next
                           })
                         }}
-                        className="text-xs px-2 py-1 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-1 focus:ring-nx-blue outline-none"
+                        className="min-w-0"
                       >
                         <option value="">بدون گروه‌بندی</option>
                         <option value="year">سال</option>
@@ -1132,15 +1113,11 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     </p>
                   </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={kpiFormula.enabled}
-                    onChange={(e) => setKpiFormula({ ...kpiFormula, enabled: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-nx-blue"></div>
-                </label>
+                <Switch
+                  aria-label="فرمول ترکیبی KPI"
+                  checked={kpiFormula.enabled}
+                  onCheckedChange={(value) => setKpiFormula({ ...kpiFormula, enabled: value })}
+                />
               </div>
 
               {kpiFormula.enabled && (
@@ -1157,7 +1134,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                           ...kpiFormula,
                           metricA: { ...kpiFormula.metricA, col: e.target.value }
                         })}
-                        className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                        className="min-w-0"
                       >
                         <option value="">انتخاب ستون اول...</option>
                         {selectedDataset.column_names.map((col) => (
@@ -1175,7 +1152,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                           ...kpiFormula,
                           metricA: { ...kpiFormula.metricA, agg: e.target.value }
                         })}
-                        className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                        className="min-w-0"
                       >
                         {AGG_OPTIONS.map((agg) => (
                           <option key={agg} value={agg}>{agg}</option>
@@ -1223,7 +1200,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                           onChange={(e) => setKpiFormula({ ...kpiFormula, customExpression: e.target.value })}
                           placeholder="(A - B) / A * 100"
                           dir="ltr"
-                          className="w-full text-xs font-mono p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                          className={`${inputClass} text-xs font-mono`}
                         />
                       </div>
                     )}
@@ -1241,7 +1218,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                           ...kpiFormula,
                           metricB: { ...kpiFormula.metricB, col: e.target.value }
                         })}
-                        className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                        className="min-w-0"
                       >
                         <option value="">انتخاب ستون دوم...</option>
                         {selectedDataset.column_names.map((col) => (
@@ -1259,7 +1236,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                           ...kpiFormula,
                           metricB: { ...kpiFormula.metricB, agg: e.target.value }
                         })}
-                        className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                        className="min-w-0"
                       >
                         {AGG_OPTIONS.map((agg) => (
                           <option key={agg} value={agg}>{agg}</option>
@@ -1270,12 +1247,10 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
 
                   {/* Toggle breakdown display */}
                   <div className="flex items-center gap-2 pt-1">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="showBreakdown"
                       checked={kpiFormula.showBreakdown !== false}
-                      onChange={(e) => setKpiFormula({ ...kpiFormula, showBreakdown: e.target.checked })}
-                      className="w-3.5 h-3.5 text-nx-blue rounded"
+                      onCheckedChange={(value) => setKpiFormula({ ...kpiFormula, showBreakdown: value })}
                     />
                     <label htmlFor="showBreakdown" className="text-[11px] text-slate-600 dark:text-nx-mist cursor-pointer">
                       نمایش ریز مقادیر دو میزان (A و B) به عنوان زیرنویس در کارت KPI
@@ -1315,7 +1290,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         next[idx] = { ...next[idx], col: e.target.value }
                         setWidgetFilters(next)
                       }}
-                      className="flex-1 px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                      className="flex-1 min-w-0"
                     >
                       {selectedDataset.column_names.map((col) => (
                         <option key={col} value={col}>{col}</option>
@@ -1330,7 +1305,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         next[idx] = { ...next[idx], op: e.target.value as WidgetFilter['op'] }
                         setWidgetFilters(next)
                       }}
-                      className="w-20 px-1.5 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                      className="min-w-[5.5rem] flex-none"
                     >
                       <option value="eq">برابر</option>
                       <option value="neq">نابرابر</option>
@@ -1353,7 +1328,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         setWidgetFilters(next)
                       }}
                       placeholder="مقدار"
-                      className="flex-1 px-2 py-1.5 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                      className={`${inputClass} flex-1 text-xs`}
                     />
 
                     {/* Remove */}
@@ -1379,7 +1354,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   <Select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                    className="min-w-0"
                   >
                     <option value="none">بدون مرتب‌سازی</option>
                     <option value="asc">صعودی (کم به زیاد)</option>
@@ -1394,7 +1369,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     max={100}
                     value={sortLimit || ''}
                     onChange={(e) => setSortLimit(parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                    className={inputClass}
                     placeholder="پیش‌فرض: ۱۰ (مشابه دیتا استودیو)"
                   />
                 </div>
@@ -1516,7 +1491,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   value={singleColor}
                   onChange={(e) => setSingleColor(e.target.value)}
                   placeholder="#6366f1"
-                  className="flex-1 px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                  className={`${inputClass} flex-1 text-xs font-mono`}
                   dir="ltr"
                 />
                 {singleColor && (
@@ -1537,7 +1512,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 <Select
                   value={kpiFormat.type}
                   onChange={(e) => setKpiFormat({ ...kpiFormat, type: e.target.value as KpiFormat['type'] })}
-                  className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                  className="min-w-0"
                 >
                   <option value="auto">خودکار</option>
                   <option value="number">عدد</option>
@@ -1554,7 +1529,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     type="text"
                     value={kpiFormat.currency}
                     onChange={(e) => setKpiFormat({ ...kpiFormat, currency: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                    className={inputClass}
                     placeholder="$"
                     maxLength={5}
                   />
@@ -1564,13 +1539,12 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               {/* Decimal places */}
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">اعداد اعشاری: {kpiFormat.decimals}</label>
-                <input
-                  type="range"
+                <Slider
+                  aria-label="اعداد اعشاری"
                   min={0}
                   max={10}
                   value={kpiFormat.decimals}
-                  onChange={(e) => setKpiFormat({ ...kpiFormat, decimals: parseInt(e.target.value) })}
-                  className="w-full accent-nx-blue"
+                  onValueChange={(value) => setKpiFormat({ ...kpiFormat, decimals: value })}
                 />
                 <div className="flex justify-between text-[10px] text-nx-mist mt-0.5">
                   <span>0</span>
@@ -1586,7 +1560,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 type="text"
                 value={kpiFormat.prefix}
                 onChange={(e) => setKpiFormat({ ...kpiFormat, prefix: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                className={inputClass}
                 placeholder="مثلاً: "
                 maxLength={10}
                 />
@@ -1599,7 +1573,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 type="text"
                 value={kpiFormat.suffix}
                 onChange={(e) => setKpiFormat({ ...kpiFormat, suffix: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                className={inputClass}
                 placeholder="مثلاً: تومان"
                 maxLength={10}
                 />
@@ -1641,13 +1615,12 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               {/* Border Radius */}
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">گردی گوشه: {widgetStyle.borderRadius}px</label>
-                <input
-                  type="range"
+                <Slider
+                  aria-label="گردی گوشه"
                   min={0}
                   max={32}
                   value={widgetStyle.borderRadius}
-                  onChange={(e) => setWidgetStyle({ ...widgetStyle, borderRadius: parseInt(e.target.value) })}
-                  className="w-full accent-nx-blue"
+                  onValueChange={(value) => setWidgetStyle({ ...widgetStyle, borderRadius: value })}
                 />
               </div>
 
@@ -1657,7 +1630,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 <Select
                   value={widgetStyle.legendPosition}
                   onChange={(e) => setWidgetStyle({ ...widgetStyle, legendPosition: e.target.value as WidgetStyle['legendPosition'] })}
-                  className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                  className="min-w-0"
                 >
                   <option value="top">بالا</option>
                   <option value="bottom">پایین</option>
@@ -1705,7 +1678,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     value={bgColor}
                     onChange={(e) => setBgColor(e.target.value)}
                     placeholder="#ffffff یا خالی برای شفاف"
-                    className="flex-1 px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                    className={`${inputClass} flex-1 text-xs font-mono`}
                   dir="ltr"
                 />
                 {bgColor && (
@@ -1719,7 +1692,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 type="text"
                 value={bgImage}
                 onChange={(e) => setBgImage(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-sm focus:ring-2 focus:ring-nx-blue outline-none"
+                className={inputClass}
                 placeholder="https://example.com/bg.png"
                 dir="ltr"
               />
@@ -1735,7 +1708,8 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               <input
                 type="text"
                 value={mapUrl}
-                onChange={(e) => setMapUrl(e.target.value)}                      className="w-full px-4 py-2.5 rounded-xl border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none text-sm"
+                onChange={(e) => setMapUrl(e.target.value)}
+                className={inputClass}
                 placeholder="https://example.com/maps/iran.json"
                 dir="ltr"
               />
@@ -1778,7 +1752,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       next[idx] = { ...rule, column: e.target.value }
                       setCondRules(next)
                     }}
-                    className="px-2 py-1 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                    className="min-w-[5.5rem] flex-1"
                   >
                     <option value="">ستون...</option>
                     {selectedColumns.map((col) => (
@@ -1792,7 +1766,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       next[idx] = { ...rule, op: e.target.value as ConditionalRule['op'] }
                       setCondRules(next)
                     }}
-                    className="px-2 py-1 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                    className="min-w-[5.5rem] flex-1"
                   >
                     <option value="gt">&gt;</option>
                     <option value="gte">≥</option>
@@ -1809,7 +1783,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       next[idx] = { ...rule, value: parseFloat(e.target.value) || 0 }
                       setCondRules(next)
                     }}
-                    className="w-20 px-2 py-1 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                    className={`${inputClass} max-w-20 text-xs`}
                     dir="ltr"
                   />
                   {rule.op === 'between' && (
@@ -1821,7 +1795,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         next[idx] = { ...rule, value2: parseFloat(e.target.value) || 0 }
                         setCondRules(next)
                       }}
-                      className="w-20 px-2 py-1 rounded-lg border border-nx-mist dark:border-nx-muted dark:bg-nx-navy dark:text-slate-100 text-xs focus:ring-1 focus:ring-nx-blue outline-none"
+                      className={`${inputClass} max-w-20 text-xs`}
                       dir="ltr"
                     />
                   )}

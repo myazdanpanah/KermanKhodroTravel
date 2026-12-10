@@ -1,4 +1,4 @@
-import { Button, Dialog } from '../../components/ui'
+import { Button, Dialog, inputClass } from '../../components/ui'
 import React, { useEffect, useState } from 'react';
 import {
   FileText, Sparkles, Check, Plus, Trash2, BookOpen,
@@ -307,7 +307,7 @@ export default function LetterTemplateSelector({
                 placeholder="مثلاً: نامه درخواست ترانسفر فرودگاهی"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 dark:border-nx-navy-border px-3 py-2 text-xs bg-transparent dark:text-white outline-none focus:ring-2 focus:ring-nx-blue"
+                className={inputClass}
               />
             </div>
       </Dialog>

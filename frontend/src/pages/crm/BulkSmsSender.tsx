@@ -6,7 +6,7 @@ import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Button, FilterTabs, Select, SearchInput } from '../../components/ui'
+import { Button, Checkbox, FilterTabs, Select, SearchInput, inputClass } from '../../components/ui'
 
 interface BulkSmsSenderProps {
   campaigns: Campaign[];
@@ -446,7 +446,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
                     <Select
                       value={phoneColumn}
                       onChange={(e) => handlePhoneColumnChange(e.target.value)}
-                      className="rounded-md border border-nx-border bg-white px-2.5 py-1 text-nx-navy dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                      className="min-w-0"
                     >
                       {excelColumns.map((col) => (
                         <option key={col} value={col}>
@@ -496,7 +496,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
                 value={manualText}
                 onChange={(e) => setManualText(e.target.value)}
                 placeholder="09121111111, علی, کرمان موتور&#10;09132222222, رضا, مدیران خودرو"
-                className="w-full font-mono text-xs rounded-lg border border-nx-border bg-transparent p-3 outline-none focus:ring-2 focus:ring-nx-blue dark:border-nx-navy-border dark:text-white"
+                className={`${inputClass} font-mono`}
               />
               <Button onClick={applyManualText}>پردازش و بارگذاری داده‌ها</Button>
             </div>
@@ -515,7 +515,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
             <Select
               value={campaignId}
               onChange={(e) => setCampaignId(e.target.value)}
-              className="rounded-md border border-nx-border bg-transparent px-2.5 py-1 text-xs text-nx-navy dark:border-nx-navy-border dark:text-white"
+              className="min-w-0"
             >
               <option value="">— بدون کمپین —</option>
               {campaigns.map((c) => (
@@ -556,7 +556,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
               onChange={(e) => setTemplate(e.target.value)}
               maxLength={1000}
               placeholder="متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید..."
-              className="w-full resize-y rounded-xl border border-nx-border bg-slate-50/50 p-3 text-sm text-nx-navy outline-none focus:border-nx-blue focus:bg-white focus:ring-2 focus:ring-nx-blue/20 dark:border-nx-navy-border dark:bg-slate-900/60 dark:text-white dark:focus:bg-slate-900"
+              className={`${inputClass} resize-y`}
             />
           </div>
 
@@ -632,11 +632,9 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
               <thead className="sticky top-0 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 <tr className="border-b border-nx-border text-right dark:border-nx-navy-border">
                   <th className="w-10 px-3 py-2 text-center">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={selectedCount > 0 && selectedCount === recipients.filter((r) => r.isValidPhone).length}
-                      onChange={(e) => toggleSelectAll(e.target.checked)}
-                      className="rounded text-nx-blue focus:ring-nx-blue"
+                      onCheckedChange={(value) => toggleSelectAll(value)}
                     />
                   </th>
                   <th className="w-12 px-2 py-2 text-center">ردیف</th>
@@ -657,12 +655,10 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
                       }`}
                     >
                       <td className="px-3 py-2 text-center">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={row.selected}
                           disabled={!row.isValidPhone}
-                          onChange={() => toggleRow(row.id)}
-                          className="rounded text-nx-blue focus:ring-nx-blue"
+                          onCheckedChange={() => toggleRow(row.id)}
                         />
                       </td>
                       <td className="px-2 py-2 text-center text-slate-400">{(idx + 1).toLocaleString('fa-IR')}</td>

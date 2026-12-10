@@ -25,6 +25,7 @@ import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
+import { Checkbox } from '../components/ui'
 
 const ResponsiveGridLayout = WidthProvider(Responsive)
 
@@ -1332,11 +1333,9 @@ export default function DashboardBuilderPage() {
                     key={r.value}
                     className="flex items-center gap-3 p-3 rounded-xl border border-nx-border dark:border-nx-muted hover:bg-white dark:hover:bg-nx-navy-elevated cursor-pointer transition"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={shareRoles.includes(r.value)}
-                      onChange={() => setShareRoles((prev) => prev.includes(r.value) ? prev.filter((v) => v !== r.value) : [...prev, r.value])}
-                      className="w-4 h-4 text-nx-blue rounded border-nx-mist dark:border-nx-muted focus:ring-nx-blue"
+                      onCheckedChange={() => setShareRoles((prev) => prev.includes(r.value) ? prev.filter((v) => v !== r.value) : [...prev, r.value])}
                     />
                     <span className="text-sm font-medium text-nx-navy dark:text-slate-100">{r.label}</span>
                   </label>

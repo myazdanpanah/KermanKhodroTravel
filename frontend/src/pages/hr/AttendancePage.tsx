@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import { hrApi, Attendance } from '../../api/hr';
 import { useToast } from '../../components/Toast';
-import { Spinner, SearchInput } from '../../components/ui'
+import { Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   present: { label: 'حاضر', color: 'bg-nx-teal/10 text-nx-teal' },
@@ -51,7 +51,7 @@ export default function AttendancePage() {
       <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-4">
         <div className="flex items-center gap-3">
           <input type="number" placeholder="شناسه کارمند" value={employeeId} onChange={e => setEmployeeId(e.target.value)}
-            className="px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm w-40" />
+            className={inputClass} />
           <button onClick={() => handleCheckInOut('check_in')} className="flex items-center gap-2 px-4 py-2 bg-nx-teal text-white rounded-lg hover:bg-nx-teal text-sm">
             <Clock className="h-4 w-4" /> ورود
           </button>

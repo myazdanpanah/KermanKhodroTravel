@@ -4,6 +4,7 @@ import { useDropzone } from 'react-dropzone'
 import { useAuthStore } from '../store/authStore'
 import api from '../api/client'
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle } from 'lucide-react'
+import { inputClass } from '../components/ui'
 
 export default function DataUploadPage() {
   const [name, setName] = useState('')
@@ -129,7 +130,7 @@ export default function DataUploadPage() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-nx-mist focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none"
+                  className={inputClass}
                   placeholder="مثال: گزارش فروش فروردین"
                   dir="rtl"
                 />
@@ -141,7 +142,7 @@ export default function DataUploadPage() {
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-nx-mist focus:ring-2 focus:ring-nx-blue focus:border-transparent outline-none resize-none"
+                  className={`${inputClass} resize-none`}
                   rows={3}
                   placeholder="توضیحاتی درباره این مجموعه داده"
                   dir="rtl"
