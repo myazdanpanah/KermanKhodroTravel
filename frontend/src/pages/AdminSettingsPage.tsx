@@ -9,7 +9,10 @@ import {
 import { ALL_ROLES, ROLE_MAP } from '../utils/roles'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, Button, Checkbox, Dialog, SegmentedTabs, inputClass } from '../components/ui'
+import {
+  Select, Button, Checkbox, Dialog, SegmentedTabs, EmptyState, PageHeader, Skeleton, Surface,
+  inputClass,
+} from '../components/ui'
 
 interface User {
   id: number
@@ -92,7 +95,8 @@ const ACTION_COLORS: Record<string, string> = {
 
 const ROLE_OPTIONS = ALL_ROLES
 
-export default function AdminSettingsPage() {
+/** `embedded` drops the page padding: the Settings page already pads the tab. */
+export default function AdminSettingsPage({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuthStore()
   const navigate = useNavigate()
   const { toast } = useToast()
@@ -387,40 +391,41 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-xl font-bold text-white">مدیریت کاربران</h1>
-            <p className="text-sm text-nx-mist mt-1">ایجاد، ویرایش و حذف نقش‌ها و دسترسی‌ها</p>
-          </div>
-          <Button icon={UserPlus} onClick={openCreateModal}>
-            کاربر جدید
-          </Button>
-        </div>
+    <div className={embedded ? '' : 'p-6'}>
+      <div className="mx-auto max-w-7xl space-y-6">
+        <PageHeader
+          icon={Users}
+          title="مدیریت کاربران"
+          subtitle="ایجاد، ویرایش و حذف نقش‌ها و دسترسی‌ها"
+          actions={
+            <Button icon={UserPlus} onClick={openCreateModal}>
+              کاربر جدید
+            </Button>
+          }
+        />
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {ROLE_OPTIONS.map((r) => {
             const count = users.filter((u) => u.role === r.value).length
             return (
-              <div key={r.value} className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-4">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${r.color}`}>
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-nx-navy dark:text-slate-100">{count}</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-200">{r.label}</p>
-                  </div>
+              <Surface key={r.value} className="flex items-center gap-3">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${r.color}`}>
+                  <Users className="h-5 w-5" aria-hidden="true" />
                 </div>
-              </div>
+                <div className="min-w-0">
+                  <p className="text-2xl font-bold text-nx-navy dark:text-white">
+                    {count.toLocaleString('fa-IR')}
+                  </p>
+                  <p className="truncate text-xs text-nx-muted dark:text-nx-mist">{r.label}</p>
+                </div>
+              </Surface>
             )
           })}
         </div>
 
         {/* Danger Zone */}
         {user?.isStaff && (
-          <div className="mb-8 bg-white dark:bg-nx-navy rounded-2xl border-2 border-nx-danger-200 dark:border-nx-danger-800 overflow-hidden">
+          <Surface padding="none" className="overflow-hidden border-2 border-nx-danger-200 dark:border-nx-danger-800">
             <div className="px-6 py-4 border-b border-nx-danger-100 flex items-center justify-between">
               <div>
                 <h2 className="font-bold text-nx-danger-700 dark:text-nx-danger-400">منطقه خطر</h2>
@@ -430,11 +435,11 @@ export default function AdminSettingsPage() {
                 حذف همه داده‌ها
               </Button>
             </div>
-          </div>
+          </Surface>
         )}
 
         {/* Tabs */}
-        <div className="flex flex-col gap-2 mb-6 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1 sm:max-w-md">
           <SegmentedTabs
             fit
@@ -448,29 +453,35 @@ export default function AdminSettingsPage() {
             ]}
           />
           </div>
-          <Link to="/admin/superset" className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-200 hover:bg-nx-mist/10 dark:hover:bg-nx-navy">
+          <Link to="/admin/superset" className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-nx-muted transition hover:bg-nx-cream/60 dark:text-nx-mist dark:hover:bg-nx-navy-elevated">
             <Database className="w-4 h-4" /> وضعیت Superset
           </Link>
         </div>
 
         {/* Users Table */}
         {activeTab === 'users' && (
-          <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
-            <div className="px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
-              <h2 className="font-bold text-nx-navy dark:text-slate-100">لیست کاربران ({users.length})</h2>
+          <Surface padding="none" className="overflow-hidden">
+            <div className="border-b border-nx-border px-6 py-4 dark:border-nx-navy-border">
+              <h2 className="font-bold text-nx-navy dark:text-white">لیست کاربران ({users.length.toLocaleString('fa-IR')})</h2>
             </div>
             {loading ? (
-              <div className="p-12 text-center text-nx-mist">در حال بارگذاری...</div>
-            ) : users.length === 0 ? (
-              <div className="p-12 text-center">
-                <Users className="w-12 h-12 text-nx-mist mx-auto mb-3" />
-                <p className="text-nx-mist">هنوز کاربری وجود ندارد</p>
+              <div className="space-y-2 p-6" aria-busy="true">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
               </div>
+            ) : users.length === 0 ? (
+              <EmptyState
+                icon={Users}
+                title="هنوز کاربری وجود ندارد"
+                description="اولین کاربر را بسازید تا ماژول‌ها و دسترسی‌ها به او داده شود."
+                action={<Button icon={UserPlus} onClick={openCreateModal}>کاربر جدید</Button>}
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="text-right text-xs text-slate-600 dark:text-slate-200 border-b border-nx-border dark:border-nx-navy-border">
+                    <tr className="text-right text-xs text-nx-muted dark:text-nx-mist border-b border-nx-border dark:border-nx-navy-border">
                       <th className="px-6 py-3 font-medium">کاربر</th>
                       <th className="px-6 py-3 font-medium">ایمیل</th>
                       <th className="px-6 py-3 font-medium">نقش</th>
@@ -482,16 +493,16 @@ export default function AdminSettingsPage() {
                     {users.map((u) => {
                       const roleInfo = ROLE_MAP[u.role] || ROLE_OPTIONS[3]
                       return (
-                        <tr key={u.id} className="hover:bg-white dark:hover:bg-nx-navy-elevated transition">
+                        <tr key={u.id} className="hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition">
                           <td className="px-6 py-4">
                             <div>
-                              <p className="text-sm font-medium text-nx-navy dark:text-slate-100">
+                              <p className="text-sm font-medium text-nx-navy dark:text-white">
                                 {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username}
                               </p>
                               <p className="text-xs text-nx-mist">@{u.username}</p>
                             </div>
                           </td>
-                          <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-200">{u.email}</td>
+                          <td className="px-6 py-4 text-sm text-nx-muted dark:text-nx-mist">{u.email}</td>
                           <td className="px-6 py-4">
                             <span className={`inline-flex px-2.5 py-0.5 rounded-lg text-xs font-medium ${roleInfo.color}`}>{roleInfo.label}</span>
                           </td>
@@ -519,33 +530,37 @@ export default function AdminSettingsPage() {
                 </table>
               </div>
             )}
-          </div>
+          </Surface>
         )}
 
         {/* Audit Log */}
         {activeTab === 'audit' && (
-          <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
-            <div className="px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
-              <h2 className="font-bold text-nx-navy dark:text-slate-100">تاریخچه تغییرات دسترسی ({auditLogs.length})</h2>
+          <Surface padding="none" className="overflow-hidden">
+            <div className="border-b border-nx-border px-6 py-4 dark:border-nx-navy-border">
+              <h2 className="font-bold text-nx-navy dark:text-white">تاریخچه تغییرات دسترسی ({auditLogs.length.toLocaleString('fa-IR')})</h2>
             </div>
             {auditLoading ? (
-              <div className="p-12 text-center text-nx-mist">در حال بارگذاری...</div>
-            ) : auditLogs.length === 0 ? (
-              <div className="p-12 text-center">
-                <History className="w-12 h-12 text-nx-mist mx-auto mb-3" />
-                <p className="text-nx-mist">هنوز تغییری ثبت نشده</p>
+              <div className="space-y-2 p-6" aria-busy="true">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
               </div>
+            ) : auditLogs.length === 0 ? (
+              <EmptyState
+                icon={History}
+                title="هنوز تغییری ثبت نشده"
+                description="تغییر دسترسی‌ها و نقش‌ها در این جا ثبت می‌شود."
+              />
             ) : (
               <div className="divide-y divide-nx-mist/70">
                 {auditLogs.map((log) => (
-                  <div key={log.id} className="px-6 py-4 hover:bg-white dark:hover:bg-nx-navy-elevated transition">
+                  <div key={log.id} className="px-6 py-4 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <span className={`inline-flex px-2.5 py-0.5 rounded-lg text-xs font-medium ${ACTION_COLORS[log.action] || 'bg-nx-mist/10 text-nx-navy'}`}>
                           {ACTION_LABELS[log.action] || log.action_display}
                         </span>
                         <div>
-                          <p className="text-sm text-nx-navy dark:text-slate-100">
+                          <p className="text-sm text-nx-navy dark:text-white">
                             <span className="font-medium">{log.target_type}</span>
                             {' '}«{log.target_name || log.target_id}»
                           </p>
@@ -580,7 +595,7 @@ export default function AdminSettingsPage() {
                         {Object.keys(log.details).length > 0 && (
                           <div>
                             <span className="text-[10px] text-nx-mist uppercase tracking-wide">جزئیات:</span>
-                            <pre className="text-xs text-slate-600 dark:text-slate-200 bg-white dark:bg-nx-navy-elevated rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.details, null, 2)}</pre>
+                            <pre className="text-xs text-nx-muted dark:text-nx-mist bg-nx-cream/40 dark:bg-nx-navy-elevated rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.details, null, 2)}</pre>
                           </div>
                         )}
                       </div>
@@ -589,13 +604,13 @@ export default function AdminSettingsPage() {
                 ))}
               </div>
             )}
-          </div>
+          </Surface>
         )}
         {/* Roles Management */}
         {activeTab === 'roles' && (
-          <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
-            <div className="px-6 py-4 border-b border-nx-border dark:border-nx-navy-border flex items-center justify-between">
-              <h2 className="font-bold text-nx-navy dark:text-slate-100">مدیریت نقش‌ها</h2>
+          <Surface padding="none" className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-nx-border px-6 py-4 dark:border-nx-navy-border">
+              <h2 className="font-bold text-nx-navy dark:text-white">مدیریت نقش‌ها</h2>
               <Button
                 size="sm"
                 icon={Plus}
@@ -607,15 +622,15 @@ export default function AdminSettingsPage() {
             <div className="p-6 space-y-4">
               {/* Built-in roles */}
               <div>
-                <h3 className="text-xs font-bold text-slate-600 dark:text-slate-200 uppercase tracking-wide mb-3">نقش‌های پیش‌فرض</h3>
+                <h3 className="text-xs font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wide mb-3">نقش‌های پیش‌فرض</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {ALL_ROLES.map((r) => (
-                    <div key={r.value} className="flex items-center gap-3 p-3 bg-white dark:bg-nx-navy-elevated rounded-xl border border-nx-border dark:border-nx-muted">
+                    <div key={r.value} className="flex items-center gap-3 p-3 bg-nx-cream/40 dark:bg-nx-navy-elevated rounded-xl border border-nx-border dark:border-nx-navy-border">
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${r.color}`}>
                         <Shield className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-nx-navy dark:text-slate-100">{r.label}</p>
+                        <p className="text-sm font-medium text-nx-navy dark:text-white">{r.label}</p>
                         <p className="text-[10px] text-nx-mist">{r.value}</p>
                       </div>
                     </div>
@@ -624,7 +639,7 @@ export default function AdminSettingsPage() {
               </div>
               {/* Custom roles */}
               <div>
-                <h3 className="text-xs font-bold text-slate-600 dark:text-slate-200 uppercase tracking-wide mb-3">نقش‌های سفارشی</h3>
+                <h3 className="text-xs font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wide mb-3">نقش‌های سفارشی</h3>
                 {customRoles.length === 0 ? (
                   <div className="text-center py-8">
                     <Tag className="w-10 h-10 text-nx-mist mx-auto mb-2" />
@@ -642,12 +657,12 @@ export default function AdminSettingsPage() {
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {customRoles.map((r) => (
-                      <div key={r.id} className="flex items-center gap-3 p-3 bg-white dark:bg-nx-navy-elevated rounded-xl border border-nx-border dark:border-nx-muted group">
+                      <div key={r.id} className="flex items-center gap-3 p-3 bg-nx-cream/40 dark:bg-nx-navy-elevated rounded-xl border border-nx-border dark:border-nx-muted group">
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${r.color}`}>
                           <Tag className="w-4 h-4" />
                         </div>
                         <div className="flex-1">
-                          <p className="text-sm font-medium text-nx-navy dark:text-slate-100">{r.label}</p>
+                          <p className="text-sm font-medium text-nx-navy dark:text-white">{r.label}</p>
                           <p className="text-[10px] text-nx-mist">{r.value}</p>
                         </div>
                         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition">
@@ -660,7 +675,7 @@ export default function AdminSettingsPage() {
                 )}
               </div>
             </div>
-          </div>
+          </Surface>
         )}
       </div>
 
@@ -723,7 +738,7 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
               <div className="p-3 bg-nx-blue/10 dark:bg-nx-blue/20 rounded-xl">
-                <p className="text-xs text-nx-blue dark:text-nx-blue font-medium">پیش‌نمایش:</p>
+                <p className="text-xs text-nx-blue font-medium">پیش‌نمایش:</p>
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium mt-1 ${editingRole.color}`}>
                   <Tag className="w-3.5 h-3.5" />
                   {editingRole.label || 'نام نقش'}
@@ -752,22 +767,22 @@ export default function AdminSettingsPage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">نام</label>
+                  <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام</label>
                   <input type="text" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} className={inputClass} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">نام خانوادگی</label>
+                  <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام خانوادگی</label>
                   <input type="text" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} className={inputClass} />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">نام کاربری *</label>
+                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام کاربری *</label>
                 <input type="text" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} disabled={!!editingUser} />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">ایمیل *</label>
+                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">ایمیل *</label>
                 <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
               </div>
 
@@ -803,7 +818,7 @@ export default function AdminSettingsPage() {
                       {openRoleDropdown && (
                         <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-muted rounded-xl shadow-xl z-50 p-3 max-h-60 overflow-y-auto">
                           {/* Built-in roles section */}
-                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-200 uppercase tracking-wider mb-2">نقش‌های پیش‌فرض</p>
+                          <p className="text-[10px] font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wider mb-2">نقش‌های پیش‌فرض</p>
                           <div className="grid grid-cols-2 gap-1.5 mb-3">
                             {ROLE_OPTIONS.map((r) => (
                               <Button
@@ -824,7 +839,7 @@ export default function AdminSettingsPage() {
                           {/* Custom roles section */}
                           {customRoles.length > 0 && (
                             <>
-                              <p className="text-[10px] font-bold text-slate-600 dark:text-slate-200 uppercase tracking-wider mb-2">نقش‌های سفارشی</p>
+                              <p className="text-[10px] font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wider mb-2">نقش‌های سفارشی</p>
                               <div className="grid grid-cols-2 gap-1.5">
                                 {customRoles.map((cr) => (
                                   <Button
@@ -857,32 +872,32 @@ export default function AdminSettingsPage() {
               </div>
 
               {/* Org Hierarchy */}
-              <div className="p-4 bg-white dark:bg-nx-navy-elevated rounded-xl space-y-3">
+              <div className="p-4 bg-nx-cream/40 dark:bg-nx-navy-elevated rounded-xl space-y-3">
                 <p className="text-xs font-bold text-nx-navy dark:text-nx-mist">🏢 ساختار سازمانی</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">شرکت</label>
+                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">شرکت</label>
                     <Select value={form.company || ''} onChange={(e) => setForm({ ...form, company: Number(e.target.value) || null, division: null, team: null })} className="min-w-0">
                       <option value="">بدون شرکت</option>
                       {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">واحد</label>
+                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">واحد</label>
                     <Select value={form.division || ''} onChange={(e) => setForm({ ...form, division: Number(e.target.value) || null, team: null })} className="min-w-0" disabled={!form.company}>
                       <option value="">بدون واحد</option>
                       {filteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">تیم</label>
+                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">تیم</label>
                     <Select value={form.team || ''} onChange={(e) => setForm({ ...form, team: Number(e.target.value) || null })} className="min-w-0" disabled={!form.division}>
                       <option value="">بدون تیم</option>
                       {filteredTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-600 dark:text-slate-200 mb-1">گزارش‌دهی به</label>
+                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">گزارش‌دهی به</label>
                     <Select value={form.reports_to || ''} onChange={(e) => setForm({ ...form, reports_to: Number(e.target.value) || null })} className="min-w-0">
                       <option value="">بدون مدیر</option>
                       {allUsers.filter((u) => u.id !== editingUser?.id).map((u) => (

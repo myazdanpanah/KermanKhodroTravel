@@ -204,10 +204,10 @@ const FIELD_BY_KEY: Record<string, keyof SampleRow> = {
   balance: 'balance_display',
 }
 
-const PANEL = 'rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white'
-const LABEL = 'block text-[11px] text-slate-600 dark:text-nx-mist mb-1'
+const PANEL = 'rounded-2xl border border-nx-border bg-white text-nx-navy shadow-sm dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white'
+const LABEL = 'block text-[11px] text-nx-muted dark:text-nx-mist mb-1'
 const BTN =
-  'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:border-nx-navy-border dark:text-nx-mist dark:hover:text-white dark:hover:bg-nx-navy transition disabled:opacity-40'
+  'inline-flex items-center gap-1.5 rounded-lg border border-nx-border px-2.5 py-1.5 text-xs text-nx-navy hover:text-nx-navy hover:bg-nx-cream dark:border-nx-navy-border dark:text-nx-mist dark:hover:text-white dark:hover:bg-nx-navy transition disabled:opacity-40'
 
 let idCounter = 0
 const newId = (type: ElementType) => `${type}-${Date.now().toString(36)}-${(idCounter += 1)}`
@@ -612,8 +612,8 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
   return (
     <div className={`${PANEL} overflow-hidden`}>
       {/* toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy-elevated px-3 py-2">
-        <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+      <div className="flex flex-wrap items-center gap-2 border-b border-nx-border dark:border-nx-navy-border bg-nx-cream/60 dark:bg-nx-navy-elevated px-3 py-2">
+        <span className="flex items-center gap-1.5 text-sm font-bold text-nx-navy dark:text-white">
           <LayoutTemplate className="w-4 h-4 text-nx-blue" /> گزارش‌ساز صورت‌حساب
         </span>
         <input
@@ -624,7 +624,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
             setDirty(true)
           }}
         />
-        <span className={`text-[11px] ${dirty ? 'text-amber-500' : 'text-slate-500 dark:text-nx-mist/60'}`}>
+        <span className={`text-[11px] ${dirty ? 'text-amber-500' : 'text-nx-muted dark:text-nx-mist/60'}`}>
           {dirty ? 'ذخیره‌نشده' : savedLabel ? `آخرین ذخیره: ${savedLabel}` : 'ذخیره‌شده'}
         </span>
         <div className="mr-auto flex items-center gap-1.5">
@@ -668,7 +668,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
 
       <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_270px]">
         {/* Structure */}
-        <aside className="border-l border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy/60">
+        <aside className="border-l border-nx-border dark:border-nx-navy-border bg-nx-cream/70 dark:bg-nx-navy/60">
           <div className="border-b border-nx-navy-border/70 px-2 py-2">
             <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wide text-nx-mist/60">اجزا</p>
             <div className="space-y-2">
@@ -686,7 +686,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                           disabled={disabled}
                           title={disabled ? 'این جزء قبلاً اضافه شده است' : `افزودن ${item.label}`}
                           onClick={() => addElement(item.type, item.variant)}
-                          className="flex items-center gap-1 rounded-md border border-slate-300 dark:border-nx-navy-border/70 px-1.5 py-1.5 text-[10px] text-slate-700 dark:text-nx-mist hover:border-nx-blue hover:text-nx-blue dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                          className="flex items-center gap-1 rounded-md border border-nx-border dark:border-nx-navy-border/70 px-1.5 py-1.5 text-[10px] text-nx-navy dark:text-nx-mist hover:border-nx-blue hover:text-nx-blue dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <Icon className="h-3 w-3 shrink-0" />
                           <span className="truncate">{item.label}</span>
@@ -696,8 +696,8 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   </div>
                 </div>
               ))}
-              <div className="rounded-md border border-slate-200 dark:border-nx-navy-border/70 p-2">
-                <p className="mb-1 text-[10px] text-slate-500 dark:text-nx-mist/50">کامپوننت از دیتابیس</p>
+              <div className="rounded-md border border-nx-border dark:border-nx-navy-border/70 p-2">
+                <p className="mb-1 text-[10px] text-nx-muted dark:text-nx-mist/50">کامپوننت از دیتابیس</p>
                 <ComboBox
                   ariaLabel="کامپوننت از دیتابیس"
                   value={dbField}
@@ -715,14 +715,14 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
             </div>
           </div>
           <div className="flex items-center justify-between px-3 py-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
-              <Ungroup className="w-3.5 h-3.5 text-slate-500 dark:text-nx-mist" /> ساختار
+            <span className="flex items-center gap-1.5 text-xs font-bold text-nx-navy dark:text-white">
+              <Ungroup className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" /> ساختار
             </span>
             <div className="relative group">
-              <button type="button" className="rounded-md p-1 text-slate-600 dark:text-nx-mist hover:bg-slate-200 dark:hover:bg-nx-navy hover:text-slate-900 dark:hover:text-white">
+              <button type="button" className="rounded-md p-1 text-nx-muted dark:text-nx-mist hover:bg-nx-cream/70 dark:hover:bg-nx-navy hover:text-nx-navy dark:hover:text-white">
                 <Plus className="w-4 h-4" />
               </button>
-              <div className="invisible absolute left-0 top-full z-20 w-36 rounded-lg border border-slate-200 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated p-1 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100">
+              <div className="invisible absolute left-0 top-full z-20 w-36 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated p-1 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100">
                 {(['text', 'table', 'logo', 'signature', 'stamp'] as ElementType[]).map((type) => {
                   const Icon = TYPE_ICONS[type]
                   const exists = design.elements.some((element) => element.type === type)
@@ -732,7 +732,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       key={type}
                       type="button"
                       onClick={() => addElement(type)}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-slate-700 dark:text-nx-mist hover:bg-slate-100 dark:hover:bg-nx-navy hover:text-slate-900 dark:hover:text-white"
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-nx-navy dark:text-nx-mist hover:bg-nx-cream dark:hover:bg-nx-navy hover:text-nx-navy dark:hover:text-white"
                     >
                       <Icon className="w-3.5 h-3.5" /> {TYPE_LABELS[type]}
                     </button>
@@ -744,11 +744,11 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
           <div className="space-y-2 px-2 pb-3">
             {(['header', 'body', 'footer'] as const).map((zone) => (
               <div key={zone}>
-                <div className="flex items-center gap-1 px-1 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-nx-mist/60">
+                <div className="flex items-center gap-1 px-1 py-1 text-[10px] font-bold uppercase tracking-wide text-nx-muted dark:text-nx-mist/60">
                   <ArrowDown className="w-3 h-3" />
                   {zone === 'header' ? 'سربرگ صفحه' : zone === 'body' ? 'بدنه' : 'پابرگ'}
                 </div>
-                {groups[zone].length === 0 && <p className="px-2 pb-1 text-[10px] text-slate-400 dark:text-nx-mist/40">خالی</p>}
+                {groups[zone].length === 0 && <p className="px-2 pb-1 text-[10px] text-nx-mist dark:text-nx-mist/40">خالی</p>}
                 {groups[zone].map((element) => {
                   const Icon = TYPE_ICONS[element.type]
                   return (
@@ -759,7 +759,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                         setSettingsTab('element')
                       }}
                       className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] ${
-                        selectedId === element.id ? 'bg-nx-blue/20 text-nx-blue dark:text-white font-medium' : 'text-slate-700 dark:text-nx-mist hover:bg-slate-200/60 dark:hover:bg-nx-navy'
+                        selectedId === element.id ? 'bg-nx-blue/20 text-nx-blue dark:text-white font-medium' : 'text-nx-navy dark:text-nx-mist hover:bg-nx-cream/70 dark:hover:bg-nx-navy'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -771,7 +771,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                           event.stopPropagation()
                           updateElement(element.id, { show: !element.show })
                         }}
-                        className="text-slate-500 dark:text-nx-mist/70 hover:text-slate-900 dark:hover:text-white"
+                        className="text-nx-muted dark:text-nx-mist/70 hover:text-nx-navy dark:hover:text-white"
                       >
                         {element.show ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                       </button>
@@ -784,8 +784,8 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
         </aside>
 
         {/* Canvas */}
-        <section className="flex min-w-0 flex-col bg-slate-200/70 dark:bg-slate-900/40">
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-nx-navy-border bg-slate-100 dark:bg-nx-navy-elevated px-3 py-1.5 text-[11px] text-slate-700 dark:text-nx-mist">
+        <section className="flex min-w-0 flex-col bg-nx-cream/70 dark:bg-nx-navy">
+          <div className="flex items-center justify-between border-b border-nx-border dark:border-nx-navy-border bg-nx-cream dark:bg-nx-navy-elevated px-3 py-1.5 text-[11px] text-nx-navy dark:text-nx-mist">
             <span>
               صفحه {page.w}×{page.h} میلی‌متر · {design.page_orientation === 'landscape' ? 'افقی' : 'عمودی'}
             </span>
@@ -1121,7 +1121,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 dark:border-nx-navy-border bg-slate-100 dark:bg-nx-navy-elevated px-3 py-1 text-[10px] text-slate-700 dark:text-nx-mist">
+          <div className="flex items-center justify-between border-t border-nx-border dark:border-nx-navy-border bg-nx-cream dark:bg-nx-navy-elevated px-3 py-1 text-[10px] text-nx-navy dark:text-nx-mist">
             <span>{preview ? 'پیش‌نمایش با داده نمونه' : 'برای جابه‌جایی بکشید · دوبار کلیک روی متن = ویرایش · Delete = حذف'}</span>
             <span className="flex items-center gap-1">
               <MousePointer2 className="w-3 h-3" /> {design.elements.length} عنصر
@@ -1130,20 +1130,20 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
         </section>
 
         {/* Properties */}
-        <aside className="border-r border-slate-200 dark:border-nx-navy-border bg-slate-50/70 dark:bg-nx-navy/60">
-          <div className="flex items-center gap-2 border-b border-slate-200 dark:border-nx-navy-border px-3 py-2">
-            <Settings2 className="w-3.5 h-3.5 text-slate-500 dark:text-nx-mist" />
+        <aside className="border-r border-nx-border dark:border-nx-navy-border bg-nx-cream/70 dark:bg-nx-navy/60">
+          <div className="flex items-center gap-2 border-b border-nx-border dark:border-nx-navy-border px-3 py-2">
+            <Settings2 className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" />
             <button
               type="button"
               onClick={() => setSettingsTab('page')}
-              className={`text-xs ${settingsTab === 'page' ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-nx-mist'}`}
+              className={`text-xs ${settingsTab === 'page' ? 'font-bold text-nx-navy dark:text-white' : 'text-nx-muted dark:text-nx-mist'}`}
             >
               تنظیمات صفحه
             </button>
             <button
               type="button"
               onClick={() => setSettingsTab('element')}
-              className={`text-xs ${settingsTab === 'element' ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-nx-mist'}`}
+              className={`text-xs ${settingsTab === 'element' ? 'font-bold text-nx-navy dark:text-white' : 'text-nx-muted dark:text-nx-mist'}`}
             >
               عنصر
             </button>
@@ -1191,18 +1191,18 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className={LABEL}>رنگ خطوط</label>
-                  <input type="color" className="h-8 w-full rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={design.accent_color} onChange={(event) => mutate((current) => ({ ...current, accent_color: event.target.value }))} />
+                  <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={design.accent_color} onChange={(event) => mutate((current) => ({ ...current, accent_color: event.target.value }))} />
                 </div>
                 <div>
                   <label className={LABEL}>رنگ سرستون</label>
-                  <input type="color" className="h-8 w-full rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={design.header_bg} onChange={(event) => mutate((current) => ({ ...current, header_bg: event.target.value }))} />
+                  <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={design.header_bg} onChange={(event) => mutate((current) => ({ ...current, header_bg: event.target.value }))} />
                 </div>
               </div>
               <div>
                 <label className={LABEL}>برچسب مهر</label>
                 <input className={inputClass} value={design.signature_label} onChange={(event) => mutate((current) => ({ ...current, signature_label: event.target.value }))} />
               </div>
-              <div className="rounded-lg border border-slate-200 dark:border-nx-navy-border/70 p-2 text-[10px] leading-5 text-slate-600 dark:text-nx-mist/80">
+              <div className="rounded-lg border border-nx-border dark:border-nx-navy-border/70 p-2 text-[10px] leading-5 text-nx-muted dark:text-nx-mist/80">
                 متغیرهای متن: <br />
                 <code>{'{service_type}'}</code> · <code>{'{buyer_name}'}</code> · <code>{'{number}'}</code> · <code>{'{date}'}</code> · <code>{'{grand_debt}'}</code> · <code>{'{grand_credit}'}</code> · <code>{'{grand_balance}'}</code> · <code>{'{manager_name}'}</code>
               </div>
@@ -1210,8 +1210,8 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
           ) : (
             <div className="space-y-3 p-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  {elementTitle(selected)} <span className="font-normal text-slate-500 dark:text-nx-mist/60">({TYPE_LABELS[selected.type]})</span>
+                <span className="text-xs font-bold text-nx-navy dark:text-white">
+                  {elementTitle(selected)} <span className="font-normal text-nx-muted dark:text-nx-mist/60">({TYPE_LABELS[selected.type]})</span>
                 </span>
                 <button type="button" className="text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300" onClick={() => removeElement(selected.id)} title="حذف">
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1250,7 +1250,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     </div>
                     <div>
                       <label className={LABEL}>رنگ متن</label>
-                      <input type="color" className="h-8 w-full rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.color || '#000000'} onChange={(event) => updateElement(selected.id, { color: event.target.value })} />
+                      <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.color || '#000000'} onChange={(event) => updateElement(selected.id, { color: event.target.value })} />
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -1259,7 +1259,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                         key={align}
                         type="button"
                         onClick={() => updateElement(selected.id, { align })}
-                        className={`rounded-md border px-2 py-1 ${selected.align === align ? 'border-nx-blue bg-nx-blue/20 text-nx-blue dark:text-white' : 'border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist'}`}
+                        className={`rounded-md border px-2 py-1 ${selected.align === align ? 'border-nx-blue bg-nx-blue/20 text-nx-blue dark:text-white' : 'border-nx-border dark:border-nx-navy-border text-nx-navy dark:text-nx-mist'}`}
                       >
                         <Icon className="w-3.5 h-3.5" />
                       </button>
@@ -1267,12 +1267,12 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     <button
                       type="button"
                       onClick={() => updateElement(selected.id, { bold: !selected.bold })}
-                      className={`rounded-md border px-2 py-1 text-xs font-bold ${selected.bold ? 'border-nx-blue bg-nx-blue/20 text-nx-blue dark:text-white' : 'border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist'}`}
+                      className={`rounded-md border px-2 py-1 text-xs font-bold ${selected.bold ? 'border-nx-blue bg-nx-blue/20 text-nx-blue dark:text-white' : 'border-nx-border dark:border-nx-navy-border text-nx-navy dark:text-nx-mist'}`}
                     >
                       B
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 dark:text-nx-mist">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] text-nx-navy dark:text-nx-mist">
                     <label className="flex items-center gap-1.5">
                       <Checkbox checked={!!selected.box} onCheckedChange={(value) => updateElement(selected.id, { box: value })} /> کادر رنگی
                     </label>
@@ -1283,7 +1283,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   {selected.box && (
                     <div>
                       <label className={LABEL}>رنگ پس‌زمینه</label>
-                      <input type="color" className="h-8 w-full rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#f0f0f0'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
+                      <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#f0f0f0'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
                     </div>
                   )}
                 </>
@@ -1301,7 +1301,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       <input type="number" className={inputClass} value={selected.size || 10} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 10 })} />
                     </div>
                   </div>
-                  <label className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-nx-mist">
+                  <label className="flex items-center gap-1.5 text-[11px] text-nx-navy dark:text-nx-mist">
                     <Checkbox checked={!!selected.show_page_totals} onCheckedChange={(value) => updateElement(selected.id, { show_page_totals: value })} /> جمع هر صفحه
                   </label>
                   <div>
@@ -1332,7 +1332,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className={LABEL}>رنگ</label>
-                    <input type="color" className="h-8 w-full rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.color || design.accent_color} onChange={(event) => updateElement(selected.id, { color: event.target.value })} />
+                    <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.color || design.accent_color} onChange={(event) => updateElement(selected.id, { color: event.target.value })} />
                   </div>
                   <div>
                     <label className={LABEL}>ضخامت (mm)</label>
@@ -1342,7 +1342,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     <div className="col-span-2">
                       <label className={LABEL}>رنگ داخل (خالی = بدون رنگ)</label>
                       <div className="flex items-center gap-2">
-                        <input type="color" className="h-8 w-16 rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#ffffff'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
+                        <input type="color" className="h-8 w-16 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#ffffff'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
                         <button type="button" className={BTN} onClick={() => updateElement(selected.id, { bg: '' })}>بدون رنگ</button>
                       </div>
                     </div>
@@ -1354,7 +1354,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 <div>
                   <label className={LABEL}>مقدار (می‌تواند متغیر داشته باشد)</label>
                   <input className={inputClass} dir="ltr" value={selected.data || ''} onChange={(event) => updateElement(selected.id, { data: event.target.value }, false)} />
-                  <p className="mt-1 text-[10px] text-slate-500 dark:text-nx-mist/60">مثال: {'{number}'} یا {'{buyer_name}'}</p>
+                  <p className="mt-1 text-[10px] text-nx-muted dark:text-nx-mist/60">مثال: {'{number}'} یا {'{buyer_name}'}</p>
                 </div>
               )}
 
@@ -1383,14 +1383,14 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       <label className={LABEL}>ضخامت (mm)</label>
                       <input type="number" step="0.1" min={0.1} max={2} className={inputClass} value={selected.thickness || 0.3} onChange={(event) => updateElement(selected.id, { thickness: Number(event.target.value) || 0.3 })} />
                     </div>
-                    <label className="mt-4 flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-nx-mist">
+                    <label className="mt-4 flex items-center gap-1.5 text-[11px] text-nx-navy dark:text-nx-mist">
                       <Checkbox checked={selected.border !== false} onCheckedChange={(value) => updateElement(selected.id, { border: value })} /> خط‌چین
                     </label>
                   </div>
                   <div>
                     <label className={LABEL}>رنگ پس‌زمینه (خالی = بدون رنگ)</label>
                     <div className="flex items-center gap-2">
-                      <input type="color" className="h-8 w-16 rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#ffffff'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
+                      <input type="color" className="h-8 w-16 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#ffffff'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
                       <button type="button" className={BTN} onClick={() => updateElement(selected.id, { bg: '' })}>بدون رنگ</button>
                     </div>
                   </div>

@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
-import { useBrandingStore, BRAND_DEFAULTS, DEFAULT_MARK } from '../store/brandingStore'
+import { useBrandingStore, BRAND_DEFAULTS, DEFAULT_MARK, applyBranding } from '../store/brandingStore'
 import {
   Puzzle, Users, Building2, FolderTree, Settings,
   ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
@@ -20,7 +20,10 @@ import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, Button, Dialog, SegmentedTabs, Surface, Switch, EmptyState, Field, Skeleton, Spinner, inputClass } from '../components/ui'
+import {
+  Select, Button, Dialog, SegmentedTabs, Surface, Switch, EmptyState, Field, Skeleton, Spinner,
+  SearchInput, PageHeader, inputClass,
+} from '../components/ui'
 
 // ─── Module Management ────────────────────────────────────────────
 
@@ -90,6 +93,7 @@ function ModuleManagementTab() {
   const [companyModules, setCompanyModules] = useState<CompanyModules | null>(null)
   const [loading, setLoading] = useState(true)
   const [savingModuleId, setSavingModuleId] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
 
   const fetchCompanies = useCallback(async () => {
     try {
@@ -164,11 +168,21 @@ function ModuleManagementTab() {
     )
   }
 
+  const allModules = companyModules?.all_modules ?? []
+  const enabledCount = companyModules?.enabled_modules.length ?? 0
+  const term = query.trim().toLowerCase()
+  const visibleModules = allModules.filter(
+    (mod) =>
+      !term ||
+      mod.label.toLowerCase().includes(term) ||
+      (MODULE_DESCRIPTIONS[mod.id] || '').includes(term)
+  )
+
   return (
     <div className="space-y-6">
       {/* Company Selector */}
       <Surface padding="lg">
-        <h3 className="font-bold text-nx-navy dark:text-slate-100 mb-4">انتخاب شرکت</h3>
+        <h3 className="font-bold text-nx-navy dark:text-white mb-4">انتخاب شرکت</h3>
         {companies.length === 0 ? (
           <p className="text-nx-mist text-sm">هنوز شرکتی تعریف نشده. ابتدا در تب «ساختار سازمانی» شرکت ایجاد کنید.</p>
         ) : (
@@ -190,29 +204,63 @@ function ModuleManagementTab() {
       {selectedCompany && companyModules && (
         <>
           <Surface padding="lg">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-bold text-nx-navy dark:text-slate-100">
-                ماژول‌های فعال
-              </h3>
-              <p className="text-xs text-nx-muted dark:text-nx-mist">
-                هر تغییر بلافاصله ذخیره می‌شود
-              </p>
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="font-bold text-nx-navy dark:text-white">ماژول‌های فعال</h3>
+                <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">
+                  {enabledCount.toLocaleString('fa-IR')} از {allModules.length.toLocaleString('fa-IR')} ماژول فعال است · هر تغییر بلافاصله ذخیره می‌شود
+                </p>
+              </div>
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder="جستجوی ماژول…"
+                ariaLabel="جستجوی ماژول"
+                className="sm:max-w-xs"
+              />
             </div>
 
+            {visibleModules.length === 0 ? (
+              <EmptyState
+                icon={Puzzle}
+                title="ماژولی با این نام پیدا نشد"
+                description="نام دیگری را جستجو کنید یا جستجو را پاک کنید."
+                action={<Button variant="secondary" onClick={() => setQuery('')}>پاک کردن جستجو</Button>}
+              />
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {companyModules.all_modules.map((mod) => {
+              {visibleModules.map((mod) => {
                 const Icon = MODULE_ICONS[mod.id] || Puzzle
                 const description = MODULE_DESCRIPTIONS[mod.id] || ''
                 const isEnabled = companyModules.enabled_modules.includes(mod.id)
+                const busy = savingModuleId !== null
                 return (
-                  <Surface
+                  // One control: the whole card is the switch. The glyph inside
+                  // only shows state, so a screen reader meets a single control.
+                  <div
                     key={mod.id}
-                    className={`cursor-pointer transition-colors ${
+                    role="switch"
+                    tabIndex={0}
+                    aria-checked={isEnabled}
+                    aria-labelledby={`module-label-${mod.id}`}
+                    aria-describedby={description ? `module-desc-${mod.id}` : undefined}
+                    aria-disabled={busy || undefined}
+                    aria-busy={savingModuleId === mod.id || undefined}
+                    className={`cursor-pointer rounded-xl border p-5 text-start transition-colors focus-visible:ring-2 focus-visible:ring-nx-blue/40 focus-visible:outline-none ${
+                      busy ? 'cursor-progress opacity-70' : ''
+                    } ${
                       isEnabled
                         ? 'border-nx-teal/40 bg-nx-teal/5 dark:border-nx-teal/40 dark:bg-nx-teal/10'
-                        : 'hover:border-nx-mist dark:hover:border-nx-muted'
+                        : 'border-nx-border bg-white hover:border-nx-mist dark:border-nx-navy-border dark:bg-nx-navy dark:hover:border-nx-muted'
                     }`}
-                    onClick={() => toggleModule(mod.id)}
+                    onClick={() => {
+                      if (!busy) void toggleModule(mod.id)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return
+                      event.preventDefault()
+                      if (!busy) void toggleModule(mod.id)
+                    }}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
@@ -222,34 +270,28 @@ function ModuleManagementTab() {
                           <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-nx-navy dark:text-white">{mod.label}</p>
+                          <p id={`module-label-${mod.id}`} className="truncate text-sm font-bold text-nx-navy dark:text-white">{mod.label}</p>
                           {description && (
-                            <p className="mt-0.5 truncate text-xs text-nx-muted dark:text-nx-mist">{description}</p>
+                            <p id={`module-desc-${mod.id}`} className="mt-0.5 truncate text-xs text-nx-muted dark:text-nx-mist">{description}</p>
                           )}
                         </div>
                       </div>
-                      <span
-                        className="flex shrink-0 items-center gap-2"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {savingModuleId === mod.id && <Spinner size="sm" aria-label="در حال ذخیره" />}
-                        <Switch
-                          checked={isEnabled}
-                          disabled={savingModuleId !== null}
-                          onCheckedChange={() => void toggleModule(mod.id)}
-                          aria-label={`فعال‌سازی ${mod.label}`}
-                        />
+                      {/* Decorative: the card takes the press and carries the state. */}
+                      <span className="pointer-events-none flex shrink-0 items-center gap-2" aria-hidden="true">
+                        {savingModuleId === mod.id && <Spinner size="sm" />}
+                        <Switch checked={isEnabled} tabIndex={-1} />
                       </span>
                     </div>
-                  </Surface>
+                  </div>
                 )
               })}
             </div>
+            )}
           </Surface>
 
           {/* Info */}
           <Surface padding="md" className="border-nx-teal/20 bg-nx-teal/5 dark:border-nx-teal/20 dark:bg-nx-teal/10">
-            <p className="text-sm text-nx-blue dark:text-nx-blue">
+            <p className="text-sm text-nx-navy dark:text-nx-mist">
               <strong>نکته:</strong> ماژول‌های فعال‌شده برای کاربران این شرکت قابل مشاهده خواهند بود.
               کاربران فقط ماژول‌هایی را می‌بینند که هم در سطح شرکت فعال باشد و هم مطابق نقش کاربری دسترسی داشته باشند.
             </p>
@@ -303,6 +345,8 @@ interface UserOption {
   first_name: string
   last_name: string
   role: string
+  company?: number | null
+  team?: number | null
 }
 
 function OrganizationTab() {
@@ -314,6 +358,10 @@ function OrganizationTab() {
   const [modalType, setModalType] = useState<'company' | 'division' | 'team' | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({ name: '', description: '', manager: 0, company: 0, division: 0 })
+  // The team whose members are open in the dialog, with the company it belongs to.
+  const [memberTeam, setMemberTeam] = useState<{ team: Team; companyId: number } | null>(null)
+  const [memberPick, setMemberPick] = useState('')
+  const [memberBusy, setMemberBusy] = useState(false)
 
   const fetchData = useCallback(async () => {
     try {
@@ -371,6 +419,35 @@ function OrganizationTab() {
   }
 
   const { busy, runOnce } = useActionLock()
+
+  /** A team holds its people through the user's own `team` field. */
+  const setUserTeam = async (userId: number, teamId: number | null) => {
+    setMemberBusy(true)
+    try {
+      await api.patch(`/auth/users/${userId}/`, { team: teamId })
+      await fetchData()
+      toast(teamId ? 'عضو به تیم افزوده شد' : 'عضو از تیم حذف شد', 'success')
+    } catch {
+      toast('خطا در تغییر اعضای تیم', 'error')
+    } finally {
+      setMemberBusy(false)
+    }
+  }
+
+  // The dialog reads the team back from the fetched tree, so a change shows at once.
+  const activeTeam = memberTeam
+    ? tree
+        .flatMap((company) => company.divisions)
+        .flatMap((division) => division.teams)
+        .find((team) => team.id === memberTeam.team.id) ?? memberTeam.team
+    : null
+  const candidates = memberTeam
+    ? users.filter(
+        (u) =>
+          u.team !== memberTeam.team.id &&
+          (!memberTeam.companyId || !u.company || u.company === memberTeam.companyId)
+      )
+    : []
   const handleDelete = (type: 'company' | 'division' | 'team', id: number, name: string) => runOnce(async () => {
     if (!(await confirmAction({ message: `آیا از حذف «${name}» اطمینان دارید؟` }))) return
     try {
@@ -411,12 +488,12 @@ function OrganizationTab() {
               const isCompOpen = expanded[compKey] !== false
               return (
                 <div key={company.id}>
-                  <div className="px-6 py-4 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between">
+                  <div className="px-6 py-4 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between">
                     <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggle(compKey)}>
                       {isCompOpen ? <ChevronDown className="w-4 h-4 text-nx-mist" /> : <ChevronRight className="w-4 h-4 text-nx-mist" />}
                       <div className="w-8 h-8 bg-nx-blue/10 dark:bg-nx-blue rounded-lg flex items-center justify-center"><Building2 className="w-4 h-4 text-nx-blue dark:text-nx-blue" /></div>
                       <div>
-                        <p className="text-sm font-bold text-nx-navy dark:text-slate-100">{company.name}</p>
+                        <p className="text-sm font-bold text-nx-navy dark:text-white">{company.name}</p>
                         <p className="text-xs text-nx-mist">{company.divisions.length} واحد · {company.employees.length} کارمند مستقیم</p>
                       </div>
                     </div>
@@ -433,12 +510,12 @@ function OrganizationTab() {
                         const isDivOpen = expanded[divKey] === true
                         return (
                           <div key={div.id}>
-                            <div className="px-6 py-3 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
+                            <div className="px-6 py-3 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
                               <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggle(divKey)}>
                                 {isDivOpen ? <ChevronDown className="w-3.5 h-3.5 text-nx-mist" /> : <ChevronRight className="w-3.5 h-3.5 text-nx-mist" />}
                                 <div className="w-7 h-7 bg-nx-blue/10 dark:bg-nx-blue/30 rounded-lg flex items-center justify-center"><FolderTree className="w-3.5 h-3.5 text-nx-blue dark:text-nx-blue" /></div>
                                 <div>
-                                  <p className="text-sm font-medium text-nx-navy dark:text-slate-100">{div.name}</p>
+                                  <p className="text-sm font-medium text-nx-navy dark:text-white">{div.name}</p>
                                   <p className="text-[11px] text-nx-mist">{div.manager_name ? `مدیر: ${div.manager_name}` : 'بدون مدیر'} · {div.teams.length} تیم</p>
                                 </div>
                               </div>
@@ -451,7 +528,7 @@ function OrganizationTab() {
                             {isDivOpen && (
                               <div className="mr-8">
                                 {div.teams.map((team) => (
-                                  <div key={team.id} className="px-6 py-2 hover:bg-slate-50 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
+                                  <div key={team.id} className="px-6 py-2 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
                                     <div className="flex items-center gap-3">
                                       <Users className="w-3.5 h-3.5 text-nx-teal" />
                                       <div>
@@ -460,6 +537,7 @@ function OrganizationTab() {
                                       </div>
                                     </div>
                                     <div className="flex items-center gap-1">
+                                      <Button variant="ghost" size="sm" icon={Users} onClick={() => { setMemberTeam({ team, companyId: company.id }); setMemberPick('') }} title="اعضای تیم" aria-label={`اعضای تیم ${team.name}`} />
                                       <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit('team', team, div.id)} title="ویرایش تیم" aria-label="ویرایش تیم" />
                                       <Button variant="ghost" size="sm" icon={Trash2} onClick={() => handleDelete('team', team.id, team.name)} disabled={busy} title="حذف تیم" aria-label="حذف تیم" />
                                     </div>
@@ -515,6 +593,91 @@ function OrganizationTab() {
               </Field>
             </div>
       </Dialog>
+      {/* Team members */}
+      <Dialog
+        open={Boolean(memberTeam)}
+        onOpenChange={(next) => {
+          if (!next) {
+            setMemberTeam(null)
+            setMemberPick('')
+          }
+        }}
+        title={`اعضای تیم ${activeTeam?.name ?? ''}`}
+        size="md"
+        footer={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setMemberTeam(null)
+              setMemberPick('')
+            }}
+          >
+            بستن
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            {!activeTeam || activeTeam.members.length === 0 ? (
+              <p className="text-xs text-nx-muted dark:text-nx-mist">هنوز عضوی در این تیم نیست.</p>
+            ) : (
+              activeTeam.members.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-nx-border px-3 py-2 dark:border-nx-navy-border"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-nx-navy dark:text-white">
+                      {member.name || member.username}
+                    </p>
+                    <p className="text-[11px] text-nx-muted dark:text-nx-mist">@{member.username} · {member.role}</p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Trash2}
+                    onClick={() => void setUserTeam(member.id, null)}
+                    disabled={memberBusy}
+                    title="حذف از تیم"
+                    aria-label={`حذف ${member.username} از تیم`}
+                  />
+                </div>
+              ))
+            )}
+          </div>
+
+          <Field label="افزودن عضو">
+            <Select
+              value={memberPick}
+              onChange={(e) => setMemberPick(e.target.value)}
+              className="min-w-0"
+              disabled={memberBusy || candidates.length === 0}
+            >
+              <option value="">
+                {candidates.length === 0 ? 'کاربری برای افزودن نمانده' : 'انتخاب کاربر...'}
+              </option>
+              {candidates.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username} (@{u.username})
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Button
+            size="sm"
+            icon={Plus}
+            loading={memberBusy}
+            disabled={!memberPick || memberBusy}
+            onClick={() => {
+              if (memberPick) void setUserTeam(Number(memberPick), activeTeam?.id ?? null)
+            }}
+          >
+            افزودن به تیم
+          </Button>
+        </div>
+      </Dialog>
     </div>
   )
 }
@@ -532,6 +695,19 @@ function BrandingTab() {
   const [logoPreview, setLogoPreview] = useState<string | null>(branding.logoUrl)
   const [saving, setSaving] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  // The saved brand, kept aside so leaving the tab without a save can put it back.
+  const savedBranding = useRef(branding)
+
+  useEffect(() => {
+    savedBranding.current = branding
+  }, [branding])
+
+  // Paint the picked colors at once, so the preview beside them is the truth.
+  useEffect(() => {
+    applyBranding({ ...savedBranding.current, primaryColor: primary, accentColor: accent, name: orgName.trim() || savedBranding.current.name })
+  }, [primary, accent, orgName])
+
+  useEffect(() => () => { applyBranding(savedBranding.current) }, [])
 
   useEffect(() => {
     setOrgName(branding.name || '')
@@ -596,12 +772,12 @@ function BrandingTab() {
       <Surface padding="lg" className="lg:col-span-2">
         <div className="flex items-center gap-2 mb-6">
           <Palette className="w-5 h-5 text-nx-blue" />
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">هویت بصری و برندینگ سازمان</h2>
+          <h2 className="text-lg font-bold text-nx-navy dark:text-white">هویت بصری و برندینگ سازمان</h2>
         </div>
 
         {/* Organization Name */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-slate-700 dark:text-nx-mist mb-2">
+          <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-2">
             نام سازمان (عنوان برنامه در آیفون، PWA و تب مرورگر)
           </label>
           <input
@@ -611,16 +787,16 @@ function BrandingTab() {
             placeholder="مثلاً: کرمان خودرو"
             className={`${inputClass} max-w-md`}
           />
-          <p className="text-xs text-slate-500 dark:text-nx-mist/80 mt-1.5">
+          <p className="text-xs text-nx-muted dark:text-nx-mist/80 mt-1.5">
             این نام در هدر سیستم، تب‌های مرورگر و به عنوان نام اپلیکیشن در هنگام افزودن به صفحه اصلی آیفون (Home Screen) نمایش داده می‌شود.
           </p>
         </div>
 
         {/* Logo */}
         <div className="mb-8">
-          <label className="block text-sm font-medium text-slate-700 dark:text-nx-mist mb-2">لوگوی سازمان</label>
+          <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-2">لوگوی سازمان</label>
           <div className="flex items-center gap-4">
-            <div className="w-24 h-24 rounded-nx-btn bg-slate-50 dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border flex items-center justify-center overflow-hidden">
+            <div className="w-24 h-24 rounded-nx-btn bg-nx-cream/40 dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border flex items-center justify-center overflow-hidden">
               <img
                 src={logoPreview || DEFAULT_MARK}
                 alt="لوگو"
@@ -643,16 +819,16 @@ function BrandingTab() {
                   حذف لوگو
                 </Button>
               )}
-              <p className="text-xs text-slate-500 dark:text-nx-mist/70">PNG / SVG / JPG تا ۲ مگابایت</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist/70">PNG / SVG / JPG تا ۲ مگابایت</p>
             </div>
           </div>
         </div>
 
         {/* Colors */}
         <div className="mb-8">
-          <label className="block text-sm font-medium text-slate-700 dark:text-nx-mist mb-2">رنگ‌های سیستم</label>
+          <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-2">رنگ‌های سیستم</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="flex items-center gap-3 p-4 rounded-nx-btn border border-slate-200 dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy">
+            <div className="flex items-center gap-3 p-4 rounded-nx-btn border border-nx-border dark:border-nx-navy-border bg-nx-cream/30 dark:bg-nx-navy">
               <input
                 type="color"
                 value={primary}
@@ -661,11 +837,11 @@ function BrandingTab() {
                 aria-label="رنگ اصلی"
               />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900 dark:text-white">رنگ اصلی</p>
-                <p className="text-xs text-slate-500 dark:text-nx-mist font-mono">{primary}</p>
+                <p className="text-sm font-medium text-nx-navy dark:text-white">رنگ اصلی</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist font-mono">{primary}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4 rounded-nx-btn border border-slate-200 dark:border-nx-navy-border bg-slate-50 dark:bg-nx-navy">
+            <div className="flex items-center gap-3 p-4 rounded-nx-btn border border-nx-border dark:border-nx-navy-border bg-nx-cream/30 dark:bg-nx-navy">
               <input
                 type="color"
                 value={accent}
@@ -674,11 +850,14 @@ function BrandingTab() {
                 aria-label="رنگ تأکیدی"
               />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900 dark:text-white">رنگ تأکیدی</p>
-                <p className="text-xs text-slate-500 dark:text-nx-mist font-mono">{accent}</p>
+                <p className="text-sm font-medium text-nx-navy dark:text-white">رنگ تأکیدی</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist font-mono">{accent}</p>
               </div>
             </div>
           </div>
+          <p className="mt-2 text-xs text-nx-muted dark:text-nx-mist/80">
+            رنگ‌ها همین حالا روی کل سیستم اعمال می‌شوند تا نتیجه را ببینید؛ اگر بدون ذخیره از این تب خارج شوید، رنگ‌های ذخیره‌شده برمی‌گردند.
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -693,19 +872,24 @@ function BrandingTab() {
 
       {/* Live preview */}
       <Surface padding="lg" className="h-fit">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-4">پیش‌نمایش زنده برندینگ</h3>
+        <h3 className="text-sm font-bold text-nx-navy dark:text-white mb-4">پیش‌نمایش زنده برندینگ</h3>
         <div className="space-y-4">
-          <div className="w-20 h-20 rounded-nx-btn bg-slate-50 dark:bg-nx-navy border border-slate-200 dark:border-nx-navy-border flex items-center justify-center overflow-hidden">
+          <div className="w-20 h-20 rounded-nx-btn bg-nx-cream/40 dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border flex items-center justify-center overflow-hidden">
             <img src={logoPreview || DEFAULT_MARK} alt="لوگو" className="max-h-14 max-w-16 object-contain" />
           </div>
+          <div className="flex items-center gap-2">
+            <span className="h-8 w-8 rounded-nx-btn border border-nx-border dark:border-nx-navy-border" style={{ background: primary }} />
+            <span className="h-8 w-8 rounded-nx-btn border border-nx-border dark:border-nx-navy-border" style={{ background: accent }} />
+            <span className="min-w-0 truncate font-mono text-[11px] text-nx-muted dark:text-nx-mist">{primary} · {accent}</span>
+          </div>
           {orgName && (
-            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{orgName}</p>
+            <p className="text-xs font-bold text-nx-navy dark:text-white">{orgName}</p>
           )}
           <Button className="w-full justify-center">دکمه اصلی</Button>
           <Button variant="secondary" className="w-full justify-center">
             دکمه ثانویه
           </Button>
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-nx-mist">
+          <div className="flex items-center gap-2 text-xs text-nx-muted dark:text-nx-mist">
             <span className="w-2 h-2 rounded-full bg-nx-teal" /> وضعیت موفق
           </div>
         </div>
@@ -740,11 +924,36 @@ function SecretariatsTab() {
 
 // ─── Main Settings Page ───────────────────────────────────────────
 
+const SETTINGS_TAB_IDS = [
+  'modules', 'users', 'branding', 'letterhead', 'org', 'secretariats', 'sms', 'fonts', 'report-design',
+] as const
+
+type SettingsTab = (typeof SETTINGS_TAB_IDS)[number]
+
+function isSettingsTab(value: string | null | undefined): value is SettingsTab {
+  return Boolean(value) && (SETTINGS_TAB_IDS as readonly string[]).includes(value as string)
+}
+
 export default function SettingsPage() {
   const { user } = useAuthStore()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<'modules' | 'users' | 'branding' | 'letterhead' | 'org' | 'secretariats' | 'sms' | 'fonts' | 'report-design'>('modules')
+  const { tab: routeTab } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [designerFullscreen, setDesignerFullscreen] = useState(false)
+
+  // One source: the `?tab=` query. A refresh, a bookmark or a deep link such as
+  // /erp/settings/secretariats lands on the same tab again.
+  const linkedTab = searchParams.get('tab')
+  const activeTab: SettingsTab = isSettingsTab(linkedTab) ? linkedTab : 'modules'
+  const openTab = (next: SettingsTab) => {
+    setSearchParams(
+      (prev) => {
+        prev.set('tab', next)
+        return prev
+      },
+      { replace: true }
+    )
+  }
 
   useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'ceo')) {
@@ -753,6 +962,13 @@ export default function SettingsPage() {
   }, [user, navigate])
 
   if (user?.role !== 'admin' && user?.role !== 'ceo') return null
+
+  // A path link names the tab once; it is rewritten to the query, so the address
+  // bar and the open tab cannot disagree.
+  if (routeTab) {
+    const target = isSettingsTab(routeTab) ? routeTab : 'modules'
+    return <Navigate to={`/erp/settings?tab=${target}`} replace />
+  }
 
   const tabs = [
     { id: 'modules' as const, label: 'مدیریت ماژول‌ها', icon: Puzzle },
@@ -770,8 +986,11 @@ export default function SettingsPage() {
     <div className="p-6">
       <div className="max-w-7xl mx-auto">
         <div className="mb-6">
-          <h1 className="text-xl font-bold text-nx-navy dark:text-white">تنظیمات</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-nx-mist">مدیریت ماژول‌ها، کاربران و ساختار سازمانی</p>
+          <PageHeader
+            icon={Settings}
+            title="تنظیمات"
+            subtitle="مدیریت ماژول‌ها، کاربران، برندینگ و ساختار سازمانی"
+          />
         </div>
         {/* Tabs */}
         <div className="mb-6 min-w-0">
@@ -779,7 +998,9 @@ export default function SettingsPage() {
             fit
             label="بخش‌های تنظیمات"
             value={activeTab}
-            onChange={(next) => setActiveTab(next as typeof activeTab)}
+            onChange={(next) => {
+              if (isSettingsTab(next)) openTab(next)
+            }}
             size="md"
             items={tabs.map((tab) => {
               const Icon = tab.icon
@@ -797,7 +1018,7 @@ export default function SettingsPage() {
 
         {/* Tab Content */}
         {activeTab === 'modules' && <ModuleManagementTab />}
-        {activeTab === 'users' && <AdminSettingsPage />}
+        {activeTab === 'users' && <AdminSettingsPage embedded />}
         {activeTab === 'branding' && <BrandingTab />}
         {activeTab === 'letterhead' && <BillingLetterheadTab />}
         {activeTab === 'org' && <OrganizationTab />}
@@ -813,7 +1034,7 @@ export default function SettingsPage() {
                     <LayoutTemplate className="w-5 h-5 text-nx-blue" />
                     <h2 className="text-base font-bold text-nx-navy dark:text-white">طراحی و ویرایشگر قالب صورت‌حساب</h2>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-nx-mist max-w-xl leading-5">
+                  <p className="text-xs text-nx-muted dark:text-nx-mist max-w-xl leading-5">
                     برای چیدمان دقیق و ویرایش بصری المان‌های صورت‌حساب (A4 افقی و عمودی، فونت‌ها، رنگ‌ها، جداول و بارکد)، ویرایشگر را به صورت تمام‌صفحه باز کنید.
                   </p>
                 </div>
@@ -824,7 +1045,7 @@ export default function SettingsPage() {
             </Surface>
 
             {designerFullscreen && (
-              <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-slate-100 p-3 sm:p-5 dark:bg-nx-navy">
+              <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-nx-cream p-3 sm:p-5 dark:bg-nx-navy">
                 <ReportDesignerTab onClose={() => setDesignerFullscreen(false)} isFullscreen={true} />
               </div>
             )}
