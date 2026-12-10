@@ -331,3 +331,17 @@ html.dark .kkt-accent-card:hover {
     max-width: none;
   }
 }
+
+/* ── Administrator card order ────────────────────────────────────────────── */
+
+.kkt-draggable {
+  cursor: grab;
+}
+
+.kkt-draggable:active {
+  cursor: grabbing;
+}
+
+.kkt-draggable[data-dragging='true'] {
+  opacity: 0.55;
+}

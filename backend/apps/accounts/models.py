@@ -61,6 +61,15 @@ class Company(models.Model):
         help_text='List of enabled module slugs, e.g. ["bi_dashboard", "datasets"]',
     )
 
+    # Order of the launcher cards, chosen by the system administrator.
+    # A JSON list of module slugs; a slug missing from it keeps its default
+    # place after the listed ones.
+    launcher_order = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Launcher card order, e.g. ["finance", "office"]',
+    )
+
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

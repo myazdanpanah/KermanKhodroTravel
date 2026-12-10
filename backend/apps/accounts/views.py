@@ -532,6 +532,54 @@ def user_modules(request):
     return Response(result)
 
 
+# ---- Launcher card order (read by all, written by the system administrator) ----
+
+@api_view(["GET", "PUT"])
+def launcher_order(request):
+    """
+    The order of the launcher cards for the caller's company.
+
+    GET — any authenticated user, so every launcher shows the same order.
+    PUT — System Administrator only, with ``{"order": ["finance", ...]}``.
+    """
+    user = request.user
+    if not user.is_authenticated:
+        return Response({"order": []})
+
+    company = Company.objects.filter(pk=user.company_id).first() if user.company_id else None
+
+    if request.method == "GET":
+        return Response({"order": (company.launcher_order if company else []) or []})
+
+    if not _is_system_admin(user):
+        return Response(
+            {"error": "Only System Administrator can reorder the launcher."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if company is None:
+        return Response(
+            {"error": "You are not assigned to a company, so there is no launcher order to save."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    order = request.data.get("order", [])
+    if not isinstance(order, list) or any(not isinstance(item, str) for item in order):
+        return Response(
+            {"error": "order must be a list of module ids."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # Keep known ids once each, in the given order.
+    cleaned: list[str] = []
+    for module_id in order:
+        if module_id in ALL_MODULE_IDS and module_id not in cleaned:
+            cleaned.append(module_id)
+
+    company.launcher_order = cleaned
+    company.save(update_fields=["launcher_order"])
+    return Response({"order": cleaned})
+
+
 # ---- Live presence (used by the launcher footer) ----
 
 @api_view(["GET"])

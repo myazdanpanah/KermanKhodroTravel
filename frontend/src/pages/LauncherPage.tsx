@@ -27,6 +27,7 @@ import {
   Search,
   X,
   ChevronLeft,
+  GripVertical,
   Layers,
   Server,
   Clock,
@@ -238,6 +239,10 @@ export default function LauncherPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<CategoryType>('all')
   const [onlineUsers, setOnlineUsers] = useState<number | null>(null)
+  // Card order chosen by the system administrator and saved for the company.
+  const [order, setOrder] = useState<string[]>([])
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const draggedRef = React.useRef(false)
 
   // Theme & Branding
   const { dark } = useThemeStore()
@@ -248,6 +253,16 @@ export default function LauncherPage() {
 
   useEffect(() => {
     fetchModules()
+  }, [])
+
+  useEffect(() => {
+    api
+      .get('/auth/launcher-order/')
+      .then((res) => {
+        const list = Array.isArray(res.data?.order) ? res.data.order : []
+        setOrder(list.filter((id: unknown): id is string => typeof id === 'string'))
+      })
+      .catch(() => setOrder([]))
   }, [])
 
   // Live presence for the footer. The first request also refreshes this user's
@@ -325,6 +340,11 @@ export default function LauncherPage() {
   }
 
   const handleModuleClick = (route: string) => {
+    // A drag that just ended must not open the card it dropped.
+    if (draggedRef.current) {
+      draggedRef.current = false
+      return
+    }
     if (route) {
       navigate(route)
     } else {
@@ -349,7 +369,7 @@ export default function LauncherPage() {
 
   // Build resolved module list
   const resolvedModules = useMemo(() => {
-    return modules.map((mod) => {
+    const list = modules.map((mod) => {
       const def = MODULE_DEFINITIONS[mod.id]
       if (def) {
         const isBoardOrShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
@@ -376,7 +396,16 @@ export default function LauncherPage() {
         shortcuts: [],
       }
     })
-  }, [modules, canIssue, canAccessManagement])
+
+    // The administrator's order comes first; a card it does not list keeps
+    // its place after the listed ones.
+    if (!order.length) return list
+    const rank = (id: string) => {
+      const index = order.indexOf(id)
+      return index < 0 ? Number.MAX_SAFE_INTEGER : index
+    }
+    return [...list].sort((a, b) => rank(a.id) - rank(b.id))
+  }, [modules, canIssue, canAccessManagement, order])
 
   // Filter modules based on search query and category
   const filteredModules = useMemo(() => {
@@ -397,6 +426,35 @@ export default function LauncherPage() {
       return true
     })
   }, [resolvedModules, activeCategory, searchQuery])
+
+  // Dragging needs the full grid: with a filter on, a card would jump to a
+  // place the administrator cannot see.
+  const canReorder =
+    isSysAdmin && !searchQuery.trim() && activeCategory === 'all' && filteredModules.length > 1
+
+  const saveOrder = async (next: string[]) => {
+    const previous = order
+    setOrder(next)
+    try {
+      await api.put('/auth/launcher-order/', { order: next })
+    } catch {
+      setOrder(previous)
+      toast('ذخیره‌ی ترتیث کارت‌ها انجام نشد', 'error')
+    }
+  }
+
+  const moveCard = (fromId: string, toId: string) => {
+    if (!fromId || fromId === toId) return
+    const ids = resolvedModules.map((m) => m.id)
+    const from = ids.indexOf(fromId)
+    const to = ids.indexOf(toId)
+    if (from < 0 || to < 0) return
+    const [moved] = ids.splice(from, 1)
+    ids.splice(to, 0, moved)
+    // Keep any saved id this view does not show, after the visible ones.
+    const extra = order.filter((id) => !ids.includes(id))
+    void saveOrder([...ids, ...extra])
+  }
 
   const systemsAvailable = resolvedModules.length
   const statusText = loading
@@ -479,22 +537,65 @@ export default function LauncherPage() {
           />
         ) : (
           <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {canReorder && (
+              <p className="col-span-full flex items-center gap-1.5 text-[11px] text-nx-mist">
+                <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                دسترسی مدیر: برای تغییر ترتیب کارت‌ها، کارت را بکشید و روی کارت دیگر رها کنید.
+              </p>
+            )}
             {filteredModules.map((mod) => {
               const IconComponent = mod.icon
               return (
-                <Surface
+                <div
                   key={mod.id}
+                  draggable={canReorder}
+                  onDragStart={(e) => {
+                    if (!canReorder) return
+                    draggedRef.current = true
+                    setDraggingId(mod.id)
+                    e.dataTransfer.effectAllowed = 'move'
+                    e.dataTransfer.setData('text/plain', mod.id)
+                  }}
+                  onDragOver={(e) => {
+                    if (!canReorder) return
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                  }}
+                  onDrop={(e) => {
+                    if (!canReorder) return
+                    e.preventDefault()
+                    moveCard(e.dataTransfer.getData('text/plain') || draggingId || '', mod.id)
+                    setDraggingId(null)
+                  }}
+                  onDragEnd={() => {
+                    setDraggingId(null)
+                    window.setTimeout(() => {
+                      draggedRef.current = false
+                    }, 0)
+                  }}
+                  className={canReorder ? 'kkt-draggable' : undefined}
+                  data-dragging={draggingId === mod.id ? 'true' : undefined}
+                >
+                <Surface
                   as="article"
                   padding="none"
-                  className="kkt-accent-card flex flex-col p-4"
+                  className="kkt-accent-card flex h-full flex-col p-4"
                   style={{ '--accent': mod.accent } as React.CSSProperties}
                   onClick={() => handleModuleClick(mod.route)}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Chip>{mod.categoryName}</Chip>
-                    <StatusPill tone="success" dot>
-                      {mod.badgeText}
-                    </StatusPill>
+                    <div className="flex items-center gap-1.5">
+                      {canReorder && (
+                        <GripVertical
+                          className="h-3.5 w-3.5 shrink-0 text-nx-mist"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <StatusPill tone="success" dot>
+                        {mod.badgeText}
+                      </StatusPill>
+                    </div>
                   </div>
 
                   <div className="flex-1">
@@ -548,6 +649,7 @@ export default function LauncherPage() {
                     <span className="whitespace-nowrap text-[10px] text-nx-mist">مجوز دسترسی فعال</span>
                   </div>
                 </Surface>
+                </div>
               )
             })}
           </div>
