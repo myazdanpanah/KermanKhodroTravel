@@ -7,7 +7,7 @@ import { useBrandingStore, BRAND_DEFAULTS, DEFAULT_MARK } from '../store/brandin
 import {
   Puzzle, Users, Building2, FolderTree, Settings,
   ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
-  ToggleLeft, ToggleRight, Zap, Save,
+  Zap, Save,
   Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2
 } from 'lucide-react'
 import BillingLetterheadTab from './BillingLetterheadTab'
@@ -19,7 +19,7 @@ import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Select, Button, Dialog, SegmentedTabs, inputClass } from '../components/ui'
+import { Select, Button, Dialog, SegmentedTabs, Surface, Switch, inputClass } from '../components/ui'
 
 // ─── Module Management ────────────────────────────────────────────
 
@@ -64,8 +64,7 @@ function ModuleManagementTab() {
   const [selectedCompany, setSelectedCompany] = useState<number | null>(null)
   const [companyModules, setCompanyModules] = useState<CompanyModules | null>(null)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [hasChanges, setHasChanges] = useState(false)
+  const [savingModuleId, setSavingModuleId] = useState<string | null>(null)
 
   useEffect(() => {
     fetchCompanies()
@@ -95,35 +94,31 @@ function ModuleManagementTab() {
     try {
       const res = await api.get(`/auth/companies/${companyId}/modules/`)
       setCompanyModules(res.data)
-      setHasChanges(false)
     } catch {
       toast('خطا در دریافت ماژول‌ها', 'error')
     }
   }
 
-  const toggleModule = (moduleId: string) => {
-    if (!companyModules) return
+  const toggleModule = async (moduleId: string) => {
+    if (!companyModules || !selectedCompany || savingModuleId) return
+    const previous = companyModules
     const current = companyModules.enabled_modules
     const updated = current.includes(moduleId)
       ? current.filter((m) => m !== moduleId)
       : [...current, moduleId]
     setCompanyModules({ ...companyModules, enabled_modules: updated })
-    setHasChanges(true)
-  }
-
-  const handleSave = async () => {
-    if (!selectedCompany || !companyModules) return
-    setSaving(true)
+    setSavingModuleId(moduleId)
     try {
-      await api.put(`/auth/companies/${selectedCompany}/modules/`, {
-        enabled_modules: companyModules.enabled_modules,
+      const res = await api.put(`/auth/companies/${selectedCompany}/modules/`, {
+        enabled_modules: updated,
       })
-      toast('ماژول‌ها ذخیره شدند', 'success')
-      setHasChanges(false)
+      if (res.data?.enabled_modules) setCompanyModules(res.data)
+      toast(updated.includes(moduleId) ? 'ماژول فعال شد' : 'ماژول غیرفعال شد', 'success')
     } catch {
-      toast('خطا در ذخیره', 'error')
+      setCompanyModules(previous)
+      toast('خطا در ذخیره وضعیت ماژول', 'error')
     } finally {
-      setSaving(false)
+      setSavingModuleId(null)
     }
   }
 
@@ -163,11 +158,9 @@ function ModuleManagementTab() {
               <h3 className="font-bold text-nx-navy dark:text-slate-100">
                 ماژول‌های فعال
               </h3>
-              {hasChanges && (
-                <Button icon={Save} onClick={handleSave} loading={saving}>
-                  ذخیره تغییرات
-                </Button>
-              )}
+              <p className="text-xs text-nx-muted dark:text-nx-mist">
+                هر تغییر بلافاصله ذخیره می‌شود
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -176,40 +169,39 @@ function ModuleManagementTab() {
                 const description = MODULE_DESCRIPTIONS[mod.id] || ''
                 const isEnabled = companyModules.enabled_modules.includes(mod.id)
                 return (
-                  <div
+                  <Surface
                     key={mod.id}
-                    className={`relative p-5 rounded-xl border-2 transition-all cursor-pointer ${
+                    className={`cursor-pointer transition-colors ${
                       isEnabled
-                        ? 'border-nx-blue bg-nx-blue/10 dark:bg-nx-blue/20'
-                        : 'border-nx-border dark:border-nx-muted bg-white dark:bg-nx-navy-elevated hover:border-nx-mist dark:hover:border-nx-muted'
+                        ? 'border-nx-teal/40 bg-nx-teal/5 dark:border-nx-teal/40 dark:bg-nx-teal/10'
+                        : 'hover:border-nx-mist dark:hover:border-nx-muted'
                     }`}
                     onClick={() => toggleModule(mod.id)}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                          isEnabled ? 'bg-nx-blue/10 dark:bg-nx-blue' : 'bg-nx-mist/20 dark:bg-nx-muted'
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
+                          isEnabled ? 'bg-nx-teal/10 text-nx-teal' : 'bg-nx-mist/20 text-nx-muted dark:bg-nx-navy-elevated dark:text-nx-mist'
                         }`}>
-                          <Icon className={`w-5 h-5 ${isEnabled ? 'text-nx-blue dark:text-nx-blue' : 'text-slate-600 dark:text-slate-200'}`} />
-                        </div>
-                        <div>
-                          <p className={`font-medium ${isEnabled ? 'text-nx-blue dark:text-nx-blue' : 'text-nx-navy dark:text-nx-mist'}`}>
-                            {mod.label}
-                          </p>
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-nx-navy dark:text-white">{mod.label}</p>
                           {description && (
-                            <p className="text-xs text-slate-600 dark:text-slate-200 mt-0.5">{description}</p>
+                            <p className="mt-0.5 truncate text-xs text-nx-muted dark:text-nx-mist">{description}</p>
                           )}
                         </div>
                       </div>
-                      <div className="mt-1">
-                        {isEnabled ? (
-                          <ToggleRight className="w-8 h-8 text-nx-blue" />
-                        ) : (
-                          <ToggleLeft className="w-8 h-8 text-nx-mist" />
-                        )}
-                      </div>
+                      <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <Switch
+                          checked={isEnabled}
+                          disabled={savingModuleId !== null}
+                          onCheckedChange={() => void toggleModule(mod.id)}
+                          aria-label={`فعال‌سازی ${mod.label}`}
+                        />
+                      </span>
                     </div>
-                  </div>
+                  </Surface>
                 )
               })}
             </div>
