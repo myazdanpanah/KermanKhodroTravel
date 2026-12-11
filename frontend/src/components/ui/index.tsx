@@ -725,6 +725,7 @@ export function FilterTabs({
   onChange,
   label,
   className,
+  tabWidth = 112,
 }: {
   /** `searchLabel` is the plain text the phone combobox uses for a label that
    *  also carries a figure or a dot. */
@@ -733,6 +734,9 @@ export function FilterTabs({
   onChange: (value: string) => void
   label: string
   className?: string
+  /** Width of one segment in pixels. Narrow it when the strip sits in a
+   *  column that cannot hold every option at the default 112px. */
+  tabWidth?: number
 }) {
   return (
     <div className={className}>
@@ -744,7 +748,7 @@ export function FilterTabs({
           label={label}
           /* A filter carries a figure or a count, so its label is wider than
              Glisse's 84px slot. At 112px every bucket name stays on one line. */
-          style={{ '--lg-tab-width': '112px' } as CSSProperties}
+          style={{ '--lg-tab-width': `${tabWidth}px` } as CSSProperties}
         />
       </div>
       {/* One line on a phone too: the combobox names its filter for assistive

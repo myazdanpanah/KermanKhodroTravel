@@ -1401,8 +1401,9 @@ export default function BoardsPage() {
       const rest = rows.filter((row) => row.id !== saved.id)
       return [saved, ...rest]
     })
-    setBoardId(saved.id)
-    setBoard(saved)
+    // Saving the settings from the grid keeps the grid on screen. Only a board
+    // that is already open refreshes its own view.
+    if (boardId === saved.id) setBoard(saved)
   }
 
   const onDrop = async (columnId: number, index: number) => {

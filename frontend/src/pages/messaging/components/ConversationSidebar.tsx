@@ -78,6 +78,9 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
           label="نمایش گفتگوها"
           value={filterTab}
           onChange={(next) => setFilterTab(next as typeof filterTab)}
+          /* Four buckets share a 360px column, so each segment is narrower
+             than the 112px default; otherwise the first tab is clipped. */
+          tabWidth={84}
           items={[
             { value: 'all', label: 'همه' },
             { value: 'direct', label: 'مستقیم' },

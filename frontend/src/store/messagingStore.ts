@@ -130,7 +130,9 @@ export const useMessagingStore = create<MessagingState>((set, get) => ({
           [convId]: msgs,
         },
       }))
-    } catch {}
+    } catch {
+      // A failed load keeps the messages already on screen.
+    }
   },
 
   sendMessage: async (
@@ -477,7 +479,9 @@ export const useMessagingStore = create<MessagingState>((set, get) => ({
               : state.lastSeenMap,
           }))
         }
-      } catch {}
+      } catch {
+        // Ignore a frame that is not valid JSON.
+      }
     }
   },
 
