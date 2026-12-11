@@ -39,7 +39,7 @@ export default function DashboardBuilderPage() {
     layout, widgets, setLayout, setWidgets, addWidget, removeWidget, updateWidget,
     setDashboard, filters,    setFilter, removeCrossFilter, filterControls,
     setFilterControls, canUndo, canRedo, undo, redo, pushLayoutSnapshot,
-    isDesignLocked, sessionUnlocked, setDesignLockState,
+    isDesignLocked, sessionUnlocked, setDesignLockState, sessionPassword, setSessionUnlocked,
   } = useDashboardStore()
 
   // Compute active control filters from filterControls state
@@ -60,6 +60,15 @@ export default function DashboardBuilderPage() {
   const [deviceMode, setDeviceMode] = useState<'auto' | 'desktop' | 'mobile'>('auto')
   const [showLockModal, setShowLockModal] = useState(false)
   const isEffectiveDesignLocked = Boolean(isDesignLocked && !sessionUnlocked)
+
+  // The unlocked session lives in the store, but the request header is not saved with it.
+  // Put the header back after a reload so unlocked edits still pass the design lock check.
+  useEffect(() => {
+    if (sessionUnlocked && sessionPassword) {
+      setSessionUnlocked(true, sessionPassword)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Share modal state
   const [showShareModal, setShowShareModal] = useState(false)
@@ -714,8 +723,17 @@ export default function DashboardBuilderPage() {
                   <span>مخفی در {editingMobile ? 'موبایل' : 'دسکتاپ'}</span>
                 </div>
               )}
-              {/* Drag handle — hidden when design is locked */}
-              {!isEffectiveDesignLocked && (
+              {/* Drag handle — shows a lock button while the design is locked */}
+              {isEffectiveDesignLocked ? (
+                <button
+                  type="button"
+                  onClick={() => setShowLockModal(true)}
+                  className="p-1 text-rose-500 hover:text-rose-600 dark:text-rose-400 rounded transition"
+                  title="چینش قفل است — برای ویرایش رمز قفل را وارد کنید"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                </button>
+              ) : (
                 <div className="drag-handle p-1 text-slate-600 dark:text-slate-200 cursor-grab active:cursor-grabbing md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>
                 </div>
@@ -1160,13 +1178,28 @@ export default function DashboardBuilderPage() {
                 اشتراک‌گذاری
               </button>
 
-              {canEdit && !isEffectiveDesignLocked && (
+              {canEdit && (
                 <button
-                  onClick={addNewWidget}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-nx-blue text-white rounded-lg hover:bg-nx-blue transition text-sm"
+                  onClick={() => {
+                    if (isEffectiveDesignLocked) {
+                      setShowLockModal(true)
+                      return
+                    }
+                    void addNewWidget()
+                  }}
+                  title={
+                    isEffectiveDesignLocked
+                      ? 'چینش قفل است — برای افزودن نمودار رمز قفل را وارد کنید'
+                      : 'افزودن نمودار'
+                  }
+                  className={`flex items-center gap-2 px-3 py-1.5 text-white rounded-lg transition text-sm ${
+                    isEffectiveDesignLocked
+                      ? 'bg-rose-600 hover:bg-rose-700'
+                      : 'bg-nx-blue hover:bg-nx-blue'
+                  }`}
                 >
-                  <Plus className="w-4 h-4" />
-                  افزودن نمودار
+                  {isEffectiveDesignLocked ? <Lock className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                  {isEffectiveDesignLocked ? 'ویرایش با رمز' : 'افزودن نمودار'}
                 </button>
               )}
             </div>
@@ -1176,13 +1209,21 @@ export default function DashboardBuilderPage() {
             <ThemeToggle />
 
             {/* Mobile-only compact Add Button */}
-            {canEdit && !isEffectiveDesignLocked && (
+            {canEdit && (
               <button
-                onClick={addNewWidget}
-                className="md:hidden flex items-center justify-center w-8 h-8 rounded-xl bg-nx-blue text-white shadow-xs active:scale-95 transition"
-                title="افزودن نمودار جدید"
+                onClick={() => {
+                  if (isEffectiveDesignLocked) {
+                    setShowLockModal(true)
+                    return
+                  }
+                  void addNewWidget()
+                }}
+                className={`md:hidden flex items-center justify-center w-8 h-8 rounded-xl text-white shadow-xs active:scale-95 transition ${
+                  isEffectiveDesignLocked ? 'bg-rose-600' : 'bg-nx-blue'
+                }`}
+                title={isEffectiveDesignLocked ? 'ویرایش با رمز قفل' : 'افزودن نمودار جدید'}
               >
-                <Plus className="w-4 h-4" />
+                {isEffectiveDesignLocked ? <Lock className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               </button>
             )}
           </div>
@@ -1210,12 +1251,18 @@ export default function DashboardBuilderPage() {
                 ? `تمامی نمودارهای این صفحه برای حالت ${editingMobile ? 'موبایل' : 'دسکتاپ'} غیرفعال شده‌اند.`
                 : isEffectiveDesignLocked ? 'چینش این داشبورد قفل است و افزودن نمودار بدون رمز امکان‌پذیر نیست.' : 'اولین نمودار خود را اضافه کنید'}
             </p>
-            {!isEffectiveDesignLocked && canEdit && (
+            {canEdit && (
               <button
-                onClick={addNewWidget}
+                onClick={() => {
+                  if (isEffectiveDesignLocked) {
+                    setShowLockModal(true)
+                    return
+                  }
+                  void addNewWidget()
+                }}
                 className="px-6 py-3 bg-nx-blue text-white rounded-xl hover:bg-nx-blue transition font-medium"
               >
-                افزودن نمودار
+                {isEffectiveDesignLocked ? 'بازگشایی با رمز قفل' : 'افزودن نمودار'}
               </button>
             )}
           </div>

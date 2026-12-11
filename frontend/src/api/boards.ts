@@ -88,6 +88,7 @@ export interface BoardSummaryDto {
   id: number
   name: string
   description: string
+  cover_image: string
   visibility: BoardVisibility
   visibility_display: string
   division: number | null
@@ -136,6 +137,15 @@ export const boardsApi = {
   update: (id: number, payload: Record<string, unknown>) =>
     apiClient.patch<{ data: BoardDetailDto; message?: string }>(`/office/boards/${id}/`, payload),
   close: (id: number) => apiClient.delete(`/office/boards/${id}/`),
+  uploadCover: (id: number, file: File) => {
+    const form = new FormData()
+    form.append('cover_image', file)
+    return apiClient.patch<{ data: BoardDetailDto; message?: string }>(`/office/boards/${id}/`, form)
+  },
+  clearCover: (id: number) =>
+    apiClient.patch<{ data: BoardDetailDto; message?: string }>(`/office/boards/${id}/`, {
+      clear_cover: true,
+    }),
   addMember: (id: number, payload: { user_id: number; role?: string }) =>
     apiClient.post<{ data: BoardDetailDto; message?: string }>(`/office/boards/${id}/members/`, payload),
   removeMember: (id: number, userId: number) =>
@@ -150,6 +160,10 @@ export const boardsApi = {
       `/office/boards/${id}/columns/${columnId}/`,
       payload,
     ),
+  reorderColumns: (id: number, order: number[]) =>
+    apiClient.post<{ data: BoardDetailDto; message?: string }>(`/office/boards/${id}/columns/reorder/`, {
+      order,
+    }),
   deleteColumn: (id: number, columnId: number) =>
     apiClient.delete<{ data: BoardDetailDto; message?: string }>(`/office/boards/${id}/columns/${columnId}/`),
   createCard: (id: number, payload: Record<string, unknown>) =>

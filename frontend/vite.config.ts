@@ -74,6 +74,12 @@ export default defineConfig({
           })
         },
       },
+      // Django Channels WebSocket (messaging, presence, AI alerts)
+      '/ws': {
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:8000',
+        ws: true,
+        changeOrigin: true,
+      },
       // Uploaded company logos live on the backend's media root
       '/media': {
         target: process.env.VITE_PROXY_TARGET || 'http://localhost:8000',

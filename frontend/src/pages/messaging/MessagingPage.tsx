@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   MessageSquare,
   Users,
@@ -24,6 +24,7 @@ import UserAvatar from '../../components/UserAvatar'
 import { Button, ContextMenuArea } from '../../components/ui'
 import AccountMenu from '../../components/AccountMenu'
 import { useLogout } from '../../hooks/useLogout'
+import { useToast } from '../../components/Toast'
 
 export default function MessagingPage() {
   const {
@@ -44,6 +45,8 @@ export default function MessagingPage() {
 
   const { conversationId } = useParams<{ conversationId?: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { toast } = useToast()
   const { user } = useAuthStore()
   const [newModalOpen, setNewModalOpen] = useState(false)
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false)
@@ -81,6 +84,17 @@ export default function MessagingPage() {
       setMobileSidebarOpen(false)
     }
   }, [activeConversationId])
+
+  const handleArchive = async (convId: string, isArchived: boolean) => {
+    try {
+      await toggleArchive(convId)
+      toast(isArchived ? 'گفتگو از آرشیو بازگردانده شد' : 'گفتگو به آرشیو رفت', 'success')
+      // The archived chat leaves the open pane; the URL must follow it.
+      if (!isArchived && conversationId === convId) navigate('/orbit')
+    } catch {
+      toast('تغییر وضعیت آرشیو ناموفق بود', 'error')
+    }
+  }
 
   const currentMessages = activeConversationId ? messages[activeConversationId] || [] : []
   const isDirect = activeConversation?.kind === 'DIRECT'
@@ -134,9 +148,9 @@ export default function MessagingPage() {
                     onSelect: () => void muteConversation(activeConversation.id, activeConversation.is_muted ? 0 : 1440),
                   },
                   {
-                    label: 'ارسال به آرشیو',
+                    label: activeConversation.is_archived ? 'بازگردانی از آرشیو' : 'ارسال به آرشیو',
                     icon: Archive,
-                    onSelect: () => void toggleArchive(activeConversation.id),
+                    onSelect: () => void handleArchive(activeConversation.id, activeConversation.is_archived),
                   },
                 ]}
               >

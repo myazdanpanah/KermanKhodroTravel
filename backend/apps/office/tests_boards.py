@@ -1,6 +1,9 @@
 """Smoke tests for the task-board API: flow, time tracking, access rules."""
 
-from django.test import TestCase
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.accounts.tests_helpers import create_test_company, create_test_user
@@ -71,6 +74,62 @@ class BoardSmokeTests(TestCase):
 
         res = self.client.get("/api/v1/office/boards/my-tasks/")
         self.assertEqual(res.status_code, 200, res.content)
+
+        # Columns can be created, renamed and reordered.
+        res = self.client.post(
+            f"/api/v1/office/boards/{board['id']}/columns/", {"name": "بررسی"}, format="json"
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        columns = res.json()["data"]["columns"]
+        self.assertEqual(columns[-1]["name"], "بررسی")
+        new_column = columns[-1]
+
+        res = self.client.patch(
+            f"/api/v1/office/boards/{board['id']}/columns/{new_column['id']}/",
+            {"name": "در حال بررسی"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+
+        order = [new_column["id"]] + [c["id"] for c in columns[:-1]]
+        res = self.client.post(
+            f"/api/v1/office/boards/{board['id']}/columns/reorder/",
+            {"order": order},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        columns = res.json()["data"]["columns"]
+        self.assertEqual(columns[0]["name"], "در حال بررسی")
+        self.assertEqual([c["position"] for c in columns], list(range(len(columns))))
+
+        # A cover image can be uploaded and removed again.
+        png = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06"
+            b"\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00"
+            b"\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        with override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="kkt-board-cover-")):
+            res = self.client.patch(
+                f"/api/v1/office/boards/{board['id']}/",
+                {"cover_image": SimpleUploadedFile("cover.png", png, content_type="image/png")},
+                format="multipart",
+            )
+            self.assertEqual(res.status_code, 200, res.content)
+            self.assertTrue(res.json()["data"]["cover_image"])
+            res = self.client.patch(
+                f"/api/v1/office/boards/{board['id']}/", {"clear_cover": True}, format="json"
+            )
+            self.assertEqual(res.status_code, 200, res.content)
+            self.assertEqual(res.json()["data"]["cover_image"], "")
+
+            # A non-image file is refused with a Persian message.
+            res = self.client.patch(
+                f"/api/v1/office/boards/{board['id']}/",
+                {"cover_image": SimpleUploadedFile("notes.txt", b"hello", content_type="text/plain")},
+                format="multipart",
+            )
+            self.assertEqual(res.status_code, 400, res.content)
+            self.assertIn("فرمت تصویر", res.json()["message"])
 
         # Regular staff sees the company board, cannot create one.
         self.client.force_authenticate(user=self.staff)

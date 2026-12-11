@@ -5,6 +5,7 @@ import { useAuthStore } from '../../../store/authStore'
 import { formatLastSeen, formatConversationTime, toPersianDigits } from '../presenceUtils'
 import { Button, ContextMenuArea, FilterTabs, SearchInput } from '../../../components/ui'
 import UserAvatar from '../../../components/UserAvatar'
+import { useToast } from '../../../components/Toast'
 
 interface Props {
   onOpenNewModal: () => void
@@ -27,18 +28,32 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
 
   // No pinned tab: which chats a person keeps at the top is their own choice,
   // made from the row's menu, not a separate list of the same chats.
-  const [filterTab, setFilterTab] = useState<'all' | 'direct' | 'group'>('all')
+  const [filterTab, setFilterTab] = useState<'all' | 'direct' | 'group' | 'archived'>('all')
+  const { toast } = useToast()
 
   const filteredConversations = conversations.filter((c) => {
     // Search match
     const titleMatch = (c.title || c.other_user?.full_name || '').toLowerCase().includes(searchQuery.toLowerCase())
     if (searchQuery && !titleMatch) return false
 
+    // Archived chats live only in their own tab, so archiving moves the row.
+    if (filterTab === 'archived') return c.is_archived
+    if (c.is_archived) return false
+
     // Tab filter
     if (filterTab === 'direct') return c.kind === 'DIRECT'
     if (filterTab === 'group') return c.kind !== 'DIRECT'
     return true
   })
+
+  const handleArchive = async (convId: string, isArchived: boolean) => {
+    try {
+      await toggleArchive(convId)
+      toast(isArchived ? 'گفتگو از آرشیو بازگردانده شد' : 'گفتگو به آرشیو رفت', 'success')
+    } catch {
+      toast('تغییر وضعیت آرشیو ناموفق بود', 'error')
+    }
+  }
 
   return (
     <div className="flex h-full w-full flex-col border-e border-slate-200 bg-white dark:border-nx-navy-border dark:bg-nx-navy md:w-80 lg:w-96">
@@ -67,6 +82,7 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
             { value: 'all', label: 'همه' },
             { value: 'direct', label: 'مستقیم' },
             { value: 'group', label: 'گروه‌ها' },
+            { value: 'archived', label: 'آرشیو' },
           ]}
         />
       </div>
@@ -75,7 +91,7 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-nx-navy-border/50 pb-20 md:pb-2 overscroll-contain">
         {filteredConversations.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-400">
-            گفتگویی یافت نشد.
+            {filterTab === 'archived' ? 'گفتگوی آرشیوشده‌ای نیست.' : 'گفتگویی یافت نشد.'}
           </div>
         ) : (
           filteredConversations.map((c) => {
@@ -112,9 +128,9 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
                     onSelect: () => void muteConversation(c.id, c.is_muted ? 0 : 1440),
                   },
                   {
-                    label: 'ارسال به آرشیو',
+                    label: c.is_archived ? 'بازگردانی از آرشیو' : 'ارسال به آرشیو',
                     icon: Archive,
-                    onSelect: () => void toggleArchive(c.id),
+                    onSelect: () => void handleArchive(c.id, c.is_archived),
                   },
                 ]}
               >

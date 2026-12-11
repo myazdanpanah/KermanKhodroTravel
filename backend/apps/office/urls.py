@@ -66,6 +66,7 @@ urlpatterns += [
     path("boards/<int:pk>/", board_views.board_detail, name="office-board-detail"),
     path("boards/<int:pk>/members/", board_views.board_members, name="office-board-members"),
     path("boards/<int:pk>/columns/", board_views.board_columns, name="office-board-columns"),
+    path("boards/<int:pk>/columns/reorder/", board_views.board_columns_reorder),
     path("boards/<int:pk>/columns/<int:column_id>/", board_views.board_column_detail),
     path("boards/<int:pk>/cards/", board_views.board_cards, name="office-board-cards"),
     path("cards/<int:pk>/", board_views.card_detail, name="office-board-card-detail"),

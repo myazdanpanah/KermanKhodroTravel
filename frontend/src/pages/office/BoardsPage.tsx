@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
+  ArrowRight,
   BarChart3,
   CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Clock,
   GripVertical,
+  ImagePlus,
   MessageSquare,
+  Pencil,
   Play,
   Plus,
   Settings2,
@@ -18,6 +23,7 @@ import {
 import {
   boardsApi,
   type BoardCardDto,
+  type BoardColumnDto,
   type BoardDetailDto,
   type BoardMetaDto,
   type BoardSummaryDto,
@@ -26,6 +32,8 @@ import {
   type BoardVisibility,
 } from '../../api/boards'
 import { useToast } from '../../components/Toast'
+import { confirmAction } from '../../components/ConfirmDialog'
+import { useActionLock } from '../../lib/useActionLock'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { formatJalali } from '../../lib/jalali'
 import { apiErrorMessage } from '../../lib/apiError'
@@ -56,9 +64,6 @@ const PRIORITY_LABEL: Record<string, string> = {
   urgent: 'فوری',
 }
 
-const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
-const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
-
 function formatMinutes(minutes: number): string {
   const total = Math.max(0, Math.round(minutes))
   if (total === 0) return '۰ دقیقه'
@@ -69,16 +74,26 @@ function formatMinutes(minutes: number): string {
   return `${h} ساعت و ${m} دقیقه`
 }
 
-function dueParts(value: string | null): { date: string; hour: string; minute: string } {
-  if (!value) return { date: '', hour: '17', minute: '00' }
+function dueParts(value: string | null): { date: string; time: string } {
+  if (!value) return { date: '', time: '17:00' }
   const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return { date: '', hour: '17', minute: '00' }
+  if (Number.isNaN(d.getTime())) return { date: '', time: '17:00' }
   return {
     date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    hour: String(d.getHours()).padStart(2, '0'),
-    minute: String(d.getMinutes()).padStart(2, '0'),
+    time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
   }
 }
+
+const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const COVER_MAX_BYTES = 5 * 1024 * 1024
+
+const BOARD_TINTS = [
+  'from-sky-200/70 to-cyan-100/60 dark:from-sky-900/60 dark:to-nx-navy',
+  'from-violet-200/70 to-fuchsia-100/60 dark:from-violet-900/60 dark:to-nx-navy',
+  'from-amber-200/70 to-orange-100/60 dark:from-amber-900/60 dark:to-nx-navy',
+  'from-emerald-200/70 to-teal-100/60 dark:from-emerald-900/60 dark:to-nx-navy',
+  'from-rose-200/70 to-pink-100/60 dark:from-rose-900/60 dark:to-nx-navy',
+]
 
 const VIEW_TABS = [
   { value: 'board', label: 'برد' },
@@ -100,11 +115,14 @@ function BoardFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   meta: BoardMetaDto | null
-  board: BoardDetailDto | null
+  board: BoardSummaryDto | null
   onSaved: (board: BoardDetailDto) => void
 }) {
   const { toast } = useToast()
   const [saving, setSaving] = useState(false)
+  const [coverUrl, setCoverUrl] = useState('')
+  const [coverBusy, setCoverBusy] = useState(false)
+  const coverInput = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -118,6 +136,7 @@ function BoardFormDialog({
 
   useEffect(() => {
     if (!open) return
+    setCoverUrl(board?.cover_image || '')
     setForm({
       name: board?.name || '',
       description: board?.description || '',
@@ -129,6 +148,44 @@ function BoardFormDialog({
       remind_overdue: board?.remind_overdue ?? true,
     })
   }, [open, board])
+
+  const uploadCover = async (file: File) => {
+    if (!board) return
+    if (!COVER_TYPES.includes(file.type)) {
+      toast('فرمت تصویر مجاز نیست؛ فقط JPG، PNG، WEBP یا GIF انتخاب کنید', 'error')
+      return
+    }
+    if (file.size > COVER_MAX_BYTES) {
+      toast('حجم تصویر باید کمتر از ۵ مگابایت باشد', 'error')
+      return
+    }
+    setCoverBusy(true)
+    try {
+      const res = await boardsApi.uploadCover(board.id, file)
+      setCoverUrl(res.data.data.cover_image)
+      onSaved(res.data.data)
+      toast('تصویر برد ذخیره شد', 'success')
+    } catch (err) {
+      toast(apiErrorMessage(err, 'بارگذاری تصویر انجام نشد'), 'error')
+    } finally {
+      setCoverBusy(false)
+    }
+  }
+
+  const removeCover = async () => {
+    if (!board) return
+    setCoverBusy(true)
+    try {
+      const res = await boardsApi.clearCover(board.id)
+      setCoverUrl('')
+      onSaved(res.data.data)
+      toast('تصویر برد حذف شد', 'success')
+    } catch (err) {
+      toast(apiErrorMessage(err, 'حذف تصویر انجام نشد'), 'error')
+    } finally {
+      setCoverBusy(false)
+    }
+  }
 
   const teams = useMemo(
     () =>
@@ -211,6 +268,50 @@ function BoardFormDialog({
             className={inputClass}
           />
         </Field>
+        {board && (
+          <Field label="تصویر برد" hint="این تصویر روی کارت برد در فهرست بردها دیده می‌شود.">
+            <div className="flex flex-wrap items-center gap-3">
+              {coverUrl ? (
+                <img
+                  src={coverUrl}
+                  alt=""
+                  className="h-16 w-24 rounded-lg border border-nx-border object-cover dark:border-nx-navy-border"
+                />
+              ) : (
+                <div className="flex h-16 w-24 items-center justify-center rounded-lg border border-dashed border-nx-border text-nx-mist dark:border-nx-navy-border">
+                  <ImagePlus className="h-5 w-5" />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={coverInput}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) void uploadCover(file)
+                    e.target.value = ''
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={ImagePlus}
+                  loading={coverBusy}
+                  onClick={() => coverInput.current?.click()}
+                >
+                  انتخاب تصویر
+                </Button>
+                {coverUrl && (
+                  <Button variant="ghost" size="sm" icon={Trash2} onClick={removeCover}>
+                    حذف تصویر
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Field>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="دامنهٔ دسترسی">
             <Select
@@ -397,6 +498,135 @@ function MembersDialog({
 }
 
 /* ────────────────────────────────────────────────────────────────────────── */
+/* Column create / rename                                                     */
+/* ────────────────────────────────────────────────────────────────────────── */
+
+function ColumnDialog({
+  open,
+  onOpenChange,
+  board,
+  column,
+  onSaved,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  board: BoardDetailDto | null
+  column: BoardColumnDto | null
+  onSaved: (board: BoardDetailDto) => void
+}) {
+  const { toast } = useToast()
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const { busy, runOnce } = useActionLock()
+
+  useEffect(() => {
+    if (!open) return
+    setName(column?.name || '')
+  }, [open, column])
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!board) return
+    if (!name.trim()) {
+      toast('نام ستون را وارد کنید', 'error')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = column
+        ? await boardsApi.updateColumn(board.id, column.id, { name: name.trim() })
+        : await boardsApi.addColumn(board.id, { name: name.trim() })
+      onSaved(res.data.data)
+      toast(res.data.message || 'ستون ذخیره شد', 'success')
+      onOpenChange(false)
+    } catch (err) {
+      toast(apiErrorMessage(err, 'ذخیره ستون انجام نشد'), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const cardCount = column?.cards.length ?? 0
+  const hasCards = cardCount > 0
+
+  const remove = () =>
+    runOnce(async () => {
+      if (!board || !column || hasCards) return
+      if (
+        !(await confirmAction({
+          title: 'حذف ستون',
+          message: `ستون «${column.name}» حذف شود؟ ستون‌هایی که کارت دارند حذف نمی‌شوند.`,
+          confirmText: 'حذف ستون',
+        }))
+      ) {
+        return
+      }
+      setDeleting(true)
+      try {
+        const res = await boardsApi.deleteColumn(board.id, column.id)
+        onSaved(res.data.data)
+        toast(res.data.message || 'ستون حذف شد', 'success')
+        onOpenChange(false)
+      } catch (err) {
+        toast(apiErrorMessage(err, 'حذف ستون انجام نشد'), 'error')
+      } finally {
+        setDeleting(false)
+      }
+    })
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={column ? 'تغییر نام ستون' : 'ستون جدید'}
+      size="sm"
+      footer={
+        <>
+          {column && (
+            <Button
+              variant="danger"
+              size="sm"
+              icon={Trash2}
+              className="me-auto"
+              loading={deleting}
+              disabled={busy || hasCards}
+              title={hasCards ? 'این ستون کارت دارد و حذف نمی‌شود' : undefined}
+              onClick={remove}
+            >
+              حذف ستون
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
+            انصراف
+          </Button>
+          <Button type="submit" form="column-form" size="sm" loading={saving}>
+            ذخیره
+          </Button>
+        </>
+      }
+    >
+      <form id="column-form" onSubmit={submit} className="space-y-3">
+        <Field label="نام ستون" required>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={inputClass}
+            placeholder="مثلاً در حال بررسی"
+          />
+        </Field>
+        {hasCards && (
+          <p className="text-[11px] text-nx-muted dark:text-nx-mist">
+            این ستون {cardCount} کارت دارد. برای حذف ستون، اول کارت‌ها را به ستون دیگری ببرید.
+          </p>
+        )}
+      </form>
+    </Dialog>
+  )
+}
+
+/* ────────────────────────────────────────────────────────────────────────── */
 /* New card                                                                   */
 /* ────────────────────────────────────────────────────────────────────────── */
 
@@ -424,8 +654,7 @@ function NewCardDialog({
     assignee_id: '',
     priority: 'normal',
     due_date: '',
-    due_hour: '17',
-    due_minute: '00',
+    due_time: '17:00',
     time_estimate_minutes: '',
   })
 
@@ -438,8 +667,7 @@ function NewCardDialog({
       assignee_id: '',
       priority: 'normal',
       due_date: '',
-      due_hour: '17',
-      due_minute: '00',
+      due_time: '17:00',
       time_estimate_minutes: '',
     })
   }, [open, columnId, board])
@@ -459,7 +687,7 @@ function NewCardDialog({
         column_id: form.column_id ? Number(form.column_id) : undefined,
         assignee_id: form.assignee_id ? Number(form.assignee_id) : null,
         priority: form.priority,
-        due_at: form.due_date ? `${form.due_date}T${form.due_hour}:${form.due_minute}:00` : null,
+        due_at: form.due_date ? `${form.due_date}T${form.due_time || '17:00'}:00` : null,
         due_at_jalali: form.due_date ? formatJalali(form.due_date) : '',
         time_estimate_minutes: form.time_estimate_minutes
           ? Number(form.time_estimate_minutes)
@@ -557,35 +785,19 @@ function NewCardDialog({
             />
           </Field>
         </div>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <div className="grid gap-3 sm:grid-cols-2">
           <JalaliDateInput
             label="سررسید"
             value={form.due_date}
             onChange={(iso) => setForm({ ...form, due_date: iso })}
           />
-          <Field label="ساعت">
-            <Select
-              value={form.due_hour}
-              onChange={(e) => setForm({ ...form, due_hour: e.target.value })}
-            >
-              {HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {h}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="دقیقه">
-            <Select
-              value={form.due_minute}
-              onChange={(e) => setForm({ ...form, due_minute: e.target.value })}
-            >
-              {MINUTES.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </Select>
+          <Field label="ساعت سررسید">
+            <input
+              type="time"
+              value={form.due_time}
+              onChange={(e) => setForm({ ...form, due_time: e.target.value })}
+              className={inputClass}
+            />
           </Field>
         </div>
       </form>
@@ -625,8 +837,7 @@ function CardDialog({
     priority: 'normal',
     assignee_id: '',
     due_date: '',
-    due_hour: '17',
-    due_minute: '00',
+    due_time: '17:00',
     estimate: '',
     column_id: '',
   })
@@ -640,8 +851,7 @@ function CardDialog({
       priority: data.priority,
       assignee_id: data.assignee ? String(data.assignee) : '',
       due_date: due.date,
-      due_hour: due.hour,
-      due_minute: due.minute,
+      due_time: due.time,
       estimate: data.time_estimate_minutes ? String(data.time_estimate_minutes) : '',
       column_id: String(data.column),
     })
@@ -706,7 +916,7 @@ function CardDialog({
         description: form.description.trim(),
         priority: form.priority,
         assignee_id: form.assignee_id ? Number(form.assignee_id) : null,
-        due_at: form.due_date ? `${form.due_date}T${form.due_hour}:${form.due_minute}:00` : null,
+        due_at: form.due_date ? `${form.due_date}T${form.due_time || '17:00'}:00` : null,
         due_at_jalali: form.due_date ? formatJalali(form.due_date) : '',
         time_estimate_minutes: form.estimate ? Number(form.estimate) : null,
       })
@@ -908,37 +1118,20 @@ function CardDialog({
                 ))}
               </Select>
             </Field>
-            <div className="grid grid-cols-[1fr_auto_auto] gap-2 sm:col-span-2">
+            <div className="grid grid-cols-2 gap-2 sm:col-span-2">
               <JalaliDateInput
                 label="سررسید"
                 value={form.due_date}
                 onChange={(iso) => setForm({ ...form, due_date: iso })}
               />
-              <Field label="ساعت">
-                <Select
-                  value={form.due_hour}
+              <Field label="ساعت سررسید">
+                <input
+                  type="time"
+                  value={form.due_time}
                   disabled={!card.can_edit}
-                  onChange={(e) => setForm({ ...form, due_hour: e.target.value })}
-                >
-                  {HOURS.map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="دقیقه">
-                <Select
-                  value={form.due_minute}
-                  disabled={!card.can_edit}
-                  onChange={(e) => setForm({ ...form, due_minute: e.target.value })}
-                >
-                  {MINUTES.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(e) => setForm({ ...form, due_time: e.target.value })}
+                  className={inputClass}
+                />
               </Field>
             </div>
             <Field label="برآورد زمان (دقیقه)">
@@ -1115,19 +1308,24 @@ export default function BoardsPage() {
   const [newCardColumn, setNewCardColumn] = useState<number | null>(null)
   const [showNewCard, setShowNewCard] = useState(false)
   const [showBoardForm, setShowBoardForm] = useState(false)
-  const [editingBoard, setEditingBoard] = useState<BoardDetailDto | null>(null)
+  const [editingBoard, setEditingBoard] = useState<BoardSummaryDto | null>(null)
   const [showMembers, setShowMembers] = useState(false)
   const [myTasks, setMyTasks] = useState<BoardCardDto[]>([])
   const [report, setReport] = useState<BoardTimeReportDto | null>(null)
-  const [newColumnName, setNewColumnName] = useState('')
+  const [columnDialog, setColumnDialog] = useState<{ open: boolean; column: BoardColumnDto | null }>({
+    open: false,
+    column: null,
+  })
   const dragged = useRef<number | null>(null)
+  const draggedColumn = useRef<number | null>(null)
 
   const loadBoards = useCallback(async () => {
     try {
       const res = await boardsApi.list()
       const rows = res.data.data || []
       setBoards(rows)
-      setBoardId((current) => current ?? rows[0]?.id ?? null)
+      // Start on the board grid; keep an open board only if it still exists.
+      setBoardId((current) => (current && rows.some((row) => row.id === current) ? current : null))
     } catch (err) {
       toast(apiErrorMessage(err, 'دریافت بردها انجام نشد'), 'error')
     } finally {
@@ -1219,15 +1417,41 @@ export default function BoardsPage() {
     }
   }
 
-  const addColumn = async () => {
-    if (!board || !newColumnName.trim()) return
+  const moveColumn = async (targetId: number) => {
+    const id = draggedColumn.current
+    draggedColumn.current = null
+    if (!board || !id || id === targetId) return
+    const ids = board.columns.map((column) => column.id)
+    const from = ids.indexOf(id)
+    const to = ids.indexOf(targetId)
+    if (from < 0 || to < 0) return
+    const next = [...ids]
+    next.splice(from, 1)
+    next.splice(to, 0, id)
+    const byId = new Map(board.columns.map((column) => [column.id, column]))
+    setBoard({
+      ...board,
+      columns: next.map((columnId, index) => ({
+        ...byId.get(columnId)!,
+        position: index,
+      })),
+    })
     try {
-      const res = await boardsApi.addColumn(board.id, { name: newColumnName.trim() })
+      const res = await boardsApi.reorderColumns(board.id, next)
       setBoard(res.data.data)
-      setNewColumnName('')
     } catch (err) {
-      toast(apiErrorMessage(err, 'افزودن ستون انجام نشد'), 'error')
+      toast(apiErrorMessage(err, 'تغییر ترتیب ستون‌ها انجام نشد'), 'error')
+      await loadBoard(board.id)
     }
+  }
+
+  const moveColumnByStep = async (column: BoardColumnDto, step: -1 | 1) => {
+    if (!board) return
+    const index = board.columns.findIndex((item) => item.id === column.id)
+    const target = board.columns[index + step]
+    if (!target) return
+    draggedColumn.current = column.id
+    await moveColumn(target.id)
   }
 
   const selectedBoard = boards.find((b) => b.id === boardId) || null
@@ -1245,7 +1469,7 @@ export default function BoardsPage() {
         icon={ClipboardList}
         actions={
           <>
-            {selectedBoard && (
+            {boardId && selectedBoard && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -1282,21 +1506,19 @@ export default function BoardsPage() {
           </>
         }
       >
-        {boards.length > 0 && (
+        {boards.length > 0 && boardId && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div className="min-w-[14rem] flex-1 sm:max-w-xs">
-              <Select
-                value={boardId ?? ''}
-                onChange={(e) => setBoardId(e.target.value ? Number(e.target.value) : null)}
-                ariaLabel="انتخاب برد"
-              >
-                {boards.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={ArrowRight}
+              onClick={() => setBoardId(null)}
+            >
+              همه بردها
+            </Button>
+            <span className="text-sm font-bold text-nx-navy dark:text-white">
+              {selectedBoard?.name || ''}
+            </span>
             <FilterTabs
               items={VIEW_TABS}
               value={view}
@@ -1330,6 +1552,74 @@ export default function BoardsPage() {
             </Button>
           }
         />
+      ) : !boardId ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {boards.map((item, index) => (
+            <Surface
+              key={item.id}
+              padding="none"
+              className="relative overflow-hidden transition hover:shadow-lg"
+            >
+              {/* The glass surface paints its own background, so the tint sits on its own layer. */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${
+                  BOARD_TINTS[index % BOARD_TINTS.length]
+                }`}
+              />
+              <div className="relative">
+              <button
+                type="button"
+                onClick={() => setBoardId(item.id)}
+                className="block w-full text-right"
+              >
+                {item.cover_image ? (
+                  <img src={item.cover_image} alt="" className="h-28 w-full object-cover" />
+                ) : (
+                  <div className="flex h-28 w-full items-center justify-center bg-white/20 text-nx-muted dark:bg-nx-navy/30 dark:text-nx-mist">
+                    <ClipboardList className="h-8 w-8" />
+                  </div>
+                )}
+                <div className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="min-w-0 truncate text-sm font-bold text-nx-navy dark:text-white">
+                      {item.name}
+                    </h3>
+                    <StatusPill tone="info">{item.visibility_display}</StatusPill>
+                  </div>
+                  <p className="line-clamp-2 min-h-[2rem] text-xs text-nx-muted dark:text-nx-mist">
+                    {item.description || 'بدون توضیح'}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-nx-muted dark:text-nx-mist">
+                    <span className="inline-flex items-center gap-1">
+                      <ClipboardList className="h-3 w-3" /> {item.card_count} کارت
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3 w-3" /> {item.members.length} عضو
+                    </span>
+                    {item.team_name && <span>{item.team_name}</span>}
+                  </div>
+                </div>
+              </button>
+              {item.can_manage && (
+                <div className="flex justify-end border-t border-nx-border/60 px-3 py-2 dark:border-nx-navy-border/60">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Settings2}
+                    onClick={() => {
+                      setEditingBoard(item)
+                      setShowBoardForm(true)
+                    }}
+                  >
+                    تنظیمات
+                  </Button>
+                </div>
+              )}
+              </div>
+            </Surface>
+          ))}
+        </div>
       ) : (
         <>
           {view === 'board' && (
@@ -1341,16 +1631,28 @@ export default function BoardsPage() {
                     {selectedBoard.visibility_display}
                     {selectedBoard.team_name ? ` (${selectedBoard.team_name})` : ''}
                   </p>
-                  <Button
-                    size="sm"
-                    icon={Plus}
-                    onClick={() => {
-                      setNewCardColumn(board?.columns[0]?.id ?? null)
-                      setShowNewCard(true)
-                    }}
-                  >
-                    کار جدید
-                  </Button>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {board?.can_manage && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={Plus}
+                        onClick={() => setColumnDialog({ open: true, column: null })}
+                      >
+                        ستون جدید
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      icon={Plus}
+                      onClick={() => {
+                        setNewCardColumn(board?.columns[0]?.id ?? null)
+                        setShowNewCard(true)
+                      }}
+                    >
+                      کار جدید
+                    </Button>
+                  </span>
                 </div>
               )}
 
@@ -1362,13 +1664,39 @@ export default function BoardsPage() {
                 </div>
               ) : board ? (
                 <div className="flex items-start gap-3 overflow-x-auto pb-3">
-                  {board.columns.map((column) => (
-                    <section key={column.id} className="w-[19rem] shrink-0">
+                  {board.columns.map((column, columnIndex) => (
+                    <section
+                      key={column.id}
+                      className="w-[19rem] shrink-0"
+                      onDragOver={(e) => {
+                        if (draggedColumn.current) e.preventDefault()
+                      }}
+                      onDrop={(e) => {
+                        if (!draggedColumn.current) return
+                        e.preventDefault()
+                        e.stopPropagation()
+                        void moveColumn(column.id)
+                      }}
+                    >
                       <Surface
                         padding="sm"
                         className="flex max-h-[calc(100vh-16rem)] flex-col bg-white/70 dark:bg-nx-navy/70"
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div
+                          className={`flex items-center justify-between gap-2 ${
+                            board.can_manage ? 'cursor-grab' : ''
+                          }`}
+                          draggable={board.can_manage}
+                          onDragStart={(e) => {
+                            if (!board.can_manage) return
+                            draggedColumn.current = column.id
+                            e.dataTransfer.effectAllowed = 'move'
+                            e.dataTransfer.setData('text/plain', `column-${column.id}`)
+                          }}
+                          onDragEnd={() => {
+                            draggedColumn.current = null
+                          }}
+                        >
                           <h3 className="flex items-center gap-1.5 text-xs font-bold text-nx-navy dark:text-white">
                             {column.is_done ? (
                               <CheckCircle2 className="h-3.5 w-3.5 text-nx-teal" />
@@ -1378,6 +1706,35 @@ export default function BoardsPage() {
                             {column.name}
                             <span className="text-nx-mist">({column.cards.length})</span>
                           </h3>
+                          {board.can_manage && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                icon={ChevronRight}
+                                disabled={columnIndex === 0}
+                                aria-label={`انتقال ستون ${column.name} به راست`}
+                                onClick={() => void moveColumnByStep(column, -1)}
+                              />
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                icon={ChevronLeft}
+                                disabled={columnIndex === board.columns.length - 1}
+                                aria-label={`انتقال ستون ${column.name} به چپ`}
+                                onClick={() => void moveColumnByStep(column, 1)}
+                              />
+                            </>
+                          )}
+                          {board.can_manage && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon={Pencil}
+                              aria-label={`تغییر نام ستون ${column.name}`}
+                              onClick={() => setColumnDialog({ open: true, column })}
+                            />
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -1395,6 +1752,7 @@ export default function BoardsPage() {
                           onDragOver={(e) => e.preventDefault()}
                           onDrop={(e) => {
                             e.preventDefault()
+                            e.stopPropagation()
                             void onDrop(column.id, column.cards.length)
                           }}
                         >
@@ -1472,30 +1830,6 @@ export default function BoardsPage() {
                     </section>
                   ))}
 
-                  {board.can_manage && (
-                    <section className="w-[15rem] shrink-0">
-                      <Surface padding="sm" className="space-y-2 bg-white/40 dark:bg-nx-navy/40">
-                        <p className="text-xs font-semibold text-nx-navy dark:text-white">
-                          ستون جدید
-                        </p>
-                        <input
-                          value={newColumnName}
-                          onChange={(e) => setNewColumnName(e.target.value)}
-                          className={inputClass}
-                          placeholder="نام ستون…"
-                        />
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          icon={Plus}
-                          className="w-full"
-                          onClick={addColumn}
-                        >
-                          افزودن ستون
-                        </Button>
-                      </Surface>
-                    </section>
-                  )}
                 </div>
               ) : (
                 <EmptyState icon={ClipboardList} title="برد انتخاب‌شده پیدا نشد" />
@@ -1601,6 +1935,22 @@ export default function BoardsPage() {
         </>
       )}
 
+      <ColumnDialog
+        open={columnDialog.open}
+        onOpenChange={(next) => setColumnDialog((current) => ({ ...current, open: next }))}
+        board={board}
+        column={columnDialog.column}
+        onSaved={(saved) => {
+          setBoard(saved)
+          setBoards((rows) =>
+            rows.map((row) =>
+              row.id === saved.id
+                ? { ...row, card_count: saved.card_count, can_manage: saved.can_manage }
+                : row,
+            ),
+          )
+        }}
+      />
       <BoardFormDialog
         open={showBoardForm}
         onOpenChange={setShowBoardForm}

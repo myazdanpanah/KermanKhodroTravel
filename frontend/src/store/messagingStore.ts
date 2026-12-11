@@ -296,6 +296,11 @@ export const useMessagingStore = create<MessagingState>((set, get) => ({
       conversations: state.conversations.map((c) =>
         c.id === convId ? { ...c, is_archived: res.is_archived } : c
       ),
+      // An archived chat leaves the open pane, so the list and the pane agree.
+      activeConversationId:
+        res.is_archived && state.activeConversationId === convId ? null : state.activeConversationId,
+      activeConversation:
+        res.is_archived && state.activeConversation?.id === convId ? null : state.activeConversation,
     }))
   },
 
@@ -340,7 +345,9 @@ export const useMessagingStore = create<MessagingState>((set, get) => ({
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const host = window.location.host || 'localhost:8000'
-    const wsUrl = `${protocol}//${host}/ws/messaging/`
+    // A browser cannot set an Authorization header on a WebSocket, so the JWT
+    // travels in the query string and the ASGI middleware reads it there.
+    const wsUrl = `${protocol}//${host}/ws/messaging/?token=${encodeURIComponent(token)}`
 
     socket = new WebSocket(wsUrl)
 
@@ -477,9 +484,20 @@ export const useMessagingStore = create<MessagingState>((set, get) => ({
   closeWebSocket: () => {
     clearInterval(heartbeatTimer)
     clearTimeout(reconnectTimer)
-    if (socket) {
-      socket.close()
-      socket = null
+    const current = socket
+    socket = null
+    if (current) {
+      // A deliberate close must not schedule a reconnect.
+      current.onclose = null
+      current.onmessage = null
+      current.onerror = null
+      if (current.readyState === WebSocket.CONNECTING) {
+        // Closing a socket that is still connecting logs a browser error, so
+        // close it as soon as the handshake finishes.
+        current.onopen = () => current.close()
+      } else {
+        current.close()
+      }
     }
     set({ wsConnected: false })
   },

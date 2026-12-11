@@ -756,6 +756,9 @@ class TaskBoard(BaseModel):
 
     name = models.CharField(max_length=150, verbose_name="نام برد")
     description = models.TextField(blank=True, default="", verbose_name="توضیحات")
+    cover_image = models.ImageField(
+        upload_to="boards/", blank=True, null=True, verbose_name="تصویر برد"
+    )
     visibility = models.CharField(
         max_length=20, choices=VISIBILITY_CHOICES, default=VISIBILITY_TEAM, verbose_name="دامنهٔ دسترسی"
     )

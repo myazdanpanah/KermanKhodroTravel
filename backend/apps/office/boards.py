@@ -240,6 +240,7 @@ def _board_payload(board, user, ctx=None, *, with_columns=True) -> dict:
         "id": board.id,
         "name": board.name,
         "description": board.description,
+        "cover_image": board.cover_image.url if board.cover_image else "",
         "visibility": board.visibility,
         "visibility_display": board.get_visibility_display(),
         "division": board.division_id,
@@ -270,6 +271,33 @@ def _board_payload(board, user, ctx=None, *, with_columns=True) -> dict:
         columns = list(board.columns.all())
         payload["columns"] = [_column_payload(c, user, ctx) for c in columns]
     return payload
+
+
+COVER_MAX_BYTES = 5 * 1024 * 1024
+COVER_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+def _cover_error(upload):
+    """Return a Persian error for a bad board cover file, or None when it is fine."""
+    if upload is None:
+        return None
+    content_type = (getattr(upload, "content_type", "") or "").lower()
+    if content_type not in COVER_TYPES:
+        return "فرمت تصویر مجاز نیست؛ فقط JPG، PNG، WEBP یا GIF بفرستید."
+    if upload.size > COVER_MAX_BYTES:
+        return "حجم تصویر باید کمتر از ۵ مگابایت باشد."
+    try:
+        from PIL import Image
+
+        Image.open(upload).verify()
+    except Exception:
+        return "فایل انتخاب‌شده تصویر معتبر نیست."
+    finally:
+        try:
+            upload.seek(0)
+        except Exception:
+            pass
+    return None
 
 
 def _parse_dt(value):
@@ -452,6 +480,11 @@ def boards(request):
     if visibility not in dict(TaskBoard.VISIBILITY_CHOICES):
         return validation_error_response(message="دامنهٔ دسترسی برد معتبر نیست.")
 
+    cover = request.FILES.get("cover_image")
+    cover_error = _cover_error(cover)
+    if cover_error:
+        return validation_error_response(message=cover_error)
+
     if not (ctx["full"] or ctx["divisions"] or ctx["teams"] or getattr(user, "can_manage_settings", False)):
         return forbidden_response("ساخت برد فقط برای مدیران واحد، تیم و مدیران ارشد مجاز است.")
 
@@ -477,6 +510,7 @@ def boards(request):
             updated_by=user,
             name=name,
             description=(data.get("description") or "").strip(),
+            cover_image=cover,
             visibility=visibility,
             division=division,
             team=team,
@@ -545,6 +579,16 @@ def board_detail(request, pk):
             return validation_error_response(message="ساعت یادآوری معتبر نیست.")
     if "remind_overdue" in data:
         board.remind_overdue = bool(data["remind_overdue"])
+    upload = request.FILES.get("cover_image")
+    cover_error = _cover_error(upload)
+    if cover_error:
+        return validation_error_response(message=cover_error)
+    if upload is not None:
+        board.cover_image = upload
+    if str(data.get("clear_cover", "")).lower() in ("1", "true", "yes"):
+        if board.cover_image:
+            board.cover_image.delete(save=False)
+        board.cover_image = None
     board.updated_by = user
     board.save()
     return success_response(data=_board_payload(board, user, ctx), message="برد به‌روز شد.")
@@ -643,6 +687,50 @@ def board_column_detail(request, pk, column_id):
         column.is_done = bool(data["is_done"])
     column.save()
     return success_response(data=_board_payload(board, user, ctx), message="ستون به‌روز شد.")
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+def board_columns_reorder(request, pk):
+    gate = _gate(request)
+    if gate:
+        return gate
+    user = request.user
+    ctx = _access_ctx(user)
+    board = _get_board(user, pk, ctx)
+    if not board:
+        return not_found_response("برد یافت نشد.")
+    if not can_manage_board(user, board, ctx):
+        return forbidden_response("تغییر ترتیب ستون‌ها در حیطهٔ اختیار شما نیست.")
+
+    order = (request.data or {}).get("order")
+    if not isinstance(order, list) or not order:
+        return validation_error_response(message="ترتیب ستون‌ها را بفرستید.")
+
+    columns = list(board.columns.all())
+    by_id = {column.id: column for column in columns}
+    ordered = []
+    for raw in order:
+        try:
+            column_id = int(raw)
+        except (TypeError, ValueError):
+            continue
+        column = by_id.get(column_id)
+        if column is not None and column not in ordered:
+            ordered.append(column)
+    for column in columns:
+        if column not in ordered:
+            ordered.append(column)
+    changed = []
+    for index, column in enumerate(ordered):
+        if column.position != index:
+            column.position = index
+            changed.append(column)
+    if changed:
+        BoardColumn.objects.bulk_update(changed, ["position"])
+    return success_response(
+        data=_board_payload(board, user, ctx), message="ترتیب ستون‌ها ذخیره شد."
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
