@@ -1,4 +1,4 @@
-import { Button, Dialog, FilterTabs, inputClass } from '../../components/ui'
+import { Button, Dialog, EmptyState, ErrorState, FilterTabs, ListSkeleton, inputClass } from '../../components/ui'
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BellRing, Link2, Plus, Trash2, X, Clock, CheckCircle2 } from 'lucide-react';
@@ -33,6 +33,7 @@ export default function RemindersPage() {
   const [reminders, setReminders] = useState<OfficeReminder[]>([]);
   const [meta, setMeta] = useState<OfficeMeta | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [attachModalOpen, setAttachModalOpen] = useState(false);
@@ -51,6 +52,7 @@ export default function RemindersPage() {
 
   const load = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const [remRes, metaRes] = await Promise.all([
         officeApi.listReminders(statusFilter || undefined),
@@ -59,6 +61,7 @@ export default function RemindersPage() {
       setReminders(remRes.data.data || []);
       if (!meta) setMeta(metaRes.data.data);
     } catch {
+      setLoadError(true);
       toast('خطا در دریافت یادآورها', 'error');
     } finally {
       setLoading(false);
@@ -159,7 +162,7 @@ export default function RemindersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-nx-navy dark:text-white">یادآورها</h1>
-          <p className="mt-1 text-sm text-nx-mist">
+          <p className="mt-1 text-sm text-nx-muted dark:text-nx-mist">
             زمان‌بندی یادآور با تاریخ و ساعت و اتصال به اسناد اداری، تراکنش‌های مالی یا پیام‌های اوربیت
           </p>
         </div>
@@ -180,12 +183,26 @@ export default function RemindersPage() {
 
       <div className="rounded-xl border border-nx-border bg-white dark:border-nx-navy-border dark:bg-nx-navy">
         {loading ? (
-          <p className="p-6 text-sm text-nx-mist">در حال بارگذاری…</p>
+          <ListSkeleton rows={4} />
+        ) : loadError ? (
+          <ErrorState
+            title="فهرست یادآورها بارگذاری نشد"
+            description="ارتباط با سرور برقرار نشد. یک بار دیگر تلاش کنید."
+            onRetry={() => void load()}
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : reminders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-10 text-center text-nx-mist">
-            <BellRing className="mb-2 h-8 w-8 opacity-40" />
-            <p className="text-sm">یادآوری در این بخش ثبت نشده است.</p>
-          </div>
+          <EmptyState
+            icon={BellRing}
+            title="یادآوری در این بخش ثبت نشده است"
+            description="یادآور بسازید تا در تاریخ و ساعت مشخص، اعلان بگیرید."
+            action={
+              <Button size="sm" icon={Plus} onClick={() => setShowForm(true)}>
+                یادآور جدید
+              </Button>
+            }
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : (
           <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
             {reminders.map((r) => {
@@ -198,12 +215,12 @@ export default function RemindersPage() {
                         {badge.label}
                       </span>
                       <span className="text-sm font-semibold text-nx-navy dark:text-white">{r.title}</span>
-                      <span className="inline-flex items-center gap-1 text-xs text-nx-mist">
+                      <span className="inline-flex items-center gap-1 text-xs text-nx-muted dark:text-nx-mist">
                         <Clock className="h-3.5 w-3.5" />
                         {r.remind_at_jalali || formatJalali(r.remind_at)}
                       </span>
                     </div>
-                    {r.description && <p className="text-xs text-nx-mist">{r.description}</p>}
+                    {r.description && <p className="text-xs text-nx-muted dark:text-nx-mist">{r.description}</p>}
                     {r.linked_label && (
                       <button
                         type="button"
@@ -254,7 +271,7 @@ export default function RemindersPage() {
         }
       >
         <form id="reminder-form" onSubmit={handleSubmit} className="space-y-3">
-              <label className="block text-xs text-nx-mist">
+              <label className="block text-xs text-nx-muted dark:text-nx-mist">
                 عنوان یادآور *
                 <input
                   value={form.title}
@@ -263,14 +280,14 @@ export default function RemindersPage() {
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="text-xs text-nx-mist">
+                <div className="text-xs text-nx-muted dark:text-nx-mist">
                   <JalaliDateInput
                     label="تاریخ یادآور *"
                     value={form.date}
                     onChange={(iso) => setForm({ ...form, date: iso })}
                   />
                 </div>
-                <label className="block text-xs text-nx-mist">
+                <label className="block text-xs text-nx-muted dark:text-nx-mist">
                   ساعت یادآور *
                   <input
                     type="time"
@@ -311,12 +328,12 @@ export default function RemindersPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-nx-mist">
+                  <p className="text-[11px] text-nx-muted dark:text-nx-mist">
                     می‌توانید نامه اداری، صورت‌حساب، پرداخت، سرنخ، فرصت یا فعالیت CRM را پیوست کنید.
                   </p>
                 )}
               </div>
-              <label className="block text-xs text-nx-mist">
+              <label className="block text-xs text-nx-muted dark:text-nx-mist">
                 توضیحات
                 <textarea
                   rows={3}

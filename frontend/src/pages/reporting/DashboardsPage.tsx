@@ -64,11 +64,11 @@ export default function DashboardsPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">توضیحات</label><input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">توضیحات</label><input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -80,22 +80,22 @@ export default function DashboardsPage() {
         {loading ? (
           <div className="col-span-3 flex items-center justify-center h-32"><Spinner size="md" /></div>
         ) : filtered.length === 0 ? (
-          <div className="col-span-3 text-center py-8 text-nx-mist text-sm">هیچ داشبوردی یافت نشد</div>
+          <div className="col-span-3 text-center py-8 text-nx-muted dark:text-nx-mist text-sm">هیچ داشبوردی یافت نشد</div>
         ) : (
           filtered.map(d => (
             <div key={d.id} onClick={() => navigate(`/erp/reports/dashboards/${d.id}`)} className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-5 hover:shadow-md transition cursor-pointer">
               <div className="flex items-start justify-between">
                 <div>
                   <h3 className="font-medium text-nx-navy dark:text-white">{d.name}</h3>
-                  <p className="text-xs text-nx-mist mt-1">{d.description || 'بدون توضیح'}</p>
+                  <p className="text-xs text-nx-muted dark:text-nx-mist mt-1">{d.description || 'بدون توضیح'}</p>
                 </div>
-                {d.is_default && <span className="text-xs px-2 py-0.5 rounded-full bg-nx-teal/10 text-nx-teal">پیش‌فرض</span>}
+                {d.is_default && <span className="text-xs px-2 py-0.5 rounded-full bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal">پیش‌فرض</span>}
               </div>
               <div className="flex items-center justify-between mt-4">
-                <span className="text-xs text-nx-mist">{d.widgets?.length || 0} ویجت</span>
+                <span className="text-xs text-nx-muted dark:text-nx-mist">{d.widgets?.length || 0} ویجت</span>
                 <div className="flex gap-2">
-                  <button className="p-1.5 text-nx-mist hover:text-nx-mist"><Settings className="h-4 w-4" /></button>
-                  <button onClick={(e) => { e.stopPropagation(); handleDelete(d.id); }} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-500 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+                  <button aria-label="تنظیمات داشبورد" className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist"><Settings className="h-4 w-4" /></button>
+                  <button aria-label="حذف داشبورد" onClick={(e) => { e.stopPropagation(); handleDelete(d.id); }} disabled={busy} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
             </div>

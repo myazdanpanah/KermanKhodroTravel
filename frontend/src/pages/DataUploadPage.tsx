@@ -79,7 +79,7 @@ export default function DataUploadPage() {
       <main className="max-w-3xl mx-auto px-6 py-8">
         {success ? (
           <div className="text-center py-16">
-            <CheckCircle className="w-16 h-16 text-nx-teal mx-auto mb-4" />
+            <CheckCircle className="w-16 h-16 text-nx-teal-ink dark:text-nx-teal mx-auto mb-4" />
             <h3 className="text-lg font-medium text-nx-navy mb-2">
               فایل با موفقیت بارگذاری شد
             </h3>
@@ -99,7 +99,7 @@ export default function DataUploadPage() {
               <input {...getInputProps()} />
               {file ? (
                 <div className="flex items-center justify-center gap-3">
-                  <FileSpreadsheet className="w-10 h-10 text-nx-teal" />
+                  <FileSpreadsheet className="w-10 h-10 text-nx-teal-ink dark:text-nx-teal" />
                   <div>
                     <p className="font-medium text-nx-navy">{file.name}</p>
                     <p className="text-sm text-nx-muted">
@@ -109,11 +109,11 @@ export default function DataUploadPage() {
                 </div>
               ) : (
                 <>
-                  <Upload className="w-12 h-12 text-nx-mist mx-auto mb-4" />
+                  <Upload className="w-12 h-12 text-nx-muted dark:text-nx-mist mx-auto mb-4" />
                   <p className="text-nx-muted mb-2">
                     فایل را اینجا رها کنید یا کلیک کنید
                   </p>
-                  <p className="text-sm text-nx-mist">
+                  <p className="text-sm text-nx-muted dark:text-nx-mist">
                     فرمت‌های پشتیبانی شده: .xlsx, .xls, .csv
                   </p>
                 </>

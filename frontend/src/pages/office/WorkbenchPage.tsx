@@ -52,15 +52,15 @@ export default function WorkbenchPage() {
     { key: 'incoming', label: 'نامه‌های وارده', hint: 'در دفتر وارده', value: summary?.types.incoming ?? 0,
       icon: Inbox, accent: 'text-nx-blue bg-nx-blue/10', bucket: 'inbox' },
     { key: 'outgoing', label: 'نامه‌های صادره', hint: 'در دفتر صادره', value: summary?.types.outgoing ?? 0,
-      icon: Send, accent: 'text-nx-teal bg-nx-teal/10', bucket: 'sent' },
+      icon: Send, accent: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10', bucket: 'sent' },
     { key: 'internal', label: 'نامه‌های داخلی', hint: 'مکاتبات درون‌سازمانی', value: summary?.types.internal ?? 0,
-      icon: Mail, accent: 'text-nx-mist bg-black/5 dark:bg-white/10', bucket: 'inbox' },
+      icon: Mail, accent: 'text-nx-muted bg-black/5 dark:bg-white/10', bucket: 'inbox' },
     { key: 'action', label: 'نیازمند اقدام من', hint: 'در انتظار اقدام شما', value: summary?.buckets.action ?? 0,
       icon: AlertTriangle, accent: 'text-nx-warning bg-nx-warning-950', bucket: 'action' },
     { key: 'unread', label: 'خوانده‌نشده', hint: 'نامه‌های جدید شما', value: summary?.unread ?? 0,
       icon: MailOpen, accent: 'text-nx-blue bg-nx-blue/10', bucket: 'inbox' },
     { key: 'cc', label: 'رونوشت‌ها', hint: 'در جریان برای اطلاع', value: summary?.buckets.cc ?? 0,
-      icon: Eye, accent: 'text-nx-teal bg-nx-teal/10', bucket: 'cc' },
+      icon: Eye, accent: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10', bucket: 'cc' },
     { key: 'drafts', label: 'پیش‌نویس‌ها', hint: 'ثبت‌نشده', value: summary?.buckets.drafts ?? 0,
       icon: FileEdit, accent: 'text-nx-mist bg-black/5 dark:bg-white/10', bucket: 'drafts' },
     { key: 'overdue', label: 'معوق', hint: 'مهلت گذشته', value: summary?.buckets.overdue ?? 0,
@@ -91,11 +91,11 @@ export default function WorkbenchPage() {
             onClick={() => navigate(`/erp/office/correspondence?bucket=${card.bucket}`)}>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs text-nx-mist">{card.label}</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">{card.label}</p>
                 <p className="mt-1 text-2xl font-bold text-nx-navy dark:text-white">
                   {loading ? '—' : card.value.toLocaleString('fa-IR')}
                 </p>
-                <p className="mt-1 text-[11px] text-nx-mist">{card.hint}</p>
+                <p className="mt-1 text-[11px] text-nx-muted dark:text-nx-mist">{card.hint}</p>
               </div>
               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${card.accent}`}>
                 <card.icon className="h-5 w-5" />
@@ -109,15 +109,15 @@ export default function WorkbenchPage() {
         <div className="flex items-center justify-between gap-2 border-b border-nx-border p-4 dark:border-nx-navy-border">
           <div>
             <h2 className="text-sm font-semibold text-nx-navy dark:text-white">نامه‌های اخیر کارتابل</h2>
-            <p className="mt-0.5 text-[11px] text-nx-mist">آخرین نامه‌های در دسترس شما</p>
+            <p className="mt-0.5 text-[11px] text-nx-muted dark:text-nx-mist">آخرین نامه‌های در دسترس شما</p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => navigate('/erp/office/correspondence')}>مشاهدهٔ همه</Button>
         </div>
 
         {loading ? (
-          <p className="p-6 text-sm text-nx-mist">در حال بارگذاری…</p>
+          <p className="p-6 text-sm text-nx-muted dark:text-nx-mist">در حال بارگذاری…</p>
         ) : recent.length === 0 ? (
-          <p className="p-6 text-sm text-nx-mist">هنوز نامه‌ای در کارتابل شما نیست.</p>
+          <p className="p-6 text-sm text-nx-muted dark:text-nx-mist">هنوز نامه‌ای در کارتابل شما نیست.</p>
         ) : (
           <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
             {recent.map((letter) => (
@@ -130,12 +130,12 @@ export default function WorkbenchPage() {
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-nx-navy dark:text-white">
                     {letter.subject}
                   </span>
-                  <span className="text-xs text-nx-mist">{TYPE_LABEL[letter.correspondence_type]}</span>
-                  <span className={`text-xs ${letter.priority === 'urgent' || letter.priority === 'high' ? 'text-nx-danger' : 'text-nx-mist'}`}>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{TYPE_LABEL[letter.correspondence_type]}</span>
+                  <span className={`text-xs ${letter.priority === 'urgent' || letter.priority === 'high' ? 'text-nx-danger' : 'text-nx-muted dark:text-nx-mist'}`}>
                     {PRIORITY_LABEL[letter.priority]}
                   </span>
-                  <span className="text-xs text-nx-mist">{STATUS_LABEL[letter.current_status]}</span>
-                  <span className="text-xs text-nx-mist">{formatJalali(letter.created_at) || '—'}</span>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{STATUS_LABEL[letter.current_status]}</span>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{formatJalali(letter.created_at) || '—'}</span>
                 </Button>
               </li>
             ))}

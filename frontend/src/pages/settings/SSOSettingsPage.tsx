@@ -25,7 +25,7 @@ function ProviderCard({
   deleting?: boolean
 }) {
   const statusColor = {
-    active: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/30 dark:text-nx-teal',
+    active: 'bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal/30 dark:text-nx-teal',
     inactive: 'bg-nx-mist/10 text-nx-mist dark:bg-nx-navy dark:text-nx-mist',
     pending: 'bg-nx-warning-100 text-nx-warning-700 dark:bg-nx-warning-900/30 dark:text-nx-warning-400',
   }[provider.status]
@@ -44,7 +44,7 @@ function ProviderCard({
             <div className="text-sm text-slate-600 dark:text-slate-200 flex items-center gap-2">
               <span>{provider.protocol.toUpperCase()}</span>
               <span className="w-1 h-1 rounded-full bg-nx-mist" />
-              <span className="text-xs font-mono text-nx-mist">{provider.slug}</span>
+              <span className="text-xs font-mono text-nx-muted dark:text-nx-mist">{provider.slug}</span>
             </div>
           </div>
         </div>
@@ -59,7 +59,7 @@ function ProviderCard({
 
       <div className="flex flex-wrap gap-2 mb-4">
         {provider.is_configured && (
-          <span className="px-2 py-0.5 rounded text-xs bg-nx-teal/10 dark:bg-nx-teal/20 text-nx-teal dark:text-nx-teal">
+          <span className="px-2 py-0.5 rounded text-xs bg-nx-teal/10 dark:bg-nx-teal/20 text-nx-teal-ink dark:text-nx-teal">
             ✓ Configured
           </span>
         )}
@@ -320,7 +320,7 @@ function ProviderFormModal({
                 />
                 <div>
                   <div className="text-sm font-medium text-nx-navy dark:text-white">JIT Provisioning</div>
-                  <div className="text-xs text-nx-mist">Auto-create users on first SSO login</div>
+                  <div className="text-xs text-nx-muted dark:text-nx-mist">Auto-create users on first SSO login</div>
                 </div>
               </div>
               <div>
@@ -343,10 +343,10 @@ function ProviderFormModal({
 // ─── Audit Table ────────────────────────────────────────────────
 function AuditTable({ attempts }: { attempts: SSOLoginAttempt[] }) {
   const statusColor = (s: string) => ({
-    success: 'text-nx-teal bg-nx-teal/10 dark:bg-nx-teal/20',
+    success: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal/20',
     failed: 'text-nx-danger-600 bg-nx-danger-50 dark:bg-nx-danger-900/20',
     error: 'text-nx-warning-600 bg-nx-warning-50 dark:bg-nx-warning-900/20',
-  }[s] || 'text-nx-mist')
+  }[s] || 'text-nx-muted dark:text-nx-mist')
 
   if (!attempts.length) {
     return (
@@ -362,12 +362,12 @@ function AuditTable({ attempts }: { attempts: SSOLoginAttempt[] }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-nx-border dark:border-nx-navy-border">
-            <th className="text-left py-3 px-4 font-medium text-nx-mist">Status</th>
-            <th className="text-left py-3 px-4 font-medium text-nx-mist">Email</th>
-            <th className="text-left py-3 px-4 font-medium text-nx-mist">Provider</th>
-            <th className="text-left py-3 px-4 font-medium text-nx-mist">User</th>
-            <th className="text-left py-3 px-4 font-medium text-nx-mist">IP</th>
-            <th className="text-left py-3 px-4 font-medium text-nx-mist">Time</th>
+            <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Status</th>
+            <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Email</th>
+            <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Provider</th>
+            <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">User</th>
+            <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">IP</th>
+            <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Time</th>
           </tr>
         </thead>
         <tbody>
@@ -381,8 +381,8 @@ function AuditTable({ attempts }: { attempts: SSOLoginAttempt[] }) {
               <td className="py-3 px-4 text-nx-navy dark:text-slate-100">{a.external_email || '—'}</td>
               <td className="py-3 px-4 text-slate-600 dark:text-slate-200">{a.provider_name}</td>
               <td className="py-3 px-4 text-slate-600 dark:text-slate-200">{a.username || '—'}</td>
-              <td className="py-3 px-4 text-nx-mist font-mono text-xs">{a.ip_address || '—'}</td>
-              <td className="py-3 px-4 text-nx-mist text-xs">{new Date(a.created_at).toLocaleString()}</td>
+              <td className="py-3 px-4 text-nx-muted dark:text-nx-mist font-mono text-xs">{a.ip_address || '—'}</td>
+              <td className="py-3 px-4 text-nx-muted dark:text-nx-mist text-xs">{new Date(a.created_at).toLocaleString()}</td>
             </tr>
           ))}
         </tbody>
@@ -513,7 +513,7 @@ export default function SSOSettingsPage() {
       {testResult && (
         <div className={`rounded-xl p-4 flex items-center gap-3 text-sm font-medium ${
           testResult.success
-            ? 'bg-nx-teal/10 dark:bg-nx-teal/20 text-nx-teal dark:text-nx-teal border border-nx-teal/10 dark:border-nx-teal'
+            ? 'bg-nx-teal/10 dark:bg-nx-teal/20 text-nx-teal-ink dark:text-nx-teal border border-nx-teal/10 dark:border-nx-teal'
             : 'bg-nx-danger-50 dark:bg-nx-danger-900/20 text-nx-danger-700 dark:text-nx-danger-400 border border-nx-danger-200 dark:border-nx-danger-800'
         }`}>
           <span>{testResult.success ? '✅' : '❌'}</span>
@@ -592,11 +592,11 @@ export default function SSOSettingsPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-nx-border dark:border-nx-navy-border">
-                        <th className="text-left py-3 px-4 font-medium text-nx-mist">External ID</th>
-                        <th className="text-left py-3 px-4 font-medium text-nx-mist">Email</th>
-                        <th className="text-left py-3 px-4 font-medium text-nx-mist">Provider</th>
-                        <th className="text-left py-3 px-4 font-medium text-nx-mist">Local User</th>
-                        <th className="text-left py-3 px-4 font-medium text-nx-mist">Last Login</th>
+                        <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">External ID</th>
+                        <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Email</th>
+                        <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Provider</th>
+                        <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Local User</th>
+                        <th className="text-left py-3 px-4 font-medium text-nx-muted dark:text-nx-mist">Last Login</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -606,14 +606,14 @@ export default function SSOSettingsPage() {
                           <td className="py-3 px-4 text-nx-navy dark:text-slate-100">{m.external_email}</td>
                           <td className="py-3 px-4 text-slate-600 dark:text-slate-200">{m.provider_name}</td>
                           <td className="py-3 px-4 text-slate-600 dark:text-slate-200">{m.username}</td>
-                          <td className="py-3 px-4 text-xs text-nx-mist">{m.last_login_at ? new Date(m.last_login_at).toLocaleString() : '—'}</td>
+                          <td className="py-3 px-4 text-xs text-nx-muted dark:text-nx-mist">{m.last_login_at ? new Date(m.last_login_at).toLocaleString() : '—'}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
-                <div className="text-center py-12 text-nx-mist">
+                <div className="text-center py-12 text-nx-muted dark:text-nx-mist">
                   <div className="text-3xl mb-2">🔗</div>
                   <div>No user mappings yet</div>
                 </div>

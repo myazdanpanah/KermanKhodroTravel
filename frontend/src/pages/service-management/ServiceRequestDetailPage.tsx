@@ -19,7 +19,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; icon: typeof Cl
   in_progress: { label: 'در حال انجام', color: 'bg-nx-blue/10 text-nx-blue', icon: Wrench },
   waiting_customer: { label: 'در انتظار مشتری', color: 'bg-nx-warning-100 text-nx-warning-700', icon: Clock },
   waiting_parts: { label: 'در انتظار قطعات', color: 'bg-nx-warning-100 text-nx-warning-700', icon: Package },
-  completed: { label: 'تکمیل شده', color: 'bg-nx-teal/10 text-nx-teal', icon: CheckCircle },
+  completed: { label: 'تکمیل شده', color: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal', icon: CheckCircle },
   closed: { label: 'بسته شده', color: 'bg-nx-mist/10 text-nx-navy', icon: XCircle },
   cancelled: { label: 'لغو شده', color: 'bg-nx-danger-100 text-nx-danger-700', icon: XCircle },
 };
@@ -112,8 +112,8 @@ export default function ServiceRequestDetailPage() {
   const timeline = [
     { time: request.created_at, label: 'درخواست ایجاد شد', icon: Clock, color: 'text-nx-blue bg-nx-blue/10' },
     ...(request.assigned_technician_name ? [{ time: request.created_at, label: `تخصیص به ${request.assigned_technician_name}`, icon: User, color: 'text-nx-blue bg-nx-blue/10' }] : []),
-    ...(request.resolved_date ? [{ time: request.resolved_date, label: 'مشکل حل شد', icon: CheckCircle, color: 'text-nx-teal bg-nx-teal/10' }] : []),
-    ...(request.closed_date ? [{ time: request.closed_date, label: 'درخواست بسته شد', icon: XCircle, color: 'text-nx-mist bg-nx-mist/10' }] : []),
+    ...(request.resolved_date ? [{ time: request.resolved_date, label: 'مشکل حل شد', icon: CheckCircle, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' }] : []),
+    ...(request.closed_date ? [{ time: request.closed_date, label: 'درخواست بسته شد', icon: XCircle, color: 'text-nx-muted dark:text-nx-mist bg-nx-mist/10' }] : []),
   ];
 
   return (
@@ -121,8 +121,8 @@ export default function ServiceRequestDetailPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/erp/service-management/requests')}
-            className="p-2 text-nx-mist hover:text-nx-mist hover:bg-nx-mist/10 rounded-lg transition">
+          <button aria-label="بازگشت به فهرست درخواست‌ها" onClick={() => navigate('/erp/service-management/requests')}
+            className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist hover:bg-nx-mist/10 rounded-lg transition">
             <ArrowRight className="h-5 w-5" />
           </button>
           <div>
@@ -156,8 +156,8 @@ export default function ServiceRequestDetailPage() {
             </p>
             {request.notes && (
               <div className="mt-4 pt-4 border-t border-nx-border dark:border-nx-navy-border">
-                <h4 className="text-xs font-medium text-nx-mist mb-1">یادداشت‌ها</h4>
-                <p className="text-nx-mist text-sm">{request.notes}</p>
+                <h4 className="text-xs font-medium text-nx-muted dark:text-nx-mist mb-1">یادداشت‌ها</h4>
+                <p className="text-nx-muted dark:text-nx-mist text-sm">{request.notes}</p>
               </div>
             )}
           </div>
@@ -176,7 +176,7 @@ export default function ServiceRequestDetailPage() {
                       ${ts === 'cancelled'
                         ? 'bg-nx-danger-50 text-nx-danger-600 hover:bg-nx-danger-100 border border-nx-danger-200'
                         : ts === 'completed'
-                        ? 'bg-nx-teal/10 text-nx-teal hover:bg-nx-teal/10 border border-nx-teal/10'
+                        ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal hover:bg-nx-teal/10 border border-nx-teal/10'
                         : 'bg-nx-blue/10 text-nx-blue hover:bg-nx-blue/10 border border-nx-blue/30'
                       }
                       disabled:opacity-50 disabled:cursor-not-allowed
@@ -207,7 +207,7 @@ export default function ServiceRequestDetailPage() {
                   </div>
                   <div>
                     <p className="text-sm text-nx-navy dark:text-nx-mist">{item.label}</p>
-                    <p className="text-xs text-nx-mist">{new Date(item.time).toLocaleString('fa-IR')}</p>
+                    <p className="text-xs text-nx-muted dark:text-nx-mist">{new Date(item.time).toLocaleString('fa-IR')}</p>
                   </div>
                 </div>
               ))}
@@ -230,7 +230,7 @@ export default function ServiceRequestDetailPage() {
                 { label: 'قابل پرداخت', value: request.is_chargeable ? 'بله' : 'خیر' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between">
-                  <dt className="text-xs text-nx-mist">{label}</dt>
+                  <dt className="text-xs text-nx-muted dark:text-nx-mist">{label}</dt>
                   <dd className="text-xs font-medium text-nx-navy dark:text-white">{value}</dd>
                 </div>
               ))}
@@ -240,19 +240,19 @@ export default function ServiceRequestDetailPage() {
           {/* Warranty */}
           <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
             <h3 className="text-sm font-semibold text-nx-navy dark:text-white mb-3 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-nx-teal" />
+              <Shield className="h-4 w-4 text-nx-teal-ink dark:text-nx-teal" />
               گارانتی
             </h3>
             {request.warranty ? (
               <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
                 request.warranty_status === 'active'
-                  ? 'bg-nx-teal/10 text-nx-teal'
+                  ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal'
                   : 'bg-nx-danger-100 text-nx-danger-700'
               }`}>
                 {request.warranty_status === 'active' ? 'فعال' : 'منقضی'}
               </span>
             ) : (
-              <p className="text-xs text-nx-mist">بدون گارانتی</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">بدون گارانتی</p>
             )}
           </div>
 
@@ -287,20 +287,20 @@ export default function ServiceRequestDetailPage() {
             <h3 className="text-sm font-semibold text-nx-navy dark:text-white mb-3">SLA</h3>
             <dl className="space-y-2">
               <div className="flex justify-between">
-                <dt className="text-xs text-nx-mist">مهلت پاسخ</dt>
+                <dt className="text-xs text-nx-muted dark:text-nx-mist">مهلت پاسخ</dt>
                 <dd className="text-xs">{request.sla_response_met !== null ? (
                   request.sla_response_met ? (
-                    <span className="text-nx-teal">✓ رعایت شده</span>
+                    <span className="text-nx-teal-ink dark:text-nx-teal">✓ رعایت شده</span>
                   ) : (
                     <span className="text-nx-danger-600">✗ نقض شده</span>
                   )
                 ) : '—'}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-xs text-nx-mist">مهلت حل مشکل</dt>
+                <dt className="text-xs text-nx-muted dark:text-nx-mist">مهلت حل مشکل</dt>
                 <dd className="text-xs">{request.sla_resolution_met !== null ? (
                   request.sla_resolution_met ? (
-                    <span className="text-nx-teal">✓ رعایت شده</span>
+                    <span className="text-nx-teal-ink dark:text-nx-teal">✓ رعایت شده</span>
                   ) : (
                     <span className="text-nx-danger-600">✗ نقض شده</span>
                   )

@@ -183,7 +183,7 @@ export default function NewConversationModal({ isOpen, onClose }: Props) {
         ) : (
           <form onSubmit={handleCreate} className="space-y-4">
             {isChannel && (
-              <p className="rounded-lg bg-nx-teal/10 px-3 py-2 text-[11px] leading-5 text-nx-teal">
+              <p className="rounded-lg bg-nx-teal/10 px-3 py-2 text-[11px] leading-5 text-nx-teal-ink dark:text-nx-teal">
                 کانال اطلاع‌رسانی یک‌طرفه است: فقط مدیران کانال پیام منتشر می‌کنند و بقیهٔ اعضا آن را می‌خوانند.
                 هر عضو را می‌توانید بعداً از «مشخصات گفتگو» به مدیر کانال ارتقا دهید.
               </p>

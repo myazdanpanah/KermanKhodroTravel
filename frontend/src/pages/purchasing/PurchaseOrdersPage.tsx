@@ -15,13 +15,13 @@ interface PurchaseOrder {
 }
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  draft: { label: 'پیش‌نویس', color: 'text-nx-mist bg-nx-muted/10' },
+  draft: { label: 'پیش‌نویس', color: 'text-nx-muted dark:text-nx-mist bg-nx-muted/10' },
   submitted: { label: 'ارسال شده', color: 'text-nx-blue bg-nx-blue/10' },
-  approved: { label: 'تأیید شده', color: 'text-nx-teal bg-nx-teal/10' },
+  approved: { label: 'تأیید شده', color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
   confirmed: { label: 'تأیید تأمین‌کننده', color: 'text-nx-blue bg-nx-blue/10' },
   partially_received: { label: 'دریافت جزئی', color: 'text-nx-warning-400 bg-nx-warning-500/10' },
-  received: { label: 'دریافت کامل', color: 'text-nx-teal bg-nx-teal/10' },
-  closed: { label: 'بسته شده', color: 'text-nx-mist bg-nx-muted/10' },
+  received: { label: 'دریافت کامل', color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
+  closed: { label: 'بسته شده', color: 'text-nx-muted dark:text-nx-mist bg-nx-muted/10' },
   cancelled: { label: 'لغو شده', color: 'text-nx-danger-400 bg-nx-danger-500/10' },
 }
 
@@ -66,7 +66,7 @@ export default function PurchaseOrdersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">سفارشات خرید</h1>
-          <p className="text-nx-mist text-sm mt-1">ایجاد و مدیریت سفارشات خرید</p>
+          <p className="text-nx-muted dark:text-nx-mist text-sm mt-1">ایجاد و مدیریت سفارشات خرید</p>
         </div>
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 bg-nx-blue hover:bg-nx-blue text-white rounded-lg transition text-sm font-medium">
           <Plus className="w-4 h-4" />
@@ -85,7 +85,7 @@ export default function PurchaseOrdersPage() {
             <input placeholder="نام تأمین‌کننده" value={form.supplier_name} onChange={(e) => setForm({ ...form, supplier_name: e.target.value })} className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm" />
           </div>
           <div className="flex gap-2">
-            <button onClick={handleCreate} className="px-4 py-2 bg-nx-teal hover:bg-nx-teal text-white rounded-lg text-sm">ذخیره</button>
+            <button onClick={handleCreate} className="px-4 py-2 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-lg text-sm">ذخیره</button>
             <button onClick={() => setShowForm(false)} className="px-4 py-2 bg-nx-navy hover:bg-nx-muted text-white rounded-lg text-sm">انصراف</button>
           </div>
         </div>
@@ -95,7 +95,7 @@ export default function PurchaseOrdersPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-nx-navy-border text-nx-mist">
+              <tr className="border-b border-nx-navy-border text-nx-muted dark:text-nx-mist">
                 <th className="text-right px-4 py-3 font-medium">شماره</th>
                 <th className="text-right px-4 py-3 font-medium">کالا</th>
                 <th className="text-right px-4 py-3 font-medium">تأمین‌کننده</th>
@@ -108,19 +108,19 @@ export default function PurchaseOrdersPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="text-center py-8 text-nx-mist">در حال بارگذاری...</td></tr>
+                <tr><td colSpan={8} className="text-center py-8 text-nx-muted dark:text-nx-mist">در حال بارگذاری...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-8 text-nx-mist">سفارشی ثبت نشده</td></tr>
+                <tr><td colSpan={8} className="text-center py-8 text-nx-muted dark:text-nx-mist">سفارشی ثبت نشده</td></tr>
               ) : (
                 orders.map((o) => {
-                  const statusInfo = STATUS_LABELS[o.status] || { label: o.status, color: 'text-nx-mist bg-nx-muted/10' }
+                  const statusInfo = STATUS_LABELS[o.status] || { label: o.status, color: 'text-nx-muted dark:text-nx-mist bg-nx-muted/10' }
                   return (
                     <tr key={o.id} className="border-b border-nx-navy/50 hover:bg-nx-navy-elevated transition">
                       <td className="px-4 py-3 text-white font-mono">{o.order_number}</td>
                       <td className="px-4 py-3 text-white font-medium">{o.item_name}</td>
-                      <td className="px-4 py-3 text-nx-mist">{o.supplier_name || '—'}</td>
+                      <td className="px-4 py-3 text-nx-muted dark:text-nx-mist">{o.supplier_name || '—'}</td>
                       <td className="px-4 py-3 text-left text-white">{o.quantity.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-left text-nx-mist">{o.unit_price.toLocaleString()} ریال</td>
+                      <td className="px-4 py-3 text-left text-nx-muted dark:text-nx-mist">{o.unit_price.toLocaleString()} ریال</td>
                       <td className="px-4 py-3 text-left text-white font-medium">{o.total.toLocaleString()} ریال</td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-0.5 rounded-full text-xs ${statusInfo.color}`}>{statusInfo.label}</span>
@@ -128,7 +128,7 @@ export default function PurchaseOrdersPage() {
                       <td className="px-4 py-3 text-center">
                         <div className="flex items-center justify-center gap-1">
                           {o.status === 'submitted' && (
-                            <button onClick={() => handleApprove(o.id)} className="p-1.5 text-nx-teal hover:bg-nx-teal/10 rounded-lg transition" title="تأیید">
+                            <button onClick={() => handleApprove(o.id)} className="p-1.5 text-nx-teal-ink dark:text-nx-teal hover:bg-nx-teal/10 rounded-lg transition" title="تأیید">
                               <CheckCircle className="w-4 h-4" />
                             </button>
                           )}

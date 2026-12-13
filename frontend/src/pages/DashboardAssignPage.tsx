@@ -260,7 +260,7 @@ export default function DashboardAssignPage() {
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/dashboards" className="p-2 text-nx-mist hover:text-nx-muted transition">
+            <Link to="/dashboards" className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted transition">
               <ArrowRight className="w-5 h-5" />
             </Link>
             <div className="flex items-center gap-3">
@@ -283,7 +283,7 @@ export default function DashboardAssignPage() {
             </button>
             <button
               onClick={openCreateModal}
-              className="flex items-center gap-2 px-4 py-2 bg-nx-teal text-white rounded-xl hover:bg-nx-teal transition text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-nx-teal-ink text-white rounded-xl hover:bg-nx-teal-ink transition text-sm font-medium"
             >
               <UserPlus className="w-4 h-4" />
               تخصیص جدید
@@ -298,7 +298,7 @@ export default function DashboardAssignPage() {
           <div className="bg-white rounded-2xl border border-nx-border p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-nx-teal/10 rounded-xl flex items-center justify-center">
-                <Users className="w-5 h-5 text-nx-teal" />
+                <Users className="w-5 h-5 text-nx-teal-ink dark:text-nx-teal" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-nx-navy">{assignments.length}</p>
@@ -355,11 +355,11 @@ export default function DashboardAssignPage() {
             <div className="p-12 text-center text-nx-muted">در حال بارگذاری...</div>
           ) : assignments.length === 0 ? (
             <div className="p-12 text-center">
-              <Users className="w-12 h-12 text-nx-mist mx-auto mb-3" />
+              <Users className="w-12 h-12 text-nx-muted dark:text-nx-mist mx-auto mb-3" />
               <p className="text-nx-muted mb-4">هنوز تخصیصی ایجاد نشده</p>
               <button
                 onClick={openCreateModal}
-                className="px-4 py-2 bg-nx-teal text-white rounded-xl hover:bg-nx-teal transition text-sm font-medium"
+                className="px-4 py-2 bg-nx-teal-ink text-white rounded-xl hover:bg-nx-teal-ink transition text-sm font-medium"
               >
                 ایجاد اولین تخصیص
               </button>
@@ -376,7 +376,7 @@ export default function DashboardAssignPage() {
                       <div>
                         <p className="text-sm font-medium text-nx-navy">
                           {assignment.assigned_to_name || assignment.assigned_to_username}
-                          <span className="text-nx-mist mr-2 text-xs">@{assignment.assigned_to_username}</span>
+                          <span className="text-nx-muted dark:text-nx-mist mr-2 text-xs">@{assignment.assigned_to_username}</span>
                         </p>
                         <p className="text-xs text-nx-muted">
                           داشبورد: <span className="font-medium">{assignment.dashboard_name}</span>
@@ -388,7 +388,7 @@ export default function DashboardAssignPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium ${
-                        assignment.is_active ? 'bg-nx-teal/10 text-nx-teal' : 'bg-nx-mist/10 text-nx-muted'
+                        assignment.is_active ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' : 'bg-nx-mist/10 text-nx-muted'
                       }`}>
                         {assignment.is_active ? 'فعال' : 'غیرفعال'}
                       </span>
@@ -406,20 +406,20 @@ export default function DashboardAssignPage() {
                       )}
                       <button
                         onClick={() => setExpandedId(expandedId === assignment.id ? null : assignment.id)}
-                        className="p-1.5 text-nx-mist hover:text-nx-muted hover:bg-nx-mist/10 rounded-lg transition"
+                        className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-muted hover:bg-nx-mist/10 rounded-lg transition"
                       >
                         {expandedId === assignment.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
-                      <button
+                      <button aria-label="ویرایش تخصیص"
                         onClick={() => openEditModal(assignment)}
-                        className="p-1.5 text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition"
+                        className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
-                      <button
+                      <button aria-label="حذف تخصیص"
                         onClick={() => handleDelete(assignment)}
                         disabled={busy}
-                        className="p-1.5 text-nx-mist hover:text-nx-danger-500 hover:bg-nx-danger-50 rounded-lg transition disabled:opacity-40"
+                        className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 hover:bg-nx-danger-50 rounded-lg transition disabled:opacity-40"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -473,7 +473,7 @@ export default function DashboardAssignPage() {
 
                       {/* No restrictions */}
                       {(!assignment.data_filters?.length && !assignment.visible_pages?.length) && (
-                        <p className="text-xs text-nx-mist italic">بدون محدودیت - تمام داده‌ها و صفحات قابل مشاهده</p>
+                        <p className="text-xs text-nx-muted dark:text-nx-mist italic">بدون محدودیت - تمام داده‌ها و صفحات قابل مشاهده</p>
                       )}
                     </div>
                   )}
@@ -493,7 +493,7 @@ export default function DashboardAssignPage() {
               <h3 className="font-bold text-nx-navy">
                 {editingAssignment ? 'ویرایش تخصیص' : 'تخصیص جدید'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="p-1 text-nx-mist hover:text-nx-muted">
+              <button aria-label="بستن پنجرهٔ تخصیص" onClick={() => setShowModal(false)} className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-muted">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -542,7 +542,7 @@ export default function DashboardAssignPage() {
                 <div>
                   <label className="block text-xs font-medium text-nx-navy mb-2">
                     صفحات قابل مشاهده
-                    <span className="text-nx-mist font-normal mr-1">(بدون انتخاب = همه صفحات)</span>
+                    <span className="text-nx-muted dark:text-nx-mist font-normal mr-1">(بدون انتخاب = همه صفحات)</span>
                   </label>
                   <div className="space-y-1">
                     {selectedDashboard.pages.map((page) => (
@@ -556,7 +556,7 @@ export default function DashboardAssignPage() {
                         />
                         <div>
                           <span className="text-sm font-medium text-nx-navy">{page.name}</span>
-                          <span className="text-xs text-nx-mist mr-2">{page.widgets?.length || 0} نمودار</span>
+                          <span className="text-xs text-nx-muted dark:text-nx-mist mr-2">{page.widgets?.length || 0} نمودار</span>
                         </div>
                       </label>
                     ))}
@@ -569,11 +569,11 @@ export default function DashboardAssignPage() {
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-medium text-nx-navy">
                     فیلترهای ردیف داده
-                    <span className="text-nx-mist font-normal mr-1">(محدود کردن داده‌های قابل مشاهده)</span>
+                    <span className="text-nx-muted dark:text-nx-mist font-normal mr-1">(محدود کردن داده‌های قابل مشاهده)</span>
                   </label>
                   <button
                     onClick={addDataFilter}
-                    className="text-xs text-nx-teal hover:text-nx-teal font-medium"
+                    className="text-xs text-nx-teal-ink dark:text-nx-teal hover:text-nx-teal-ink dark:text-nx-teal font-medium"
                   >
                     + افزودن فیلتر
                   </button>
@@ -608,9 +608,9 @@ export default function DashboardAssignPage() {
                           placeholder="مقدار"
                           className={`${inputClass} flex-1`}
                         />
-                        <button
+                        <button aria-label="حذف فیلتر داده"
                           onClick={() => removeDataFilter(index)}
-                          className="p-2 text-nx-mist hover:text-nx-danger-500 hover:bg-nx-danger-50 rounded-lg transition"
+                          className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 hover:bg-nx-danger-50 rounded-lg transition"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -618,7 +618,7 @@ export default function DashboardAssignPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-nx-mist bg-white px-3 py-2 rounded-lg">بدون فیلتر - تمام داده‌ها قابل مشاهده</p>
+                  <p className="text-xs text-nx-muted dark:text-nx-mist bg-white px-3 py-2 rounded-lg">بدون فیلتر - تمام داده‌ها قابل مشاهده</p>
                 )}
               </div>
 
@@ -663,7 +663,7 @@ export default function DashboardAssignPage() {
               </button>
               <button
                 onClick={handleSubmit}
-                className="px-6 py-2 bg-nx-teal text-white text-sm rounded-xl hover:bg-nx-teal transition font-medium flex items-center gap-2"
+                className="px-6 py-2 bg-nx-teal-ink text-white text-sm rounded-xl hover:bg-nx-teal-ink transition font-medium flex items-center gap-2"
               >
                 <Check className="w-4 h-4" />
                 {editingAssignment ? 'ذخیره تغییرات' : 'ایجاد تخصیص'}
@@ -680,7 +680,7 @@ export default function DashboardAssignPage() {
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border">
               <h3 className="font-bold text-nx-navy">تخصیص گروهی داشبورد</h3>
-              <button onClick={() => setShowBulkModal(false)} className="p-1 text-nx-mist hover:text-nx-muted"><X className="w-5 h-5" /></button>
+              <button aria-label="بستن تخصیص گروهی" onClick={() => setShowBulkModal(false)} className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-muted"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-4">
               <p className="text-xs text-nx-muted">تخصیص یک داشبورد به تمام اعضای یک واحد یا تیم به‌صورت خودکار</p>
@@ -743,7 +743,7 @@ export default function DashboardAssignPage() {
                           </Select>
                         </div>
                         <input type="text" value={f.val} onChange={(e) => { const nf = [...bulkForm.data_filters]; nf[idx] = { ...nf[idx], val: e.target.value }; setBulkForm({ ...bulkForm, data_filters: nf }) }} placeholder="مقدار" className={`${inputClass} flex-1`} />
-                        <button onClick={() => setBulkForm({ ...bulkForm, data_filters: bulkForm.data_filters.filter((_, i) => i !== idx) })} className="p-2 text-nx-mist hover:text-nx-danger-500"><Trash2 className="w-4 h-4" /></button>
+                        <button aria-label="حذف فیلتر دادهٔ تخصیص گروهی" onClick={() => setBulkForm({ ...bulkForm, data_filters: bulkForm.data_filters.filter((_, i) => i !== idx) })} className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     ))}
                   </div>

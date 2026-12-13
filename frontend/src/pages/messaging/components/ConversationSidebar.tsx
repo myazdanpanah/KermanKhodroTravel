@@ -158,7 +158,7 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
                         <Building className="h-5 w-5" />
                       </div>
                     ) : c.kind === 'CHANNEL' ? (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/20">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal dark:bg-nx-teal/20">
                         <Megaphone className="h-5 w-5" />
                       </div>
                     ) : (
@@ -195,7 +195,7 @@ export default function ConversationSidebar({ onOpenNewModal }: Props) {
                          narrow phone width cannot stretch the row. */
                       <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[10px] text-slate-400 dark:text-nx-mist">
                         {isChannel && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-nx-teal/10 px-1.5 font-medium text-nx-teal dark:bg-nx-teal/20">
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-nx-teal/10 px-1.5 font-medium text-nx-teal-ink dark:text-nx-teal dark:bg-nx-teal/20">
                             <Megaphone className="h-2.5 w-2.5" aria-hidden="true" />
                             کانال
                           </span>

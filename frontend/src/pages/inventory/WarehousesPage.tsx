@@ -45,7 +45,7 @@ export default function WarehousesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">انبارها</h1>
-          <p className="text-nx-mist text-sm mt-1">مدیریت انبارهای سازمان</p>
+          <p className="text-nx-muted dark:text-nx-mist text-sm mt-1">مدیریت انبارهای سازمان</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -90,7 +90,7 @@ export default function WarehousesPage() {
             />
           </div>
           <div className="flex gap-2">
-            <button onClick={handleCreate} className="px-4 py-2 bg-nx-teal hover:bg-nx-teal text-white rounded-lg text-sm">
+            <button onClick={handleCreate} className="px-4 py-2 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-lg text-sm">
               ذخیره
             </button>
             <button onClick={() => setShowForm(false)} className="px-4 py-2 bg-nx-navy hover:bg-nx-muted text-white rounded-lg text-sm">
@@ -105,7 +105,7 @@ export default function WarehousesPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-nx-navy-border text-nx-mist">
+              <tr className="border-b border-nx-navy-border text-nx-muted dark:text-nx-mist">
                 <th className="text-right px-4 py-3 font-medium">کد</th>
                 <th className="text-right px-4 py-3 font-medium">نام</th>
                 <th className="text-right px-4 py-3 font-medium">نوع</th>
@@ -116,23 +116,23 @@ export default function WarehousesPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-8 text-nx-mist">در حال بارگذاری...</td></tr>
+                <tr><td colSpan={6} className="text-center py-8 text-nx-muted dark:text-nx-mist">در حال بارگذاری...</td></tr>
               ) : warehouses.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-8 text-nx-mist">انباری یافت نشد</td></tr>
+                <tr><td colSpan={6} className="text-center py-8 text-nx-muted dark:text-nx-mist">انباری یافت نشد</td></tr>
               ) : (
                 warehouses.map((wh) => (
                   <tr key={wh.id} className="border-b border-nx-navy/50 hover:bg-nx-navy-elevated transition">
                     <td className="px-4 py-3 text-white font-mono">{wh.code}</td>
                     <td className="px-4 py-3 text-white font-medium">{wh.name}</td>
-                    <td className="px-4 py-3 text-nx-mist">{TYPE_LABELS[wh.warehouse_type] || wh.warehouse_type}</td>
-                    <td className="px-4 py-3 text-nx-mist text-xs">{wh.address || '—'}</td>
+                    <td className="px-4 py-3 text-nx-muted dark:text-nx-mist">{TYPE_LABELS[wh.warehouse_type] || wh.warehouse_type}</td>
+                    <td className="px-4 py-3 text-nx-muted dark:text-nx-mist text-xs">{wh.address || '—'}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs ${wh.is_active ? 'bg-nx-teal/10 text-nx-teal' : 'bg-nx-danger-500/10 text-nx-danger-400'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs ${wh.is_active ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' : 'bg-nx-danger-500/10 text-nx-danger-400'}`}>
                         {wh.is_active ? 'فعال' : 'غیرفعال'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <button className="p-1.5 text-nx-mist hover:text-white hover:bg-nx-navy rounded-lg transition">
+                      <button aria-label="ویرایش انبار" className="p-1.5 text-nx-muted hover:text-white hover:bg-nx-navy rounded-lg transition">
                         <Edit2 className="w-4 h-4" />
                       </button>
                     </td>

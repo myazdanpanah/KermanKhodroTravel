@@ -18,7 +18,7 @@ const TYPE_MAP: Record<string, string> = {
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   draft: { label: 'پیش‌نویس', color: 'bg-nx-mist/10 text-nx-navy dark:bg-nx-navy dark:text-nx-mist' },
-  active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal' },
+  active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal' },
   expired: { label: 'منقضی', color: 'bg-nx-danger-100 text-nx-danger-700 dark:bg-nx-danger-900 dark:text-nx-danger-300' },
   cancelled: { label: 'لغو شده', color: 'bg-nx-mist/10 text-nx-navy dark:bg-nx-navy dark:text-nx-mist' },
 };
@@ -67,7 +67,7 @@ export default function ContractsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <FileText className="h-6 w-6 text-nx-teal" />
+            <FileText className="h-6 w-6 text-nx-teal-ink dark:text-nx-teal" />
             قراردادهای خدماتی
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-200 mt-1">{filtered.length} قرارداد</p>
@@ -124,7 +124,7 @@ export default function ContractsPage() {
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -149,14 +149,14 @@ export default function ContractsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">شماره</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">مشتری</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">نوع</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">وضعیت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">سطح SLA</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">شروع</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">پایان</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">عملیات</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">شماره</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">مشتری</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">نوع</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">وضعیت</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">سطح SLA</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">شروع</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">پایان</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">عملیات</th>
                 </tr>
               </thead>
               <tbody>
@@ -176,7 +176,7 @@ export default function ContractsPage() {
                       <td className="px-4 py-3">
                         {c.status === 'draft' && (
                           <button onClick={() => handleActivate(c.id)}
-                            className="text-nx-teal hover:text-nx-teal text-xs">فعال‌سازی</button>
+                            className="text-nx-teal-ink dark:text-nx-teal hover:text-nx-teal-ink dark:text-nx-teal text-xs">فعال‌سازی</button>
                         )}
                       </td>
                     </tr>

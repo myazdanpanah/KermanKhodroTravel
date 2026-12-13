@@ -102,7 +102,7 @@ export default function DatabaseManagerPage() {
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link to="/launcher" className="p-2 text-nx-mist hover:text-slate-900 dark:hover:text-white transition">
+            <Link to="/launcher" className="p-2 text-nx-muted dark:text-nx-mist hover:text-slate-900 dark:hover:text-white transition">
               <ChevronRight className="w-5 h-5" />
             </Link>
             <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-nx-blue flex items-center justify-center">
@@ -382,9 +382,9 @@ function ExternalDbCard({ db }: { db: DatabaseEntry }) {
             <span className="text-sm font-bold text-slate-900 dark:text-white">{db.name}</span>
           </div>
           {loading ? (
-            <Spinner size="sm" className="text-nx-mist" aria-label="در حال بارگذاری" />
+            <Spinner size="sm" className="text-nx-muted dark:text-nx-mist" aria-label="در حال بارگذاری" />
           ) : (
-            <ChevronRight className={`w-4 h-4 text-nx-mist transition-transform ${expanded ? 'rotate-90' : ''}`} />
+            <ChevronRight className={`w-4 h-4 text-nx-muted dark:text-nx-mist transition-transform ${expanded ? 'rotate-90' : ''}`} />
           )}
         </div>
         <div className="text-xs text-slate-500 dark:text-nx-mist space-y-1 font-mono" dir="ltr">

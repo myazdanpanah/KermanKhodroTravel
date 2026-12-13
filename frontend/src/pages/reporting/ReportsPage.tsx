@@ -87,21 +87,21 @@ export default function ReportsPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">توضیحات</label><input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">ماژول</label>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">توضیحات</label><input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">ماژول</label>
               <Select value={form.module} onChange={e => setForm({ ...form, module: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
                 {Object.entries(MODULE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Select>
             </div>
-            <div><label className="block text-xs text-nx-mist mb-1">نوع نمایش</label>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نوع نمایش</label>
               <Select value={form.visualization} onChange={e => setForm({ ...form, visualization: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
                 {Object.entries(VIZ_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Select>
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function ReportsPage() {
         {loading ? (
           <div className="flex items-center justify-center h-32"><Spinner size="md" /></div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-8 text-nx-mist text-sm">هیچ قالب گزارشی یافت نشد</div>
+          <div className="text-center py-8 text-nx-muted dark:text-nx-mist text-sm">هیچ قالب گزارشی یافت نشد</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
             {filtered.map(t => (
@@ -125,9 +125,9 @@ export default function ReportsPage() {
                     {MODULE_LABELS[t.module] || t.module}
                   </span>
                 </div>
-                <p className="text-xs text-nx-mist mb-3">{t.description || '—'}</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist mb-3">{t.description || '—'}</p>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-nx-mist">{VIZ_LABELS[t.visualization] || t.visualization}</span>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{VIZ_LABELS[t.visualization] || t.visualization}</span>
                   <button onClick={() => handleExecute(t.id)} className="flex items-center gap-1 text-xs text-nx-blue hover:text-nx-blue">
                     <Play className="h-3 w-3" /> اجرا
                   </button>
@@ -143,7 +143,7 @@ export default function ReportsPage() {
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden">
           <div className="p-4 border-b border-nx-border dark:border-nx-navy-border">
             <h3 className="text-sm font-semibold text-nx-navy dark:text-white flex items-center gap-2">
-              <Clock className="h-4 w-4 text-nx-mist" /> اجراهای اخیر
+              <Clock className="h-4 w-4 text-nx-muted dark:text-nx-mist" /> اجراهای اخیر
             </h3>
           </div>
           <div className="divide-y divide-nx-border dark:divide-nx-navy">
@@ -151,16 +151,16 @@ export default function ReportsPage() {
               <div key={e.id} className="px-4 py-3 flex items-center justify-between hover:bg-white dark:hover:bg-nx-navy cursor-pointer" onClick={() => setSelectedResult(e)}>
                 <div>
                   <p className="text-sm font-medium text-nx-navy dark:text-white">{e.template_name}</p>
-                  <p className="text-xs text-nx-mist mt-0.5">{e.row_count} ردیف — {new Date(e.created_at).toLocaleDateString('fa-IR')}</p>
+                  <p className="text-xs text-nx-muted dark:text-nx-mist mt-0.5">{e.row_count} ردیف — {new Date(e.created_at).toLocaleDateString('fa-IR')}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${e.status === 'completed' ? 'bg-nx-teal/10 text-nx-teal' : e.status === 'failed' ? 'bg-nx-danger-100 text-nx-danger-700' : 'bg-nx-warning-100 text-nx-warning-700'}`}>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${e.status === 'completed' ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' : e.status === 'failed' ? 'bg-nx-danger-100 text-nx-danger-700' : 'bg-nx-warning-100 text-nx-warning-700'}`}>
                     {e.status === 'completed' ? 'تکمیل' : e.status === 'failed' ? 'خطا' : 'در حال اجرا'}
                   </span>
                   {e.status === 'completed' && (
                     <div className="flex gap-1">
-                      <button onClick={(ev) => { ev.stopPropagation(); handleExport(e.id, 'csv'); }} className="text-xs text-nx-mist hover:text-nx-mist"><Download className="h-3 w-3" /></button>
-                      <button onClick={(ev) => { ev.stopPropagation(); handleExport(e.id, 'json'); }} className="text-xs text-nx-mist hover:text-nx-mist">JSON</button>
+                      <button aria-label="دریافت گزارش CSV" onClick={(ev) => { ev.stopPropagation(); handleExport(e.id, 'csv'); }} className="text-xs text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist"><Download className="h-3 w-3" /></button>
+                      <button onClick={(ev) => { ev.stopPropagation(); handleExport(e.id, 'json'); }} className="text-xs text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist">JSON</button>
                     </div>
                   )}
                 </div>
@@ -190,14 +190,14 @@ export default function ReportsPage() {
             </>
           }
         >
-            <p className="text-xs text-nx-mist mb-4">{selectedResult.row_count} ردیف — {selectedResult.execution_time_ms}ms</p>
+            <p className="text-xs text-nx-muted dark:text-nx-mist mb-4">{selectedResult.row_count} ردیف — {selectedResult.execution_time_ms}ms</p>
             {selectedResult.result_data?.headers && (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-nx-border dark:border-nx-navy-border">
                       {selectedResult.result_data.headers.map((h, i) => (
-                        <th key={i} className="text-right px-3 py-2 font-medium text-nx-mist text-xs">{h}</th>
+                        <th key={i} className="text-right px-3 py-2 font-medium text-nx-muted dark:text-nx-mist text-xs">{h}</th>
                       ))}
                     </tr>
                   </thead>

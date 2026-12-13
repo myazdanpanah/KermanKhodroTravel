@@ -233,7 +233,7 @@ export default function DashboardFilterBar() {
     <div className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border" dir="rtl">
       {/* Filter bar header + inline active filter items */}
       <div className="flex items-center gap-2 px-6 py-2 flex-wrap">
-        <Filter className="w-4 h-4 text-nx-mist dark:text-nx-muted flex-shrink-0" />
+        <Filter className="w-4 h-4 text-nx-muted dark:text-nx-mist dark:text-nx-muted flex-shrink-0" />
         <span className="text-sm font-medium text-nx-muted dark:text-nx-mist flex-shrink-0">فیلترها</span>
 
         {/* Inline active control filters — shown directly in the bar */}
@@ -288,7 +288,7 @@ export default function DashboardFilterBar() {
               setFilterControls(filterControls.map((c) => ({ ...c, value: null })))
               clearFilters()
             }}
-            className="inline-flex items-center gap-1 px-2 py-0.5 text-xs text-nx-danger-500 hover:text-nx-danger-700 dark:text-nx-danger-400 dark:hover:text-nx-danger-300 transition flex-shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-0.5 text-xs text-nx-danger-600 hover:text-nx-danger-700 dark:text-nx-danger-400 dark:hover:text-nx-danger-300 transition flex-shrink-0"
             title="پاک کردن همه فیلترها"
           >
             <RotateCcw className="w-3 h-3" />
@@ -299,7 +299,7 @@ export default function DashboardFilterBar() {
         {/* Expand/collapse toggle */}
         <button
           onClick={() => setExpanded(!expanded)}
-          className="p-1 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist transition flex-shrink-0"
+          className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist transition flex-shrink-0"
           title={expanded ? 'بستن تنظیمات فیلتر' : 'باز کردن تنظیمات فیلتر'}
         >
           {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -360,7 +360,7 @@ export default function DashboardFilterBar() {
                           <span className="text-[10px] text-nx-muted dark:text-nx-mist">{r.label}</span>
                         </label>
                       ))}
-                      <p className="text-[9px] text-nx-mist mt-1">بدون انتخاب = همه</p>
+                      <p className="text-[9px] text-nx-muted dark:text-nx-mist mt-1">بدون انتخاب = همه</p>
                     </div>
                   )}
                 </div>
@@ -443,14 +443,14 @@ export default function DashboardFilterBar() {
                         className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition ${
                           newControlRoles.includes(r.value)
                             ? 'bg-nx-blue/10 dark:bg-nx-blue/40 text-nx-blue dark:text-nx-blue border-nx-blue dark:border-nx-blue'
-                            : 'bg-white dark:bg-nx-navy text-nx-mist dark:text-nx-muted border-nx-border dark:border-nx-muted'
+                            : 'bg-white dark:bg-nx-navy text-nx-muted dark:text-nx-muted border-nx-border dark:border-nx-muted'
                         }`}
                       >
                         {r.label}
                       </button>
                     ))}
                   </div>
-                  <p className="text-[9px] text-nx-mist mt-0.5">بدون انتخاب = همه</p>
+                  <p className="text-[9px] text-nx-muted dark:text-nx-mist mt-0.5">بدون انتخاب = همه</p>
                 </div>
 
                 <div className="flex gap-2">
@@ -522,7 +522,7 @@ function FilterControlWidget({
             }}
             className={`${inputClass} min-h-0 flex-1 px-2 py-1.5 text-xs`}
           />
-          <span className="text-nx-mist text-xs">تا</span>
+          <span className="text-nx-muted dark:text-nx-mist text-xs">تا</span>
           <input
             type="date"
             value={endStr}

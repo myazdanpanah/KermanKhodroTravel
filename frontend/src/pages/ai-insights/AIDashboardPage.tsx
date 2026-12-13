@@ -30,7 +30,7 @@ export default function AIDashboardPage() {
     )
   }
 
-  if (!data) return <div className="p-8 text-center text-nx-mist">داده‌ای یافت نشد</div>
+  if (!data) return <div className="p-8 text-center text-nx-muted dark:text-nx-mist">داده‌ای یافت نشد</div>
 
   const statCards = [
     { icon: Bell, label: 'Insights', value: data.insights.total, sub: `${data.insights.unread} خوانده نشده`, color: 'bg-nx-blue' },
@@ -101,7 +101,7 @@ export default function AIDashboardPage() {
               <div key={q.id} className="p-3 bg-white dark:bg-nx-navy rounded-lg">
                 <p className="text-sm font-medium text-nx-navy dark:text-nx-mist">{q.query_text}</p>
                 <div className="flex items-center gap-3 mt-1 text-xs text-slate-600 dark:text-slate-200">
-                  <span className={`px-2 py-0.5 rounded-full ${q.status === 'completed' ? 'bg-nx-teal/10 text-nx-teal' : q.status === 'failed' ? 'bg-nx-danger-100 text-nx-danger-700' : 'bg-nx-warning-100 text-nx-warning-700'}`}>
+                  <span className={`px-2 py-0.5 rounded-full ${q.status === 'completed' ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' : q.status === 'failed' ? 'bg-nx-danger-100 text-nx-danger-700' : 'bg-nx-warning-100 text-nx-warning-700'}`}>
                     {q.status}
                   </span>
                   <span>{q.execution_time_ms}ms</span>

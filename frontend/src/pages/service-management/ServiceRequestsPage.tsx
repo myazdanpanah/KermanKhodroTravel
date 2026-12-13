@@ -16,13 +16,13 @@ const STATUS_MAP: Record<string, { label: string; color: string; icon: typeof Cl
   in_progress: { label: 'در حال انجام', color: 'bg-nx-blue/10 text-nx-blue dark:bg-nx-warning-900 dark:text-nx-warning-300', icon: Wrench },
   waiting_customer: { label: 'در انتظار مشتری', color: 'bg-nx-warning-100 text-nx-warning-700 dark:bg-nx-warning-900 dark:text-nx-warning-300', icon: Clock },
   waiting_parts: { label: 'در انتظار قطعات', color: 'bg-nx-warning-100 text-nx-warning-700 dark:bg-nx-warning-900 dark:text-nx-warning-300', icon: AlertTriangle },
-  completed: { label: 'تکمیل شده', color: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal', icon: CheckCircle },
+  completed: { label: 'تکمیل شده', color: 'bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal', icon: CheckCircle },
   closed: { label: 'بسته شده', color: 'bg-nx-mist/10 text-nx-navy dark:bg-nx-navy dark:text-nx-mist', icon: XCircle },
   cancelled: { label: 'لغو شده', color: 'bg-nx-danger-100 text-nx-danger-700 dark:bg-nx-danger-900 dark:text-nx-danger-300', icon: XCircle },
 };
 
 const PRIORITY_MAP: Record<string, { label: string; color: string }> = {
-  low: { label: 'کم', color: 'text-nx-mist' },
+  low: { label: 'کم', color: 'text-nx-muted dark:text-nx-mist' },
   medium: { label: 'متوسط', color: 'text-nx-blue' },
   high: { label: 'زیاد', color: 'text-nx-blue' },
   critical: { label: 'بحرانی', color: 'text-nx-danger-600 font-bold' },
@@ -89,7 +89,7 @@ export default function ServiceRequestsPage() {
               <option key={key} value={key}>{label}</option>
             ))}
           </Select>
-          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist pointer-events-none" />
+          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-muted dark:text-nx-mist pointer-events-none" />
         </div>
         <div className="relative">
           <Select
@@ -102,7 +102,7 @@ export default function ServiceRequestsPage() {
               <option key={key} value={key}>{label}</option>
             ))}
           </Select>
-          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist pointer-events-none" />
+          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-muted dark:text-nx-mist pointer-events-none" />
         </div>
       </div>
 
@@ -157,10 +157,10 @@ export default function ServiceRequestsPage() {
                       </td>
                       <td className="px-4 py-3">
                         {req.sla_response_met === false && (
-                          <span className="text-nx-danger-500 text-xs font-medium">⚠ نقض</span>
+                          <span className="text-nx-danger-600 text-xs font-medium">⚠ نقض</span>
                         )}
                         {req.sla_response_met === true && (
-                          <span className="text-nx-teal text-xs">✓</span>
+                          <span className="text-nx-teal-ink dark:text-nx-teal text-xs">✓</span>
                         )}
                       </td>
                     </tr>

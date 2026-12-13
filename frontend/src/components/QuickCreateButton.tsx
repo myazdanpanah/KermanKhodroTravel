@@ -51,7 +51,7 @@ export default function QuickCreateButton() {
                 transform: open ? 'translateX(0)' : 'translateX(-6px)',
               }}
             >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-nx-teal/15 text-nx-teal">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-nx-teal/15 text-nx-teal-ink dark:text-nx-teal">
                 <action.icon className="h-4 w-4" />
               </span>
               <span className="flex-1">{action.label}</span>
@@ -63,7 +63,7 @@ export default function QuickCreateButton() {
           onClick={() => setOpen((value) => !value)}
           aria-label="ثبت جدید"
           aria-expanded={open}
-          className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-nx-teal text-white shadow-xl ring-4 ring-white transition-transform duration-300 hover:scale-105 active:scale-95 dark:ring-nx-navy"
+          className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-nx-teal-ink text-white shadow-xl ring-4 ring-white transition-transform duration-300 hover:scale-105 active:scale-95 dark:ring-nx-navy"
         >
           <Plus className={`h-7 w-7 transition-transform duration-300 ${open ? 'rotate-45' : ''}`} />
         </button>

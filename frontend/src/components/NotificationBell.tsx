@@ -326,7 +326,7 @@ function BellPanel({
                   پاک‌سازی
                 </button>
               )}
-              <button onClick={onClose} className="p-1 text-nx-mist hover:text-slate-700 dark:hover:text-white">
+              <button aria-label="بستن اعلان‌ها" onClick={onClose} className="p-1 text-nx-muted dark:text-nx-mist hover:text-slate-700 dark:hover:text-white">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -334,11 +334,11 @@ function BellPanel({
 
           <div className="max-h-96 overflow-y-auto">
             {loading ? (
-              <div className="p-8 text-center text-nx-mist text-sm">در حال بارگذاری...</div>
+              <div className="p-8 text-center text-nx-muted dark:text-nx-mist text-sm">در حال بارگذاری...</div>
             ) : notifications.length === 0 ? (
               <div className="p-8 text-center">
                 <Bell className="w-10 h-10 text-nx-mist/20 dark:text-nx-mist mx-auto mb-2" />
-                <p className="text-sm text-nx-mist">اعلانی وجود ندارد</p>
+                <p className="text-sm text-nx-muted dark:text-nx-mist">اعلانی وجود ندارد</p>
               </div>
             ) : (
               notifications.map((n) => (
@@ -358,7 +358,7 @@ function BellPanel({
                           <span className="w-2 h-2 bg-nx-blue rounded-full flex-shrink-0" />
                         )}
                       </div>                        <p className="text-xs text-slate-600 dark:text-slate-200 mt-0.5 line-clamp-2">{n.message}</p>
-                      <p className="text-[10px] text-nx-mist mt-1">{timeAgo(n.created_at)}</p>
+                      <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-1">{timeAgo(n.created_at)}</p>
                     </div>
                     {!n.is_read && (
                       <button
@@ -366,7 +366,7 @@ function BellPanel({
                           e.stopPropagation()
                           onMarkRead(n.id)
                         }}
-                        className="p-1 text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30 rounded transition flex-shrink-0"
+                        className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 dark:hover:bg-nx-blue/30 rounded transition flex-shrink-0"
                         title="خوانده شد"
                       >
                         <Check className="w-3.5 h-3.5" />

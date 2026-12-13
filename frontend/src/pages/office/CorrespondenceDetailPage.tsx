@@ -348,7 +348,7 @@ export default function CorrespondenceDetailPage() {
     }
   };
 
-  if (!letter) return <p className="text-sm text-nx-mist">در حال بارگذاری…</p>;
+  if (!letter) return <p className="text-sm text-nx-muted dark:text-nx-mist">در حال بارگذاری…</p>;
 
   const canRegister = letter.registration_status === 'draft' && Boolean(
     meta?.capabilities.privileged ||
@@ -369,13 +369,13 @@ export default function CorrespondenceDetailPage() {
           />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="nx-number rounded bg-black/5 px-2 py-1 text-[11px] text-nx-mist dark:bg-white/10">
+              <span className="nx-number rounded bg-black/5 px-2 py-1 text-[11px] text-nx-muted dark:bg-white/10">
                 {letter.registration_number || 'پیش‌نویس'}
               </span>
               <span className="rounded-full bg-nx-blue/10 px-2 py-0.5 text-[11px] text-nx-blue">
                 {TYPE_LABEL[letter.correspondence_type]}
               </span>
-              <span className="rounded-full bg-nx-teal/10 px-2 py-0.5 text-[11px] text-nx-teal">
+              <span className="rounded-full bg-nx-teal/10 px-2 py-0.5 text-[11px] text-nx-teal-ink dark:text-nx-teal">
                 {STATUS_LABEL[letter.current_status]}
               </span>
               {letter.confidentiality !== 'normal' && (
@@ -385,7 +385,7 @@ export default function CorrespondenceDetailPage() {
               )}
             </div>
             <h1 className="mt-2 text-lg font-bold text-nx-navy dark:text-white">{letter.subject}</h1>
-            <p className="mt-1 text-xs text-nx-mist">
+            <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">
               {letter.sender_display || '—'} · {formatJalali(letter.created_at)}
               {letter.due_at ? ` · مهلت: ${formatJalali(letter.due_at)}` : ''}
             </p>
@@ -419,7 +419,7 @@ export default function CorrespondenceDetailPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-nx-border bg-white px-4 py-2.5 dark:border-nx-navy-border dark:bg-nx-navy">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-nx-mist">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-nx-muted dark:text-nx-mist">
           <Tag className="h-3.5 w-3.5" /> برچسب‌ها:
         </span>
         <div className="min-w-[220px] flex-1">
@@ -518,7 +518,7 @@ export default function CorrespondenceDetailPage() {
               ))}
             </Select>
           </div>
-          <div className="mt-2 text-xs text-nx-mist">
+          <div className="mt-2 text-xs text-nx-muted dark:text-nx-mist">
             <JalaliDateInput label="مهلت اقدام" value={editForm.due_at}
               onChange={(iso) => setEditForm({ ...editForm, due_at: iso })} />
           </div>
@@ -558,7 +558,7 @@ export default function CorrespondenceDetailPage() {
             </div>
           ) : (
             <div className="mt-3">
-              <div className="mb-1.5 flex items-center justify-between text-xs text-nx-mist">
+              <div className="mb-1.5 flex items-center justify-between text-xs text-nx-muted dark:text-nx-mist">
                 <span>متن نامه</span>
                 <Button
                   type="button"
@@ -583,7 +583,7 @@ export default function CorrespondenceDetailPage() {
           <div className="mt-3 border-t border-nx-border pt-3 dark:border-nx-navy-border">
             <p className="text-xs font-medium text-nx-navy dark:text-white">گیرندگان</p>
             {editForm.recipients.length === 0 ? (
-              <p className="mt-1 text-xs text-nx-mist">گیرنده‌ای ثبت نشده است.</p>
+              <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">گیرنده‌ای ثبت نشده است.</p>
             ) : (
               <ul className="mt-2 space-y-1">
                 {editForm.recipients.map((recipient, index) => (
@@ -711,7 +711,7 @@ export default function CorrespondenceDetailPage() {
               <Paperclip className="h-4 w-4 text-nx-blue" /> پیوست‌ها ({(letter.attachments || []).length})
             </h2>
             {(letter.attachments || []).length === 0 ? (
-              <p className="text-xs text-nx-mist">پیوستی ثبت نشده است.</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">پیوستی ثبت نشده است.</p>
             ) : (
               <ul className="space-y-2">
                 {(letter.attachments || []).map((attachment) => (
@@ -721,7 +721,7 @@ export default function CorrespondenceDetailPage() {
                       <p className="truncate font-medium text-nx-navy dark:text-white" title={attachment.original_name}>
                         {attachment.original_name}
                       </p>
-                      <p className="text-[10px] text-nx-mist">
+                      <p className="text-[10px] text-nx-muted dark:text-nx-mist">
                         {formatBytes(attachment.size_bytes)} · {attachment.uploaded_by_name}
                       </p>
                     </div>
@@ -775,7 +775,7 @@ export default function CorrespondenceDetailPage() {
                 </Button>
                 {upload && (
                   <div className="mt-2">
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-nx-mist">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-nx-muted dark:text-nx-mist">
                       <span className="truncate">{upload.name}</span>
                       <span>{upload.progress === 100 ? 'بارگذاری شد' : `${upload.progress}٪`}</span>
                     </div>
@@ -787,7 +787,7 @@ export default function CorrespondenceDetailPage() {
                     </div>
                   </div>
                 )}
-                <p className="mt-1 text-[10px] text-nx-mist">
+                <p className="mt-1 text-[10px] text-nx-muted dark:text-nx-mist">
                   حداکثر ۱۰ مگابایت؛ PDF، JPG/PNG، DOCX، XLSX یا ZIP. پیش‌نمایش PDF و تصاویر در همین صفحه انجام می‌شود؛ برای Word/Excel فایل را دانلود کنید.
                 </p>
               </div>
@@ -799,7 +799,7 @@ export default function CorrespondenceDetailPage() {
               <MessageSquare className="h-4 w-4 text-nx-blue" /> گردش نامه
             </h2>
             {timeline.length === 0 ? (
-              <p className="text-xs text-nx-mist">رویدادی ثبت نشده است.</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">رویدادی ثبت نشده است.</p>
             ) : (
               <ol className="space-y-3 border-r border-nx-border pr-4 dark:border-nx-navy-border">
                 {timeline.map((event, index) => {
@@ -809,7 +809,7 @@ export default function CorrespondenceDetailPage() {
                   const operation = event.operation || (event.metadata?.operation as string);
 
                   return (
-                    <li key={`${event.at}-${index}`} className="relative text-xs text-nx-mist">
+                    <li key={`${event.at}-${index}`} className="relative text-xs text-nx-muted dark:text-nx-mist">
                       <span className="absolute -right-[21px] top-1.5 h-2 w-2 rounded-full bg-nx-blue" />
                       {isRoute ? (
                         <div className="space-y-1">
@@ -901,7 +901,7 @@ export default function CorrespondenceDetailPage() {
               <Users className="h-4 w-4 text-nx-blue" /> گیرندگان
             </h2>
             {(letter.recipients || []).length === 0 ? (
-              <p className="text-xs text-nx-mist">گیرنده‌ای ثبت نشده است.</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">گیرنده‌ای ثبت نشده است.</p>
             ) : (
               <ul className="space-y-2 text-xs">
                 {(letter.recipients || []).map((recipient) => (
@@ -909,7 +909,7 @@ export default function CorrespondenceDetailPage() {
                     <span className="text-nx-navy dark:text-white">
                       {recipient.user_name || recipient.team_name || recipient.division_name || recipient.external_name}
                     </span>
-                    <span className="rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-nx-mist dark:bg-white/10">
+                    <span className="rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-nx-muted dark:bg-white/10">
                       {recipient.delivery_type === 'action_required' ? 'اقدام' : recipient.delivery_type === 'cc' ? 'رونوشت' : 'اطلاع'}
                     </span>
                   </li>
@@ -935,14 +935,14 @@ export default function CorrespondenceDetailPage() {
             </div>
 
             {links.length === 0 ? (
-              <p className="text-xs text-nx-mist">رکوردی پیوند نشده است.</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">رکوردی پیوند نشده است.</p>
             ) : (
               <ul className="space-y-3">
                 {links.map((link) => (
                   <li key={link.id} className="rounded-lg border border-nx-border p-2.5 text-xs dark:border-nx-navy-border bg-slate-50/50 dark:bg-nx-surface-raised/40">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[10px] text-nx-mist">
+                        <p className="text-[10px] text-nx-muted dark:text-nx-mist">
                           {ENTITY_LABEL[link.entity_type] || link.entity_type} · {RELATION_LABEL[link.relationship_type] || link.relationship_type}
                         </p>
                         {link.state === 'ok' && link.record ? (
@@ -1042,7 +1042,7 @@ export default function CorrespondenceDetailPage() {
                         ).then(() => { setSearchResults([]); setLinkForm({ ...linkForm, q: '' }); })}
                       >
                         <span className="text-nx-navy dark:text-white">{result.label}</span>
-                        {result.sublabel && <span className="block text-[10px] text-nx-mist">{result.sublabel}</span>}
+                        {result.sublabel && <span className="block text-[10px] text-nx-muted dark:text-nx-mist">{result.sublabel}</span>}
                       </Button>
                     </li>
                   ))}
@@ -1079,7 +1079,7 @@ export default function CorrespondenceDetailPage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <dt className="text-nx-mist">{label}</dt>
+      <dt className="text-nx-muted dark:text-nx-mist">{label}</dt>
       <dd className="text-nx-navy dark:text-white">{value}</dd>
     </div>
   );

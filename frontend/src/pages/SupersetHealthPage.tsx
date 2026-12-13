@@ -110,7 +110,7 @@ export default function SupersetHealthPage() {
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/dashboards" className="p-2 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist transition">
+            <Link to="/dashboards" className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist transition">
               <ArrowRight className="w-5 h-5" />
             </Link>
             <div className="flex items-center gap-3">
@@ -146,16 +146,16 @@ export default function SupersetHealthPage() {
           }`}>
             <div className="flex items-center gap-3">
               {health.status === 'ok' ? (
-                <CheckCircle className="w-6 h-6 text-nx-teal dark:text-nx-teal" />
+                <CheckCircle className="w-6 h-6 text-nx-teal-ink dark:text-nx-teal" />
               ) : (
                 <XCircle className="w-6 h-6 text-nx-danger-600 dark:text-nx-danger-400" />
               )}
               <div>
-                <p className={`font-bold ${health.status === 'ok' ? 'text-nx-teal dark:text-nx-teal' : 'text-nx-danger-700 dark:text-nx-danger-300'}`}>
+                <p className={`font-bold ${health.status === 'ok' ? 'text-nx-teal-ink dark:text-nx-teal' : 'text-nx-danger-700 dark:text-nx-danger-300'}`}>
                   {health.status === 'ok' ? 'Superset متصل است' : 'Superset در دسترس نیست'}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-200">{health.superset_url}</p>
-                {health.error && <p className="text-xs text-nx-danger-500 mt-1">{health.error}</p>}
+                {health.error && <p className="text-xs text-nx-danger-600 mt-1">{health.error}</p>}
               </div>
             </div>
           </div>
@@ -166,15 +166,15 @@ export default function SupersetHealthPage() {
           <div className="grid grid-cols-3 gap-4">
             <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-4">
               <p className="text-2xl font-bold text-nx-navy dark:text-slate-100">{health.datasets.length}</p>
-              <p className="text-xs text-nx-mist">کل مجموعه‌داده‌ها</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">کل مجموعه‌داده‌ها</p>
             </div>
             <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-4">
-              <p className="text-2xl font-bold text-nx-teal">{syncedCount}</p>
-              <p className="text-xs text-nx-mist">همگام‌شده</p>
+              <p className="text-2xl font-bold text-nx-teal-ink dark:text-nx-teal">{syncedCount}</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">همگام‌شده</p>
             </div>
             <div className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-4">
               <p className="text-2xl font-bold text-nx-warning-600">{unsyncedCount}</p>
-              <p className="text-xs text-nx-mist">نیاز به همگام‌سازی</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">نیاز به همگام‌سازی</p>
             </div>
           </div>
         )}
@@ -193,7 +193,7 @@ export default function SupersetHealthPage() {
             <button
               onClick={handleSyncAll}
               disabled={syncingAll}
-              className="flex items-center gap-2 px-5 py-2.5 bg-nx-teal text-white rounded-xl hover:opacity-90 transition text-sm font-medium disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 bg-nx-teal-ink text-white rounded-xl hover:opacity-90 transition text-sm font-medium disabled:opacity-50"
             >
               {syncingAll ? <Spinner size="sm" aria-label="در حال همگام‌سازی" /> : <Zap className="w-4 h-4" />}
               همگام‌سازی با سوپرست ({unsyncedCount} مورد)
@@ -207,14 +207,14 @@ export default function SupersetHealthPage() {
             <h2 className="font-bold text-nx-navy dark:text-slate-100">وضعیت همگام‌سازی</h2>
           </div>
           {loading ? (
-            <div className="p-12 text-center text-nx-mist">
+            <div className="p-12 text-center text-nx-muted dark:text-nx-mist">
               <Spinner size="md" className="mx-auto mb-2" aria-label="در حال بارگذاری" />
               در حال بارگذاری...
             </div>
           ) : health?.datasets.length === 0 ? (
             <div className="p-12 text-center">
-              <Database className="w-12 h-12 text-nx-mist mx-auto mb-3" />
-              <p className="text-nx-mist">هنوز مجموعه‌داده‌ای وجود ندارد</p>
+              <Database className="w-12 h-12 text-nx-muted dark:text-nx-mist mx-auto mb-3" />
+              <p className="text-nx-muted dark:text-nx-mist">هنوز مجموعه‌داده‌ای وجود ندارد</p>
             </div>
           ) : (
             <table className="w-full">
@@ -231,10 +231,10 @@ export default function SupersetHealthPage() {
                 {health?.datasets.map((ds) => (
                   <tr key={ds.id} className="hover:bg-white dark:hover:bg-nx-navy-elevated transition">
                     <td className="px-6 py-4 text-sm font-medium text-nx-navy dark:text-slate-100">{ds.name}</td>
-                    <td className="px-6 py-4 text-xs text-nx-mist font-mono">{ds.table_name}</td>
+                    <td className="px-6 py-4 text-xs text-nx-muted dark:text-nx-mist font-mono">{ds.table_name}</td>
                     <td className="px-6 py-4">
                       {ds.synced ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-nx-teal/10 dark:bg-nx-teal/30 text-nx-teal dark:text-nx-teal rounded-lg text-xs font-medium">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-nx-teal/10 dark:bg-nx-teal/30 text-nx-teal-ink dark:text-nx-teal rounded-lg text-xs font-medium">
                           <CheckCircle className="w-3 h-3" /> همگام
                         </span>
                       ) : (
@@ -243,7 +243,7 @@ export default function SupersetHealthPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-xs text-nx-mist">{ds.superset_dataset_id ?? '-'}</td>
+                    <td className="px-6 py-4 text-xs text-nx-muted dark:text-nx-mist">{ds.superset_dataset_id ?? '-'}</td>
                     <td className="px-6 py-4">
                       {!ds.synced && health?.status === 'ok' && (
                         <button

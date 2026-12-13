@@ -155,7 +155,7 @@ export default function SqlEditorPage() {
           <div className="flex items-center gap-3">
             <Link
               to="/db-manager"
-              className="p-2 text-nx-mist hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="p-2 text-nx-muted dark:text-nx-mist hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
               <ArrowRight className="w-5 h-5" />
             </Link>

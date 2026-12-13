@@ -10,6 +10,19 @@ import { INPUT, TD, TH, THEAD, TR, rial, toPersianDigits, type Payer } from './s
 // The Jalali picker draws its own label at 14px/semibold, so every plain field
 // on this form uses the same label instead of a smaller, lighter one.
 const LABEL = 'block text-sm font-[650] text-slate-600 dark:text-nx-mist mb-1.5'
+
+/** A field-level error message under its control; it shakes once on each failed submit. */
+function FieldError({ message, shakeKey }: { message?: string; shakeKey: number }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (!message || !ref.current) return
+    ref.current.classList.remove('animate-nx-shake')
+    void ref.current.offsetWidth
+    ref.current.classList.add('animate-nx-shake')
+  }, [message, shakeKey])
+  if (!message) return null
+  return <p ref={ref} className="mt-1 text-[11px] text-nx-danger-600">{message}</p>
+}
 import { Button, ComboBox, FilterTabs, PageHeader, Progress, StatusPill, Surface, TableLoading, Dialog } from '../../components/ui'
 import {
   FileSpreadsheet, Plus, Send, CheckCircle2, XCircle, Download, Trash2,
@@ -189,6 +202,9 @@ export default function BillingIssuePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [previewApproval, setPreviewApproval] = useState<Approval | null>(null)
+  // Messages for the fields that failed the last submit; the field turns red.
+  const [errors, setErrors] = useState<{ payer?: string; dates?: string; range?: string }>({})
+  const [attempt, setAttempt] = useState(0)
 
   const previewTotal = useMemo(() => {
     if (!previewApproval) return 0
@@ -475,16 +491,15 @@ export default function BillingIssuePage() {
     startDate && endDate ? `از ${formatJalali(startDate)} تا ${formatJalali(endDate)}` : ''
 
   const submit = async (approveNow: boolean) => {
-    if (!payerCode) {
-      toast('شرکت طرف حساب را انتخاب کنید', 'error')
-      return
-    }
-    if (!letterDate || !startDate || !endDate) {
-      toast('تاریخ نامه، تاریخ شروع و تاریخ پایان الزامی است', 'error')
-      return
-    }
-    if (endDate < startDate) {
-      toast('تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد', 'error')
+    const next: typeof errors = {}
+    if (!payerCode) next.payer = 'شرکت طرف حساب را انتخاب کنید.'
+    if (!letterDate) next.dates = 'تاریخ نامه را انتخاب کنید.'
+    else if (!startDate || !endDate) next.dates = 'تاریخ شروع و تاریخ پایان را انتخاب کنید.'
+    else if (endDate < startDate) next.range = 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.'
+    setErrors(next)
+    setAttempt((value) => value + 1)
+    if (next.payer || next.dates || next.range) {
+      toast(next.payer || next.dates || next.range || '', 'error')
       return
     }
     if (!serviceType) {
@@ -563,7 +578,7 @@ export default function BillingIssuePage() {
   const totals = blockTotals(activeService)
 
   if (!canIssue && !canApprove) {
-    return <div className="p-10 text-center text-sm text-nx-mist">برای صدور صورت‌حساب مجوز لازم است.</div>
+    return <div className="p-10 text-center text-sm text-nx-muted dark:text-nx-mist">برای صدور صورت‌حساب مجوز لازم است.</div>
   }
 
   return (
@@ -577,22 +592,34 @@ export default function BillingIssuePage() {
       <Surface className="space-y-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="md:col-span-2">
-            <label className={`${LABEL}`}>شرکت طرف حساب</label>
+            <label className={`${LABEL} ${errors.payer ? 'text-nx-danger-600 dark:text-nx-danger-300' : ''}`}>
+              شرکت طرف حساب
+            </label>
             <ComboBox
               ariaLabel="شرکت طرف حساب"
               placeholder="انتخاب شرکت…"
               value={payerCode}
-              onChange={setPayerCode}
+              onChange={(value) => {
+                setPayerCode(value)
+                if (errors.payer) setErrors((prev) => ({ ...prev, payer: undefined }))
+              }}
               items={payers.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))}
             />
+            <FieldError message={errors.payer} shakeKey={attempt} />
           </div>
           <div>
             <label className={`${LABEL}`}>شماره نامه</label>
             <input value={letterNumber} readOnly className={INPUT} placeholder="YYYY/CODE/NNNNN" />
           </div>
-          <JalaliDateInput label="تاریخ نامه" value={letterDate} onChange={setLetterDate} />
+          <div>
+            <JalaliDateInput label="تاریخ نامه" value={letterDate} onChange={setLetterDate} />
+            <FieldError message={errors.dates} shakeKey={attempt} />
+          </div>
           <JalaliDateInput label="تاریخ شروع *" value={startDate} onChange={setStartDate} />
-          <JalaliDateInput label="تاریخ پایان *" value={endDate} onChange={setEndDate} />
+          <div>
+            <JalaliDateInput label="تاریخ پایان *" value={endDate} onChange={setEndDate} />
+            <FieldError message={errors.range} shakeKey={attempt} />
+          </div>
           <JalaliDateInput label="یادآور پیگیری پرداخت (اختیاری)" value={reminderDate} onChange={setReminderDate} />
           {reminderDate && (
             <div>
@@ -753,7 +780,7 @@ export default function BillingIssuePage() {
           </thead>
           <tbody>
             {loading && <TableLoading colSpan={7} />}
-            {!loading && approvals.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-xs text-nx-mist">درخواستی ثبت نشده است.</td></tr>}
+            {!loading && approvals.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-xs text-nx-muted dark:text-nx-mist">درخواستی ثبت نشده است.</td></tr>}
             {approvals.map((approval) => (
               <tr
                 key={approval.id}
@@ -794,7 +821,7 @@ export default function BillingIssuePage() {
                         </button>
                       ))}
                     {approval.files.filter((file) => !file.file_name.toLowerCase().startsWith('invoice_')).length === 0 && (
-                      <span className="text-[11px] text-nx-mist dark:text-nx-mist/60">—</span>
+                      <span className="text-[11px] text-nx-muted dark:text-nx-mist/60">—</span>
                     )}
                   </div>
                   {approval.generation_error && <p className="mt-1 text-[10px] text-rose-500 dark:text-rose-400">{approval.generation_error}</p>}
@@ -928,7 +955,7 @@ export default function BillingIssuePage() {
           title={
             <span className="flex flex-col gap-0.5">
               <span className="text-base font-bold">جزئیات درخواست صدور صورت‌حساب — {previewApproval.payer_name}</span>
-              <span className="text-[11px] font-normal text-nx-mist">
+              <span className="text-[11px] font-normal text-nx-muted dark:text-nx-mist">
                 شماره نامه: <span className="font-mono">{previewApproval.letter_number || '—'}</span>
                 {' • '}کد شرکت: <span className="font-mono">{previewApproval.payer_code}</span>
                 {' • '}نوع خدمت: {previewApproval.service_type}

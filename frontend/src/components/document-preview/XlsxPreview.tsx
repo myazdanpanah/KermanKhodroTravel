@@ -36,7 +36,7 @@ export default function XlsxPreview({ blob }: { blob: Blob }) {
           <button key={name} onClick={() => setActive(name)}
             className={`rounded-lg px-2.5 py-1 text-[11px] ${
               name === active
-                ? 'bg-nx-teal/10 text-nx-teal dark:bg-nx-blue/15 dark:text-nx-blue'
+                ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal dark:bg-nx-blue/15 dark:text-nx-blue'
                 : 'text-slate-600 hover:bg-black/5 dark:text-nx-mist dark:hover:bg-white/5'
             }`}>
             {name}

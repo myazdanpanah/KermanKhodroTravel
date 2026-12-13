@@ -108,13 +108,13 @@ export default function ChartOfAccountsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">سرفصل حساب‌ها</h1>
-          <p className="text-nx-mist mt-1">گروه ← کل ← معین ← تفصیلی</p>
+          <p className="text-nx-muted dark:text-nx-mist mt-1">گروه ← کل ← معین ← تفصیلی</p>
         </div>
       </div>
 
       {tree.length === 0 ? (
-        <div className="text-center py-16 text-nx-mist">
-          <FolderOpen className="w-16 h-16 mx-auto mb-4 text-nx-mist" />
+        <div className="text-center py-16 text-nx-muted dark:text-nx-mist">
+          <FolderOpen className="w-16 h-16 mx-auto mb-4 text-nx-muted dark:text-nx-mist" />
           <p className="text-lg">هنوز حسابی تعریف نشده</p>
         </div>
       ) : (
@@ -127,14 +127,14 @@ export default function ChartOfAccountsPage() {
                 className="w-full flex items-center gap-3 px-5 py-4 hover:bg-nx-navy-elevated transition text-right"
               >
                 {expandedGroups.has(group.id)
-                  ? <ChevronDown className="w-5 h-5 text-nx-mist" />
-                  : <ChevronRight className="w-5 h-5 text-nx-mist" />
+                  ? <ChevronDown className="w-5 h-5 text-nx-muted dark:text-nx-mist" />
+                  : <ChevronRight className="w-5 h-5 text-nx-muted dark:text-nx-mist" />
                 }
-                <span className="w-8 h-8 bg-nx-teal rounded-lg flex items-center justify-center text-white text-sm font-bold">
+                <span className="w-8 h-8 bg-nx-teal-ink rounded-lg flex items-center justify-center text-white text-sm font-bold">
                   {group.code}
                 </span>
                 <span className="text-lg font-bold text-white">{group.name}</span>
-                <span className="text-xs text-nx-mist mr-auto">{group.kols.length} حساب کل</span>
+                <span className="text-xs text-nx-muted dark:text-nx-mist mr-auto">{group.kols.length} حساب کل</span>
               </button>
 
               {/* Kol Accounts */}
@@ -147,10 +147,10 @@ export default function ChartOfAccountsPage() {
                         className="w-full flex items-center gap-3 px-5 py-3 hover:bg-nx-navy-elevated transition text-right"
                       >
                         {expandedKols.has(kol.id)
-                          ? <ChevronDown className="w-4 h-4 text-nx-mist" />
-                          : <ChevronRight className="w-4 h-4 text-nx-mist" />
+                          ? <ChevronDown className="w-4 h-4 text-nx-muted dark:text-nx-mist" />
+                          : <ChevronRight className="w-4 h-4 text-nx-muted dark:text-nx-mist" />
                         }
-                        <span className="text-sm font-mono text-nx-teal">{kol.code}</span>
+                        <span className="text-sm font-mono text-nx-teal-ink dark:text-nx-teal">{kol.code}</span>
                         <span className="text-white">{kol.name}</span>
                         <span className="text-xs text-nx-mist px-2 py-0.5 bg-nx-navy rounded-full">
                           {ACCOUNT_TYPE_LABELS[kol.account_type] || kol.account_type}
@@ -170,12 +170,12 @@ export default function ChartOfAccountsPage() {
                                 className="w-full flex items-center gap-3 px-5 py-2.5 hover:bg-nx-navy/20 transition text-right"
                               >
                                 {expandedMoins.has(moin.id)
-                                  ? <ChevronDown className="w-3.5 h-3.5 text-nx-mist" />
-                                  : <ChevronRight className="w-3.5 h-3.5 text-nx-mist" />
+                                  ? <ChevronDown className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" />
+                                  : <ChevronRight className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" />
                                 }
                                 <span className="text-xs font-mono text-nx-blue">{moin.code}</span>
-                                <span className="text-nx-mist">{moin.name}</span>
-                                <span className="text-xs text-nx-mist mr-auto">
+                                <span className="text-nx-muted dark:text-nx-mist">{moin.name}</span>
+                                <span className="text-xs text-nx-muted dark:text-nx-mist mr-auto">
                                   {moin.tafzilis.length} تفصیلی
                                 </span>
                               </button>
@@ -186,7 +186,7 @@ export default function ChartOfAccountsPage() {
                                   {moin.tafzilis.map(t => (
                                     <div key={t.id} className="flex items-center gap-3 px-5 py-1.5 text-right">
                                       <span className="text-xs font-mono text-nx-blue">{t.code}</span>
-                                      <span className="text-nx-mist text-sm">{t.name}</span>
+                                      <span className="text-nx-muted dark:text-nx-mist text-sm">{t.name}</span>
                                     </div>
                                   ))}
                                 </div>

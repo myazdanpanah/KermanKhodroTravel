@@ -287,7 +287,7 @@ export default function DashboardListPage() {
                           {isCreating ? 'در حال ساخت...' : tmpl.name}
                         </h4>
                         <p className="text-xs text-slate-600 dark:text-slate-200 mt-1">{tmpl.description}</p>
-                        <div className="flex items-center gap-3 mt-2 text-xs text-nx-mist">
+                        <div className="flex items-center gap-3 mt-2 text-xs text-nx-muted dark:text-nx-mist">
                           <span>{tmpl.page_count} صفحه</span>
                           <span>{tmpl.widget_count} نمودار</span>
                         </div>
@@ -301,7 +301,7 @@ export default function DashboardListPage() {
         )}
 
         {loading ? (
-          <div className="text-center py-20 text-nx-mist">در حال بارگذاری...</div>
+          <div className="text-center py-20 text-nx-muted dark:text-nx-mist">در حال بارگذاری...</div>
         ) : dashboards.length === 0 ? (
           <div className="text-center py-20">
             <BarChart3 className="w-16 h-16 text-slate-600 dark:text-slate-200 mx-auto mb-4" />
@@ -344,9 +344,9 @@ export default function DashboardListPage() {
 
                 {/* Action buttons */}
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-xs text-nx-mist">
+                  <div className="flex items-center gap-1 text-xs text-nx-muted dark:text-nx-mist">
                     {assignedDashboards.has(d.id) && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-nx-teal/10 dark:bg-nx-teal/30 text-nx-teal dark:text-nx-teal rounded text-[10px] font-medium">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-nx-teal/10 dark:bg-nx-teal/30 text-nx-teal-ink dark:text-nx-teal rounded text-[10px] font-medium">
                         <UserCheck className="w-2.5 h-2.5" />
                         تخصیص
                       </span>
@@ -358,12 +358,12 @@ export default function DashboardListPage() {
 
                   {/* Three-dot menu */}
                   <div className="relative" ref={activeMenu === d.id ? menuRef : undefined}>
-                    <button
+                    <button aria-label="منوی داشبورد"
                       onClick={(e) => {
                         e.stopPropagation()
                         setActiveMenu(activeMenu === d.id ? null : d.id)
                       }}
-                      className="p-1.5 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-lg transition opacity-0 group-hover:opacity-100"
+                      className="p-1.5 text-nx-muted hover:text-nx-muted dark:hover:text-nx-muted hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-lg transition opacity-0 group-hover:opacity-100"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </button>
@@ -428,7 +428,7 @@ export default function DashboardListPage() {
           <div className="relative bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
               <h3 className="font-bold text-nx-navy dark:text-slate-100">ویرایش داشبورد</h3>
-              <button onClick={() => setEditModal(null)} className="p-1 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist">
+              <button aria-label="بستن ویرایش داشبورد" onClick={() => setEditModal(null)} className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -482,7 +482,7 @@ export default function DashboardListPage() {
           <div className="relative bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
               <h3 className="font-bold text-nx-navy dark:text-slate-100">اشتراک‌گذاری: {shareModal.name}</h3>
-              <button onClick={() => setShareModal(null)} className="p-1 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist">
+              <button aria-label="بستن اشتراک‌گذاری داشبورد" onClick={() => setShareModal(null)} className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -502,7 +502,7 @@ export default function DashboardListPage() {
                   </label>
                 ))}
               </div>
-              <p className="text-[10px] text-nx-mist mt-3">بدون انتخاب = همه نقش‌ها مجازند</p>
+              <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-3">بدون انتخاب = همه نقش‌ها مجازند</p>
             </div>
             <div className="px-6 py-4 border-t border-nx-border dark:border-nx-navy-border flex items-center justify-end gap-3">
               <button

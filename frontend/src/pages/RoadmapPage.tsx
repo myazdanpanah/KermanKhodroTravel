@@ -429,7 +429,7 @@ const STATUS_CONFIG = {
   'implemented': {
     label: 'پیاده‌سازی شده',
     icon: Check,
-    color: 'text-nx-teal',
+    color: 'text-nx-teal-ink dark:text-nx-teal',
     bg: 'bg-nx-teal/20 border-nx-teal/30',
     dot: 'bg-nx-teal',
   },
@@ -443,7 +443,7 @@ const STATUS_CONFIG = {
   'planned': {
     label: 'برنامه‌ریزی شده',
     icon: Rocket,
-    color: 'text-nx-mist',
+    color: 'text-nx-muted dark:text-nx-mist',
     bg: 'bg-nx-muted/20 border-nx-muted/30',
     dot: 'bg-nx-mist',
   },
@@ -483,7 +483,7 @@ export default function RoadmapPage() {
       <header className="border-b border-nx-navy/50 px-6 py-4 sticky top-0 z-10 bg-nx-navy/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button
+            <button aria-label="بازگشت به خانه"
               onClick={() => navigate('/')}
               className="p-2 text-nx-mist hover:text-white hover:bg-nx-navy-elevated rounded-xl transition"
             >
@@ -491,7 +491,7 @@ export default function RoadmapPage() {
             </button>
             <div>
               <h1 className="text-lg font-bold text-white">نقشه راه</h1>
-              <p className="text-xs text-nx-mist">Nexivo Roadmap</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist">Nexivo Roadmap</p>
             </div>
           </div>
           <button
@@ -512,11 +512,11 @@ export default function RoadmapPage() {
           <div className="bg-nx-navy-elevated border border-nx-navy/50 rounded-2xl p-5">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 bg-nx-teal/20 rounded-xl flex items-center justify-center">
-                <Check className="w-5 h-5 text-nx-teal" />
+                <Check className="w-5 h-5 text-nx-teal-ink dark:text-nx-teal" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-white">{statusCounts.implemented}</p>
-                <p className="text-xs text-nx-mist">پیاده‌سازی شده</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">پیاده‌سازی شده</p>
               </div>
             </div>
             <div className="w-full bg-nx-navy-elevated rounded-full h-2 mt-3">
@@ -534,7 +534,7 @@ export default function RoadmapPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-white">{statusCounts['in-progress']}</p>
-                <p className="text-xs text-nx-mist">در حال توسعه</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">در حال توسعه</p>
               </div>
             </div>
             <div className="w-full bg-nx-navy-elevated rounded-full h-2 mt-3">
@@ -548,11 +548,11 @@ export default function RoadmapPage() {
           <div className="bg-nx-navy-elevated border border-nx-navy/50 rounded-2xl p-5">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 bg-nx-muted/20 rounded-xl flex items-center justify-center">
-                <Rocket className="w-5 h-5 text-nx-mist" />
+                <Rocket className="w-5 h-5 text-nx-muted dark:text-nx-mist" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-white">{statusCounts.planned}</p>
-                <p className="text-xs text-nx-mist">برنامه‌ریزی شده</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">برنامه‌ریزی شده</p>
               </div>
             </div>
             <div className="w-full bg-nx-navy-elevated rounded-full h-2 mt-3">
@@ -647,9 +647,9 @@ export default function RoadmapPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="text-lg font-bold text-white">{item.label}</h3>
-                      <span className="text-xs text-nx-mist font-mono">{item.labelEn}</span>
+                      <span className="text-xs text-nx-muted dark:text-nx-mist font-mono">{item.labelEn}</span>
                     </div>
-                    <p className="text-sm text-nx-mist truncate">{item.description}</p>
+                    <p className="text-sm text-nx-muted dark:text-nx-mist truncate">{item.description}</p>
                   </div>
 
                   {/* Status Badge */}
@@ -664,7 +664,7 @@ export default function RoadmapPage() {
                   </span>
 
                   {/* Expand Arrow */}
-                  <div className="text-nx-mist flex-shrink-0">
+                  <div className="text-nx-muted dark:text-nx-mist flex-shrink-0">
                     {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                   </div>
                 </button>
@@ -673,12 +673,12 @@ export default function RoadmapPage() {
                 {isExpanded && (
                   <div className="px-5 pb-5 border-t border-nx-navy/30">
                     <div className="pt-4">
-                      <h4 className="text-sm font-semibold text-nx-mist mb-3">قابلیت‌ها</h4>
+                      <h4 className="text-sm font-semibold text-nx-muted dark:text-nx-mist mb-3">قابلیت‌ها</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {item.features.map((feature, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center gap-2 text-sm text-nx-mist"
+                            className="flex items-center gap-2 text-sm text-nx-muted dark:text-nx-mist"
                           >
                             <div className={`w-1.5 h-1.5 rounded-full ${
                               item.status === 'implemented'
@@ -715,16 +715,16 @@ export default function RoadmapPage() {
         {/* Empty State */}
         {filteredItems.length === 0 && (
           <div className="text-center py-16">
-            <Rocket className="w-16 h-16 text-nx-mist mx-auto mb-4" />
-            <p className="text-nx-mist text-lg">ماژولی یافت نشد</p>
-            <p className="text-nx-mist text-sm mt-2">فیلترها را تغییر دهید</p>
+            <Rocket className="w-16 h-16 text-nx-muted dark:text-nx-mist mx-auto mb-4" />
+            <p className="text-nx-muted dark:text-nx-mist text-lg">ماژولی یافت نشد</p>
+            <p className="text-nx-muted dark:text-nx-mist text-sm mt-2">فیلترها را تغییر دهید</p>
           </div>
         )}
       </main>
 
       {/* Footer */}
       <footer className="border-t border-nx-navy/50 px-6 py-3 mt-8">
-        <div className="max-w-6xl mx-auto flex items-center justify-between text-xs text-nx-mist">
+        <div className="max-w-6xl mx-auto flex items-center justify-between text-xs text-nx-muted dark:text-nx-mist">
           <span>Nexivo v0.16.0 — Organization OS</span>
           <span>{ROADMAP_ITEMS.length} ماژول</span>
         </div>

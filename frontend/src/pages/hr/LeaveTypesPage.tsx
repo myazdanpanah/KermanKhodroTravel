@@ -52,17 +52,17 @@ export default function LeaveTypesPage() {
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs text-nx-mist mb-1">نام *</label>
+              <label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نام *</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
                 className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs text-nx-mist mb-1">کد *</label>
+              <label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">کد *</label>
               <input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })}
                 className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs text-nx-mist mb-1">روزهای پیش‌فرض</label>
+              <label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">روزهای پیش‌فرض</label>
               <input type="number" value={form.default_days} onChange={e => setForm({ ...form, default_days: Number(e.target.value) })}
                 className={inputClass} />
             </div>
@@ -74,7 +74,7 @@ export default function LeaveTypesPage() {
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -86,7 +86,7 @@ export default function LeaveTypesPage() {
         {loading ? (
           <div className="flex items-center justify-center h-32"><Spinner size="md" /></div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-8 text-nx-mist text-sm">هیچ نوع مرخصی یافت نشد</div>
+          <div className="text-center py-8 text-nx-muted dark:text-nx-mist text-sm">هیچ نوع مرخصی یافت نشد</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
             {filtered.map(t => (
@@ -94,9 +94,9 @@ export default function LeaveTypesPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-medium text-nx-navy dark:text-white">{t.name}</p>
-                    <p className="text-xs text-nx-mist mt-1">کد: {t.code}</p>
+                    <p className="text-xs text-nx-muted dark:text-nx-mist mt-1">کد: {t.code}</p>
                   </div>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${t.is_paid ? 'bg-nx-teal/10 text-nx-teal' : 'bg-nx-mist/10 text-nx-navy'}`}>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${t.is_paid ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' : 'bg-nx-mist/10 text-nx-navy'}`}>
                     {t.is_paid ? 'استحقاقی' : 'بدون حقوق'}
                   </span>
                 </div>

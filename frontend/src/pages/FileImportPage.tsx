@@ -90,7 +90,7 @@ export default function FileImportPage() {
     <div className="min-h-screen bg-white dark:bg-nx-navy" dir="rtl">
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-3xl mx-auto flex items-center gap-3">
-          <Link to="/db-manager" className="p-2 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist transition">
+          <Link to="/db-manager" className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist transition">
             <ArrowRight className="w-5 h-5" />
           </Link>
           <Upload className="w-5 h-5 text-nx-blue" />
@@ -122,7 +122,7 @@ export default function FileImportPage() {
           <label htmlFor="file-input" className="cursor-pointer">
             {file ? (
               <div className="flex items-center justify-center gap-3">
-                <FileSpreadsheet className="w-8 h-8 text-nx-teal" />
+                <FileSpreadsheet className="w-8 h-8 text-nx-teal-ink dark:text-nx-teal" />
                 <div className="text-right">
                   <p className="text-sm font-medium text-nx-navy dark:text-slate-100">{file.name}</p>
                   <p className="text-xs text-nx-muted dark:text-nx-mist">
@@ -132,11 +132,11 @@ export default function FileImportPage() {
               </div>
             ) : (
               <div>
-                <Upload className="w-12 h-12 text-nx-mist dark:text-nx-muted mx-auto mb-3" />
+                <Upload className="w-12 h-12 text-nx-muted dark:text-nx-mist dark:text-nx-muted mx-auto mb-3" />
                 <p className="text-sm font-medium text-nx-navy dark:text-nx-mist mb-1">
                   فایل XLSX، XLS یا CSV را اینجا رها کنید
                 </p>
-                <p className="text-xs text-nx-mist dark:text-nx-muted">یا کلیک کنید برای انتخاب فایل</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist dark:text-nx-muted">یا کلیک کنید برای انتخاب فایل</p>
               </div>
             )}
           </label>
@@ -152,7 +152,7 @@ export default function FileImportPage() {
               placeholder="nexivo_my_data یا نام جدول موجود"
               className={`${inputClass} font-mono`}
             />
-            <p className="text-[10px] text-nx-mist mt-1">اگر جدول وجود نداشته باشد، ساخته می‌شود</p>
+            <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-1">اگر جدول وجود نداشته باشد، ساخته می‌شود</p>
           </div>
 
           <div>
@@ -211,8 +211,8 @@ export default function FileImportPage() {
         {/* Result */}
         {result && (
           <div className="bg-nx-teal/10 dark:bg-nx-teal/20 border border-nx-teal/10 dark:border-nx-teal rounded-xl p-6">
-            <h3 className="text-sm font-bold text-nx-teal dark:text-nx-teal mb-2">✅ وارد کردن موفق</h3>
-            <p className="text-sm text-nx-teal dark:text-nx-teal">
+            <h3 className="text-sm font-bold text-nx-teal-ink dark:text-nx-teal mb-2">✅ وارد کردن موفق</h3>
+            <p className="text-sm text-nx-teal-ink dark:text-nx-teal">
               {result.rows_affected.toLocaleString()} ردیف وارد شد
             </p>
             {result.warnings && result.warnings.length > 0 && (

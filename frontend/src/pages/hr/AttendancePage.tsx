@@ -8,7 +8,7 @@ import { useToast } from '../../components/Toast';
 import { Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  present: { label: 'حاضر', color: 'bg-nx-teal/10 text-nx-teal' },
+  present: { label: 'حاضر', color: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' },
   absent: { label: 'غایب', color: 'bg-nx-danger-100 text-nx-danger-700' },
   late: { label: 'دیر رسیده', color: 'bg-nx-warning-100 text-nx-warning-700' },
   half_day: { label: 'نیم روز', color: 'bg-nx-blue/10 text-nx-blue' },
@@ -42,7 +42,7 @@ export default function AttendancePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <Calendar className="h-6 w-6 text-nx-teal" /> حضور و غیاب
+            <Calendar className="h-6 w-6 text-nx-teal-ink dark:text-nx-teal" /> حضور و غیاب
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-200 mt-1">{filtered.length} رکورد</p>
         </div>
@@ -52,7 +52,7 @@ export default function AttendancePage() {
         <div className="flex items-center gap-3">
           <input type="number" placeholder="شناسه کارمند" value={employeeId} onChange={e => setEmployeeId(e.target.value)}
             className={inputClass} />
-          <button onClick={() => handleCheckInOut('check_in')} className="flex items-center gap-2 px-4 py-2 bg-nx-teal text-white rounded-lg hover:bg-nx-teal text-sm">
+          <button onClick={() => handleCheckInOut('check_in')} className="flex items-center gap-2 px-4 py-2 bg-nx-teal-ink text-white rounded-lg hover:bg-nx-teal-ink text-sm">
             <Clock className="h-4 w-4" /> ورود
           </button>
           <button onClick={() => handleCheckInOut('check_out')} className="flex items-center gap-2 px-4 py-2 bg-nx-danger-500 text-white rounded-lg hover:bg-nx-danger-600 text-sm">
@@ -67,18 +67,18 @@ export default function AttendancePage() {
         {loading ? (
           <div className="flex items-center justify-center h-48"><Spinner size="lg" /></div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 text-nx-mist"><Calendar className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ رکوردی یافت نشد</p></div>
+          <div className="text-center py-12 text-nx-muted dark:text-nx-mist"><Calendar className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ رکوردی یافت نشد</p></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">کارمند</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">تاریخ</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">ورود</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">خروج</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">وضعیت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">اضافه کاری</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">کارمند</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">تاریخ</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">ورود</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">خروج</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">وضعیت</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">اضافه کاری</th>
                 </tr>
               </thead>
               <tbody>

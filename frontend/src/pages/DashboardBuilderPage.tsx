@@ -4,6 +4,7 @@ import { Responsive, WidthProvider } from 'react-grid-layout'
 import { useDashboardStore, controlFiltersToQuery, type DashboardPageConfig, type DashboardFilterControl } from '../store/dashboardStore'
 import api from '../api/client'
 import ChartWidget from '../components/ChartWidget'
+import { CHART_INK } from '../lib/chartTokens'
 import WidgetConfigPanel from '../components/WidgetConfigPanel'
 import DashboardFilterBar from '../components/DashboardFilterBar'
 import PageNavBar from '../components/PageNavBar'
@@ -511,7 +512,7 @@ export default function DashboardBuilderPage() {
       const echarts = await import('echarts')
       const instance = echarts.getInstanceByDom(container)
       if (!instance) { toast('امکان کپی وجود ندارد', 'error'); return }
-      const dataUrl = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' })
+      const dataUrl = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: CHART_INK.light.surface })
       const res = await fetch(dataUrl)
       const blob = await res.blob()
       await navigator.clipboard.write([
@@ -615,7 +616,7 @@ export default function DashboardBuilderPage() {
           if (!container) continue
           const instance = echartsLib.getInstanceByDom(container)
           if (!instance) continue
-          const dataUrl = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' })
+          const dataUrl = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: CHART_INK.light.surface })
           chartImages.push({ title: w.title, dataUrl })
         }
 
@@ -703,7 +704,7 @@ export default function DashboardBuilderPage() {
                     >
                       <Filter className="w-2.5 h-2.5" />
                       <span className="max-w-[60px] truncate">{String(f.val)}</span>
-                      <button
+                      <button aria-label="حذف فیلتر متقابل"
                         onClick={() => removeCrossFilter(f.col, f.sourceWidgetId)}
                         className="ml-0.5 text-nx-blue hover:text-nx-blue"
                       >
@@ -743,7 +744,7 @@ export default function DashboardBuilderPage() {
                 <div className="relative hidden md:block">
                   <button
                     onClick={() => setExportDropdown(exportDropdown === w.id ? null : w.id)}
-                    className="p-1 text-nx-mist hover:text-nx-teal active:text-nx-teal transition opacity-0 group-hover:opacity-100"
+                    className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-teal-ink dark:text-nx-teal active:text-nx-teal-ink dark:text-nx-teal transition opacity-0 group-hover:opacity-100"
                     title="خروجی"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -800,7 +801,7 @@ export default function DashboardBuilderPage() {
               {!editingMobile && (
                 <button
                   onClick={() => handleCopyChart(w)}
-                  className="hidden md:block p-1 text-nx-mist hover:text-nx-blue active:text-nx-blue transition opacity-0 group-hover:opacity-100"
+                  className="hidden md:block p-1 text-nx-muted dark:text-nx-mist hover:text-nx-blue active:text-nx-blue transition opacity-0 group-hover:opacity-100"
                   title="کپی نمودار"
                 >
                   <Copy className="w-3.5 h-3.5" />
@@ -810,7 +811,7 @@ export default function DashboardBuilderPage() {
               {!editingMobile && (
                 <button
                   onClick={() => setFullScreenWidget(w.id)}
-                  className="hidden md:block p-1 text-nx-mist hover:text-nx-blue active:text-nx-blue transition opacity-0 group-hover:opacity-100"
+                  className="hidden md:block p-1 text-nx-muted dark:text-nx-mist hover:text-nx-blue active:text-nx-blue transition opacity-0 group-hover:opacity-100"
                   title="تمام صفحه"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
@@ -855,7 +856,7 @@ export default function DashboardBuilderPage() {
                         setShowConfig(true)
                       }
                     }}
-                    className="p-1 text-nx-mist hover:text-nx-blue active:text-nx-blue transition md:opacity-0 md:group-hover:opacity-100"
+                    className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-blue active:text-nx-blue transition md:opacity-0 md:group-hover:opacity-100"
                     title="تنظیمات نمودار"
                   >
                     <Settings className="w-3.5 h-3.5" />
@@ -863,7 +864,7 @@ export default function DashboardBuilderPage() {
                   <button
                     onClick={() => deleteWidget(w.id)}
                     disabled={busy}
-                    className="p-1 text-nx-mist hover:text-nx-danger-500 active:text-nx-danger-600 transition md:opacity-0 md:group-hover:opacity-100 disabled:opacity-40"
+                    className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 active:text-nx-danger-600 transition md:opacity-0 md:group-hover:opacity-100 disabled:opacity-40"
                     title="حذف نمودار"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -991,7 +992,7 @@ export default function DashboardBuilderPage() {
           <div className="flex items-center gap-3">
             <Link
               to="/dashboards"
-              className="p-1.5 text-nx-mist hover:text-slate-800 dark:hover:text-white transition rounded-xl hover:bg-slate-100 dark:hover:bg-nx-navy-elevated flex items-center justify-center shrink-0"
+              className="p-1.5 text-nx-muted hover:text-slate-800 dark:hover:text-white transition rounded-xl hover:bg-slate-100 dark:hover:bg-nx-navy-elevated flex items-center justify-center shrink-0"
               title="بازگشت به فهرست داشبوردها"
             >
               <ArrowRight className="w-5 h-5" />
@@ -1062,7 +1063,7 @@ export default function DashboardBuilderPage() {
                 <button
                   onClick={handleUndo}
                   disabled={!canUndo}
-                  className="p-1.5 rounded-md transition text-slate-600 dark:text-slate-200 hover:text-nx-mist dark:hover:text-nx-mist disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="p-1.5 rounded-md transition text-slate-600 dark:text-slate-200 hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist disabled:opacity-30 disabled:cursor-not-allowed"
                   title="بازگشت (Ctrl+Z)"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
@@ -1070,7 +1071,7 @@ export default function DashboardBuilderPage() {
                 <button
                   onClick={handleRedo}
                   disabled={!canRedo}
-                  className="p-1.5 rounded-md transition text-slate-600 dark:text-slate-200 hover:text-nx-mist dark:hover:text-nx-mist disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="p-1.5 rounded-md transition text-slate-600 dark:text-slate-200 hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist disabled:opacity-30 disabled:cursor-not-allowed"
                   title="بازگشت (Ctrl+Shift+Z)"
                 >
                   <Redo2 className="w-3.5 h-3.5" />
@@ -1082,14 +1083,14 @@ export default function DashboardBuilderPage() {
                 <div className="flex items-center gap-1 p-1 bg-nx-mist/10 dark:bg-nx-navy rounded-lg">
                   <button
                     onClick={handleManualRefresh}
-                    className="p-1.5 rounded-md transition text-slate-600 dark:text-slate-200 hover:text-nx-mist dark:hover:text-nx-mist"
+                    className="p-1.5 rounded-md transition text-slate-600 dark:text-slate-200 hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist"
                     title="به‌روزرسانی دستی"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => setShowRefreshMenu(!showRefreshMenu)}
-                    className="flex items-center gap-0.5 px-1.5 py-1 rounded-md transition text-[10px] text-slate-600 dark:text-slate-200 hover:text-nx-navy dark:hover:text-nx-mist"
+                    className="flex items-center gap-0.5 px-1.5 py-1 rounded-md transition text-[10px] text-slate-600 dark:text-slate-200 hover:text-nx-navy dark:hover:text-nx-muted dark:text-nx-mist"
                     title="تنظیم بازه به‌روزرسانی"
                   >
                     <Clock className="w-3 h-3" />
@@ -1328,9 +1329,9 @@ export default function DashboardBuilderPage() {
             <div className="relative w-full h-full bg-white dark:bg-nx-navy overflow-hidden flex flex-col">
               <div className="flex items-center justify-between px-6 py-3 border-b border-nx-border dark:border-nx-navy-border">
                 <h3 className="font-bold text-nx-navy dark:text-slate-100 text-lg">{w.title}</h3>
-                <button
+                <button aria-label="خروج از نمای تمام‌صفحه"
                   onClick={() => setFullScreenWidget(null)}
-                  className="p-2 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-lg transition"
+                  className="p-2 text-nx-muted hover:text-nx-muted dark:hover:text-nx-muted hover:bg-nx-mist/10 dark:hover:bg-nx-navy rounded-lg transition"
                 >
                   <Minimize2 className="w-5 h-5" />
                 </button>
@@ -1368,7 +1369,7 @@ export default function DashboardBuilderPage() {
           <div className="relative bg-white dark:bg-nx-navy rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-nx-border dark:border-nx-navy-border">
               <h3 className="font-bold text-nx-navy dark:text-slate-100">اشتراک‌گذاری و دسترسی</h3>
-              <button onClick={() => setShowShareModal(false)} className="p-1 text-nx-mist hover:text-nx-mist dark:hover:text-nx-mist">
+              <button aria-label="بستن پنجرهٔ اشتراک‌گذاری" onClick={() => setShowShareModal(false)} className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist dark:hover:text-nx-muted dark:text-nx-mist">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1388,7 +1389,7 @@ export default function DashboardBuilderPage() {
                   </label>
                 ))}
               </div>
-              <p className="text-[10px] text-nx-mist mt-3">بدون انتخاب = همه نقش‌ها مجازند</p>
+              <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-3">بدون انتخاب = همه نقش‌ها مجازند</p>
             </div>
             <div className="px-6 py-4 border-t border-nx-border dark:border-nx-navy-border flex items-center justify-end gap-3">
               <button

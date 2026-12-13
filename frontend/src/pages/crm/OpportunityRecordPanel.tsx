@@ -96,7 +96,7 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
       title={
         <span className="flex flex-col gap-0.5">
           <span className="text-base font-bold">{opp.name}</span>
-          <span className="text-xs font-normal text-nx-mist">{opp.customer_name || 'بدون مشتری'}</span>
+          <span className="text-xs font-normal text-nx-muted dark:text-nx-mist">{opp.customer_name || 'بدون مشتری'}</span>
         </span>
       }
       footer={
@@ -170,7 +170,7 @@ export default function OpportunityRecordPanel({ opportunity, onClose }: { oppor
 
           <section>
             <h3 className="text-sm font-semibold text-nx-navy dark:text-white flex items-center gap-2 mb-2">
-              <CheckCircle className="h-4 w-4 text-nx-teal" /> وظایف ({tasks.length.toLocaleString('fa-IR')})
+              <CheckCircle className="h-4 w-4 text-nx-teal-ink dark:text-nx-teal" /> وظایف ({tasks.length.toLocaleString('fa-IR')})
             </h3>
             <ul className="space-y-2">
               {tasks.map(task => (

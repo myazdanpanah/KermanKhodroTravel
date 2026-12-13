@@ -161,7 +161,7 @@ export default function ConversationDetailsDrawer({ conversation, onClose }: Pro
               className="mb-3 h-16 w-16 text-xl"
             />
           ) : isChannel ? (
-            <span className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/20">
+            <span className="mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal dark:bg-nx-teal/20">
               <Megaphone className="h-8 w-8" />
             </span>
           ) : (
@@ -313,7 +313,7 @@ export default function ConversationDetailsDrawer({ conversation, onClose }: Pro
               list owns its scroll so a long directory never drags the page. */}
           <div className="h-72 space-y-1 overflow-y-auto overscroll-contain pe-1 [scrollbar-gutter:stable]">
             {directory.length === 0 ? (
-              <p className="px-2 py-3 text-xs text-nx-mist">
+              <p className="px-2 py-3 text-xs text-nx-muted dark:text-nx-mist">
                 {directoryLoading ? 'در حال جستجو…' : search.trim() ? 'کاربری با این جستجو پیدا نشد.' : 'همهٔ همکاران عضو این گفتگو هستند.'}
               </p>
             ) : (

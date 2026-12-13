@@ -54,6 +54,23 @@ html.dark .nx-glass::before {
     radial-gradient(90% 130% at 0% 100%, rgb(var(--nx-blue) / 0.08), transparent 62%);
 }
 
+/* A frosted panel that text sits on, not just a tint: the account menu and
+   other small popovers keep their own density so a busy page never reads
+   through the labels. */
+.lg-glass.nx-glass-menu {
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.88));
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+}
+
+html.dark .lg-glass.nx-glass-menu {
+  background: linear-gradient(140deg, rgba(15, 27, 46, 0.96), rgba(15, 27, 46, 0.88));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.6);
+}
+
 /* Floating bottom bar / panels */
 .nx-glass--strong {
   -webkit-backdrop-filter: blur(16px) saturate(190%);
@@ -493,7 +510,10 @@ html, body, #root, button, input, select, textarea, table, th, td, div, span, p,
 
   /* Brand tokens — defaults from color-palette.json.
      Company branding overrides these at runtime (brandingStore). */
-  --nx-blue: 54 120 246; /* #3678F6 Intelligence Blue */
+  /* #2563EB Intelligence Blue. A shade deeper than the old #3678F6 so a white
+     label on the button passes WCAG AA (5.17:1) and blue text on white does
+     too. Company branding still overrides this at runtime. */
+  --nx-blue: 37 99 235;
   --nx-teal: 36 198 178; /* #24C6B2 Digital Teal */
 
   /* typography-tokens.json → primary font stack */
@@ -854,6 +874,72 @@ html[dir="rtl"] .react-resizable-handle:active::after {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* Toast stack: a popover, so it lives in the browser's top layer and paints
+   over an open Glisse dialog instead of under its blurred scrim. */
+.nx-toast-layer {
+  position: fixed;
+  inset: auto auto 7rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.nx-toast-layer:popover-open {
+  display: flex;
+}
+
+/* Phone touch targets. Glisse sizes every control from --lg-control-size
+   (28px for sm, 32px for md, 40px for lg), which is too small for a thumb.
+   On a touch screen the whole kit grows to 44px, and the filled button — the
+   main action of a screen — to 48px. Desktop sizes stay as they are. */
+@media (pointer: coarse) {
+  /* Glisse sets the size with `:is(...)[data-size=md]`, so the phone rule has
+     to carry an attribute of its own to outrank it. */
+  html :is(.lg-button, .lg-input, .lg-select, .lg-combobox, .lg-segmented, .lg-stepper)[data-size],
+  html :is(.lg-button, .lg-input, .lg-select, .lg-combobox, .lg-segmented, .lg-stepper):not([data-size]) {
+    --lg-control-size: 44px;
+  }
+  html .lg-button[data-variant='filled'] {
+    --lg-control-size: 48px;
+  }
+  /* Kit text fields and native fields share one height on a phone. The
+     attribute in the selector outranks the min-h-* utility on the field. */
+  html input[class]:not([type='checkbox']):not([type='radio']):not([type='file']),
+  html select[class] {
+    min-height: 44px;
+  }
+  /* A hand-made button that is only a glyph (a table row's delete, a dialog
+     corner) gets the same square target. */
+  html button:has(> svg:only-child) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* A failed field: one small shake, so the eye lands on the cause. */
+@keyframes nx-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.animate-nx-shake {
+  animation: nx-shake 0.3s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-nx-shake {
+    animation: none;
+  }
+}
+
 .animate-slide-in {
   animation: slide-in 0.3s ease-out;
 }
@@ -1578,7 +1664,18 @@ html.dark .nx-sidebar .lg-sidebar-menu-sub-button[data-active] {
 /* ─── Dialog sizes ────────────────────────────────────────────────────────
    Glisse's Modal takes `className` on its <dialog> element, not on the card,
    so a page that needs a wider card — or a body that scrolls — names it here.
-   The kit `Dialog` passes the class through untouched. */
+   The kit `Dialog` passes the class through untouched.
+
+   Width goes through Glisse's own variable: Glisse ships its card rule in a
+   runtime <style> that lands after this file, so a direct `width` here lost
+   the cascade and every wide dialog stayed at its default 520px. */
+.lg-dialog.nx-dialog-wide {
+  --lg-modal-width: min(64rem, calc(100vw - 2rem));
+  /* The card sizes itself from the dialog, so the dialog needs the width too. */
+  width: min(64rem, calc(100vw - 2rem));
+  margin-inline: auto;
+}
+
 .lg-dialog.nx-dialog-wide .lg-modal-card {
   width: min(64rem, calc(100vw - 2rem));
   max-height: calc(100vh - 3rem);
@@ -1588,6 +1685,12 @@ html.dark .nx-sidebar .lg-sidebar-menu-sub-button[data-active] {
 .lg-dialog.nx-dialog-studio .lg-modal-scroll {
   min-height: 0;
   overflow-y: auto;
+}
+
+.lg-dialog.nx-dialog-studio {
+  --lg-modal-width: min(90rem, calc(100vw - 1.5rem));
+  width: min(90rem, calc(100vw - 1.5rem));
+  margin-inline: auto;
 }
 
 .lg-dialog.nx-dialog-studio .lg-modal-card {

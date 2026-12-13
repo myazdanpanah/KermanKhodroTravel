@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LogOut, Settings2 } from 'lucide-react'
-import { Button } from 'glisse'
+import { Button, Glass } from 'glisse'
 import { useAuthStore } from '../store/authStore'
 import UserAvatar from './UserAvatar'
 import { Button as KitButton } from './ui'
@@ -54,30 +54,32 @@ export default function AccountMenu({ onLogout }: { onLogout: () => void }) {
       />
 
       {open && (
-        <div
+        <Glass
           role="menu"
-          className="absolute left-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-nx-border bg-white p-1 shadow-xl dark:border-nx-navy-border dark:bg-nx-navy-elevated"
+          variant="regular"
+          className="nx-glass-menu absolute left-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)]"
+          style={{ borderRadius: 20, padding: 6 }}
         >
-          <div className="border-b border-nx-border px-3 py-2 dark:border-nx-navy-border">
-            <p className="truncate text-xs font-semibold text-nx-navy dark:text-white">{displayName}</p>
-            <p className="truncate text-[10px] text-nx-muted dark:text-nx-mist" dir="ltr">
+          <div className="mb-1 border-b border-nx-border/70 px-3 pb-2.5 pt-1.5 dark:border-nx-navy-border">
+            <p className="truncate text-sm font-semibold text-nx-navy dark:text-white">{displayName}</p>
+            <p className="mt-0.5 truncate text-xs text-nx-muted dark:text-nx-mist" dir="ltr">
               {user?.email || user?.username || '—'}
             </p>
           </div>
           <KitButton
             variant="ghost"
-            size="sm"
+            size="md"
             icon={Settings2}
-            className="mt-1 w-full justify-start"
+            className="min-h-11 w-full justify-start gap-2.5 text-sm"
             onClick={() => go('/erp/profile')}
           >
             تنظیمات حساب کاربری
           </KitButton>
           <KitButton
             variant="ghost"
-            size="sm"
+            size="md"
             icon={LogOut}
-            className="w-full justify-start text-nx-danger-600 dark:text-nx-danger-300"
+            className="min-h-11 w-full justify-start gap-2.5 text-sm text-nx-danger-600 dark:text-nx-danger-300"
             onClick={() => {
               setOpen(false)
               onLogout()
@@ -85,7 +87,7 @@ export default function AccountMenu({ onLogout }: { onLogout: () => void }) {
           >
             خروج از حساب کاربری
           </KitButton>
-        </div>
+        </Glass>
       )}
     </div>
   )

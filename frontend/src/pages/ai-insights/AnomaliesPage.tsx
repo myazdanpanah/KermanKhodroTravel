@@ -137,7 +137,7 @@ export default function AnomaliesPage() {
                 </div>
                 {!a.is_resolved && (
                   <button onClick={() => handleResolve(a.id)}
-                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-nx-teal border border-nx-teal rounded-lg hover:bg-nx-teal/10 dark:hover:bg-nx-teal/20">
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-nx-teal-ink dark:text-nx-teal border border-nx-teal rounded-lg hover:bg-nx-teal/10 dark:hover:bg-nx-teal/20">
                     <CheckCircle className="w-4 h-4" /> Resolve
                   </button>
                 )}

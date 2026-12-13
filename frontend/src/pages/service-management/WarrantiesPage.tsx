@@ -55,7 +55,7 @@ export default function WarrantiesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <Shield className="h-6 w-6 text-nx-teal" />
+            <Shield className="h-6 w-6 text-nx-teal-ink dark:text-nx-teal" />
             گارانتی‌ها
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-200 mt-1">{filtered.length} گارانتی</p>
@@ -104,7 +104,7 @@ export default function WarrantiesPage() {
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -127,13 +127,13 @@ export default function WarrantiesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">محصول</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">مشتری</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">شماره سریال</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">نوع</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">وضعیت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">شروع</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">پایان</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">محصول</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">مشتری</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">شماره سریال</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">نوع</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">وضعیت</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">شروع</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">پایان</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,7 +145,7 @@ export default function WarrantiesPage() {
                     <td className="px-4 py-3 text-xs">{TYPE_MAP[w.warranty_type] || w.warranty_type}</td>
                     <td className="px-4 py-3">
                       {w.is_active ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal">
                           <CheckCircle className="h-3 w-3" /> فعال
                         </span>
                       ) : (

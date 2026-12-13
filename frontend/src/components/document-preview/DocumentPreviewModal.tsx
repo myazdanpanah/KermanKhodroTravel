@@ -132,7 +132,7 @@ export default function DocumentPreviewModal({
       title={
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-sm font-bold">{source.file.name}</span>
-          <span className="text-[10px] font-normal text-nx-mist">
+          <span className="text-[10px] font-normal text-nx-muted dark:text-nx-mist">
             {kind === 'unsupported' ? 'قالب ناشناخته' : kind.toUpperCase()} · {formatBytes(source.file.sizeBytes)}
           </span>
         </span>

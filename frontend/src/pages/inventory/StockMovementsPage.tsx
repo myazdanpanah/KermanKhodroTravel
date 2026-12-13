@@ -18,7 +18,7 @@ interface Movement {
 }
 
 const TYPE_LABELS: Record<string, { label: string; icon: any; color: string }> = {
-  receipt: { label: 'ورود', icon: ArrowDown, color: 'text-nx-teal' },
+  receipt: { label: 'ورود', icon: ArrowDown, color: 'text-nx-teal-ink dark:text-nx-teal' },
   issue: { label: 'خروج', icon: ArrowUp, color: 'text-nx-danger-400' },
   transfer: { label: 'انتقال', icon: RefreshCw, color: 'text-nx-blue' },
 }
@@ -61,7 +61,7 @@ export default function StockMovementsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">حرکات انبار</h1>
-          <p className="text-nx-mist text-sm mt-1">ورود، خروج و انتقال کالا</p>
+          <p className="text-nx-muted dark:text-nx-mist text-sm mt-1">ورود، خروج و انتقال کالا</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -92,7 +92,7 @@ export default function StockMovementsPage() {
             <input placeholder="قیمت واحد" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} className="bg-nx-navy border border-nx-navy-border rounded-lg px-4 py-2 text-white text-sm" />
           </div>
           <div className="flex gap-2">
-            <button onClick={handleCreate} className="px-4 py-2 bg-nx-teal hover:bg-nx-teal text-white rounded-lg text-sm">ذخیره</button>
+            <button onClick={handleCreate} className="px-4 py-2 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-lg text-sm">ذخیره</button>
             <button onClick={() => setShowForm(false)} className="px-4 py-2 bg-nx-navy hover:bg-nx-muted text-white rounded-lg text-sm">انصراف</button>
           </div>
         </div>
@@ -102,7 +102,7 @@ export default function StockMovementsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-nx-navy-border text-nx-mist">
+              <tr className="border-b border-nx-navy-border text-nx-muted dark:text-nx-mist">
                 <th className="text-right px-4 py-3 font-medium">نوع</th>
                 <th className="text-right px-4 py-3 font-medium">محصول</th>
                 <th className="text-right px-4 py-3 font-medium">کد</th>
@@ -115,12 +115,12 @@ export default function StockMovementsPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="text-center py-8 text-nx-mist">در حال بارگذاری...</td></tr>
+                <tr><td colSpan={8} className="text-center py-8 text-nx-muted dark:text-nx-mist">در حال بارگذاری...</td></tr>
               ) : movements.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-8 text-nx-mist">حرکتی ثبت نشده</td></tr>
+                <tr><td colSpan={8} className="text-center py-8 text-nx-muted dark:text-nx-mist">حرکتی ثبت نشده</td></tr>
               ) : (
                 movements.map((m) => {
-                  const typeInfo = TYPE_LABELS[m.movement_type] || { label: m.movement_type, icon: ArrowUpDown, color: 'text-nx-mist' }
+                  const typeInfo = TYPE_LABELS[m.movement_type] || { label: m.movement_type, icon: ArrowUpDown, color: 'text-nx-muted dark:text-nx-mist' }
                   return (
                     <tr key={m.id} className="border-b border-nx-navy/50 hover:bg-nx-navy-elevated transition">
                       <td className="px-4 py-3">
@@ -130,14 +130,14 @@ export default function StockMovementsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-white font-medium">{m.product_name}</td>
-                      <td className="px-4 py-3 text-nx-mist font-mono">{m.product_code}</td>
-                      <td className={`px-4 py-3 text-left font-medium ${m.quantity >= 0 ? 'text-nx-teal' : 'text-nx-danger-400'}`}>
+                      <td className="px-4 py-3 text-nx-muted dark:text-nx-mist font-mono">{m.product_code}</td>
+                      <td className={`px-4 py-3 text-left font-medium ${m.quantity >= 0 ? 'text-nx-teal-ink dark:text-nx-teal' : 'text-nx-danger-400'}`}>
                         {m.quantity >= 0 ? '+' : ''}{m.quantity.toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 text-left text-nx-mist">{m.unit_cost.toLocaleString()} ریال</td>
+                      <td className="px-4 py-3 text-left text-nx-muted dark:text-nx-mist">{m.unit_cost.toLocaleString()} ریال</td>
                       <td className="px-4 py-3 text-left text-white font-medium">{m.total_cost.toLocaleString()} ریال</td>
-                      <td className="px-4 py-3 text-nx-mist text-xs">{m.description || '—'}</td>
-                      <td className="px-4 py-3 text-nx-mist text-xs">{new Date(m.movement_date).toLocaleDateString('fa-IR')}</td>
+                      <td className="px-4 py-3 text-nx-muted dark:text-nx-mist text-xs">{m.description || '—'}</td>
+                      <td className="px-4 py-3 text-nx-muted dark:text-nx-mist text-xs">{new Date(m.movement_date).toLocaleDateString('fa-IR')}</td>
                     </tr>
                   )
                 })

@@ -19,10 +19,10 @@ const TREND_ICONS: Record<string, React.ElementType> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  good: 'text-nx-teal bg-nx-teal/10',
-  warning: 'text-nx-warning-500 bg-nx-warning-50',
-  critical: 'text-nx-danger-500 bg-nx-danger-50',
-  neutral: 'text-nx-mist bg-white',
+  good: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10',
+  warning: 'text-nx-warning-700 bg-nx-warning-50',
+  critical: 'text-nx-danger-600 bg-nx-danger-50',
+  neutral: 'text-nx-muted dark:text-nx-mist bg-white',
 };
 
 export default function KPIsPage() {
@@ -64,7 +64,7 @@ export default function KPIsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <Target className="h-6 w-6 text-nx-warning-500" /> شاخص‌های کلیدی
+            <Target className="h-6 w-6 text-nx-warning-700" /> شاخص‌های کلیدی
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-200 mt-1">{kpis.length} شاخص فعال</p>
         </div>
@@ -78,14 +78,14 @@ export default function KPIsPage() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {[
             { label: 'کل شاخص‌ها', value: summary.total_kpis, color: 'text-nx-blue bg-nx-blue/10' },
-            { label: 'در هدف', value: summary.on_target, color: 'text-nx-teal bg-nx-teal/10' },
-            { label: 'زیر هدف', value: summary.below_target, color: 'text-nx-danger-500 bg-nx-danger-50' },
-            { label: 'رو به بهبود', value: summary.improving, color: 'text-nx-teal bg-nx-teal/10' },
+            { label: 'در هدف', value: summary.on_target, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
+            { label: 'زیر هدف', value: summary.below_target, color: 'text-nx-danger-600 bg-nx-danger-50' },
+            { label: 'رو به بهبود', value: summary.improving, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
             { label: 'رو به افول', value: summary.declining, color: 'text-nx-blue bg-nx-blue/10' },
           ].map(({ label, value, color }) => (
             <div key={label} className={`rounded-xl p-4 border border-nx-border dark:border-nx-navy-border ${color.split(' ')[1]}`}>
               <p className={`text-2xl font-bold ${color.split(' ')[0]}`}>{value}</p>
-              <p className="text-xs text-nx-mist mt-1">{label}</p>
+              <p className="text-xs text-nx-muted dark:text-nx-mist mt-1">{label}</p>
             </div>
           ))}
         </div>
@@ -94,19 +94,19 @@ export default function KPIsPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">کد *</label><input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">ماژول</label>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نام *</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">کد *</label><input type="text" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">ماژول</label>
               <Select value={form.module} onChange={e => setForm({ ...form, module: e.target.value })} className="w-full px-3 py-2 border border-nx-mist dark:border-nx-muted rounded-lg bg-white dark:bg-nx-navy text-nx-navy dark:text-white text-sm">
                 {Object.entries(MODULE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Select>
             </div>
-            <div><label className="block text-xs text-nx-mist mb-1">فرمول</label><input type="text" value={form.formula} onChange={e => setForm({ ...form, formula: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">هدف</label><input type="number" value={form.target_value} onChange={e => setForm({ ...form, target_value: Number(e.target.value) })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">واحد</label><input type="text" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">فرمول</label><input type="text" value={form.formula} onChange={e => setForm({ ...form, formula: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">هدف</label><input type="number" value={form.target_value} onChange={e => setForm({ ...form, target_value: Number(e.target.value) })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">واحد</label><input type="text" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-warning-500 text-white rounded-lg hover:bg-nx-warning-600 text-sm">ایجاد</button>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function KPIsPage() {
         {loading ? (
           <div className="col-span-3 flex items-center justify-center h-32"><Spinner size="md" /></div>
         ) : filtered.length === 0 ? (
-          <div className="col-span-3 text-center py-8 text-nx-mist text-sm">هیچ شاخصی یافت نشد</div>
+          <div className="col-span-3 text-center py-8 text-nx-muted dark:text-nx-mist text-sm">هیچ شاخصی یافت نشد</div>
         ) : (
           filtered.map(k => {
             const TrendIcon = TREND_ICONS[k.trend] || Minus;
@@ -134,7 +134,7 @@ export default function KPIsPage() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <h3 className="font-medium text-nx-navy dark:text-white text-sm">{k.name}</h3>
-                    <p className="text-xs text-nx-mist mt-0.5">{MODULE_LABELS[k.module] || k.module}</p>
+                    <p className="text-xs text-nx-muted dark:text-nx-mist mt-0.5">{MODULE_LABELS[k.module] || k.module}</p>
                   </div>
                   <div className={`p-1.5 rounded-lg ${STATUS_COLORS[k.status]}`}>
                     <TrendIcon className="h-4 w-4" />
@@ -143,16 +143,16 @@ export default function KPIsPage() {
                 <div className="mb-3">
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-bold text-nx-navy dark:text-white">{Number(k.current_value).toLocaleString('fa-IR')}</span>
-                    {k.unit && <span className="text-xs text-nx-mist">{k.unit}</span>}
+                    {k.unit && <span className="text-xs text-nx-muted dark:text-nx-mist">{k.unit}</span>}
                   </div>
-                  <p className="text-xs text-nx-mist mt-0.5">هدف: {Number(k.target_value).toLocaleString('fa-IR')}</p>
+                  <p className="text-xs text-nx-muted dark:text-nx-mist mt-0.5">هدف: {Number(k.target_value).toLocaleString('fa-IR')}</p>
                 </div>
                 <div className="w-full bg-nx-mist/10 dark:bg-nx-navy rounded-full h-1.5">
                   <div className={`h-1.5 rounded-full ${k.status === 'good' ? 'bg-nx-teal' : k.status === 'warning' ? 'bg-nx-warning-500' : k.status === 'critical' ? 'bg-nx-danger-500' : 'bg-nx-mist'}`} style={{ width: `${progress}%` }} />
                 </div>
                 <div className="flex items-center justify-between mt-2">
-                  <span className="text-xs text-nx-mist">{progress.toFixed(0)}%</span>
-                  <span className={`text-xs ${k.trend === 'up' ? 'text-nx-teal' : k.trend === 'down' ? 'text-nx-danger-500' : 'text-nx-mist'}`}>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{progress.toFixed(0)}%</span>
+                  <span className={`text-xs ${k.trend === 'up' ? 'text-nx-teal-ink dark:text-nx-teal' : k.trend === 'down' ? 'text-nx-danger-600' : 'text-nx-muted dark:text-nx-mist'}`}>
                     {k.variance > 0 ? '+' : ''}{k.variance.toFixed(1)}%
                   </span>
                 </div>

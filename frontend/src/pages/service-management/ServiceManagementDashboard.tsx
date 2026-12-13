@@ -16,9 +16,9 @@ const STATUSES = [
   { key: 'new', label: 'جدید', icon: Clock, color: 'text-nx-blue', bg: 'bg-nx-blue/10 dark:bg-nx-blue' },
   { key: 'assigned', label: 'تخصیص یافته', icon: Users, color: 'text-nx-blue', bg: 'bg-nx-blue/10 dark:bg-nx-blue' },
   { key: 'in_progress', label: 'در حال انجام', icon: Wrench, color: 'text-nx-blue', bg: 'bg-nx-blue/10 dark:bg-nx-warning-950' },
-  { key: 'waiting_parts', label: 'در انتظار قطعات', icon: AlertTriangle, color: 'text-nx-warning-500', bg: 'bg-nx-warning-50 dark:bg-nx-warning-950' },
-  { key: 'completed', label: 'تکمیل شده', icon: CheckCircle, color: 'text-nx-teal', bg: 'bg-nx-teal/10 dark:bg-nx-teal' },
-  { key: 'closed', label: 'بسته شده', icon: XCircle, color: 'text-nx-mist', bg: 'bg-white dark:bg-nx-navy' },
+  { key: 'waiting_parts', label: 'در انتظار قطعات', icon: AlertTriangle, color: 'text-nx-warning-700', bg: 'bg-nx-warning-50 dark:bg-nx-warning-950' },
+  { key: 'completed', label: 'تکمیل شده', icon: CheckCircle, color: 'text-nx-teal-ink dark:text-nx-teal', bg: 'bg-nx-teal/10 dark:bg-nx-teal' },
+  { key: 'closed', label: 'بسته شده', icon: XCircle, color: 'text-nx-muted dark:text-nx-mist', bg: 'bg-white dark:bg-nx-navy' },
 ];
 
 export default function ServiceManagementDashboard() {
@@ -56,7 +56,7 @@ export default function ServiceManagementDashboard() {
         </div>
         <button
           onClick={() => navigate('/erp')}
-          className="flex items-center gap-2 text-sm text-nx-mist hover:text-nx-navy dark:text-nx-mist dark:hover:text-nx-mist/20"
+          className="flex items-center gap-2 text-sm text-nx-muted hover:text-nx-navy dark:text-nx-mist dark:hover:text-nx-mist/20"
         >
           <ArrowLeft className="h-4 w-4" />
           بازگشت
@@ -67,7 +67,7 @@ export default function ServiceManagementDashboard() {
       {summary?.sla && summary.sla.breach_count > 0 && (
         <div className="bg-nx-danger-50 dark:bg-nx-danger-950 border border-nx-danger-200 dark:border-nx-danger-800 rounded-xl p-4">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="h-5 w-5 text-nx-danger-500" />
+            <AlertTriangle className="h-5 w-5 text-nx-danger-600" />
             <div>
               <h3 className="text-sm font-semibold text-nx-danger-700 dark:text-nx-danger-300">
                 نقض SLA — {summary.sla.breach_count} مورد
@@ -104,7 +104,7 @@ export default function ServiceManagementDashboard() {
         {[
           { label: 'درخواست جدید', desc: 'ایجاد درخواست خدمات جدید', path: '/erp/service-management/requests', icon: Headphones, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
           { label: 'دستور کار', desc: 'مدیریت دستور کارها', path: '/erp/service-management/work-orders', icon: Wrench, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-warning-950' },
-          { label: 'گارانتی', desc: 'بررسی و ثبت گارانتی', path: '/erp/service-management/warranties', icon: Shield, color: 'text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
+          { label: 'گارانتی', desc: 'بررسی و ثبت گارانتی', path: '/erp/service-management/warranties', icon: Shield, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
           { label: 'تکنسین‌ها', desc: 'مدیریت تکنسین‌ها', path: '/erp/service-management/technicians', icon: Users, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
         ].map(({ label, desc, path, icon: Icon, color }) => (
           <button
@@ -124,10 +124,10 @@ export default function ServiceManagementDashboard() {
       {/* More Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'قراردادها', desc: 'قراردادهای خدماتی', path: '/erp/service-management/contracts', icon: FileText, color: 'text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
-          { label: 'SLA', desc: 'قوانین سطح خدمات', path: '/erp/service-management/sla', icon: Clock, color: 'text-nx-warning-500 bg-nx-warning-50 dark:bg-nx-warning-950' },
+          { label: 'قراردادها', desc: 'قراردادهای خدماتی', path: '/erp/service-management/contracts', icon: FileText, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
+          { label: 'SLA', desc: 'قوانین سطح خدمات', path: '/erp/service-management/sla', icon: Clock, color: 'text-nx-warning-700 bg-nx-warning-50 dark:bg-nx-warning-950' },
           { label: 'نگهداری', desc: 'برنامه‌های نگهداری پیشگیرانه', path: '/erp/service-management/maintenance', icon: Wrench, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
-          { label: 'داشبورد', desc: 'نمای کلی عملکرد', path: '/erp/service-management/dashboard', icon: Headphones, color: 'text-nx-danger-500 bg-nx-danger-50 dark:bg-nx-danger-950' },
+          { label: 'داشبورد', desc: 'نمای کلی عملکرد', path: '/erp/service-management/dashboard', icon: Headphones, color: 'text-nx-danger-600 bg-nx-danger-50 dark:bg-nx-danger-950' },
         ].map(({ label, desc, path, icon: Icon, color }) => (
           <button
             key={path}

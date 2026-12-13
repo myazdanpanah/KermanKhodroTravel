@@ -344,7 +344,7 @@ export default function PageNavBar() {
                     autoFocus
                     className="px-2 py-1 text-sm border border-nx-blue dark:border-nx-blue dark:bg-nx-navy dark:text-slate-100 rounded-lg outline-none focus:ring-1 focus:ring-nx-blue min-w-[100px]"
                   />
-                  <button
+                  <button aria-label="ذخیرهٔ نام صفحه"
                     onClick={() => handleRename(page.id)}
                     className="p-1 text-nx-blue hover:text-nx-blue"
                   >
@@ -362,12 +362,12 @@ export default function PageNavBar() {
                 >
                   {pages.length > 1 && (
                     <GripVertical
-                      className="w-3 h-3 text-nx-mist cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition"
+                      className="w-3 h-3 text-nx-muted dark:text-nx-mist cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition"
                     />
                   )}
                   {page.name}
                   {pageRoles && pageRoles.length > 0 && (
-                    <Shield className="w-3 h-3 text-nx-warning-500" />
+                    <Shield className="w-3 h-3 text-nx-warning-700" />
                   )}
                   <span
                     role="button"
@@ -377,7 +377,7 @@ export default function PageNavBar() {
                       setShowMenu(showMenu === page.id ? null : page.id)
                       setShowAccessControl(null)
                     }}
-                    className="p-0.5 text-nx-mist hover:text-nx-muted rounded cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="p-0.5 text-nx-muted dark:text-nx-mist hover:text-nx-muted rounded cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
                     title="منوی صفحه"
                   >
                     <MoreVertical className="w-3.5 h-3.5" />
@@ -393,14 +393,14 @@ export default function PageNavBar() {
           <>
             <button
               onClick={handleAddPage}
-              className="flex items-center gap-1 px-2 py-1.5 text-xs text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition"
+              className="flex items-center gap-1 px-2 py-1.5 text-xs text-nx-muted dark:text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition"
               title="افزودن صفحه جدید"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={handleImportPage}
-              className="flex items-center gap-1 px-2 py-1.5 text-xs text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition"
+              className="flex items-center gap-1 px-2 py-1.5 text-xs text-nx-muted dark:text-nx-mist hover:text-nx-blue hover:bg-nx-blue/10 rounded-lg transition"
               title="وارد کردن صفحه"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -414,9 +414,9 @@ export default function PageNavBar() {
         <div className="border-t border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy px-6 py-2">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-xs font-semibold text-nx-muted dark:text-nx-mist">{menuPage.name}</span>
-            <button
+            <button aria-label="بستن منوی صفحه"
               onClick={() => setShowMenu(null)}
-              className="p-0.5 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist rounded transition"
+              className="p-0.5 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist rounded transition"
             >
               <X className="w-3 h-3" />
             </button>
@@ -452,11 +452,11 @@ export default function PageNavBar() {
       {accessPage && showAccessControl && (
         <div className="border-t border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy px-6 py-2">
           <div className="flex items-center gap-2 mb-2">
-            <Shield className="w-3 h-3 text-nx-warning-500" />
+            <Shield className="w-3 h-3 text-nx-warning-700" />
             <span className="text-xs font-semibold text-nx-muted dark:text-nx-mist">نقش‌های مجاز — {accessPage.name}</span>
-            <button
+            <button aria-label="بستن کنترل دسترسی صفحه"
               onClick={() => setShowAccessControl(null)}
-              className="p-0.5 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist rounded transition"
+              className="p-0.5 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist rounded transition"
             >
               <X className="w-3 h-3" />
             </button>
@@ -479,7 +479,7 @@ export default function PageNavBar() {
               )
             })}
           </div>
-          <p className="text-[10px] text-nx-mist mt-1.5">بدون انتخاب = همه نقش‌ها مجازند</p>
+          <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-1.5">بدون انتخاب = همه نقش‌ها مجازند</p>
         </div>
       )}
     </div>

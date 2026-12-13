@@ -42,9 +42,9 @@ export default function NLQueryPage() {
   }
 
   const statusIcon = (s: string) => {
-    if (s === 'completed') return <CheckCircle className="w-4 h-4 text-nx-teal" />
-    if (s === 'failed') return <XCircle className="w-4 h-4 text-nx-danger-500" />
-    return <Clock className="w-4 h-4 text-nx-warning-500" />
+    if (s === 'completed') return <CheckCircle className="w-4 h-4 text-nx-teal-ink dark:text-nx-teal" />
+    if (s === 'failed') return <XCircle className="w-4 h-4 text-nx-danger-600" />
+    return <Clock className="w-4 h-4 text-nx-warning-700" />
   }
 
   return (
@@ -91,7 +91,7 @@ export default function NLQueryPage() {
         <div className="bg-white dark:bg-nx-navy rounded-xl p-6 shadow-sm border border-nx-border dark:border-nx-navy-border">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-semibold text-nx-navy dark:text-slate-100">Result</h3>
-            <div className="flex items-center gap-2 text-xs text-nx-mist">
+            <div className="flex items-center gap-2 text-xs text-nx-muted dark:text-nx-mist">
               {statusIcon(currentResult.status)}
               <span>{currentResult.execution_time_ms}ms</span>
             </div>
@@ -122,7 +122,7 @@ export default function NLQueryPage() {
           ) : currentResult.status === 'failed' ? (
             <p className="text-sm text-nx-danger-600 dark:text-nx-danger-400">{currentResult.error_message}</p>
           ) : (
-            <p className="text-sm text-nx-mist">No data returned.</p>
+            <p className="text-sm text-nx-muted dark:text-nx-mist">No data returned.</p>
           )}
         </div>
       )}
@@ -139,7 +139,7 @@ export default function NLQueryPage() {
                 className="w-full text-left p-3 rounded-lg hover:bg-white dark:hover:bg-nx-navy transition flex items-center gap-3">
                 {statusIcon(q.status)}
                 <span className="flex-1 text-sm text-nx-navy dark:text-nx-mist truncate">{q.query_text}</span>
-                <span className="text-xs text-nx-mist">{q.execution_time_ms}ms</span>
+                <span className="text-xs text-nx-muted dark:text-nx-mist">{q.execution_time_ms}ms</span>
               </button>
             ))}
           </div>

@@ -508,7 +508,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
       <div className="rounded-xl border border-nx-border bg-white p-5 dark:border-nx-navy-border dark:bg-nx-navy">
         <div className="flex items-center justify-between border-b border-nx-border pb-3 dark:border-nx-navy-border">
           <h2 className="flex items-center gap-2 text-sm font-bold text-nx-navy dark:text-white">
-            <Sparkles className="h-4 w-4 text-nx-teal" /> مرحله ۲: متن الگو و جایگذاری متغیرها
+            <Sparkles className="h-4 w-4 text-nx-teal-ink dark:text-nx-teal" /> مرحله ۲: متن الگو و جایگذاری متغیرها
           </h2>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-slate-500 dark:text-nx-mist">کمپین مرتبط:</span>
@@ -570,7 +570,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
               <span>•</span>
               <span>
                 صفحات برآورد شده:{' '}
-                <strong className="text-nx-teal dark:text-emerald-400">{tplParts.toLocaleString('fa-IR')} صفحه</strong>
+                <strong className="text-nx-teal-ink dark:text-nx-teal dark:text-emerald-400">{tplParts.toLocaleString('fa-IR')} صفحه</strong>
               </span>
             </div>
             <span className="text-[11px] text-slate-400">

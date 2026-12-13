@@ -65,7 +65,7 @@ export default function SLAPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white dark:text-white flex items-center gap-3">
-            <Clock className="h-6 w-6 text-nx-warning-500" />
+            <Clock className="h-6 w-6 text-nx-warning-700" />
             قوانین SLA
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-200 mt-1">قوانین سطح خدمات — {filtered.length} قانون</p>
@@ -114,7 +114,7 @@ export default function SLAPage() {
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -137,12 +137,12 @@ export default function SLAPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">نام</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">اولویت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">زمان پاسخ</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">زمان حل</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">ساعات کاری</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">عملیات</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">نام</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">اولویت</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">زمان پاسخ</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">زمان حل</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">ساعات کاری</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">عملیات</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,7 +158,7 @@ export default function SLAPage() {
                       <td className="px-4 py-3 text-xs">{rule.resolution_time_hours} ساعت</td>
                       <td className="px-4 py-3 text-xs">{rule.working_hours_start}:00 - {rule.working_hours_end}:00</td>
                       <td className="px-4 py-3">
-                        <button onClick={(e) => { e.stopPropagation(); handleDelete(rule.id); }} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-500 disabled:opacity-40">
+                        <button aria-label="حذف قانون" onClick={(e) => { e.stopPropagation(); handleDelete(rule.id); }} disabled={busy} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 disabled:opacity-40">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </td>

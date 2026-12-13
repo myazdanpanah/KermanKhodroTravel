@@ -172,10 +172,10 @@ export default function TechniciansPage() {
                   <p className="text-xs text-slate-600 dark:text-slate-200 mt-0.5">{tech.employee_id}</p>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button
+                  <button aria-label="حذف تکنسین"
                     onClick={(e) => { e.stopPropagation(); handleDelete(tech.id); }}
                     disabled={busy}
-                    className="p-1.5 text-nx-mist hover:text-nx-danger-500 transition-colors disabled:opacity-40"
+                    className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 transition-colors disabled:opacity-40"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -198,7 +198,7 @@ export default function TechniciansPage() {
                   </div>
                 )}
                 <div className="flex items-center justify-between mt-2 pt-2 border-t border-nx-border dark:border-nx-navy-border">
-                  <span className="text-xs text-nx-mist">
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">
                     {tech.hourly_rate.toLocaleString('fa-IR')} ریال/ساعت
                   </span>
                   <div className="flex items-center gap-1">

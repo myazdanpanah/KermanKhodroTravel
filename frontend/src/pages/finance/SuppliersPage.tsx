@@ -80,10 +80,10 @@ export default function SuppliersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">تأمین‌کنندگان</h1>
-          <p className="text-nx-mist mt-1">{suppliers.length} تأمین‌کننده</p>
+          <p className="text-nx-muted dark:text-nx-mist mt-1">{suppliers.length} تأمین‌کننده</p>
         </div>
         <button onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
+          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-xl font-medium transition">
           <Plus className="w-4 h-4" />
           تأمین‌کننده جدید
         </button>
@@ -106,8 +106,8 @@ export default function SuppliersPage() {
       </div>
 
       {suppliers.length === 0 ? (
-        <div className="text-center py-16 text-nx-mist">
-          <Truck className="w-16 h-16 mx-auto mb-4 text-nx-mist" />
+        <div className="text-center py-16 text-nx-muted dark:text-nx-mist">
+          <Truck className="w-16 h-16 mx-auto mb-4 text-nx-muted dark:text-nx-mist" />
           <p className="text-lg">هنوز تأمین‌کننده‌ای ثبت نشده</p>
         </div>
       ) : (
@@ -116,24 +116,24 @@ export default function SuppliersPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-nx-navy-border">
-                  <th className="px-5 py-3 text-right text-nx-mist font-medium">نام</th>
-                  <th className="px-5 py-3 text-right text-nx-mist font-medium">کد ملی</th>
-                  <th className="px-5 py-3 text-right text-nx-mist font-medium">تلفن</th>
-                  <th className="px-5 py-3 text-right text-nx-mist font-medium">نوع خدمات</th>
-                  <th className="px-5 py-3 text-right text-nx-mist font-medium">مانده حساب</th>
-                  <th className="px-5 py-3 text-center text-nx-mist font-medium">عملیات</th>
+                  <th className="px-5 py-3 text-right text-nx-muted dark:text-nx-mist font-medium">نام</th>
+                  <th className="px-5 py-3 text-right text-nx-muted dark:text-nx-mist font-medium">کد ملی</th>
+                  <th className="px-5 py-3 text-right text-nx-muted dark:text-nx-mist font-medium">تلفن</th>
+                  <th className="px-5 py-3 text-right text-nx-muted dark:text-nx-mist font-medium">نوع خدمات</th>
+                  <th className="px-5 py-3 text-right text-nx-muted dark:text-nx-mist font-medium">مانده حساب</th>
+                  <th className="px-5 py-3 text-center text-nx-muted dark:text-nx-mist font-medium">عملیات</th>
                 </tr>
               </thead>
               <tbody>
                 {suppliers.map(s => (
                   <tr key={s.id} className="border-b border-nx-navy/50 hover:bg-nx-navy-elevated transition">
                     <td className="px-5 py-3 text-white font-medium">{s.name}</td>
-                    <td className="px-5 py-3 text-nx-mist font-mono">{s.national_id || '—'}</td>
-                    <td className="px-5 py-3 text-nx-mist">{s.phone || s.mobile || '—'}</td>
-                    <td className="px-5 py-3 text-nx-mist">{s.service_type || '—'}</td>
+                    <td className="px-5 py-3 text-nx-muted dark:text-nx-mist font-mono">{s.national_id || '—'}</td>
+                    <td className="px-5 py-3 text-nx-muted dark:text-nx-mist">{s.phone || s.mobile || '—'}</td>
+                    <td className="px-5 py-3 text-nx-muted dark:text-nx-mist">{s.service_type || '—'}</td>
                     <td className="px-5 py-3 text-nx-warning-400 font-bold">{formatIRR(s.balance)}</td>
                     <td className="px-5 py-3 text-center">
-                      <button onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-400 transition disabled:opacity-40">
+                      <button aria-label="حذف تأمین‌کننده" onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-400 transition disabled:opacity-40">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
@@ -163,45 +163,45 @@ export default function SuppliersPage() {
       >
         <div className="space-y-4">
               <div>
-                <label className="block text-sm text-nx-mist mb-1">نام *</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نام *</label>
                 <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">کد ملی / اقتصادی</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">کد ملی / اقتصادی</label>
                   <input type="text" value={form.national_id} onChange={e => setForm(f => ({ ...f, national_id: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">تلفن</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تلفن</label>
                   <input type="text" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">موبایل</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">موبایل</label>
                   <input type="text" value={form.mobile} onChange={e => setForm(f => ({ ...f, mobile: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">ایمیل</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">ایمیل</label>
                   <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-nx-mist mb-1">آدرس</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">آدرس</label>
                 <input type="text" value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
               </div>
               <div>
-                <label className="block text-sm text-nx-mist mb-1">نوع خدمات</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نوع خدمات</label>
                 <input type="text" value={form.service_type} onChange={e => setForm(f => ({ ...f, service_type: e.target.value }))}
                   placeholder="این تأمین‌کننده چه خدمتی به ما می‌دهد؟"
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-                <p className="mt-1 text-[11px] text-nx-mist">فعلاً دستی پر می‌شود؛ بعد از ساخت جدول خدمات، چندگانه می‌شود.</p>
+                <p className="mt-1 text-[11px] text-nx-muted dark:text-nx-mist">فعلاً دستی پر می‌شود؛ بعد از ساخت جدول خدمات، چندگانه می‌شود.</p>
               </div>
         </div>
       </Dialog>

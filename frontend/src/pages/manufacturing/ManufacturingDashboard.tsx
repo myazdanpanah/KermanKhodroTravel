@@ -5,6 +5,7 @@ import {
   ToolOutlined,
 } from '@ant-design/icons'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 export default function ManufacturingDashboard() {
   const [summary, setSummary] = useState({
@@ -24,13 +25,13 @@ export default function ManufacturingDashboard() {
 
       <Row gutter={16}>
         <Col span={6}>
-          <Card><Statistic title="دستورات فعال" value={summary.active_production_orders} prefix={<PlayCircleOutlined />} valueStyle={{ color: '#1890ff' }} /></Card>
+          <Card><Statistic title="دستورات فعال" value={summary.active_production_orders} prefix={<PlayCircleOutlined />} valueStyle={{ color: CHART_STATUS.info }} /></Card>
         </Col>
         <Col span={6}>
           <Card><Statistic title="در انتظار تأیید" value={summary.draft_production_orders} prefix={<AppstoreOutlined />} /></Card>
         </Col>
         <Col span={6}>
-          <Card><Statistic title="تکمیل شده" value={summary.completed_production_orders} prefix={<CheckCircleOutlined />} valueStyle={{ color: '#52c41a' }} /></Card>
+          <Card><Statistic title="تکمیل شده" value={summary.completed_production_orders} prefix={<CheckCircleOutlined />} valueStyle={{ color: CHART_STATUS.success }} /></Card>
         </Col>
         <Col span={6}>
           <Card><Statistic title="مراکز کار فعال" value={summary.active_work_centers} prefix={<ToolOutlined />} /></Card>
@@ -48,7 +49,7 @@ export default function ManufacturingDashboard() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between"><span>دستورات فعال:</span><span className="font-bold">{summary.active_production_orders}</span></div>
               <div className="flex justify-between"><span>دستورات در انتظار:</span><span className="font-bold">{summary.draft_production_orders}</span></div>
-              <div className="flex justify-between"><span>تکمیل شده:</span><span className="font-bold text-nx-teal">{summary.completed_production_orders}</span></div>
+              <div className="flex justify-between"><span>تکمیل شده:</span><span className="font-bold text-nx-teal-ink dark:text-nx-teal">{summary.completed_production_orders}</span></div>
             </div>
           </Card>
         </Col>

@@ -86,7 +86,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 const ACTION_COLORS: Record<string, string> = {
   dashboard_share: 'bg-nx-blue/10 text-nx-blue',
-  dashboard_create: 'bg-nx-teal/10 text-nx-teal',
+  dashboard_create: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal',
   dashboard_delete: 'bg-nx-danger-100 text-nx-danger-700',
   page_access_update: 'bg-nx-warning-100 text-nx-warning-700',
   filter_access_update: 'bg-nx-blue/10 text-nx-blue',
@@ -351,12 +351,12 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
     'bg-nx-mist/10 text-nx-navy',
     'bg-nx-blue/10 text-nx-blue',
     'bg-nx-blue/10 text-nx-blue',
-    'bg-nx-teal/10 text-nx-teal',
+    'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal',
     'bg-nx-warning-100 text-nx-warning-700',
     'bg-nx-danger-100 text-nx-danger-700',
     'bg-nx-blue/10 text-nx-blue',
     'bg-nx-blue/10 text-nx-blue',
-    'bg-nx-teal/10 text-nx-teal',
+    'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal',
     'bg-nx-blue/10 text-nx-blue',
   ]
 
@@ -499,7 +499,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                               <p className="text-sm font-medium text-nx-navy dark:text-white">
                                 {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}` : u.username}
                               </p>
-                              <p className="text-xs text-nx-mist">@{u.username}</p>
+                              <p className="text-xs text-nx-muted dark:text-nx-mist">@{u.username}</p>
                             </div>
                           </td>
                           <td className="px-6 py-4 text-sm text-nx-muted dark:text-nx-mist">{u.email}</td>
@@ -510,9 +510,9 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                             <div className="flex flex-wrap gap-1">
                               {u.company_name && <span className="px-1.5 py-0.5 bg-nx-blue/10 text-nx-blue rounded text-[10px]">{u.company_name}</span>}
                               {u.division_name && <span className="px-1.5 py-0.5 bg-nx-blue/10 text-nx-blue rounded text-[10px]">{u.division_name}</span>}
-                              {u.team_name && <span className="px-1.5 py-0.5 bg-nx-teal/10 text-nx-teal rounded text-[10px]">{u.team_name}</span>}
+                              {u.team_name && <span className="px-1.5 py-0.5 bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal rounded text-[10px]">{u.team_name}</span>}
                               {u.reports_to_name && <span className="px-1.5 py-0.5 bg-nx-warning-50 text-nx-warning-600 rounded text-[10px]">↑ {u.reports_to_name}</span>}
-                              {!u.company_name && !u.division_name && !u.team_name && <span className="text-xs text-nx-mist">-</span>}
+                              {!u.company_name && !u.division_name && !u.team_name && <span className="text-xs text-nx-muted dark:text-nx-mist">-</span>}
                             </div>
                           </td>
                           <td className="px-6 py-4">
@@ -564,7 +564,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                             <span className="font-medium">{log.target_type}</span>
                             {' '}«{log.target_name || log.target_id}»
                           </p>
-                          <p className="text-xs text-nx-mist">
+                          <p className="text-xs text-nx-muted dark:text-nx-mist">
                             توسط {log.user || 'سیستم'} · {new Date(log.created_at).toLocaleString('fa-IR')}
                           </p>
                         </div>
@@ -582,19 +582,19 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                       <div className="mt-3 pl-6 border-r-2 border-nx-blue/10 pr-3 space-y-2">
                         {Object.keys(log.old_value).length > 0 && (
                           <div>
-                            <span className="text-[10px] text-nx-mist uppercase tracking-wide">قبل:</span>
+                            <span className="text-[10px] text-nx-muted dark:text-nx-mist uppercase tracking-wide">قبل:</span>
                             <pre className="text-xs text-nx-danger-600 dark:text-nx-danger-400 bg-nx-danger-50 dark:bg-nx-danger-900/20 rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.old_value, null, 2)}</pre>
                           </div>
                         )}
                         {Object.keys(log.new_value).length > 0 && (
                           <div>
-                            <span className="text-[10px] text-nx-mist uppercase tracking-wide">بعد:</span>
-                            <pre className="text-xs text-nx-teal dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal/20 rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.new_value, null, 2)}</pre>
+                            <span className="text-[10px] text-nx-muted dark:text-nx-mist uppercase tracking-wide">بعد:</span>
+                            <pre className="text-xs text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal/20 rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.new_value, null, 2)}</pre>
                           </div>
                         )}
                         {Object.keys(log.details).length > 0 && (
                           <div>
-                            <span className="text-[10px] text-nx-mist uppercase tracking-wide">جزئیات:</span>
+                            <span className="text-[10px] text-nx-muted dark:text-nx-mist uppercase tracking-wide">جزئیات:</span>
                             <pre className="text-xs text-nx-muted dark:text-nx-mist bg-nx-cream/40 dark:bg-nx-navy-elevated rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.details, null, 2)}</pre>
                           </div>
                         )}
@@ -631,7 +631,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                       </div>
                       <div>
                         <p className="text-sm font-medium text-nx-navy dark:text-white">{r.label}</p>
-                        <p className="text-[10px] text-nx-mist">{r.value}</p>
+                        <p className="text-[10px] text-nx-muted dark:text-nx-mist">{r.value}</p>
                       </div>
                     </div>
                   ))}
@@ -642,8 +642,8 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                 <h3 className="text-xs font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wide mb-3">نقش‌های سفارشی</h3>
                 {customRoles.length === 0 ? (
                   <div className="text-center py-8">
-                    <Tag className="w-10 h-10 text-nx-mist mx-auto mb-2" />
-                    <p className="text-sm text-nx-mist">هنوز نقش سفارشی ایجاد نشده</p>
+                    <Tag className="w-10 h-10 text-nx-muted dark:text-nx-mist mx-auto mb-2" />
+                    <p className="text-sm text-nx-muted dark:text-nx-mist">هنوز نقش سفارشی ایجاد نشده</p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -663,7 +663,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                         </div>
                         <div className="flex-1">
                           <p className="text-sm font-medium text-nx-navy dark:text-white">{r.label}</p>
-                          <p className="text-[10px] text-nx-mist">{r.value}</p>
+                          <p className="text-[10px] text-nx-muted dark:text-nx-mist">{r.value}</p>
                         </div>
                         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition">
                           <Button variant="ghost" size="sm" icon={Pencil} onClick={() => { setEditingRole(r); setShowRoleModal(true) }} title="ویرایش نقش" aria-label="ویرایش نقش" />
@@ -707,7 +707,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                   placeholder="مثلاً: marketing, hr, it"
                   disabled={!!editingRole.id}
                 />
-                <p className="text-[10px] text-nx-mist mt-1">فقط حروف انگلیسی، عدد و خط زیر</p>
+                <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-1">فقط حروف انگلیسی، عدد و خط زیر</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام نمایشی (فارسی) *</label>
@@ -807,13 +807,13 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                           {selectedRole ? (
                             <>
                               <span className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-medium ${selectedRole.color}`}>{selectedRole.label}</span>
-                              <span className="text-[10px] text-nx-mist">({selectedRole.value})</span>
+                              <span className="text-[10px] text-nx-muted dark:text-nx-mist">({selectedRole.value})</span>
                             </>
                           ) : (
-                            <span className="text-nx-mist">انتخاب نقش...</span>
+                            <span className="text-nx-muted dark:text-nx-mist">انتخاب نقش...</span>
                           )}
                         </div>
-                        <ChevronDown className={`w-4 h-4 text-nx-mist transition-transform ${openRoleDropdown ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`w-4 h-4 text-nx-muted dark:text-nx-mist transition-transform ${openRoleDropdown ? 'rotate-180' : ''}`} />
                       </Button>
                       {openRoleDropdown && (
                         <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-muted rounded-xl shadow-xl z-50 p-3 max-h-60 overflow-y-auto">
@@ -943,7 +943,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                     </label>
                   ))}
                 </div>
-                <p className="mt-3 text-[10px] text-nx-mist">
+                <p className="mt-3 text-[10px] text-nx-muted dark:text-nx-mist">
                   نقش‌های مدیرعامل و ادمین همیشه به همهٔ بخش‌ها دسترسی دارند؛ این چک‌باکس‌ها برای بقیهٔ کاربران اعمال می‌شود.
                 </p>
               </div>

@@ -93,7 +93,7 @@ export default function PaymentDetailModal({
       onOpenChange={(next) => { if (!next) onClose() }}
       title={
         <span className="flex flex-col gap-0.5">
-          <span className="text-[10px] font-semibold text-nx-mist">رسید و سند پرداخت مالی</span>
+          <span className="text-[10px] font-semibold text-nx-muted dark:text-nx-mist">رسید و سند پرداخت مالی</span>
           <span className="text-base font-bold">{payment?.payer_name || 'سند تسویه مالی'}</span>
         </span>
       }

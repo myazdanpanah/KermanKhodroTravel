@@ -28,6 +28,9 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<'unlock' | 'change'>('unlock')
+  // A failing field turns red and shakes; the message sits under it.
+  const [errors, setErrors] = useState<{ password?: string; confirmPassword?: string }>({})
+  const [attempt, setAttempt] = useState(0)
   const { busy, runOnce } = useActionLock()
 
   if (!isOpen) return null
@@ -39,9 +42,12 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   const handleSessionUnlock = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!password.trim()) {
-      toast('لطفاً رمز قفل طراحی را وارد کنید', 'error')
+      setErrors({ password: 'رمز قفل طراحی را وارد کنید.' })
+      setAttempt((value) => value + 1)
+      toast('رمز قفل طراحی را وارد کنید', 'error')
       return
     }
+    setErrors({})
     setLoading(true)
     try {
       const res = await api.post(`/dashboards/${dashboardId}/design-lock/`, {
@@ -67,9 +73,12 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   // Handler: Global unlock
   const handleGlobalUnlock = async () => {
     if (!password.trim()) {
-      toast('لطفاً رمز قفل طراحی را وارد کنید', 'error')
+      setErrors({ password: 'رمز قفل طراحی را وارد کنید.' })
+      setAttempt((value) => value + 1)
+      toast('رمز قفل طراحی را وارد کنید', 'error')
       return
     }
+    setErrors({})
     setLoading(true)
     try {
       await api.post(`/dashboards/${dashboardId}/design-lock/`, {
@@ -111,12 +120,14 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   // Handler: Set or change password and lock
   const handleSetLock = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!password.trim()) {
-      toast('لطفاً رمز قفل طراحی را وارد کنید', 'error')
-      return
-    }
-    if (password !== confirmPassword) {
-      toast('رمز عبور و تکرار آن یکسان نیستند', 'error')
+    const next: typeof errors = {}
+    if (!password.trim()) next.password = 'رمز جدید را وارد کنید.'
+    if (!confirmPassword.trim()) next.confirmPassword = 'تکرار رمز را وارد کنید.'
+    else if (password !== confirmPassword) next.confirmPassword = 'رمز عبور و تکرار آن یکسان نیستند.'
+    setErrors(next)
+    setAttempt((value) => value + 1)
+    if (next.password || next.confirmPassword) {
+      toast(next.password || next.confirmPassword || '', 'error')
       return
     }
     setLoading(true)
@@ -174,12 +185,15 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
     })
 
   const passwordField = (
-    <Field label="رمز قفل طراحی" required>
+    <Field label="رمز قفل طراحی" required error={errors.password} shakeKey={attempt}>
       <div className="relative">
         <input
           type={showPassword ? 'text' : 'password'}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }))
+          }}
           placeholder="رمز قفل را وارد کنید…"
           className={inputClass}
           autoFocus
@@ -311,11 +325,14 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
                 className={inputClass}
               />
             </Field>
-            <Field label="تکرار رمز جدید" required>
+            <Field label="تکرار رمز جدید" required error={errors.confirmPassword} shakeKey={attempt}>
               <input
                 type="password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value)
+                  if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: undefined }))
+                }}
                 placeholder="تکرار رمز جدید…"
                 className={inputClass}
               />
@@ -332,11 +349,14 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
               </p>
             </Surface>
             {passwordField}
-            <Field label="تکرار رمز عبور" required>
+            <Field label="تکرار رمز عبور" required error={errors.confirmPassword} shakeKey={attempt}>
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value)
+                  if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: undefined }))
+                }}
                 placeholder="تکرار رمز…"
                 className={inputClass}
               />

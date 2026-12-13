@@ -105,9 +105,9 @@ export default function SheetsSyncPage() {
   }
 
   const statusIcon = (status: string) => {
-    if (status === 'success') return <CheckCircle className="w-4 h-4 text-nx-teal" />
-    if (status === 'error') return <XCircle className="w-4 h-4 text-nx-danger-500" />
-    return <Pause className="w-4 h-4 text-nx-mist" />
+    if (status === 'success') return <CheckCircle className="w-4 h-4 text-nx-teal-ink dark:text-nx-teal" />
+    if (status === 'error') return <XCircle className="w-4 h-4 text-nx-danger-600" />
+    return <Pause className="w-4 h-4 text-nx-muted dark:text-nx-mist" />
   }
 
   return (
@@ -115,7 +115,7 @@ export default function SheetsSyncPage() {
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link to="/db-manager" className="p-2 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist transition">
+            <Link to="/db-manager" className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist transition">
               <ArrowRight className="w-5 h-5" />
             </Link>
             <h1 className="text-lg font-bold text-nx-navy dark:text-slate-100">همگام‌سازی Google Sheets</h1>
@@ -169,10 +169,10 @@ export default function SheetsSyncPage() {
         )}
 
         {loading ? (
-          <div className="text-center py-16"><Spinner size="md" className="mx-auto text-nx-mist" aria-label="در حال بارگذاری" /></div>
+          <div className="text-center py-16"><Spinner size="md" className="mx-auto text-nx-muted dark:text-nx-mist" aria-label="در حال بارگذاری" /></div>
         ) : syncs.length === 0 ? (
           <div className="text-center py-16">
-            <Clock className="w-16 h-16 text-nx-mist dark:text-nx-muted mx-auto mb-4" />
+            <Clock className="w-16 h-16 text-nx-muted dark:text-nx-mist dark:text-nx-muted mx-auto mb-4" />
             <p className="text-nx-muted dark:text-nx-mist">همگام‌سازی وجود ندارد</p>
           </div>
         ) : (
@@ -192,7 +192,7 @@ export default function SheetsSyncPage() {
                       اجرای دستی
                     </button>
                     <button onClick={() => startEdit(s)} className="text-xs text-nx-blue hover:underline">ویرایش</button>
-                    <button onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40">
+                    <button aria-label="حذف همگام‌سازی" onClick={() => handleDelete(s.id)} disabled={busy} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -205,12 +205,12 @@ export default function SheetsSyncPage() {
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {s.schedule}</span>
                 </div>
                 {s.last_sync_at && (
-                  <div className="text-[10px] text-nx-mist dark:text-nx-muted mt-2">
+                  <div className="text-[10px] text-nx-muted dark:text-nx-mist dark:text-nx-muted mt-2">
                     آخرین اجرا: {new Date(s.last_sync_at).toLocaleString('fa-IR')}
                   </div>
                 )}
                 {s.last_error && (
-                  <div className="text-[10px] text-nx-danger-500 dark:text-nx-danger-400 mt-1 font-mono">{s.last_error}</div>
+                  <div className="text-[10px] text-nx-danger-600 dark:text-nx-danger-400 mt-1 font-mono">{s.last_error}</div>
                 )}
               </div>
             ))}

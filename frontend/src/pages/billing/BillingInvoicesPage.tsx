@@ -277,7 +277,7 @@ export default function BillingInvoicesPage() {
                 <td className={`${TD} text-nx-muted dark:text-nx-mist`}>
                   <div>{row.issue_date_jalali}</div>
                   {row.period_range && (
-                    <div className="text-[10px] font-normal text-nx-mist dark:text-nx-mist/60">
+                    <div className="text-[10px] font-normal text-nx-muted dark:text-nx-mist/60">
                       {row.period_range}
                     </div>
                   )}

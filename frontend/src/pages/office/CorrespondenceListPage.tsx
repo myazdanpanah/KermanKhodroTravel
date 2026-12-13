@@ -20,7 +20,7 @@ import HotelReservationForm, {
   formatHotelReservationBody,
 } from './HotelReservationForm';
 import CounterpartyOrgInput from './CounterpartyOrgInput';
-import { Select, Button, Dialog, FilterBar, FilterTabs, SearchInput, ComboBox, TagPicker, inputClass, Spinner } from '../../components/ui'
+import { Select, Button, Dialog, EmptyState, ErrorState, FilterBar, FilterTabs, ListSkeleton, SearchInput, ComboBox, TagPicker, inputClass, Spinner } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -81,6 +81,7 @@ export default function CorrespondenceListPage({
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [letters, setLetters] = useState<Letter[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedOrg, setSelectedOrg] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
@@ -120,6 +121,7 @@ export default function CorrespondenceListPage({
 
   const load = async (nextBucket = bucket, nextOrg = selectedOrg) => {
     setLoading(true);
+    setLoadError(false);
     try {
       const [list, summary] = await Promise.all([
         officeApi.getWorkbenchList(nextBucket, nextOrg || undefined),
@@ -128,6 +130,7 @@ export default function CorrespondenceListPage({
       setLetters(list.data.data);
       setCounts(summary.data.data.buckets);
     } catch {
+      setLoadError(true);
       toast('خطا در دریافت نامه‌ها', 'error');
     } finally {
       setLoading(false);
@@ -143,13 +146,17 @@ export default function CorrespondenceListPage({
     if (mode === 'circular' || mode === 'operational_doc') {
       const timer = window.setTimeout(() => {
         setLoading(true);
+        setLoadError(false);
         const query: Record<string, string> = { type: mode };
         if (term) query.q = term;
         if (selectedTag) query.tag = selectedTag;
         if (selectedOrg) query.organization = selectedOrg;
         officeApi.getLetters(query)
           .then((res) => setLetters(res.data.data))
-          .catch(() => toast('خطا در دریافت لیست', 'error'))
+          .catch(() => {
+            setLoadError(true);
+            toast('خطا در دریافت لیست', 'error');
+          })
           .finally(() => setLoading(false));
       }, term ? 250 : 0);
       return () => window.clearTimeout(timer);
@@ -161,6 +168,7 @@ export default function CorrespondenceListPage({
     }
     const timer = window.setTimeout(() => {
       setLoading(true);
+      setLoadError(false);
       const query: Record<string, string> = {};
       if (term) query.q = term;
       if (selectedTag) query.tag = selectedTag;
@@ -168,7 +176,10 @@ export default function CorrespondenceListPage({
       if (bucket === 'archived') query.archived = 'true';
       officeApi.getLetters(query)
         .then((res) => setLetters(res.data.data))
-        .catch(() => toast('خطا در جستجوی نامه‌ها', 'error'))
+        .catch(() => {
+          setLoadError(true);
+          toast('خطا در جستجوی نامه‌ها', 'error');
+        })
         .finally(() => setLoading(false));
     }, 300);
     return () => window.clearTimeout(timer);
@@ -345,7 +356,7 @@ export default function CorrespondenceListPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-nx-navy dark:text-white">{pageTitle}</h1>
-          <p className="mt-1 text-sm text-nx-mist">{pageSubtitle}</p>
+          <p className="mt-1 text-sm text-nx-muted dark:text-nx-mist">{pageSubtitle}</p>
         </div>
         {canCreate && (
           <Button icon={Plus} onClick={() => setShowForm(true)}>{createButtonLabel}</Button>
@@ -433,9 +444,25 @@ export default function CorrespondenceListPage({
         </FilterBar>
 
         {loading ? (
-          <p className="p-6 text-sm text-nx-mist">در حال بارگذاری…</p>
+          <ListSkeleton rows={5} />
+        ) : loadError ? (
+          <ErrorState
+            title="فهرست نامه‌ها بارگذاری نشد"
+            description="ارتباط با سرور برقرار نشد. یک بار دیگر تلاش کنید."
+            onRetry={() => void load()}
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : filtered.length === 0 ? (
-          <p className="p-6 text-sm text-nx-mist">نامه‌ای در این بخش نیست.</p>
+          <EmptyState
+            icon={Inbox}
+            title={search.trim() ? 'نامه‌ای با این جستجو پیدا نشد' : 'نامه‌ای در این بخش نیست'}
+            description={
+              search.trim()
+                ? 'واژهٔ جستجو را کوتاه‌تر کنید یا بخش دیگری را انتخاب کنید.'
+                : 'نامهٔ جدید را ثبت کنید یا بخش دیگری از کارتابل را باز کنید.'
+            }
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : (
           <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
             {filtered.map((letter) => (
@@ -445,7 +472,7 @@ export default function CorrespondenceListPage({
                   onClick={() => navigate(`/erp/office/correspondence/${letter.id}`)}
                   className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-right hover:bg-nx-blue/5"
                 >
-                  <span className="nx-number rounded bg-black/5 px-2 py-1 text-[11px] text-nx-mist dark:bg-white/10">
+                  <span className="nx-number rounded bg-black/5 px-2 py-1 text-[11px] text-nx-muted dark:bg-white/10">
                     {letter.registration_number || 'پیش‌نویس'}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-nx-navy dark:text-white">
@@ -474,12 +501,12 @@ export default function CorrespondenceListPage({
                       ))}
                     </div>
                   )}
-                  <span className="text-xs text-nx-mist">{TYPE_LABEL[letter.correspondence_type]}</span>
-                  <span className={`text-xs ${letter.priority === 'urgent' || letter.priority === 'high' ? 'text-nx-danger' : 'text-nx-mist'}`}>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{TYPE_LABEL[letter.correspondence_type]}</span>
+                  <span className={`text-xs ${letter.priority === 'urgent' || letter.priority === 'high' ? 'text-nx-danger' : 'text-nx-muted dark:text-nx-mist'}`}>
                     {PRIORITY_LABEL[letter.priority]}
                   </span>
-                  <span className="text-xs text-nx-mist">{STATUS_LABEL[letter.current_status]}</span>
-                  <span className="text-xs text-nx-mist">{formatJalali(letter.created_at) || '—'}</span>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{STATUS_LABEL[letter.current_status]}</span>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">{formatJalali(letter.created_at) || '—'}</span>
                 </Button>
               </li>
             ))}
@@ -506,19 +533,19 @@ export default function CorrespondenceListPage({
         }
       >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="sm:col-span-2 text-xs text-nx-mist">
+              <label className="sm:col-span-2 text-xs text-nx-muted dark:text-nx-mist">
                 موضوع *
                 <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}
                   className={`mt-1 ${inputClass}`} />
               </label>
-              <label className="text-xs text-nx-mist">
+              <label className="text-xs text-nx-muted dark:text-nx-mist">
                 نوع نامه
                 <Select value={form.correspondence_type} onChange={(e) => setForm({ ...form, correspondence_type: e.target.value })}
                   className="mt-1">
                   {meta?.types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </Select>
               </label>
-              <label className="text-xs text-nx-mist">
+              <label className="text-xs text-nx-muted dark:text-nx-mist">
                 دبیرخانه
                 <Select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
                   className="mt-1">
@@ -526,25 +553,25 @@ export default function CorrespondenceListPage({
                   {meta?.secretariats.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
                 </Select>
               </label>
-              <label className="text-xs text-nx-mist">
+              <label className="text-xs text-nx-muted dark:text-nx-mist">
                 اولویت
                 <Select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}
                   className="mt-1">
                   {meta?.priorities.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                 </Select>
               </label>
-              <label className="text-xs text-nx-mist">
+              <label className="text-xs text-nx-muted dark:text-nx-mist">
                 محرمانگی
                 <Select value={form.confidentiality} onChange={(e) => setForm({ ...form, confidentiality: e.target.value })}
                   className="mt-1">
                   {meta?.confidentialities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </Select>
               </label>
-              <div className="text-xs text-nx-mist">
+              <div className="text-xs text-nx-muted dark:text-nx-mist">
                 <JalaliDateInput label="تاریخ نامه (شمسی)" value={form.letter_date}
                   onChange={(iso) => setForm({ ...form, letter_date: iso })} />
               </div>
-              <div className="text-xs text-nx-mist">
+              <div className="text-xs text-nx-muted dark:text-nx-mist">
                 <JalaliDateInput label="مهلت اقدام" value={form.due_at}
                   onChange={(iso) => setForm({ ...form, due_at: iso })} />
               </div>
@@ -572,7 +599,7 @@ export default function CorrespondenceListPage({
                   />
                 </div>
               )}
-              <div className="sm:col-span-2 text-xs text-nx-mist">
+              <div className="sm:col-span-2 text-xs text-nx-muted dark:text-nx-mist">
                 <span className="block mb-1">
                   {mode === 'circular' ? 'برچسب / دسته‌بندی بخش‌نامه' : 'برچسب‌ها (برای جستجو و دسته‌بندی)'}
                 </span>
@@ -591,7 +618,7 @@ export default function CorrespondenceListPage({
                   <Button variant="ghost" size="sm" icon={Plus} onClick={addRecipient}>افزودن گیرنده</Button>
                 </div>
                 {recipients.length === 0 ? (
-                  <p className="text-[11px] text-nx-mist">در صورت نیاز، یک یا چند کاربر را با نقش گیرنده اصلی، نیازمند اقدام یا رونوشت اضافه کنید.</p>
+                  <p className="text-[11px] text-nx-muted dark:text-nx-mist">در صورت نیاز، یک یا چند کاربر را با نقش گیرنده اصلی، نیازمند اقدام یا رونوشت اضافه کنید.</p>
                 ) : (
                   <ul className="space-y-2">
                     {recipients.map((row, index) => (
@@ -620,7 +647,7 @@ export default function CorrespondenceListPage({
                 )}
               </div>
               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-nx-border pb-2 dark:border-nx-navy-border">
-                <span className="text-xs font-medium text-nx-mist">قالب‌های آماده نامه اداری:</span>
+                <span className="text-xs font-medium text-nx-muted dark:text-nx-mist">قالب‌های آماده نامه اداری:</span>
                 <div className="flex flex-wrap items-center gap-2">
                   {meta?.capabilities?.can_use_hotel_reservation_form && (
                     <Button
@@ -689,7 +716,7 @@ export default function CorrespondenceListPage({
                   />
                 </div>
               ) : (
-                <div className="sm:col-span-2 text-xs text-nx-mist">
+                <div className="sm:col-span-2 text-xs text-nx-muted dark:text-nx-mist">
                   <div className="mb-1.5 flex items-center justify-between">
                     <span>متن نامه</span>
                     <Button
@@ -727,7 +754,7 @@ export default function CorrespondenceListPage({
                     e.target.value = '';
                   }} />
                 {uploads.length === 0 ? (
-                  <p className="text-[11px] text-nx-mist">
+                  <p className="text-[11px] text-nx-muted dark:text-nx-mist">
                     حداکثر ۱۰ مگابایت برای هر فایل؛ PDF، JPG/PNG، DOCX، XLSX یا ZIP. فایل‌ها بلافاصله پس از انتخاب نمایش داده می‌شوند و هنگام ذخیره با درصد بارگذاری تأیید می‌شوند.
                   </p>
                 ) : (
@@ -738,15 +765,15 @@ export default function CorrespondenceListPage({
                           {row.previewUrl ? (
                             <img src={row.previewUrl} alt={row.file.name} className="h-9 w-9 rounded object-cover" />
                           ) : (
-                            <span className="grid h-9 w-9 place-items-center rounded bg-black/5 text-nx-mist dark:bg-white/10">
+                            <span className="grid h-9 w-9 place-items-center rounded bg-black/5 text-nx-muted dark:bg-white/10">
                               <FileText className="h-4 w-4" />
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[11px] font-medium text-nx-navy dark:text-white">{row.file.name}</p>
-                            <p className="text-[10px] text-nx-mist">{formatSize(row.file.size)}</p>
+                            <p className="text-[10px] text-nx-muted dark:text-nx-mist">{formatSize(row.file.size)}</p>
                           </div>
-                          {row.status === 'done' && <CheckCircle2 className="h-4 w-4 shrink-0 text-nx-teal" />}
+                          {row.status === 'done' && <CheckCircle2 className="h-4 w-4 shrink-0 text-nx-teal-ink dark:text-nx-teal" />}
                           {row.status === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-nx-danger" />}
                           {row.status === 'uploading' && <Spinner size="sm" className="shrink-0 text-nx-blue" aria-label="در حال بارگذاری" />}
                           {row.status !== 'uploading' && (
@@ -762,7 +789,7 @@ export default function CorrespondenceListPage({
                             />
                           </div>
                         )}
-                        {row.status === 'done' && <p className="mt-1 text-[10px] text-nx-teal">بارگذاری انجام شد</p>}
+                        {row.status === 'done' && <p className="mt-1 text-[10px] text-nx-teal-ink dark:text-nx-teal">بارگذاری انجام شد</p>}
                         {row.error && <p className="mt-1 text-[10px] text-nx-danger">{row.error}</p>}
                       </li>
                     ))}

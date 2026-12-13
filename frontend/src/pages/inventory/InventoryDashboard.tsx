@@ -47,7 +47,7 @@ export default function InventoryDashboard() {
 
   const kpis = [
     { label: 'انبارها', value: summary?.total_warehouses ?? 0, icon: Warehouse, color: 'text-nx-blue', bg: 'bg-nx-blue/10' },
-    { label: 'محصولات', value: summary?.total_products ?? 0, icon: Package, color: 'text-nx-teal', bg: 'bg-nx-teal/10' },
+    { label: 'محصولات', value: summary?.total_products ?? 0, icon: Package, color: 'text-nx-teal-ink dark:text-nx-teal', bg: 'bg-nx-teal/10' },
     { label: 'ارزش موجودی', value: `${((summary?.total_inventory_value ?? 0) / 1_000_000).toFixed(1)}M`, icon: TrendingDown, color: 'text-nx-blue', bg: 'bg-nx-blue/10' },
     { label: 'کمبود موجودی', value: summary?.low_stock_items ?? 0, icon: AlertTriangle, color: 'text-nx-danger-400', bg: 'bg-nx-danger-500/10' },
     { label: 'رزروهای فعال', value: summary?.pending_reservations ?? 0, icon: ShoppingCart, color: 'text-nx-warning-400', bg: 'bg-nx-warning-500/10' },
@@ -58,7 +58,7 @@ export default function InventoryDashboard() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-white">داشبورد انبار</h1>
-        <p className="text-nx-mist text-sm mt-1">مدیریت موجودی و حرکات انبار</p>
+        <p className="text-nx-muted dark:text-nx-mist text-sm mt-1">مدیریت موجودی و حرکات انبار</p>
       </div>
 
       {/* KPI Cards */}
@@ -71,7 +71,7 @@ export default function InventoryDashboard() {
               </div>
             </div>
             <div className="text-2xl font-bold text-white">{kpi.value}</div>
-            <div className="text-xs text-nx-mist mt-1">{kpi.label}</div>
+            <div className="text-xs text-nx-muted dark:text-nx-mist mt-1">{kpi.label}</div>
           </div>
         ))}
       </div>
@@ -85,7 +85,7 @@ export default function InventoryDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-nx-navy-border text-nx-mist">
+              <tr className="border-b border-nx-navy-border text-nx-muted dark:text-nx-mist">
                 <th className="text-right px-4 py-3 font-medium">محصول</th>
                 <th className="text-right px-4 py-3 font-medium">کد</th>
                 <th className="text-right px-4 py-3 font-medium">انبار</th>
@@ -99,7 +99,7 @@ export default function InventoryDashboard() {
             <tbody>
               {stock.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-8 text-nx-mist">
+                  <td colSpan={8} className="text-center py-8 text-nx-muted dark:text-nx-mist">
                     موجودی یافت نشد
                   </td>
                 </tr>
@@ -107,12 +107,12 @@ export default function InventoryDashboard() {
                 stock.map((item, idx) => (
                   <tr key={idx} className="border-b border-nx-navy/50 hover:bg-nx-navy-elevated transition">
                     <td className="px-4 py-3 text-white font-medium">{item.product_name}</td>
-                    <td className="px-4 py-3 text-nx-mist">{item.product_code}</td>
-                    <td className="px-4 py-3 text-nx-mist">{item.warehouse}</td>
+                    <td className="px-4 py-3 text-nx-muted dark:text-nx-mist">{item.product_code}</td>
+                    <td className="px-4 py-3 text-nx-muted dark:text-nx-mist">{item.warehouse}</td>
                     <td className="px-4 py-3 text-left text-white">{item.quantity_on_hand.toLocaleString()}</td>
                     <td className="px-4 py-3 text-left text-nx-warning-400">{item.quantity_reserved.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-left text-nx-teal">{item.quantity_available.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-left text-nx-mist">{item.unit_cost.toLocaleString()} ریال</td>
+                    <td className="px-4 py-3 text-left text-nx-teal-ink dark:text-nx-teal">{item.quantity_available.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-left text-nx-muted dark:text-nx-mist">{item.unit_cost.toLocaleString()} ریال</td>
                     <td className="px-4 py-3 text-left text-white font-medium">{item.total_value.toLocaleString()} ریال</td>
                   </tr>
                 ))

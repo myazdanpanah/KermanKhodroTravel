@@ -598,7 +598,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
 
   if (loading || !design || !payload) {
     return (
-      <div className="flex flex-col items-center gap-3 p-12 text-center text-nx-mist">
+      <div className="flex flex-col items-center gap-3 p-12 text-center text-nx-muted dark:text-nx-mist">
         <Progress className="w-64 max-w-full" aria-label="در حال بارگذاری گزارش‌ساز" />
         در حال بارگذاری گزارش‌ساز…
       </div>
@@ -719,7 +719,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               <Ungroup className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" /> ساختار
             </span>
             <div className="relative group">
-              <button type="button" className="rounded-md p-1 text-nx-muted dark:text-nx-mist hover:bg-nx-cream/70 dark:hover:bg-nx-navy hover:text-nx-navy dark:hover:text-white">
+              <button aria-label="افزودن عنصر به طرح" type="button" className="rounded-md p-1 text-nx-muted dark:text-nx-mist hover:bg-nx-cream/70 dark:hover:bg-nx-navy hover:text-nx-navy dark:hover:text-white">
                 <Plus className="w-4 h-4" />
               </button>
               <div className="invisible absolute left-0 top-full z-20 w-36 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated p-1 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100">
@@ -748,7 +748,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   <ArrowDown className="w-3 h-3" />
                   {zone === 'header' ? 'سربرگ صفحه' : zone === 'body' ? 'بدنه' : 'پابرگ'}
                 </div>
-                {groups[zone].length === 0 && <p className="px-2 pb-1 text-[10px] text-nx-mist dark:text-nx-mist/40">خالی</p>}
+                {groups[zone].length === 0 && <p className="px-2 pb-1 text-[10px] text-nx-muted dark:text-nx-mist/40">خالی</p>}
                 {groups[zone].map((element) => {
                   const Icon = TYPE_ICONS[element.type]
                   return (
@@ -790,11 +790,11 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
               صفحه {page.w}×{page.h} میلی‌متر · {design.page_orientation === 'landscape' ? 'افقی' : 'عمودی'}
             </span>
             <div className="flex items-center gap-1">
-              <button type="button" className={BTN} onClick={() => setZoom((value) => Math.max(1.2, Math.round((value - 0.2) * 10) / 10))}>
+              <button aria-label="کوچک‌کردن نمای طرح" type="button" className={BTN} onClick={() => setZoom((value) => Math.max(1.2, Math.round((value - 0.2) * 10) / 10))}>
                 <Minus className="w-3 h-3" />
               </button>
               <span className="w-10 text-center">{Math.round((zoom / 2.2) * 100)}٪</span>
-              <button type="button" className={BTN} onClick={() => setZoom((value) => Math.min(3.4, Math.round((value + 0.2) * 10) / 10))}>
+              <button aria-label="بزرگ‌کردن نمای طرح" type="button" className={BTN} onClick={() => setZoom((value) => Math.min(3.4, Math.round((value + 0.2) * 10) / 10))}>
                 <Plus className="w-3 h-3" />
               </button>
             </div>
@@ -1255,7 +1255,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   </div>
                   <div className="flex items-center gap-1">
                     {([['right', AlignRight], ['center', AlignCenter], ['left', AlignLeft]] as const).map(([align, Icon]) => (
-                      <button
+                      <button aria-label="تنظیم ترازبندی متن"
                         key={align}
                         type="button"
                         onClick={() => updateElement(selected.id, { align })}
@@ -1437,7 +1437,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       <input type="number" min={6} max={20} className={inputClass} value={selected.size || 9} onChange={(event) => updateElement(selected.id, { size: Number(event.target.value) || 9 })} />
                     </div>
                   </div>
-                  <label className="flex items-center gap-1.5 text-[11px] text-nx-mist">
+                  <label className="flex items-center gap-1.5 text-[11px] text-nx-muted dark:text-nx-mist">
                     <Checkbox checked={selected.border !== false} onCheckedChange={(value) => updateElement(selected.id, { border: value })} /> حاشیه برچسب‌ها
                   </label>
                 </>
@@ -1476,7 +1476,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                 </p>
               )}
 
-              <label className="flex items-center gap-1.5 text-[11px] text-nx-mist">
+              <label className="flex items-center gap-1.5 text-[11px] text-nx-muted dark:text-nx-mist">
                 <Checkbox checked={selected.show} onCheckedChange={(value) => updateElement(selected.id, { show: value })} /> نمایش در PDF
               </label>
             </div>

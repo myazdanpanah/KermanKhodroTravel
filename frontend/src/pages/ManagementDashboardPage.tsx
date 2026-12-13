@@ -11,6 +11,7 @@ import PayerStatementModal from './billing/PayerStatementModal';
 import { useToast } from '../components/Toast';
 import { useThemeStore } from '../store/themeStore';
 import { Spinner } from '../components/ui';
+import { CHART_INK, CHART_SERIES } from '../lib/chartTokens';
 import {
   Wallet, AlertCircle, ReceiptText, Users, FileSignature, Target, Building2, UserRound,
   PieChart as PieIcon, Calendar
@@ -43,8 +44,8 @@ interface Summary {
   db_status?: DBStatus;
 }
 
-const PALETTE = ['#24C6B2', '#3678F6', '#F59E0B', '#8B5CF6', '#EF4444', '#0EA5E9'];
-const DEBTOR_PALETTE = ['#EF4444', '#F97316', '#F59E0B', '#3678F6', '#8B5CF6', '#24C6B2', '#EC4899', '#0EA5E9', '#14B8A6', '#64748B'];
+const PALETTE = [CHART_SERIES.teal, CHART_SERIES.blue, CHART_SERIES.amber, CHART_SERIES.violet, CHART_SERIES.red, CHART_SERIES.sky];
+const DEBTOR_PALETTE = [CHART_SERIES.red, CHART_SERIES.orange, CHART_SERIES.amber, CHART_SERIES.blue, CHART_SERIES.violet, CHART_SERIES.teal, CHART_SERIES.pink, CHART_SERIES.sky, CHART_SERIES.tealDark, CHART_INK.light.muted];
 
 export default function ManagementDashboardPage() {
   const { toast } = useToast();
@@ -86,9 +87,9 @@ export default function ManagementDashboardPage() {
   useEffect(() => {
     if (!barRef.current || !data?.monthly?.length) return;
     const dark = isDark;
-    const axis = dark ? '#94A3B8' : '#64748B';
+    const axis = dark ? CHART_INK.dark.faint : CHART_INK.light.muted;
     const split = dark ? 'rgba(148,163,184,0.15)' : 'rgba(100,116,139,0.15)';
-    const text = dark ? '#E2E8F0' : '#1E293B';
+    const text = dark ? CHART_INK.dark.label : CHART_INK.light.text;
 
     const bar = echarts.getInstanceByDom(barRef.current) || echarts.init(barRef.current);
     bar.setOption({
@@ -112,8 +113,8 @@ export default function ManagementDashboardPage() {
         splitLine: { lineStyle: { color: split } },
       },
       series: [
-        { name: 'صورت‌حساب صادره', type: 'bar', data: data.monthly.map((row) => row.invoiced), itemStyle: { color: '#3678F6', borderRadius: [6, 6, 0, 0] }, barMaxWidth: 28 },
-        { name: 'وصول‌شده', type: 'bar', data: data.monthly.map((row) => row.paid), itemStyle: { color: '#24C6B2', borderRadius: [6, 6, 0, 0] }, barMaxWidth: 28 },
+        { name: 'صورت‌حساب صادره', type: 'bar', data: data.monthly.map((row) => row.invoiced), itemStyle: { color: CHART_SERIES.blue, borderRadius: [6, 6, 0, 0] }, barMaxWidth: 28 },
+        { name: 'وصول‌شده', type: 'bar', data: data.monthly.map((row) => row.paid), itemStyle: { color: CHART_SERIES.teal, borderRadius: [6, 6, 0, 0] }, barMaxWidth: 28 },
       ],
     });
 
@@ -133,7 +134,7 @@ export default function ManagementDashboardPage() {
   useEffect(() => {
     if (!pieRef.current || mixData.length === 0) return;
     const dark = isDark;
-    const text = dark ? '#E2E8F0' : '#1E293B';
+    const text = dark ? CHART_INK.dark.label : CHART_INK.light.text;
 
     const pie = echarts.getInstanceByDom(pieRef.current) || echarts.init(pieRef.current);
     pie.setOption({
@@ -149,7 +150,7 @@ export default function ManagementDashboardPage() {
         type: 'pie',
         radius: ['46%', '72%'],
         center: ['50%', '44%'],
-        itemStyle: { borderColor: dark ? '#0F1B2E' : '#FFFFFF', borderWidth: 2 },
+        itemStyle: { borderColor: dark ? CHART_INK.dark.surface : CHART_INK.light.surface, borderWidth: 2 },
         label: {
           color: text,
           fontFamily: 'Vazirmatn',
@@ -171,7 +172,7 @@ export default function ManagementDashboardPage() {
   useEffect(() => {
     if (!payerPieRef.current || !data?.top_payers?.length) return;
     const dark = isDark;
-    const text = dark ? '#E2E8F0' : '#1E293B';
+    const text = dark ? CHART_INK.dark.label : CHART_INK.light.text;
 
     const payerPie = echarts.getInstanceByDom(payerPieRef.current) || echarts.init(payerPieRef.current);
     payerPie.setOption({
@@ -203,7 +204,7 @@ export default function ManagementDashboardPage() {
           padAngle: 3,
           itemStyle: {
             borderRadius: 8,
-            borderColor: dark ? '#0F1B2E' : '#FFFFFF',
+            borderColor: dark ? CHART_INK.dark.surface : CHART_INK.light.surface,
             borderWidth: 2,
           },
           label: {
@@ -262,7 +263,7 @@ export default function ManagementDashboardPage() {
     { label: 'وصول‌شده', value: k.paid, money: true, icon: Wallet, tone: 'text-emerald-500 bg-emerald-500/10' },
     { label: 'مطالبات باز', value: k.outstanding, money: true, icon: AlertCircle, tone: 'text-rose-500 bg-rose-500/10' },
     { label: 'صورت‌حساب صادره', value: k.invoiced, money: true, icon: ReceiptText, tone: 'text-nx-blue bg-nx-blue/10' },
-    { label: 'شرکت‌های طرف حساب', value: k.payers, icon: Building2, tone: 'text-nx-teal bg-nx-teal/10' },
+    { label: 'شرکت‌های طرف حساب', value: k.payers, icon: Building2, tone: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
     { label: 'قراردادها', value: k.contracts ?? 0, icon: FileSignature, tone: 'text-violet-500 bg-violet-500/10' },
     { label: 'فرصت‌های فروش', value: k.opportunities ?? 0, icon: Target, tone: 'text-amber-500 bg-amber-500/10' },
     { label: 'نامه‌ها', value: k.letters ?? 0, icon: Users, tone: 'text-sky-500 bg-sky-500/10' },

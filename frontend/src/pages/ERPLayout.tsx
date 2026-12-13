@@ -256,7 +256,7 @@ export default function ERPLayout() {
                     }}
                     onClick={() => toggleSection(section.id)}
                     className={`cursor-pointer select-none uppercase tracking-wider ${
-                      hasActive ? 'text-nx-teal dark:text-nx-blue' : ''
+                      hasActive ? 'text-nx-teal-ink dark:text-nx-teal dark:text-nx-blue' : ''
                     }`}
                   >
                     <span className="flex-1">{section.label}</span>

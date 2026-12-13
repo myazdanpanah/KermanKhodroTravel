@@ -290,7 +290,7 @@ export default function TableEditorPage() {
           <div className="flex items-center gap-3">
             <Link
               to="/db-manager"
-              className="p-2 text-nx-mist hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="p-2 text-nx-muted dark:text-nx-mist hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
               <ArrowRight className="w-5 h-5" />
             </Link>
@@ -423,7 +423,7 @@ export default function TableEditorPage() {
               {Math.min((page + 1) * pageSize, totalCount)} از مجموع {totalCount.toLocaleString()} سطر
             </div>
             <div className="flex items-center gap-2">
-              <button
+              <button aria-label="صفحهٔ قبل"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
                 className="p-1.5 rounded-lg border border-slate-200 dark:border-nx-navy-border text-slate-600 dark:text-nx-mist hover:text-nx-blue disabled:opacity-30 disabled:cursor-not-allowed transition"
@@ -431,7 +431,7 @@ export default function TableEditorPage() {
                 <ChevronRight className="w-4 h-4" />
               </button>
               <span className="text-xs font-bold text-slate-800 dark:text-white px-2">{page + 1}</span>
-              <button
+              <button aria-label="صفحهٔ بعد"
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={page >= totalPages - 1}
                 className="p-1.5 rounded-lg border border-slate-200 dark:border-nx-navy-border text-slate-600 dark:text-nx-mist hover:text-nx-blue disabled:opacity-30 disabled:cursor-not-allowed transition"
@@ -457,7 +457,7 @@ export default function TableEditorPage() {
                   <p className="text-xs text-slate-500 dark:text-nx-mist">مقادیر فیلدهای مورد نظر را وارد نمایید</p>
                 </div>
               </div>
-              <button
+              <button aria-label="بستن پنجرهٔ افزودن ردیف"
                 onClick={() => setShowAddModal(false)}
                 className="p-2 text-slate-400 hover:text-slate-600 rounded-xl"
               >

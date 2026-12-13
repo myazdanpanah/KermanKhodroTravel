@@ -292,7 +292,7 @@ export default function NotificationsPage() {
                           </StatusPill>
                         )}
                         <h3 className="truncate text-sm font-bold text-nx-navy dark:text-white">{n.title}</h3>
-                        <span className="text-[11px] text-nx-mist">{timeAgo(n.created_at)}</span>
+                        <span className="text-[11px] text-nx-muted dark:text-nx-mist">{timeAgo(n.created_at)}</span>
                       </div>
                       <p className="break-words text-xs leading-6 text-nx-muted dark:text-nx-mist">
                         {n.message}

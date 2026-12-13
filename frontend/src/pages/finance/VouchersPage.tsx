@@ -49,7 +49,7 @@ const STATUS_LABELS: Record<string, string> = {
 }
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-nx-warning-500/10 text-nx-warning-400 border-nx-warning-500/20',
-  confirmed: 'bg-nx-teal/10 text-nx-teal border-nx-teal/20',
+  confirmed: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal border-nx-teal/20',
   cancelled: 'bg-nx-danger-500/10 text-nx-danger-400 border-nx-danger-500/20',
 }
 const formatIRR = (n: number) => new Intl.NumberFormat('fa-IR').format(n)
@@ -177,18 +177,18 @@ export default function VouchersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">اسناد حسابداری</h1>
-          <p className="text-nx-mist mt-1">{vouchers.length} سند</p>
+          <p className="text-nx-muted dark:text-nx-mist mt-1">{vouchers.length} سند</p>
         </div>
         <button onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
+          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-xl font-medium transition">
           <Plus className="w-4 h-4" />
           سند جدید
         </button>
       </div>
 
       {vouchers.length === 0 ? (
-        <div className="text-center py-16 text-nx-mist">
-          <Calculator className="w-16 h-16 mx-auto mb-4 text-nx-mist" />
+        <div className="text-center py-16 text-nx-muted dark:text-nx-mist">
+          <Calculator className="w-16 h-16 mx-auto mb-4 text-nx-muted dark:text-nx-mist" />
           <p className="text-lg">هنوز سندی ثبت نشده</p>
         </div>
       ) : (
@@ -200,8 +200,8 @@ export default function VouchersPage() {
                 className="w-full flex items-center gap-4 px-5 py-4 text-right"
               >
                 {expandedId === v.id
-                  ? <ChevronDown className="w-5 h-5 text-nx-mist flex-shrink-0" />
-                  : <ChevronRight className="w-5 h-5 text-nx-mist flex-shrink-0" />
+                  ? <ChevronDown className="w-5 h-5 text-nx-muted dark:text-nx-mist flex-shrink-0" />
+                  : <ChevronRight className="w-5 h-5 text-nx-muted dark:text-nx-mist flex-shrink-0" />
                 }
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
@@ -210,17 +210,17 @@ export default function VouchersPage() {
                       {STATUS_LABELS[v.status]}
                     </span>
                   </div>
-                  <div className="text-sm text-nx-mist mt-1">
+                  <div className="text-sm text-nx-muted dark:text-nx-mist mt-1">
                     {v.date_jalali} — {v.description}
                   </div>
                 </div>
                 <div className="text-left space-y-1">
                   <div className="text-sm">
-                    <span className="text-nx-mist">بدهکار: </span>
-                    <span className="text-nx-teal font-bold">{formatIRR(v.total_debit)}</span>
+                    <span className="text-nx-muted dark:text-nx-mist">بدهکار: </span>
+                    <span className="text-nx-teal-ink dark:text-nx-teal font-bold">{formatIRR(v.total_debit)}</span>
                   </div>
                   <div className="text-sm">
-                    <span className="text-nx-mist">بستانکار: </span>
+                    <span className="text-nx-muted dark:text-nx-mist">بستانکار: </span>
                     <span className="text-nx-blue font-bold">{formatIRR(v.total_credit)}</span>
                   </div>
                 </div>
@@ -233,10 +233,10 @@ export default function VouchersPage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-nx-navy-border">
-                          <th className="px-4 py-2 text-right text-nx-mist font-medium">حساب</th>
-                          <th className="px-4 py-2 text-right text-nx-mist font-medium">شرح</th>
-                          <th className="px-4 py-2 text-left text-nx-mist font-medium">بدهکار</th>
-                          <th className="px-4 py-2 text-left text-nx-mist font-medium">بستانکار</th>
+                          <th className="px-4 py-2 text-right text-nx-muted dark:text-nx-mist font-medium">حساب</th>
+                          <th className="px-4 py-2 text-right text-nx-muted dark:text-nx-mist font-medium">شرح</th>
+                          <th className="px-4 py-2 text-left text-nx-muted dark:text-nx-mist font-medium">بدهکار</th>
+                          <th className="px-4 py-2 text-left text-nx-muted dark:text-nx-mist font-medium">بستانکار</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -244,11 +244,11 @@ export default function VouchersPage() {
                           <tr key={entry.id} className="border-b border-nx-navy/50">
                             <td className="px-4 py-2 text-white">
                               {entry.kol_name}
-                              {entry.moin_name && <span className="text-nx-mist"> / {entry.moin_name}</span>}
-                              {entry.tafzili_name && <span className="text-nx-mist"> / {entry.tafzili_name}</span>}
+                              {entry.moin_name && <span className="text-nx-muted dark:text-nx-mist"> / {entry.moin_name}</span>}
+                              {entry.tafzili_name && <span className="text-nx-muted dark:text-nx-mist"> / {entry.tafzili_name}</span>}
                             </td>
-                            <td className="px-4 py-2 text-nx-mist">{entry.description || '—'}</td>
-                            <td className="px-4 py-2 text-left text-nx-teal font-bold">
+                            <td className="px-4 py-2 text-nx-muted dark:text-nx-mist">{entry.description || '—'}</td>
+                            <td className="px-4 py-2 text-left text-nx-teal-ink dark:text-nx-teal font-bold">
                               {entry.debit ? formatIRR(entry.debit) : '—'}
                             </td>
                             <td className="px-4 py-2 text-left text-nx-blue font-bold">
@@ -262,7 +262,7 @@ export default function VouchersPage() {
                   <div className="flex items-center gap-2 mt-3">
                     {v.status === 'draft' && (
                       <button onClick={() => handleConfirm(v.id)}
-                        className="flex items-center gap-1 px-3 py-1.5 bg-nx-teal/10 text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition">
+                        className="flex items-center gap-1 px-3 py-1.5 bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition">
                         <Check className="w-3.5 h-3.5" /> تأیید سند
                       </button>
                     )}
@@ -298,7 +298,7 @@ export default function VouchersPage() {
         <div className="space-y-4">
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">سال مالی</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">سال مالی</label>
                   <Select value={selectedFY} onChange={e => setSelectedFY(e.target.value)}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                     {fiscalYears.map(fy => (
@@ -309,13 +309,13 @@ export default function VouchersPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">تاریخ</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تاریخ</label>
                   <input type="text" value={form.date_jalali} onChange={e => setForm(f => ({ ...f, date_jalali: e.target.value }))}
                     placeholder="۱۴۰۴/۰۴/۲۵"
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">شرح</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">شرح</label>
                   <input type="text" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
@@ -323,7 +323,7 @@ export default function VouchersPage() {
 
               {/* Entry Lines */}
               <div>
-                <label className="block text-sm text-nx-mist mb-2">سطرهای سند</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-2">سطرهای سند</label>
                 {form.entries.map((entry, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 mb-2">
                     <Select value={entry.kol} onChange={e => {
@@ -345,20 +345,20 @@ export default function VouchersPage() {
                       const entries = [...form.entries]; entries[idx].credit = e.target.value; setForm(f => ({ ...f, entries }))
                     }}
                       className="col-span-2 bg-nx-navy border border-nx-navy-border rounded-lg px-2 py-2 text-white text-xs focus:outline-none focus:border-nx-teal" />
-                    <button onClick={() => {
+                    <button aria-label="حذف سطر" onClick={() => {
                       setForm(f => ({ ...f, entries: f.entries.filter((_, i) => i !== idx) }))
                     }} className="col-span-1 text-nx-danger-400 hover:text-nx-danger-300 text-sm flex items-center justify-center">✕</button>
                   </div>
                 ))}
                 <button onClick={() => setForm(f => ({
                   ...f, entries: [...f.entries, { kol: '', moin: '', tafzili: '', description: '', debit: '', credit: '' }],
-                }))} className="text-sm text-nx-teal hover:text-nx-teal">+ افزودن سطر</button>
+                }))} className="text-sm text-nx-teal-ink dark:text-nx-teal hover:text-nx-teal-ink dark:text-nx-teal">+ افزودن سطر</button>
               </div>
 
               {/* Totals */}
               <div className="bg-nx-navy-elevated rounded-xl p-4 flex justify-between text-sm">
                 <span>
-                  بدهکار: <span className="text-nx-teal font-bold">
+                  بدهکار: <span className="text-nx-teal-ink dark:text-nx-teal font-bold">
                     {formatIRR(form.entries.reduce((s, e) => s + (Number(e.debit) || 0), 0))}
                   </span>
                 </span>

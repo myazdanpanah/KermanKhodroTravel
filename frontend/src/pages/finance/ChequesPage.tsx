@@ -25,9 +25,9 @@ const TYPE_LABELS: Record<string, string> = { received: 'دریافتی', issued
 const STATUS_LABELS: Record<string, string> = { pending: 'در انتظار', passed: 'وصول شده', bounced: 'برگشتی', cancelled: 'لغو شده' }
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-nx-warning-500/10 text-nx-warning-400 border-nx-warning-500/20',
-  passed: 'bg-nx-teal/10 text-nx-teal border-nx-teal/20',
+  passed: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal border-nx-teal/20',
   bounced: 'bg-nx-danger-500/10 text-nx-danger-400 border-nx-danger-500/20',
-  cancelled: 'bg-nx-muted/10 text-nx-mist border-nx-muted/20',
+  cancelled: 'bg-nx-muted/10 text-nx-muted dark:text-nx-mist border-nx-muted/20',
 }
 const TYPE_COLORS: Record<string, string> = {
   received: 'from-nx-blue to-nx-blue',
@@ -124,10 +124,10 @@ export default function ChequesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">چک‌ها</h1>
-          <p className="text-nx-mist mt-1">{cheques.length} چک</p>
+          <p className="text-nx-muted dark:text-nx-mist mt-1">{cheques.length} چک</p>
         </div>
         <button onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition">
+          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-xl font-medium transition">
           <Plus className="w-4 h-4" />
           چک جدید
         </button>
@@ -141,8 +141,8 @@ export default function ChequesPage() {
       />
 
       {cheques.length === 0 ? (
-        <div className="text-center py-16 text-nx-mist">
-          <Landmark className="w-16 h-16 mx-auto mb-4 text-nx-mist" />
+        <div className="text-center py-16 text-nx-muted dark:text-nx-mist">
+          <Landmark className="w-16 h-16 mx-auto mb-4 text-nx-muted dark:text-nx-mist" />
           <p className="text-lg">هنوز چکی ثبت نشده</p>
         </div>
       ) : (
@@ -156,7 +156,7 @@ export default function ChequesPage() {
                   </div>
                   <div>
                     <h3 className="text-white font-bold">چک شماره {ch.number}</h3>
-                    <span className="text-xs text-nx-mist">{ch.bank_name} {ch.branch_name}</span>
+                    <span className="text-xs text-nx-muted dark:text-nx-mist">{ch.bank_name} {ch.branch_name}</span>
                   </div>
                 </div>
                 <span className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${STATUS_COLORS[ch.status] || ''}`}>
@@ -164,18 +164,18 @@ export default function ChequesPage() {
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <div><span className="text-nx-mist">نوع:</span> <span className="text-white">{TYPE_LABELS[ch.cheque_type]}</span></div>
-                <div><span className="text-nx-mist">مبلغ:</span> <span className="text-nx-teal font-bold">{formatIRR(ch.amount)}</span></div>
-                <div><span className="text-nx-mist">تاریخ صدور:</span> <span className="text-white">{ch.issue_date_jalali}</span></div>
-                <div><span className="text-nx-mist">سررسید:</span> <span className="text-white">{ch.due_date_jalali}</span></div>
-                {ch.customer_name && <div><span className="text-nx-mist">مشتری:</span> <span className="text-white">{ch.customer_name}</span></div>}
-                {ch.supplier_name && <div><span className="text-nx-mist">تأمین‌کننده:</span> <span className="text-white">{ch.supplier_name}</span></div>}
+                <div><span className="text-nx-muted dark:text-nx-mist">نوع:</span> <span className="text-white">{TYPE_LABELS[ch.cheque_type]}</span></div>
+                <div><span className="text-nx-muted dark:text-nx-mist">مبلغ:</span> <span className="text-nx-teal-ink dark:text-nx-teal font-bold">{formatIRR(ch.amount)}</span></div>
+                <div><span className="text-nx-muted dark:text-nx-mist">تاریخ صدور:</span> <span className="text-white">{ch.issue_date_jalali}</span></div>
+                <div><span className="text-nx-muted dark:text-nx-mist">سررسید:</span> <span className="text-white">{ch.due_date_jalali}</span></div>
+                {ch.customer_name && <div><span className="text-nx-muted dark:text-nx-mist">مشتری:</span> <span className="text-white">{ch.customer_name}</span></div>}
+                {ch.supplier_name && <div><span className="text-nx-muted dark:text-nx-mist">تأمین‌کننده:</span> <span className="text-white">{ch.supplier_name}</span></div>}
               </div>
               <div className="flex items-center gap-2 mt-4 pt-3 border-t border-nx-navy-border">
                 {ch.status === 'pending' && (
                   <>
                     <button onClick={() => handleStatusChange(ch.id, 'passed')}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-nx-teal/10 text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition">
+                      className="flex items-center gap-1 px-3 py-1.5 bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition">
                       <Check className="w-3.5 h-3.5" /> وصول
                     </button>
                     <button onClick={() => handleStatusChange(ch.id, 'bounced')}
@@ -213,49 +213,49 @@ export default function ChequesPage() {
         <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">نوع چک</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نوع چک</label>
                   <Select value={form.cheque_type} onChange={e => setForm(f => ({ ...f, cheque_type: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                     {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">شماره چک</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">شماره چک</label>
                   <input type="text" value={form.number} onChange={e => setForm(f => ({ ...f, number: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">بانک</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">بانک</label>
                   <input type="text" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">شعبه</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">شعبه</label>
                   <input type="text" value={form.branch_name} onChange={e => setForm(f => ({ ...f, branch_name: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-nx-mist mb-1">مبلغ (ریال)</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">مبلغ (ریال)</label>
                 <input type="number" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">تاریخ صدور</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تاریخ صدور</label>
                   <input type="text" value={form.issue_date_jalali} onChange={e => setForm(f => ({ ...f, issue_date_jalali: e.target.value }))} placeholder="۱۴۰۴/۰۴/۲۵"
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">تاریخ سررسید</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تاریخ سررسید</label>
                   <input type="text" value={form.due_date_jalali} onChange={e => setForm(f => ({ ...f, due_date_jalali: e.target.value }))} placeholder="۱۴۰۴/۰۷/۲۵"
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-nx-mist mb-1">توضیحات</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">توضیحات</label>
                 <input type="text" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
               </div>

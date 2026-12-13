@@ -17,7 +17,7 @@ const TYPE_MAP: Record<string, string> = {
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   draft: { label: 'پیش‌نویس', color: 'bg-nx-mist/10 text-nx-navy dark:bg-nx-navy dark:text-nx-mist' },
-  active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal' },
+  active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal' },
   paused: { label: 'متوقف', color: 'bg-nx-warning-100 text-nx-warning-700 dark:bg-nx-warning-900 dark:text-nx-warning-300' },
   completed: { label: 'تکمیل', color: 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue dark:text-nx-blue' },
 };
@@ -107,7 +107,7 @@ export default function MaintenancePage() {
             </div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -133,7 +133,7 @@ export default function MaintenancePage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <h3 className="font-semibold text-nx-navy dark:text-white">{plan.name}</h3>
-                    {plan.product_name && <p className="text-xs text-nx-mist mt-0.5">{plan.product_name}</p>}
+                    {plan.product_name && <p className="text-xs text-nx-muted dark:text-nx-mist mt-0.5">{plan.product_name}</p>}
                   </div>
                   <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${status.color}`}>{status.label}</span>
                 </div>
@@ -151,14 +151,14 @@ export default function MaintenancePage() {
                 </div>
                 {plan.checklist && (
                   <div className="mt-3 pt-3 border-t border-nx-border dark:border-nx-navy-border">
-                    <p className="text-xs text-nx-mist mb-1">چک‌لیست:</p>
+                    <p className="text-xs text-nx-muted dark:text-nx-mist mb-1">چک‌لیست:</p>
                     {plan.checklist.split('\n').filter(Boolean).slice(0, 3).map((item, i) => (
-                      <p key={i} className="text-xs text-nx-mist flex items-center gap-1">
-                        <CheckCircle className="h-3 w-3 text-nx-teal" /> {item}
+                      <p key={i} className="text-xs text-nx-muted dark:text-nx-mist flex items-center gap-1">
+                        <CheckCircle className="h-3 w-3 text-nx-teal-ink dark:text-nx-teal" /> {item}
                       </p>
                     ))}
                     {plan.checklist.split('\n').filter(Boolean).length > 3 && (
-                      <p className="text-xs text-nx-mist mt-1">+{plan.checklist.split('\n').filter(Boolean).length - 3} آیتم دیگر</p>
+                      <p className="text-xs text-nx-muted dark:text-nx-mist mt-1">+{plan.checklist.split('\n').filter(Boolean).length - 3} آیتم دیگر</p>
                     )}
                   </div>
                 )}

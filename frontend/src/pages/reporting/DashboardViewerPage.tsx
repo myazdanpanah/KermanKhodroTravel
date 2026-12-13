@@ -50,7 +50,7 @@ export default function DashboardViewerPage() {
 
   if (!dashboard) {
     return (
-      <div className="text-center py-12 text-nx-mist">
+      <div className="text-center py-12 text-nx-muted dark:text-nx-mist">
         <p>داشبورد یافت نشد</p>
         <button onClick={() => navigate('/erp/reports/dashboards')} className="mt-4 text-nx-blue hover:text-nx-blue">
           بازگشت به لیست
@@ -66,7 +66,7 @@ export default function DashboardViewerPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/erp/reports/dashboards')} className="p-2 text-nx-mist hover:text-nx-mist">
+          <button aria-label="بازگشت به فهرست داشبوردها" onClick={() => navigate('/erp/reports/dashboards')} className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist">
             <ArrowRight className="h-5 w-5" />
           </button>
           <div>
@@ -75,10 +75,10 @@ export default function DashboardViewerPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleRefresh} className="p-2 text-nx-mist hover:text-nx-mist hover:bg-nx-mist/10 rounded-lg">
+          <button aria-label="بروزرسانی داشبورد" onClick={handleRefresh} className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist hover:bg-nx-mist/10 rounded-lg">
             <RefreshCw className="h-4 w-4" />
           </button>
-          <button className="p-2 text-nx-mist hover:text-nx-mist hover:bg-nx-mist/10 rounded-lg">
+          <button aria-label="تنظیمات داشبورد" className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:text-nx-mist hover:bg-nx-mist/10 rounded-lg">
             <Settings className="h-4 w-4" />
           </button>
         </div>
@@ -87,8 +87,8 @@ export default function DashboardViewerPage() {
       {/* Widgets Grid */}
       {widgets.length === 0 ? (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-12 text-center">
-          <p className="text-nx-mist text-sm">هنوز ویجتی اضافه نشده است</p>
-          <p className="text-nx-mist text-xs mt-2">از API ویجت‌ها را به این داشبورد اضافه کنید</p>
+          <p className="text-nx-muted dark:text-nx-mist text-sm">هنوز ویجتی اضافه نشده است</p>
+          <p className="text-nx-muted dark:text-nx-mist text-xs mt-2">از API ویجت‌ها را به این داشبورد اضافه کنید</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -100,7 +100,7 @@ export default function DashboardViewerPage() {
             >
               <div className="px-4 py-2 border-b border-nx-border dark:border-nx-navy-border flex items-center justify-between shrink-0">
                 <h3 className="text-sm font-medium text-nx-navy dark:text-white">{widget.title}</h3>
-                <span className="text-xs text-nx-mist">{CHART_TYPE_LABELS[widget.chart_type] || widget.chart_type}</span>
+                <span className="text-xs text-nx-muted dark:text-nx-mist">{CHART_TYPE_LABELS[widget.chart_type] || widget.chart_type}</span>
               </div>
               <div className="p-1 flex-1 min-h-0 w-full" style={{ minHeight: `${Math.max(widget.height * 60 - 40, 200)}px` }}>
                 {widget.query_config?.dataset_id ? (
@@ -115,7 +115,7 @@ export default function DashboardViewerPage() {
                     }}
                   />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-nx-mist text-xs">
+                  <div className="flex items-center justify-center h-full text-nx-muted dark:text-nx-mist text-xs">
                     منبع داده تنظیم نشده
                   </div>
                 )}

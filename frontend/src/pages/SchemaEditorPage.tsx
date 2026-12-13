@@ -115,7 +115,7 @@ export default function SchemaEditorPage() {
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link to={`/db-manager/table/${source}/${table}`} className="p-2 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist transition">
+            <Link to={`/db-manager/table/${source}/${table}`} className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist transition">
               <ArrowRight className="w-5 h-5" />
             </Link>
             <div>
@@ -133,7 +133,7 @@ export default function SchemaEditorPage() {
                 افزودن ستون
               </button>
             )}
-            <button onClick={loadSchema} className="p-2 text-nx-mist hover:text-nx-blue transition">
+            <button aria-label="بروزرسانی ساختار جدول" onClick={loadSchema} className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-blue transition">
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
@@ -191,9 +191,9 @@ export default function SchemaEditorPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-nx-mist">در حال بارگذاری...</td></tr>
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-nx-muted dark:text-nx-mist">در حال بارگذاری...</td></tr>
               ) : schema.length === 0 ? (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-nx-mist">ستونی یافت نشد</td></tr>
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-nx-muted dark:text-nx-mist">ستونی یافت نشد</td></tr>
               ) : (
                 schema.map((col) => (
                   <tr key={col.name} className="border-b border-nx-border dark:border-nx-navy-border last:border-0 hover:bg-white dark:hover:bg-nx-navy transition">
@@ -207,8 +207,8 @@ export default function SchemaEditorPage() {
                             autoFocus
                             className="px-2 py-1 text-sm border border-nx-blue dark:border-nx-blue dark:bg-nx-navy dark:text-slate-100 rounded outline-none"
                           />
-                          <button onClick={() => handleRename(col.name)} className="text-nx-teal hover:text-nx-teal"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => setRenaming(null)} className="text-nx-mist hover:text-nx-muted"><X className="w-4 h-4" /></button>
+                          <button aria-label="ذخیرهٔ نام ستون" onClick={() => handleRename(col.name)} className="text-nx-teal-ink dark:text-nx-teal hover:text-nx-teal-ink dark:text-nx-teal"><Check className="w-4 h-4" /></button>
+                          <button aria-label="انصراف از تغییر نام ستون" onClick={() => setRenaming(null)} className="text-nx-muted dark:text-nx-mist hover:text-nx-muted"><X className="w-4 h-4" /></button>
                         </div>
                       ) : (
                         <span className="font-mono text-nx-navy dark:text-slate-100">{col.name}</span>
@@ -224,15 +224,15 @@ export default function SchemaEditorPage() {
                           >
                             {PG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                           </Select>
-                          <button onClick={() => handleChangeType(col.name)} className="text-nx-teal hover:text-nx-teal"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => setChangingType(null)} className="text-nx-mist hover:text-nx-muted"><X className="w-4 h-4" /></button>
+                          <button aria-label="ذخیرهٔ نوع ستون" onClick={() => handleChangeType(col.name)} className="text-nx-teal-ink dark:text-nx-teal hover:text-nx-teal-ink dark:text-nx-teal"><Check className="w-4 h-4" /></button>
+                          <button aria-label="انصراف از تغییر نوع ستون" onClick={() => setChangingType(null)} className="text-nx-muted dark:text-nx-mist hover:text-nx-muted"><X className="w-4 h-4" /></button>
                         </div>
                       ) : (
                         <span className="text-xs font-mono bg-nx-mist/10 dark:bg-nx-navy px-2 py-0.5 rounded text-nx-navy dark:text-nx-mist">{col.type}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs ${col.nullable ? 'text-nx-teal' : 'text-nx-danger-500'}`}>
+                      <span className={`text-xs ${col.nullable ? 'text-nx-teal-ink dark:text-nx-teal' : 'text-nx-danger-600'}`}>
                         {col.nullable ? 'بله' : 'خیر'}
                       </span>
                     </td>
@@ -244,14 +244,14 @@ export default function SchemaEditorPage() {
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => { setRenaming(col.name); setRenameValue(col.name) }}
-                            className="p-1 text-nx-mist hover:text-nx-blue transition"
+                            className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-blue transition"
                             title="تغییر نام"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => { setChangingType(col.name); setTypeValue(col.type) }}
-                            className="p-1 text-nx-mist hover:text-nx-warning-600 transition"
+                            className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-warning-600 transition"
                             title="تغییر نوع"
                           >
                             <span className="text-[10px] font-mono">T</span>
@@ -259,7 +259,7 @@ export default function SchemaEditorPage() {
                           <button
                             onClick={() => handleDrop(col.name)}
                             disabled={busy}
-                            className="p-1 text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40"
+                            className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40"
                             title="حذف ستون"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

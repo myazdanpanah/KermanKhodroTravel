@@ -55,7 +55,7 @@ export default function ForecastsPage() {
           </div>
         </div>
         <button onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 bg-nx-teal text-white rounded-xl hover:bg-nx-teal transition">
+          className="flex items-center gap-2 px-4 py-2 bg-nx-teal-ink text-white rounded-xl hover:bg-nx-teal-ink transition">
           <Plus className="w-4 h-4" /> Generate Forecast
         </button>
       </div>
@@ -92,7 +92,7 @@ export default function ForecastsPage() {
           </div>
           <div className="flex gap-3 mt-4">
             <button type="submit" disabled={generating}
-              className="px-4 py-2 bg-nx-teal text-white rounded-xl hover:bg-nx-teal transition disabled:opacity-50 text-sm">
+              className="px-4 py-2 bg-nx-teal-ink text-white rounded-xl hover:bg-nx-teal-ink transition disabled:opacity-50 text-sm">
               {generating ? 'Generating...' : 'Generate'}
             </button>
             <button type="button" onClick={() => setShowForm(false)}
@@ -110,7 +110,7 @@ export default function ForecastsPage() {
             <h3 className="font-semibold text-nx-navy dark:text-slate-100">
               {selectedForecast.metric_name} — {selectedForecast.forecast_period}
             </h3>
-            <span className="text-xs text-nx-mist">Accuracy: {selectedForecast.accuracy_score}%</span>
+            <span className="text-xs text-nx-muted dark:text-nx-mist">Accuracy: {selectedForecast.accuracy_score}%</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -127,8 +127,8 @@ export default function ForecastsPage() {
                   <tr key={i} className="border-b border-nx-border dark:border-nx-navy/50">
                     <td className="py-2 text-nx-navy dark:text-nx-mist">{d.date}</td>
                     <td className="py-2 text-right font-medium text-nx-navy dark:text-slate-100">{d.value.toLocaleString()}</td>
-                    <td className="py-2 text-right text-nx-mist">{d.lower_bound.toLocaleString()}</td>
-                    <td className="py-2 text-right text-nx-mist">{d.upper_bound.toLocaleString()}</td>
+                    <td className="py-2 text-right text-nx-muted dark:text-nx-mist">{d.lower_bound.toLocaleString()}</td>
+                    <td className="py-2 text-right text-nx-muted dark:text-nx-mist">{d.upper_bound.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -143,7 +143,7 @@ export default function ForecastsPage() {
           <Spinner size="lg" />
         </div>
       ) : forecasts.length === 0 ? (
-        <div className="text-center py-12 text-nx-mist">
+        <div className="text-center py-12 text-nx-muted dark:text-nx-mist">
           <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-50" />
           <p>No forecasts yet. Generate your first forecast above.</p>
         </div>
@@ -155,10 +155,10 @@ export default function ForecastsPage() {
               <h4 className="font-semibold text-nx-navy dark:text-slate-100">{f.metric_name}</h4>
               <p className="text-sm text-slate-600 dark:text-slate-200 mt-1 capitalize">{f.module} · {f.forecast_period}</p>
               <div className="flex items-center gap-2 mt-3">
-                <span className="text-xs px-2 py-0.5 rounded-full bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal">
                   {f.accuracy_score}% accuracy
                 </span>
-                <span className="text-xs text-nx-mist">{f.model_used}</span>
+                <span className="text-xs text-nx-muted dark:text-nx-mist">{f.model_used}</span>
               </div>
             </button>
           ))}

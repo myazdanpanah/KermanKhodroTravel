@@ -53,7 +53,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-nx-warning-500/10 text-nx-warning-400 border-nx-warning-500/20',
-  confirmed: 'bg-nx-teal/10 text-nx-teal border-nx-teal/20',
+  confirmed: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal border-nx-teal/20',
   cancelled: 'bg-nx-danger-500/10 text-nx-danger-400 border-nx-danger-500/20',
 }
 
@@ -167,11 +167,11 @@ export default function InvoicesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">فاکتورها</h1>
-          <p className="text-nx-mist mt-1">{invoices.length} فاکتور</p>
+          <p className="text-nx-muted dark:text-nx-mist mt-1">{invoices.length} فاکتور</p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal hover:bg-nx-teal text-white rounded-xl font-medium transition"
+          className="flex items-center gap-2 px-4 py-2.5 bg-nx-teal-ink hover:bg-nx-teal-ink text-white rounded-xl font-medium transition"
         >
           <Plus className="w-4 h-4" />
           فاکتور جدید
@@ -190,8 +190,8 @@ export default function InvoicesPage() {
 
       {/* Invoice List */}
       {invoices.length === 0 ? (
-        <div className="text-center py-16 text-nx-mist">
-          <FileText className="w-16 h-16 mx-auto mb-4 text-nx-mist" />
+        <div className="text-center py-16 text-nx-muted dark:text-nx-mist">
+          <FileText className="w-16 h-16 mx-auto mb-4 text-nx-muted dark:text-nx-mist" />
           <p className="text-lg">هنوز فاکتوری ثبت نشده</p>
         </div>
       ) : (
@@ -200,7 +200,7 @@ export default function InvoicesPage() {
             <div key={inv.id} className="bg-nx-navy-elevated border border-nx-navy-border rounded-2xl p-5 hover:border-nx-navy-border transition-all">
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <span className="text-xs text-nx-mist">شماره {inv.number}</span>
+                  <span className="text-xs text-nx-muted dark:text-nx-mist">شماره {inv.number}</span>
                   <h3 className="text-lg font-bold text-white">
                     {TYPE_LABELS[inv.type] || inv.type}
                   </h3>
@@ -211,31 +211,31 @@ export default function InvoicesPage() {
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-nx-mist">تاریخ</span>
+                  <span className="text-nx-muted dark:text-nx-mist">تاریخ</span>
                   <span className="text-white">{inv.date_jalali}</span>
                 </div>
                 {inv.customer_name && (
                   <div className="flex justify-between">
-                    <span className="text-nx-mist">مشتری</span>
+                    <span className="text-nx-muted dark:text-nx-mist">مشتری</span>
                     <span className="text-white">{inv.customer_name}</span>
                   </div>
                 )}
                 {inv.supplier_name && (
                   <div className="flex justify-between">
-                    <span className="text-nx-mist">تأمین‌کننده</span>
+                    <span className="text-nx-muted dark:text-nx-mist">تأمین‌کننده</span>
                     <span className="text-white">{inv.supplier_name}</span>
                   </div>
                 )}
                 <div className="flex justify-between pt-2 border-t border-nx-navy-border">
-                  <span className="text-nx-mist">جمع کل</span>
-                  <span className="text-nx-teal font-bold">{formatIRR(inv.total)}</span>
+                  <span className="text-nx-muted dark:text-nx-mist">جمع کل</span>
+                  <span className="text-nx-teal-ink dark:text-nx-teal font-bold">{formatIRR(inv.total)}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2 mt-4 pt-3 border-t border-nx-navy-border">
                 {inv.status === 'draft' && (
                   <button
                     onClick={() => handleConfirm(inv.id)}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-nx-teal/10 text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition"
+                    className="flex items-center gap-1 px-3 py-1.5 bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal rounded-lg text-xs font-medium hover:bg-nx-teal/20 transition"
                   >
                     <Check className="w-3.5 h-3.5" />
                     تأیید
@@ -275,7 +275,7 @@ export default function InvoicesPage() {
         <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">نوع فاکتور</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نوع فاکتور</label>
                   <Select
                     value={form.type}
                     onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
@@ -287,7 +287,7 @@ export default function InvoicesPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">تاریخ</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تاریخ</label>
                   <input
                     type="text"
                     value={form.date_jalali}
@@ -299,7 +299,7 @@ export default function InvoicesPage() {
               </div>
               {form.type.includes('sales') && (
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">مشتری</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">مشتری</label>
                   <Select
                     value={form.customer}
                     onChange={e => setForm(f => ({ ...f, customer: e.target.value }))}
@@ -314,7 +314,7 @@ export default function InvoicesPage() {
               )}
               {form.type.includes('purchase') && (
                 <div>
-                  <label className="block text-sm text-nx-mist mb-1">تأمین‌کننده</label>
+                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تأمین‌کننده</label>
                   <Select
                     value={form.supplier}
                     onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))}
@@ -328,7 +328,7 @@ export default function InvoicesPage() {
                 </div>
               )}
               <div>
-                <label className="block text-sm text-nx-mist mb-1">توضیحات</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">توضیحات</label>
                 <input
                   type="text"
                   value={form.description}
@@ -339,7 +339,7 @@ export default function InvoicesPage() {
 
               {/* Line Items */}
               <div>
-                <label className="block text-sm text-nx-mist mb-2">ردیف‌ها</label>
+                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-2">ردیف‌ها</label>
                 {form.items.map((item, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 mb-2">
                     <input
@@ -374,7 +374,7 @@ export default function InvoicesPage() {
                       }}
                       className="col-span-4 bg-nx-navy border border-nx-navy-border rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-nx-teal"
                     />
-                    <button
+                    <button aria-label="حذف ردیف"
                       onClick={() => {
                         setForm(f => ({
                           ...f,
@@ -394,7 +394,7 @@ export default function InvoicesPage() {
                       items: [...f.items, { description: '', quantity: 1, unit: 'عدد', unit_price: 0 }],
                     }))
                   }
-                  className="text-sm text-nx-teal hover:text-nx-teal"
+                  className="text-sm text-nx-teal-ink dark:text-nx-teal hover:text-nx-teal-ink dark:text-nx-teal"
                 >
                   + افزودن ردیف
                 </button>
@@ -403,7 +403,7 @@ export default function InvoicesPage() {
               {/* Total */}
               <div className="bg-nx-navy-elevated rounded-xl p-4">
                 <div className="flex justify-between">
-                  <span className="text-nx-mist">جمع کل</span>
+                  <span className="text-nx-muted dark:text-nx-mist">جمع کل</span>
                   <span className="text-white font-bold">
                     {formatIRR(form.items.reduce((s, i) => s + i.quantity * i.unit_price, 0))}
                   </span>

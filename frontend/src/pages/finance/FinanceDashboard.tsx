@@ -42,7 +42,7 @@ const KPICard = ({
       </div>
     </div>
     <p className="text-2xl font-bold text-white mb-1">{value}</p>
-    <p className="text-sm text-nx-mist">{label}</p>
+    <p className="text-sm text-nx-muted dark:text-nx-mist">{label}</p>
   </div>
 )
 
@@ -76,7 +76,7 @@ export default function FinanceDashboard() {
 
   if (!summary) {
     return (
-      <div className="flex items-center justify-center h-96 text-nx-mist">
+      <div className="flex items-center justify-center h-96 text-nx-muted dark:text-nx-mist">
         خلاصه مالی در دسترس نیست
       </div>
     )
@@ -88,7 +88,7 @@ export default function FinanceDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">داشبورد مالی</h1>
-          <p className="text-nx-mist mt-1">
+          <p className="text-nx-muted dark:text-nx-mist mt-1">
             {summary.fiscal_year
               ? `سال مالی ${summary.fiscal_year.name}`
               : 'سال مالی تعریف نشده'}
@@ -166,12 +166,12 @@ export default function FinanceDashboard() {
           <h3 className="text-lg font-bold text-white mb-4">مانده حساب‌ها</h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-nx-navy-elevated rounded-xl">
-              <span className="text-nx-mist">مانده بانک</span>
+              <span className="text-nx-muted dark:text-nx-mist">مانده بانک</span>
               <span className="text-white font-medium">{formatIRR(summary.bank_balance)}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-nx-navy-elevated rounded-xl">
-              <span className="text-nx-mist">دریافتی‌ها - پرداختی‌ها</span>
-              <span className={`font-medium ${summary.total_receipts - summary.total_payments >= 0 ? 'text-nx-teal' : 'text-nx-danger-400'}`}>
+              <span className="text-nx-muted dark:text-nx-mist">دریافتی‌ها - پرداختی‌ها</span>
+              <span className={`font-medium ${summary.total_receipts - summary.total_payments >= 0 ? 'text-nx-teal-ink dark:text-nx-teal' : 'text-nx-danger-400'}`}>
                 {formatIRR(summary.total_receipts - summary.total_payments)}
               </span>
             </div>
@@ -182,12 +182,12 @@ export default function FinanceDashboard() {
           <div className="space-y-3">
             <div className="flex items-center gap-3 p-3 bg-nx-navy-elevated rounded-xl">
               <Users className="w-5 h-5 text-nx-blue" />
-              <span className="text-nx-mist flex-1">مشتریان فعال</span>
+              <span className="text-nx-muted dark:text-nx-mist flex-1">مشتریان فعال</span>
               <span className="text-white font-bold text-lg">{summary.customers_count}</span>
             </div>
             <div className="flex items-center gap-3 p-3 bg-nx-navy-elevated rounded-xl">
               <Truck className="w-5 h-5 text-nx-warning-400" />
-              <span className="text-nx-mist flex-1">تأمین‌کنندگان فعال</span>
+              <span className="text-nx-muted dark:text-nx-mist flex-1">تأمین‌کنندگان فعال</span>
               <span className="text-white font-bold text-lg">{summary.suppliers_count}</span>
             </div>
           </div>

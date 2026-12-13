@@ -5,10 +5,10 @@ import { rial, num, toPersianDigits } from './shared';
 import { printCardElement } from '../../utils/printCard';
 import {
   Download, FileText, Wallet, ArrowUpRight, ArrowDownLeft,
-  Hash, ArrowDown, ArrowUp, Printer, CheckCircle2
+  Hash, ArrowDown, ArrowUp, Printer, MoreHorizontal
 } from 'lucide-react';
-import { Spinner } from 'glisse';
-import { Button, Dialog, FilterTabs, SearchInput, StatCard } from '../../components/ui';
+import { Glass, Spinner } from 'glisse';
+import { Button, Dialog, EmptyState, FilterTabs, SearchInput, StatCard } from '../../components/ui';
 
 interface StatementRow {
   date: string;
@@ -68,6 +68,8 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
   const [kindFilter, setKindFilter] = useState<string>('all');
   const [dateSort, setDateSort] = useState<'desc' | 'asc'>('desc');
   const [exporting, setExporting] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const cardPrintRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -91,6 +93,23 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
       active = false;
     };
   }, [payerCode, toast]);
+
+  // The header actions live in one menu; a click outside or Escape closes it.
+  useEffect(() => {
+    if (!actionsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!actionsRef.current?.contains(event.target as Node)) setActionsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [actionsOpen]);
 
   // Handle ESC key to close modal
   useEffect(() => {
@@ -159,7 +178,7 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
       className="nx-dialog-wide"
       title={
         <span className="flex flex-col gap-0.5">
-          <span className="text-[10px] font-semibold text-nx-mist">
+          <span className="text-[10px] font-semibold text-nx-muted dark:text-nx-mist">
             ریز گردش حساب · کد {toPersianDigits(payerCode)}
           </span>
           <span className="text-base font-bold">{data?.payer.name || payerName || 'ریز گردش حساب'}</span>
@@ -167,32 +186,58 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
       }
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-[11px] text-nx-mist">کلید Esc یا دکمه بستن را برای خروج بزنید.</span>
-          <div className="print-hide flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-nx-muted dark:text-nx-mist">کلید Esc یا دکمه بستن را برای خروج بزنید.</span>
+          <div ref={actionsRef} className="print-hide relative flex flex-wrap items-center gap-2">
+            {/* One action button instead of a row that overflows a tablet. */}
             <Button
               variant="secondary"
               size="sm"
-              icon={Printer}
-              disabled={loading || !data}
-              onClick={() =>
-                printCardElement(
-                  cardPrintRef.current,
-                  `کاردکس حساب ${data?.payer.name || payerName || payerCode}`
-                )
-              }
+              icon={MoreHorizontal}
+              aria-haspopup="menu"
+              aria-expanded={actionsOpen}
+              onClick={() => setActionsOpen((value) => !value)}
             >
-              چاپ کاردکس
+              عملیات
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={Download}
-              loading={exporting}
-              disabled={loading}
-              onClick={handleDownloadExcel}
-            >
-              {exporting ? 'در حال خروجی…' : 'دانلود اکسل'}
-            </Button>
+            {actionsOpen && (
+              <Glass
+                role="menu"
+                variant="regular"
+                className="nx-glass-menu absolute bottom-full end-0 z-50 mb-2 w-52"
+                style={{ borderRadius: 18, padding: 6 }}
+              >
+                <Button
+                  variant="ghost"
+                  size="md"
+                  icon={Printer}
+                  className="min-h-11 w-full justify-start gap-2.5 text-sm"
+                  disabled={loading || !data}
+                  onClick={() => {
+                    setActionsOpen(false);
+                    printCardElement(
+                      cardPrintRef.current,
+                      `کاردکس حساب ${data?.payer.name || payerName || payerCode}`
+                    );
+                  }}
+                >
+                  چاپ کاردکس
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="md"
+                  icon={Download}
+                  className="min-h-11 w-full justify-start gap-2.5 text-sm"
+                  loading={exporting}
+                  disabled={loading}
+                  onClick={() => {
+                    setActionsOpen(false);
+                    void handleDownloadExcel();
+                  }}
+                >
+                  {exporting ? 'در حال خروجی…' : 'دانلود اکسل'}
+                </Button>
+              </Glass>
+            )}
             <Button variant="secondary" size="sm" onClick={onClose}>بستن</Button>
           </div>
         </div>
@@ -251,18 +296,93 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                 />
               </div>
 
-              {/* Transaction Ledger Table */}
-              <div className="overflow-hidden rounded-xl border border-nx-border dark:border-nx-navy-border">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-xs">
-                    <thead className="border-b border-nx-navy/10 bg-white/55 text-nx-navy/80 dark:border-nx-navy-border dark:bg-white/5 dark:text-slate-300">
+              {/* Transaction ledger: one scroll box, a pinned header, and the
+                  balance columns always inside the view so the numbers read at a glance. */}
+              <p className="text-[11px] text-nx-muted dark:text-nx-mist">
+                همهٔ مبالغ به ریال است. برای دیدن شرح کامل هر ردیف، نشانگر را روی آن ببرید.
+              </p>
+
+              {/* Under 640px the table becomes one card per transaction, so the
+                  reader never scrolls sideways to reach a balance. */}
+              <div className="space-y-2 sm:hidden">
+                {filteredRows.length === 0 ? (
+                  <EmptyState
+                    title="تراکنشی مطابق با فیلتر انتخابی یافت نشد"
+                    description="فیلتر یا واژهٔ جستجو را کوتاه‌تر کنید."
+                    className="border-0 bg-transparent dark:bg-transparent"
+                  />
+                ) : (
+                  filteredRows.map((row, idx) => {
+                    const badge = KIND_BADGES[row.kind] || {
+                      label: row.kind,
+                      cls: 'bg-slate-100 text-slate-700 border-slate-200',
+                      icon: Hash,
+                    };
+                    const Icon = badge.icon;
+                    return (
+                      <article
+                        key={`card-${row.date}-${row.reference}-${idx}`}
+                        className="rounded-xl border border-nx-border bg-white p-3 dark:border-nx-navy-border dark:bg-nx-navy"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${badge.cls}`}>
+                            <Icon className="h-3 w-3 shrink-0" />
+                            {badge.label}
+                          </span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
+                            {toPersianDigits(row.date_jalali || row.date)}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-[10px] text-nx-muted dark:text-nx-mist" title={row.reference}>
+                          {toPersianDigits(row.reference) || '—'}
+                        </p>
+                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-5 text-slate-700 dark:text-slate-300" title={row.description}>
+                          {row.description || '—'}
+                        </p>
+                        <dl className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-nx-cream/70 p-2 text-center dark:bg-nx-navy-elevated/60">
+                          <div>
+                            <dt className="text-[10px] text-nx-muted dark:text-nx-mist">بدهکار</dt>
+                            <dd className="text-[11px] font-medium tabular-nums text-rose-600 dark:text-rose-400">
+                              {row.debit > 0 ? num(row.debit) : '—'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[10px] text-nx-muted dark:text-nx-mist">بستانکار</dt>
+                            <dd className="text-[11px] font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                              {row.credit > 0 ? num(row.credit) : '—'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[10px] text-nx-muted dark:text-nx-mist">مانده</dt>
+                            <dd
+                              className={`text-[11px] font-bold tabular-nums ${
+                                row.balance > 0
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : row.balance < 0
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-slate-600 dark:text-slate-400'
+                              }`}
+                            >
+                              {num(row.balance)}
+                            </dd>
+                          </div>
+                        </dl>
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden overflow-hidden rounded-xl border border-nx-border dark:border-nx-navy-border sm:block">
+                <div className="max-h-[min(62vh,34rem)] overflow-auto">
+                  <table className="w-full min-w-[520px] table-fixed text-xs">
+                    <thead className="sticky top-0 z-10 border-b border-nx-border bg-white text-nx-navy dark:border-nx-navy-border dark:bg-nx-navy dark:text-slate-200">
                       <tr>
-                        <th className="py-2.5 px-3 text-center w-12 font-semibold">ردیف</th>
-                        <th className="py-2.5 px-3 text-right w-28 font-semibold">
+                        <th className="py-2.5 px-2 text-right w-[5.5rem] font-semibold">
                           <button
                             type="button"
                             onClick={() => setDateSort((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                            className="inline-flex items-center gap-1 hover:text-nx-blue dark:hover:text-nx-teal transition select-none"
+                            className="inline-flex items-center gap-1 hover:text-nx-blue dark:hover:text-nx-teal-ink dark:text-nx-teal transition select-none"
                             title={dateSort === 'desc' ? 'جدیدترین به قدیمی‌ترین (کلیک برای معکوس)' : 'قدیمی‌ترین به جدیدترین (کلیک برای معکوس)'}
                           >
                             <span>تاریخ</span>
@@ -273,19 +393,17 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                             )}
                           </button>
                         </th>
-                        <th className="py-2.5 px-3 text-right w-28 font-semibold">نوع سند</th>
-                        <th className="py-2.5 px-3 text-right w-36 font-semibold">شماره مرجع / نامه</th>
-                        <th className="py-2.5 px-3 text-right w-36 font-semibold">تأییدکننده</th>
-                        <th className="py-2.5 px-3 text-right font-semibold">شرح و توضیحات</th>
-                        <th className="py-2.5 px-3 text-left w-32 font-semibold">بدهکار</th>
-                        <th className="py-2.5 px-3 text-left w-32 font-semibold">بستانکار</th>
-                        <th className="py-2.5 px-3 text-left w-36 font-semibold">مانده لحظه‌ای</th>
+                        <th className="py-2.5 px-2 text-right w-[8rem] font-semibold">سند</th>
+                        <th className="py-2.5 px-2 text-right font-semibold">شرح و توضیحات</th>
+                        <th className="py-2.5 px-2 text-left w-[5.5rem] font-semibold">بدهکار</th>
+                        <th className="py-2.5 px-2 text-left w-[5.5rem] font-semibold">بستانکار</th>
+                        <th className="py-2.5 px-2 text-left w-[6rem] font-semibold">مانده</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                       {filteredRows.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="py-12 text-center text-slate-400 dark:text-nx-mist">
+                          <td colSpan={6} className="py-12 text-center text-slate-400 dark:text-nx-mist">
                             تراکنشی مطابق با فیلتر انتخابی یافت نشد.
                           </td>
                         </tr>
@@ -302,59 +420,42 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                               key={`${row.date}-${row.reference}-${idx}`}
                               className="hover:bg-slate-50 dark:hover:bg-white/5 transition"
                             >
-                              <td className="py-2 px-3 text-center text-[11px] text-slate-400">
-                                {toPersianDigits(idx + 1)}
-                              </td>
-                              <td className="py-2 px-3 text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                              <td
+                                className="py-2 px-2 align-top text-[11px] whitespace-nowrap text-slate-700 dark:text-slate-300"
+                                title={[row.approved_by && `تأیید: ${row.approved_by}`, row.requester && `صادر: ${row.requester}`]
+                                  .filter(Boolean)
+                                  .join(' — ')}
+                              >
                                 {toPersianDigits(row.date_jalali || row.date)}
                               </td>
-                              <td className="py-2 px-3 whitespace-nowrap">
-                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium ${badge.cls}`}>
-                                  <Icon className="w-3 h-3" />
+                              <td className="py-2 px-2 align-top">
+                                <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${badge.cls}`}>
+                                  <Icon className="h-3 w-3 shrink-0" />
                                   {badge.label}
                                 </span>
+                                <div className="mt-0.5 truncate text-[10px] text-nx-muted dark:text-nx-mist" title={row.reference}>
+                                  {toPersianDigits(row.reference) || '—'}
+                                </div>
                               </td>
-                              <td className="py-2 px-3 text-[11px] text-slate-700 dark:text-slate-300 truncate max-w-[160px]" title={row.reference}>
-                                {toPersianDigits(row.reference) || '—'}
+                              <td className="py-2 px-2 align-top text-slate-700 dark:text-slate-300">
+                                <p className="truncate text-[11px] leading-5" title={row.description}>
+                                  {row.description || '—'}
+                                </p>
                               </td>
-                              <td className="py-2 px-3 text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                {row.approved_by ? (
-                                  <div className="flex flex-col">
-                                    <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                                      {row.approved_by}
-                                    </span>
-                                    {row.requester && row.requester !== row.approved_by && (
-                                      <span className="text-[10px] text-slate-400 dark:text-nx-mist">
-                                        صادرکننده: {row.requester}
-                                      </span>
-                                    )}
-                                  </div>
-                                ) : row.requester ? (
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                                    صادرکننده: {row.requester}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400 dark:text-slate-500">—</span>
-                                )}
-                              </td>
-                              <td className="py-2 px-3 text-slate-700 dark:text-slate-300 max-w-xs truncate" title={row.description}>
-                                {row.description || '—'}
-                              </td>
-                              <td className="py-2 px-3 text-left font-medium text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                              <td className="py-2 px-2 align-top text-left font-medium tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400">
                                 {row.debit > 0 ? num(row.debit) : '—'}
                               </td>
-                              <td className="py-2 px-3 text-left font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                              <td className="py-2 px-2 align-top text-left font-medium tabular-nums whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                                 {row.credit > 0 ? num(row.credit) : '—'}
                               </td>
-                              <td className={`py-2 px-3 text-left font-bold whitespace-nowrap ${
+                              <td className={`py-2 px-2 align-top text-left font-bold tabular-nums whitespace-nowrap ${
                                 row.balance > 0
                                   ? 'text-rose-600 dark:text-rose-400'
                                   : row.balance < 0
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-slate-600 dark:text-slate-400'
                               }`}>
-                                {rial(row.balance)}
+                                {num(row.balance)}
                               </td>
                             </tr>
                           );
@@ -362,18 +463,18 @@ export default function PayerStatementModal({ payerCode, payerName, onClose }: P
                       )}
                     </tbody>
                     {filteredRows.length > 0 && (
-                      <tfoot className="bg-slate-50 dark:bg-nx-navy-elevated font-semibold text-slate-800 dark:text-white border-t border-slate-200 dark:border-nx-navy-border">
+                      <tfoot className="sticky bottom-0 border-t border-slate-200 bg-slate-50 font-semibold text-slate-800 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-white">
                         <tr>
-                          <td colSpan={6} className="py-2.5 px-3 text-left text-xs">
-                            مجموع صفحه ({num(filteredRows.length)} مورد):
+                          <td colSpan={3} className="py-2.5 px-3 text-left text-xs">
+                            مجموع صفحه ({num(filteredRows.length)} مورد، به ریال):
                           </td>
-                          <td className="py-2.5 px-3 text-left text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-left text-rose-600 dark:text-rose-400 whitespace-nowrap">
                             {rial(filteredRows.reduce((acc, r) => acc + r.debit, 0))}
                           </td>
-                          <td className="py-2.5 px-3 text-left text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-left text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                             {rial(filteredRows.reduce((acc, r) => acc + r.credit, 0))}
                           </td>
-                          <td className="py-2.5 px-3 text-left text-slate-900 dark:text-white whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-left text-slate-900 dark:text-white whitespace-nowrap">
                             {rial(data.breakdown.balance)}
                           </td>
                         </tr>

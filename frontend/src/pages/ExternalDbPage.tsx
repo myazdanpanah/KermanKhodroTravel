@@ -99,15 +99,15 @@ export default function ExternalDbPage() {
       <header className="bg-white dark:bg-nx-navy border-b border-nx-border dark:border-nx-navy-border px-4 sm:px-6 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+1rem))] pb-4 transition-all">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link to="/db-manager" className="p-2 text-nx-mist hover:text-nx-muted dark:hover:text-nx-mist transition">
+            <Link to="/db-manager" className="p-2 text-nx-muted dark:text-nx-mist hover:text-nx-muted dark:hover:text-nx-muted dark:text-nx-mist transition">
               <ArrowRight className="w-5 h-5" />
             </Link>
-            <Server className="w-5 h-5 text-nx-teal" />
+            <Server className="w-5 h-5 text-nx-teal-ink dark:text-nx-teal" />
             <h1 className="text-lg font-bold text-nx-navy dark:text-slate-100">اتصالات پایگاه‌داده خارجی</h1>
           </div>
           <button
             onClick={() => { setShowForm(!showForm); setEditingId(null); setForm(EMPTY_FORM) }}
-            className="flex items-center gap-2 px-3 py-2 text-sm bg-nx-teal text-white rounded-lg hover:bg-nx-teal transition"
+            className="flex items-center gap-2 px-3 py-2 text-sm bg-nx-teal-ink text-white rounded-lg hover:bg-nx-teal-ink transition"
           >
             <Plus className="w-4 h-4" />
             افزودن اتصال
@@ -137,7 +137,7 @@ export default function ExternalDbPage() {
                 className={inputClass} />
             </div>
             <div className="flex items-center gap-3">
-              <button onClick={handleSave} className="px-4 py-2 text-sm bg-nx-teal text-white rounded-lg hover:bg-nx-teal transition font-medium">
+              <button onClick={handleSave} className="px-4 py-2 text-sm bg-nx-teal-ink text-white rounded-lg hover:bg-nx-teal-ink transition font-medium">
                 {editingId ? 'ذخیره' : 'افزودن'}
               </button>
               <button onClick={() => { setShowForm(false); setEditingId(null) }} className="px-4 py-2 text-sm text-nx-muted hover:text-nx-navy transition">
@@ -150,11 +150,11 @@ export default function ExternalDbPage() {
         {/* Connection list */}
         {loading ? (
           <div className="text-center py-16">
-            <Spinner size="md" className="mx-auto text-nx-mist" aria-label="در حال بارگذاری" />
+            <Spinner size="md" className="mx-auto text-nx-muted dark:text-nx-mist" aria-label="در حال بارگذاری" />
           </div>
         ) : dbs.length === 0 ? (
           <div className="text-center py-16">
-            <Server className="w-16 h-16 text-nx-mist dark:text-nx-muted mx-auto mb-4" />
+            <Server className="w-16 h-16 text-nx-muted dark:text-nx-mist dark:text-nx-muted mx-auto mb-4" />
             <p className="text-nx-muted dark:text-nx-mist">اتصال خارجی وجود ندارد</p>
           </div>
         ) : (
@@ -163,7 +163,7 @@ export default function ExternalDbPage() {
               <div key={db.id} className="bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <Server className="w-5 h-5 text-nx-teal" />
+                    <Server className="w-5 h-5 text-nx-teal-ink dark:text-nx-teal" />
                     <div>
                       <span className="text-sm font-bold text-nx-navy dark:text-slate-100">{db.name}</span>
                       <span className={`mr-2 px-2 py-0.5 rounded-full text-[10px] font-medium ${db.is_active ? 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/30 dark:text-nx-teal' : 'bg-nx-mist/10 text-nx-muted dark:bg-nx-navy dark:text-nx-mist'}`}>
@@ -177,10 +177,10 @@ export default function ExternalDbPage() {
                       {testingId === db.id ? <Spinner size="sm" aria-label="در حال تست اتصال" /> : <PlugZap className="w-3 h-3" />}
                       تست اتصال
                     </button>
-                    <button onClick={() => startEdit(db)} className="p-1.5 text-nx-mist hover:text-nx-blue transition">
+                    <button aria-label="ویرایش اتصال" onClick={() => startEdit(db)} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-blue transition">
                       <Edit3 className="w-4 h-4" />
                     </button>
-                    <button onClick={() => handleDelete(db.id)} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40">
+                    <button aria-label="حذف اتصال" onClick={() => handleDelete(db.id)} disabled={busy} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 transition disabled:opacity-40">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -193,7 +193,7 @@ export default function ExternalDbPage() {
                   <span>{db.username}</span>
                 </div>
                 {testResult && testResult.id === db.id && (
-                  <div className={`mt-3 text-xs px-3 py-2 rounded-lg ${testResult.ok ? 'bg-nx-teal/10 dark:bg-nx-teal/20 text-nx-teal dark:text-nx-teal' : 'bg-nx-danger-50 dark:bg-nx-danger-900/20 text-nx-danger-700 dark:text-nx-danger-300'}`}>
+                  <div className={`mt-3 text-xs px-3 py-2 rounded-lg ${testResult.ok ? 'bg-nx-teal/10 dark:bg-nx-teal/20 text-nx-teal-ink dark:text-nx-teal' : 'bg-nx-danger-50 dark:bg-nx-danger-900/20 text-nx-danger-700 dark:text-nx-danger-300'}`}>
                     {testResult.ok ? '✅' : '❌'} {testResult.message}
                   </div>
                 )}

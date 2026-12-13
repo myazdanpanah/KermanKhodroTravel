@@ -25,10 +25,17 @@ export default {
         // overridden from Company branding (Settings → Branding).
         'nx-blue': 'rgb(var(--nx-blue) / <alpha-value>)', // Intelligence Blue — action signal
         'nx-teal': 'rgb(var(--nx-teal) / <alpha-value>)', // Digital Teal — status signal
-        'nx-mist': '#A5B4CC', // Silver Mist — disabled / separators
+        'nx-mist': '#A5B4CC', // Silver Mist — icons and separators only, not text
         'nx-cream': '#F7F3EA', // warm light canvas — softer than pure white
         'nx-border': '#E5E7EB', // card-tokens.json → default border
-        'nx-muted': '#6B7280', // button-tokens.json → disabled text
+        // Secondary text on a light surface. WCAG AA needs 4.5:1, and the old
+        // #6B7280 fell to 4.37:1 on the cream card, so the grey is a shade
+        // deeper: 5.55:1 on white, 5.01:1 on cream.
+        'nx-muted': '#616975',
+        // Teal for text and for solid teal surfaces under white labels.
+        // #24C6B2 is a graphic accent at 2.1:1 on white; this shade passes at
+        // 4.9:1 both ways and keeps the same hue family.
+        'nx-teal-ink': '#0B7F71',
         // Status signals — color-palette.json → color.status. Semantic layer over
         // the hues the product already used, so existing screens keep their exact
         // look while status colouring stops depending on raw Tailwind palettes.

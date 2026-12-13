@@ -8,8 +8,8 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   assigned: { label: 'تخصیص یافته', color: 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue dark:text-nx-blue' },
   started: { label: 'شروع شده', color: 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue dark:text-nx-blue' },
   paused: { label: 'متوقف', color: 'bg-nx-warning-100 text-nx-warning-700 dark:bg-nx-warning-900 dark:text-nx-warning-300' },
-  completed: { label: 'تکمیل شده', color: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal' },
-  approved: { label: 'تأیید شده', color: 'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal dark:text-nx-teal' },
+  completed: { label: 'تکمیل شده', color: 'bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal' },
+  approved: { label: 'تأیید شده', color: 'bg-nx-teal/10 text-nx-teal-ink dark:bg-nx-teal dark:text-nx-teal' },
   closed: { label: 'بسته شده', color: 'bg-nx-mist/10 text-nx-navy dark:bg-nx-navy dark:text-nx-mist' },
 };
 
@@ -73,7 +73,7 @@ export default function WorkOrdersPage() {
               <option key={key} value={key}>{label}</option>
             ))}
           </Select>
-          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist pointer-events-none" />
+          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-muted dark:text-nx-mist pointer-events-none" />
         </div>
       </div>
 

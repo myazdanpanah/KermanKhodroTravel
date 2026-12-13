@@ -111,15 +111,20 @@ function BoardFormDialog({
   meta,
   board,
   onSaved,
+  onDeleted,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   meta: BoardMetaDto | null
   board: BoardSummaryDto | null
   onSaved: (board: BoardDetailDto) => void
+  onDeleted: (id: number) => void
 }) {
   const { toast } = useToast()
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [errors, setErrors] = useState<{ name?: string; division?: string; team?: string }>({})
+  const [attempt, setAttempt] = useState(0)
   const [coverUrl, setCoverUrl] = useState('')
   const [coverBusy, setCoverBusy] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
@@ -136,6 +141,7 @@ function BoardFormDialog({
 
   useEffect(() => {
     if (!open) return
+    setErrors({})
     setCoverUrl(board?.cover_image || '')
     setForm({
       name: board?.name || '',
@@ -195,18 +201,41 @@ function BoardFormDialog({
     [meta, form.division_id],
   )
 
+  const remove = async () => {
+    if (!board) return
+    if (
+      !(await confirmAction({
+        title: 'حذف برد',
+        message: `برد «${board.name}» حذف شود؟ ستون‌ها و کارت‌های آن از فهرست بردها کنار می‌روند.`,
+        confirmText: 'حذف برد',
+      }))
+    ) {
+      return
+    }
+    setDeleting(true)
+    try {
+      await boardsApi.close(board.id)
+      toast('برد حذف شد', 'success')
+      onOpenChange(false)
+      onDeleted(board.id)
+    } catch (err) {
+      toast(apiErrorMessage(err, 'حذف برد انجام نشد'), 'error')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name.trim()) {
-      toast('نام برد را وارد کنید', 'error')
-      return
-    }
-    if (form.visibility === 'division' && !form.division_id) {
-      toast('برای برد واحد، واحد را انتخاب کنید', 'error')
-      return
-    }
-    if (form.visibility === 'team' && !form.team_id) {
-      toast('برای برد تیم، تیم را انتخاب کنید', 'error')
+    const next: { name?: string; division?: string; team?: string } = {}
+    if (!form.name.trim()) next.name = 'نام برد را وارد کنید.'
+    if (form.visibility === 'division' && !form.division_id) next.division = 'واحد را انتخاب کنید.'
+    if (form.visibility === 'team' && !form.team_id) next.team = 'تیم را انتخاب کنید.'
+    setErrors(next)
+    setAttempt((value) => value + 1)
+    const first = next.name || next.division || next.team
+    if (first) {
+      toast(first, 'error')
       return
     }
     const payload = {
@@ -242,6 +271,18 @@ function BoardFormDialog({
       size="md"
       footer={
         <>
+          {board?.can_manage && (
+            <Button
+              variant="danger"
+              size="sm"
+              icon={Trash2}
+              className="me-auto"
+              loading={deleting}
+              onClick={remove}
+            >
+              حذف برد
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
             انصراف
           </Button>
@@ -252,10 +293,13 @@ function BoardFormDialog({
       }
     >
       <form id="board-form" onSubmit={submit} className="space-y-3">
-        <Field label="نام برد" required>
+        <Field label="نام برد" required error={errors.name} shakeKey={attempt}>
           <input
             value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, name: e.target.value })
+              setErrors((current) => ({ ...current, name: undefined }))
+            }}
             className={inputClass}
             placeholder="مثلاً وظایف تیم اداری"
           />
@@ -278,7 +322,7 @@ function BoardFormDialog({
                   className="h-16 w-24 rounded-lg border border-nx-border object-cover dark:border-nx-navy-border"
                 />
               ) : (
-                <div className="flex h-16 w-24 items-center justify-center rounded-lg border border-dashed border-nx-border text-nx-mist dark:border-nx-navy-border">
+                <div className="flex h-16 w-24 items-center justify-center rounded-lg border border-dashed border-nx-border text-nx-muted dark:text-nx-mist dark:border-nx-navy-border">
                   <ImagePlus className="h-5 w-5" />
                 </div>
               )}
@@ -325,10 +369,13 @@ function BoardFormDialog({
               ))}
             </Select>
           </Field>
-          <Field label="واحد">
+          <Field label="واحد" error={errors.division} shakeKey={attempt}>
             <Select
               value={form.division_id}
-              onChange={(e) => setForm({ ...form, division_id: e.target.value, team_id: '' })}
+              onChange={(e) => {
+                setForm({ ...form, division_id: e.target.value, team_id: '' })
+                setErrors((current) => ({ ...current, division: undefined }))
+              }}
             >
               <option value="">بدون واحد</option>
               {(meta?.divisions || []).map((d) => (
@@ -339,10 +386,13 @@ function BoardFormDialog({
             </Select>
           </Field>
           {form.visibility === 'team' && (
-            <Field label="تیم">
+            <Field label="تیم" error={errors.team} shakeKey={attempt}>
               <Select
                 value={form.team_id}
-                onChange={(e) => setForm({ ...form, team_id: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, team_id: e.target.value })
+                  setErrors((current) => ({ ...current, team: undefined }))
+                }}
               >
                 <option value="">انتخاب تیم…</option>
                 {teams.map((t) => (
@@ -480,7 +530,7 @@ function MembersDialog({
                   variant="ghost"
                   size="sm"
                   icon={Trash2}
-                  className="text-nx-danger-500"
+                  className="text-nx-danger-600"
                   onClick={() => remove(m.user)}
                 >
                   حذف
@@ -489,7 +539,7 @@ function MembersDialog({
             </li>
           ))}
           {board && board.members.length === 0 && (
-            <li className="py-3 text-xs text-nx-mist">هنوز عضوی اضافه نشده است.</li>
+            <li className="py-3 text-xs text-nx-muted dark:text-nx-mist">هنوز عضوی اضافه نشده است.</li>
           )}
         </ul>
       </div>
@@ -516,6 +566,8 @@ function ColumnDialog({
 }) {
   const { toast } = useToast()
   const [name, setName] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { busy, runOnce } = useActionLock()
@@ -523,15 +575,19 @@ function ColumnDialog({
   useEffect(() => {
     if (!open) return
     setName(column?.name || '')
+    setNameError('')
   }, [open, column])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!board) return
+    setAttempt((value) => value + 1)
     if (!name.trim()) {
+      setNameError('نام ستون را وارد کنید.')
       toast('نام ستون را وارد کنید', 'error')
       return
     }
+    setNameError('')
     setSaving(true)
     try {
       const res = column
@@ -607,11 +663,14 @@ function ColumnDialog({
       }
     >
       <form id="column-form" onSubmit={submit} className="space-y-3">
-        <Field label="نام ستون" required>
+        <Field label="نام ستون" required error={nameError} shakeKey={attempt}>
           <input
             autoFocus
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value)
+              setNameError('')
+            }}
             className={inputClass}
             placeholder="مثلاً در حال بررسی"
           />
@@ -647,6 +706,8 @@ function NewCardDialog({
 }) {
   const { toast } = useToast()
   const [saving, setSaving] = useState(false)
+  const [titleError, setTitleError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -660,6 +721,7 @@ function NewCardDialog({
 
   useEffect(() => {
     if (!open) return
+    setTitleError('')
     setForm({
       title: '',
       description: '',
@@ -675,10 +737,13 @@ function NewCardDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!board) return
+    setAttempt((value) => value + 1)
     if (!form.title.trim()) {
+      setTitleError('عنوان کارت را وارد کنید.')
       toast('عنوان کارت را وارد کنید', 'error')
       return
     }
+    setTitleError('')
     setSaving(true)
     try {
       const res = await boardsApi.createCard(board.id, {
@@ -721,11 +786,14 @@ function NewCardDialog({
       }
     >
       <form id="new-card-form" onSubmit={submit} className="space-y-3">
-        <Field label="عنوان" required>
+        <Field label="عنوان" required error={titleError} shakeKey={attempt}>
           <input
             autoFocus
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, title: e.target.value })
+              setTitleError('')
+            }}
             className={inputClass}
           />
         </Field>
@@ -831,6 +899,8 @@ function CardDialog({
   const [comment, setComment] = useState('')
   const [manual, setManual] = useState({ minutes: '30', note: '' })
   const [tick, setTick] = useState(Date.now())
+  const [titleError, setTitleError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -905,10 +975,13 @@ function CardDialog({
 
   const save = async () => {
     if (!card) return
+    setAttempt((value) => value + 1)
     if (!form.title.trim()) {
+      setTitleError('عنوان کارت را وارد کنید.')
       toast('عنوان کارت را وارد کنید', 'error')
       return
     }
+    setTitleError('')
     setSaving(true)
     try {
       const res = await boardsApi.updateCard(card.id, {
@@ -935,7 +1008,15 @@ function CardDialog({
 
   const archive = async () => {
     if (!card) return
-    if (!window.confirm('این کارت بایگانی شود؟')) return
+    if (
+      !(await confirmAction({
+        title: 'بایگانی کارت',
+        message: 'این کارت بایگانی شود؟',
+        confirmText: 'بایگانی',
+      }))
+    ) {
+      return
+    }
     try {
       await boardsApi.deleteCard(card.id)
       toast('کارت بایگانی شد', 'success')
@@ -1066,15 +1147,18 @@ function CardDialog({
                 <CalendarDays className="h-3 w-3" /> {card.due_at_jalali}
               </StatusPill>
             )}
-            <span className="text-[11px] text-nx-mist">سازنده: {card.created_by_name}</span>
+            <span className="text-[11px] text-nx-muted dark:text-nx-mist">سازنده: {card.created_by_name}</span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="عنوان" required>
+            <Field label="عنوان" required error={titleError} shakeKey={attempt}>
               <input
                 value={form.title}
                 disabled={!card.can_edit}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, title: e.target.value })
+                  setTitleError('')
+                }}
                 className={inputClass}
               />
             </Field>
@@ -1219,13 +1303,13 @@ function CardDialog({
                       {entry.is_running ? ' (در حال انجام)' : ''}
                       {entry.note ? ` · ${entry.note}` : ''}
                     </span>
-                    <span className="flex items-center gap-2 text-nx-mist">
+                    <span className="flex items-center gap-2 text-nx-muted dark:text-nx-mist">
                       <span>{formatJalali(entry.started_at.slice(0, 10))}</span>
                       {(entry.is_mine || card.can_manage) && (
                         <button
                           type="button"
                           onClick={() => removeTime(entry.id)}
-                          className="text-nx-danger-500 hover:underline"
+                          className="text-nx-danger-600 hover:underline"
                           aria-label="حذف ثبت زمان"
                         >
                           حذف
@@ -1250,12 +1334,12 @@ function CardDialog({
                   className="rounded-lg bg-white/70 px-3 py-2 text-xs dark:bg-nx-navy-elevated"
                 >
                   <span className="font-semibold text-nx-navy dark:text-white">{c.author_name}</span>
-                  <span className="mx-1 text-nx-mist">·</span>
+                  <span className="mx-1 text-nx-muted dark:text-nx-mist">·</span>
                   <span className="text-nx-muted dark:text-nx-mist">{c.body}</span>
                 </li>
               ))}
               {card.comments.length === 0 && (
-                <li className="text-[11px] text-nx-mist">هنوز نظری ثبت نشده است.</li>
+                <li className="text-[11px] text-nx-muted dark:text-nx-mist">هنوز نظری ثبت نشده است.</li>
               )}
             </ul>
             <div className="flex items-end gap-2">
@@ -1700,12 +1784,12 @@ export default function BoardsPage() {
                         >
                           <h3 className="flex items-center gap-1.5 text-xs font-bold text-nx-navy dark:text-white">
                             {column.is_done ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-nx-teal" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-nx-teal-ink dark:text-nx-teal" />
                             ) : (
                               <span className="h-2 w-2 rounded-full bg-nx-blue" />
                             )}
                             {column.name}
-                            <span className="text-nx-mist">({column.cards.length})</span>
+                            <span className="text-nx-muted dark:text-nx-mist">({column.cards.length})</span>
                           </h3>
                           {board.can_manage && (
                             <>
@@ -1783,7 +1867,7 @@ export default function BoardsPage() {
                                 <span className="min-w-0 flex-1 text-xs font-semibold text-nx-navy dark:text-white">
                                   {card.title}
                                 </span>
-                                <GripVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nx-mist" />
+                                <GripVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nx-muted dark:text-nx-mist" />
                               </span>
                               <span className="mt-1.5 flex flex-wrap items-center gap-1">
                                 <StatusPill tone={PRIORITY_TONE[card.priority] || 'neutral'}>
@@ -1797,14 +1881,14 @@ export default function BoardsPage() {
                                 {card.due_at_jalali && (
                                   <span
                                     className={`inline-flex items-center gap-0.5 text-[10px] ${
-                                      card.is_overdue ? 'text-nx-danger-600' : 'text-nx-mist'
+                                      card.is_overdue ? 'text-nx-danger-600' : 'text-nx-muted dark:text-nx-mist'
                                     }`}
                                   >
                                     <CalendarDays className="h-3 w-3" /> {card.due_at_jalali}
                                   </span>
                                 )}
                               </span>
-                              <span className="mt-1.5 flex items-center gap-2 text-[10px] text-nx-mist">
+                              <span className="mt-1.5 flex items-center gap-2 text-[10px] text-nx-muted dark:text-nx-mist">
                                 <span className="inline-flex items-center gap-0.5">
                                   <Clock className="h-3 w-3" /> {formatMinutes(card.time_spent_minutes)}
                                 </span>
@@ -1822,7 +1906,7 @@ export default function BoardsPage() {
                             </button>
                           ))}
                           {column.cards.length === 0 && (
-                            <p className="rounded-lg border border-dashed border-nx-border px-2 py-4 text-center text-[11px] text-nx-mist dark:border-nx-navy-border">
+                            <p className="rounded-lg border border-dashed border-nx-border px-2 py-4 text-center text-[11px] text-nx-muted dark:text-nx-mist dark:border-nx-navy-border">
                               کارت را اینجا بکشید
                             </p>
                           )}
@@ -1860,7 +1944,7 @@ export default function BoardsPage() {
                           <span className="block text-sm font-semibold text-nx-navy dark:text-white">
                             {task.title}
                           </span>
-                          <span className="block text-[11px] text-nx-mist">
+                          <span className="block text-[11px] text-nx-muted dark:text-nx-mist">
                             {task.board_name} / {task.column_name}
                           </span>
                         </span>
@@ -1874,7 +1958,7 @@ export default function BoardsPage() {
                               {task.due_at_jalali}
                             </span>
                           )}
-                          <span className="inline-flex items-center gap-1 text-[11px] text-nx-mist">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-nx-muted dark:text-nx-mist">
                             <Clock className="h-3 w-3" /> {formatMinutes(task.time_spent_minutes)}
                           </span>
                         </span>
@@ -1907,7 +1991,7 @@ export default function BoardsPage() {
                     </li>
                   ))}
                   {!report?.by_user?.length && (
-                    <li className="py-3 text-nx-mist">در این برد زمانی ثبت نشده است.</li>
+                    <li className="py-3 text-nx-muted dark:text-nx-mist">در این برد زمانی ثبت نشده است.</li>
                   )}
                 </ul>
               </Surface>
@@ -1927,7 +2011,7 @@ export default function BoardsPage() {
                     </li>
                   ))}
                   {!report?.by_card?.length && (
-                    <li className="py-3 text-nx-mist">در این برد زمانی ثبت نشده است.</li>
+                    <li className="py-3 text-nx-muted dark:text-nx-mist">در این برد زمانی ثبت نشده است.</li>
                   )}
                 </ul>
               </Surface>
@@ -1958,6 +2042,14 @@ export default function BoardsPage() {
         meta={meta}
         board={editingBoard}
         onSaved={handleBoardSaved}
+        onDeleted={(id) => {
+          setBoards((rows) => rows.filter((row) => row.id !== id))
+          setEditingBoard(null)
+          if (boardId === id) {
+            setBoardId(null)
+            setBoard(null)
+          }
+        }}
       />
       <MembersDialog
         open={showMembers}

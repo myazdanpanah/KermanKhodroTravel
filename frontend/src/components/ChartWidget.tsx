@@ -9,6 +9,15 @@ import { type DashboardFilter } from '../store/dashboardStore'
 import { useAuthStore } from '../store/authStore'
 import { isMapRegistered, registerMap } from '../utils/mapRegistry'
 import { getPaletteColors } from '../utils/palettes'
+import {
+  CHART_HEATMAP_BLUES,
+  CHART_HEATMAP_STEPS,
+  CHART_INK,
+  CHART_PALETTE,
+  CHART_PALETTE_ERP,
+  CHART_SERIES,
+  CHART_TOOLTIP_DARK,
+} from '../lib/chartTokens'
 import api from '../api/client'
 import PayerStatementModal from '../pages/billing/PayerStatementModal'
 import { SearchInput } from './ui'
@@ -381,10 +390,7 @@ interface QueryResult {
 }
 
 /** Default fallback colors when no palette is configured. */
-const FALLBACK_COLORS = [
-  '#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6',
-  '#06b6d4', '#f97316', '#84cc16', '#ec4899', '#64748b',
-]
+const FALLBACK_COLORS = CHART_PALETTE
 
 /** Resolve palette colors from chartConfig, falling back to defaults. Cycles colors as needed. */
 function resolveColors(customConfig: Record<string, unknown>, count: number): string[] {
@@ -504,8 +510,8 @@ function buildChartOption(
   // Extract widget style overrides
   const ws = customConfig.widgetStyle as { legendPosition?: string; tooltipStyle?: string } | undefined
   const legendPos = ws?.legendPosition || 'bottom'
-  const tooltipBg = ws?.tooltipStyle === 'dark' ? '#1a1a2e' : undefined
-  const tooltipFg = ws?.tooltipStyle === 'dark' ? '#e2e8f0' : undefined
+  const tooltipBg = ws?.tooltipStyle === 'dark' ? CHART_TOOLTIP_DARK.bg : undefined
+  const tooltipFg = ws?.tooltipStyle === 'dark' ? CHART_TOOLTIP_DARK.text : undefined
 
   // One label size everywhere; dashboards must not drift apart.
   const labelFontSize = 11
@@ -534,7 +540,7 @@ function buildChartOption(
         style: {
           text: 'داده\u200cای موجود نیست',
           fontSize: 14,
-          fill: '#9ca3af',
+          fill: CHART_INK.light.empty,
         },
       },
     }
@@ -576,17 +582,14 @@ function buildChartOption(
       }))
     }
 
-    const VIBRANT_ERP_PALETTE = [
-      '#EF4444', '#F97316', '#F59E0B', '#3678F6', '#8B5CF6',
-      '#24C6B2', '#EC4899', '#0EA5E9', '#10B981', '#64748B'
-    ]
+    const VIBRANT_ERP_PALETTE = CHART_PALETTE_ERP
 
     // Per-slice colors: explicit overrides beat palette, conditional rules beat overrides
     const sliceKeys = pieData.map((d) => d.name)
     const sliceColors = resolveKeyedColors(customConfig, sliceKeys, 'sliceColors')
     const othersIdx = pieData.findIndex((d) => d.name === 'سایر')
     if (othersIdx !== -1 && !((customConfig.sliceColors as Record<string, string>)?.[ 'سایر'])) {
-      sliceColors[othersIdx] = isDark ? '#64748b' : '#94a3b8'
+      sliceColors[othersIdx] = isDark ? CHART_INK.light.muted : CHART_INK.light.faint
     }
 
     const pieDefaults = getChartDefaults(chartType) as Record<string, unknown>
@@ -596,24 +599,24 @@ function buildChartOption(
       color: VIBRANT_ERP_PALETTE,
       tooltip: {
         trigger: 'item',
-        backgroundColor: isDark ? '#1e293b' : '#ffffff',
-        borderColor: isDark ? '#334155' : '#e2e8f0',
+        backgroundColor: isDark ? CHART_INK.dark.raised : CHART_INK.light.surface,
+        borderColor: isDark ? CHART_INK.dark.border : CHART_INK.light.border,
         borderWidth: 1,
-        textStyle: { fontFamily: 'Vazirmatn', color: isDark ? '#f8fafc' : '#0f172a' },
+        textStyle: { fontFamily: 'Vazirmatn', color: isDark ? CHART_INK.dark.text : CHART_INK.light.text },
         formatter: (p: any) =>
           `<div dir="rtl" style="font-family: Vazirmatn; font-size: 11.5px; padding: 4px; line-height: 1.6;">
-            <strong style="color: ${p.color || '#3678F6'};">${p.name}</strong><br/>
+            <strong style="color: ${p.color || CHART_SERIES.blue};">${p.name}</strong><br/>
             مقدار: <span style="font-weight: bold;">${toPersianDigits(Number(p.value).toLocaleString())}</span><br/>
-            سهم: <span style="font-weight: bold; color: ${p.color || '#3678F6'};">${toPersianDigits(Number(p.percent).toFixed(1))}٪</span>
+            سهم: <span style="font-weight: bold; color: ${p.color || CHART_SERIES.blue};">${toPersianDigits(Number(p.percent).toFixed(1))}٪</span>
           </div>`,
       },
       legend: legendPos === 'hidden' ? { show: false } : {
         show: true,
         type: 'scroll',
         bottom: 0,
-        textStyle: { fontFamily: 'Vazirmatn', fontSize: 11, color: isDark ? '#cbd5e1' : '#64748b' },
-        pageIconColor: isDark ? '#94A3B8' : '#64748B',
-        pageTextStyle: { color: isDark ? '#94A3B8' : '#64748B', fontFamily: 'Vazirmatn' },
+        textStyle: { fontFamily: 'Vazirmatn', fontSize: 11, color: isDark ? CHART_INK.dark.muted : CHART_INK.light.muted },
+        pageIconColor: isDark ? CHART_INK.dark.faint : CHART_INK.light.muted,
+        pageTextStyle: { color: isDark ? CHART_INK.dark.faint : CHART_INK.light.muted, fontFamily: 'Vazirmatn' },
       },
       series: [
         {
@@ -625,7 +628,7 @@ function buildChartOption(
           padAngle: 3,
           itemStyle: {
             borderRadius: 8,
-            borderColor: isDark ? '#0f1b2e' : '#ffffff',
+            borderColor: isDark ? CHART_INK.dark.surface : CHART_INK.light.surface,
             borderWidth: 2,
           },
           labelLayout: {
@@ -646,7 +649,7 @@ function buildChartOption(
             },
             fontFamily: 'Vazirmatn',
             fontSize: 11,
-            color: isDark ? '#e2e8f0' : '#334155',
+            color: isDark ? CHART_INK.dark.label : CHART_INK.light.labelSoft,
             backgroundColor: 'transparent',
             borderColor: 'transparent',
             textBorderColor: 'transparent',
@@ -777,7 +780,7 @@ function buildChartOption(
         right: 0,
         top: 'center',
         inRange: {
-          color: ['#f7fbff', '#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#08519c', '#08306b'],
+          color: CHART_HEATMAP_BLUES,
         },
       },
       grid: { top: 20, right: 80, bottom: 40, left: 80, containLabel: true },
@@ -826,15 +829,15 @@ function buildChartOption(
           show: true,
           formatter: '{b}',
           fontSize: 12,
-          color: '#fff',
+          color: CHART_INK.light.surface,
         },
         itemStyle: {
-          borderColor: '#fff',
+          borderColor: CHART_INK.light.surface,
           borderWidth: 2,
           gapWidth: 2,
         },
         levels: [{
-          itemStyle: { borderColor: '#fff', borderWidth: 4, gapWidth: 4 },
+          itemStyle: { borderColor: CHART_INK.light.surface, borderWidth: 4, gapWidth: 4 },
           upperLabel: { show: false },
         }],
       }],
@@ -920,10 +923,10 @@ function buildChartOption(
           formatter: (p: any) => `${p.name}: ${toPersianDigits(Number(p.value).toLocaleString())}`,
           fontFamily: 'Vazirmatn',
           fontSize: 12,
-          color: '#fff',
+          color: CHART_INK.light.surface,
         },
         itemStyle: {
-          borderColor: '#fff',
+          borderColor: CHART_INK.light.surface,
           borderWidth: 1,
         },
         emphasis: {
@@ -1032,7 +1035,7 @@ function buildChartOption(
           position: 'right' as const,
         },
         lineStyle: {
-          color: '#ccc',
+          color: CHART_INK.light.faint,
           curveness: 0.1,
         },
         emphasis: {
@@ -1072,7 +1075,7 @@ function buildChartOption(
         max: Math.max(...mapData.map((d) => d.value), 1),
         calculable: true,
         inRange: {
-          color: ['#e0f3f8', '#abd9e9', '#74add1', '#4575b4', '#313695'],
+          color: CHART_HEATMAP_STEPS,
         },
         text: ['بالا', 'پایین'],
         textStyle: {
@@ -1087,7 +1090,7 @@ function buildChartOption(
         data: mapData,
         emphasis: {
           label: { show: true, fontSize: 12, fontWeight: 'bold' as const },
-          itemStyle: { areaColor: '#f59e0b' },
+          itemStyle: { areaColor: CHART_SERIES.amber },
         },
       }],
     }
@@ -1136,12 +1139,12 @@ function buildChartOption(
 
   const tooltipConfig = {
     trigger: 'axis' as const,
-    backgroundColor: tooltipBg || (isDark ? '#1e293b' : '#ffffff'),
-    borderColor: isDark ? '#334155' : '#e2e8f0',
+    backgroundColor: tooltipBg || (isDark ? CHART_INK.dark.raised : CHART_INK.light.surface),
+    borderColor: isDark ? CHART_INK.dark.border : CHART_INK.light.border,
     borderWidth: 1,
     textStyle: {
       fontFamily: 'Vazirmatn',
-      color: tooltipFg || (isDark ? '#f8fafc' : '#0f172a'),
+      color: tooltipFg || (isDark ? CHART_INK.dark.text : CHART_INK.light.text),
       fontSize: 12,
     },
     axisPointer: {
@@ -1152,7 +1155,7 @@ function buildChartOption(
     },
     formatter: (params: any) => {
       if (!Array.isArray(params) || params.length === 0) return ''
-      const header = `<div dir="rtl" style="font-family: Vazirmatn; font-weight: bold; margin-bottom: 4px; border-bottom: 1px solid ${isDark ? '#334155' : '#f1f5f9'}; padding-bottom: 3px;">${params[0].axisValueLabel}</div>`
+      const header = `<div dir="rtl" style="font-family: Vazirmatn; font-weight: bold; margin-bottom: 4px; border-bottom: 1px solid ${isDark ? CHART_INK.dark.border : CHART_INK.light.grid}; padding-bottom: 3px;">${params[0].axisValueLabel}</div>`
       const lines = params.map((p: any) => {
         const marker = p.marker || ''
         const seriesName = p.seriesName || ''
@@ -1172,7 +1175,7 @@ function buildChartOption(
       ...defaults,
       ...customConfig,
       tooltip: tooltipConfig,
-      legend: valueCols.length > 1 ? (legendPos === 'hidden' ? { show: false } : { show: true, [legendPos]: 10, textStyle: { fontFamily: 'Vazirmatn', fontSize: 11, color: isDark ? '#cbd5e1' : '#64748b' } }) : { show: false },
+      legend: valueCols.length > 1 ? (legendPos === 'hidden' ? { show: false } : { show: true, [legendPos]: 10, textStyle: { fontFamily: 'Vazirmatn', fontSize: 11, color: isDark ? CHART_INK.dark.muted : CHART_INK.light.muted } }) : { show: false },
       grid: {
         top: valueCols.length > 1 ? 32 : 16,
         right: 16,
@@ -1186,20 +1189,20 @@ function buildChartOption(
         axisTick: { show: false },
         splitLine: {
           lineStyle: {
-            color: isDark ? '#1e293b' : '#f1f5f9',
+            color: isDark ? CHART_INK.dark.grid : CHART_INK.light.grid,
             type: 'dashed',
           },
         },
-        axisLabel: { fontSize: labelFontSize, color: isDark ? '#94a3b8' : '#64748b', formatter: persianAxisFormatter },
+        axisLabel: { fontSize: labelFontSize, color: isDark ? CHART_INK.dark.faint : CHART_INK.light.muted, formatter: persianAxisFormatter },
       },
       yAxis: {
         type: 'category' as const,
         data: categoryData,
-        axisLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } },
+        axisLine: { lineStyle: { color: isDark ? CHART_INK.dark.border : CHART_INK.light.border } },
         axisTick: { show: false },
         axisLabel: {
           fontSize: labelFontSize,
-          color: isDark ? '#94a3b8' : '#64748b',
+          color: isDark ? CHART_INK.dark.faint : CHART_INK.light.muted,
           overflow: 'truncate',
           width: 90,
           ellipsis: '...',
@@ -1214,7 +1217,7 @@ function buildChartOption(
     ...defaults,
     ...customConfig,
     tooltip: tooltipConfig,
-    legend: valueCols.length > 1 ? (legendPos === 'hidden' ? { show: false } : { show: true, [legendPos]: 10, textStyle: { fontFamily: 'Vazirmatn', fontSize: 11, color: isDark ? '#cbd5e1' : '#64748b' } }) : { show: false },
+    legend: valueCols.length > 1 ? (legendPos === 'hidden' ? { show: false } : { show: true, [legendPos]: 10, textStyle: { fontFamily: 'Vazirmatn', fontSize: 11, color: isDark ? CHART_INK.dark.muted : CHART_INK.light.muted } }) : { show: false },
     grid: {
       top: valueCols.length > 1 ? 32 : 16,
       right: 12,
@@ -1225,12 +1228,12 @@ function buildChartOption(
     xAxis: {
       type: 'category',
       data: categoryData,
-      axisLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } },
+      axisLine: { lineStyle: { color: isDark ? CHART_INK.dark.border : CHART_INK.light.border } },
       axisTick: { show: false },
       axisLabel: {
         rotate: categoryData.length > 5 ? 25 : 0,
         fontSize: labelFontSize,
-        color: isDark ? '#94a3b8' : '#64748b',
+        color: isDark ? CHART_INK.dark.faint : CHART_INK.light.muted,
         hideOverlap: true,
         overflow: 'truncate',
         width: 80,
@@ -1244,13 +1247,13 @@ function buildChartOption(
       axisTick: { show: false },
       splitLine: {
         lineStyle: {
-          color: isDark ? '#1e293b' : '#f1f5f9',
+          color: isDark ? CHART_INK.dark.grid : CHART_INK.light.grid,
           type: 'dashed',
         },
       },
       axisLabel: {
         fontSize: labelFontSize,
-        color: isDark ? '#94a3b8' : '#64748b',
+        color: isDark ? CHART_INK.dark.faint : CHART_INK.light.muted,
         formatter: persianAxisFormatter,
       },
     },
@@ -1357,7 +1360,7 @@ export default function ChartWidget({
             style: {
               text: 'منبع داده تعیین نشده\nاز پنل تنظیمات، مجموعه داده را انتخاب کنید',
               fontSize: 13,
-              fill: '#9ca3af',
+              fill: CHART_INK.light.empty,
               textAlign: 'center',
               lineHeight: 20,
             },
@@ -1813,7 +1816,7 @@ export default function ChartWidget({
             </button>
             {drillBreadcrumb.map((crumb, idx) => (
               <span key={idx} className="flex items-center gap-1">
-                <span className="text-nx-mist">/</span>
+                <span className="text-nx-muted dark:text-nx-mist">/</span>
                 <button
                   onClick={() => onDrillUp(idx)}
                   className="text-nx-blue hover:text-nx-blue"
@@ -1931,7 +1934,7 @@ export default function ChartWidget({
     if (error) {
       return (
         <div className="flex items-center justify-center h-full p-4">
-          <span className="text-sm text-nx-danger-500 text-center">خطا: {error}</span>
+          <span className="text-sm text-nx-danger-600 text-center">خطا: {error}</span>
         </div>
       )
     }
@@ -1942,7 +1945,7 @@ export default function ChartWidget({
 
       return (
         <div className="flex flex-col items-center justify-center h-full w-full p-2 gap-2 flex-1 animate-in fade-in duration-500">
-          <span className="text-nx-warning-500 text-3xl">🏆</span>
+          <span className="text-nx-warning-700 text-3xl">🏆</span>
           <span
             className="font-extrabold leading-none text-nx-blue dark:text-nx-blue text-center"
             style={{ fontSize: '28px', color: leaderColor }}
@@ -1956,7 +1959,7 @@ export default function ChartWidget({
       )
     }
     return (
-      <div className="flex items-center justify-center h-full w-full text-nx-mist text-sm">
+      <div className="flex items-center justify-center h-full w-full text-nx-muted dark:text-nx-mist text-sm">
         منبع داده تعیین نشده
       </div>
     )
@@ -1969,7 +1972,7 @@ export default function ChartWidget({
     if (error) {
       return (
         <div className="flex items-center justify-center h-full p-4">
-          <span className="text-sm text-nx-danger-500 text-center">خطا: {error}</span>
+          <span className="text-sm text-nx-danger-600 text-center">خطا: {error}</span>
         </div>
       )
     }
@@ -2007,7 +2010,7 @@ export default function ChartWidget({
       )
     }
     return (
-      <div className="flex items-center justify-center h-full w-full text-nx-mist text-sm">
+      <div className="flex items-center justify-center h-full w-full text-nx-muted dark:text-nx-mist text-sm">
         منبع داده تعیین نشده
       </div>
     )
@@ -2016,7 +2019,7 @@ export default function ChartWidget({
   if (widget.chartType === 'table' && error) {
     return (
       <div className="flex items-center justify-center h-full p-4">
-        <span className="text-sm text-nx-danger-500 text-center">خطا: {error}</span>
+        <span className="text-sm text-nx-danger-600 text-center">خطا: {error}</span>
       </div>
     )
   }
@@ -2024,7 +2027,7 @@ export default function ChartWidget({
   if (error && !loading) {
     return (
       <div className="flex items-center justify-center h-full p-4">
-        <span className="text-sm text-nx-danger-500 text-center">خطا: {error}</span>
+        <span className="text-sm text-nx-danger-600 text-center">خطا: {error}</span>
       </div>
     )
   }

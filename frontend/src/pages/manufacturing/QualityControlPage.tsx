@@ -1,5 +1,6 @@
 import { Card, Row, Col, Statistic, Tag } from 'antd'
 import { ExperimentOutlined, CheckCircleOutlined, WarningOutlined } from '@ant-design/icons'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 export default function QualityControlPage() {
   return (
@@ -7,8 +8,8 @@ export default function QualityControlPage() {
       <h1 className="text-2xl font-bold">کنترل کیفیت</h1>
       <Row gutter={16}>
         <Col span={8}><Card><Statistic title="بازرسی‌های امروز" value={0} prefix={<ExperimentOutlined />} /></Card></Col>
-        <Col span={8}><Card><Statistic title="گذشته" value={0} prefix={<CheckCircleOutlined />} valueStyle={{ color: '#52c41a' }} /></Card></Col>
-        <Col span={8}><Card><Statistic title="عدم انطباق باز" value={0} prefix={<WarningOutlined />} valueStyle={{ color: '#faad14' }} /></Card></Col>
+        <Col span={8}><Card><Statistic title="گذشته" value={0} prefix={<CheckCircleOutlined />} valueStyle={{ color: CHART_STATUS.success }} /></Card></Col>
+        <Col span={8}><Card><Statistic title="عدم انطباق باز" value={0} prefix={<WarningOutlined />} valueStyle={{ color: CHART_STATUS.warning }} /></Card></Col>
       </Row>
       <Card>
         <p className="text-nx-muted">کنترل کیفیت شامل بازرسی ورودی، فرآیندی و نهایی است.</p>

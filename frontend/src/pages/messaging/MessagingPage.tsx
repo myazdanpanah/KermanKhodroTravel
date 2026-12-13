@@ -180,7 +180,7 @@ export default function MessagingPage() {
                       <Building className="h-5 w-5" />
                     </div>
                   ) : activeConversation.kind === 'CHANNEL' ? (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/20">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal dark:bg-nx-teal/20">
                       <Megaphone className="h-5 w-5" />
                     </div>
                   ) : (

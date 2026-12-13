@@ -546,7 +546,7 @@ export default function FloatingChatWidget({
                       >
                         <FileIcon className="h-3 w-3 text-nx-blue dark:text-nx-teal" />
                         <span className="max-w-[110px] truncate">{att.original_filename}</span>
-                        <button
+                        <button aria-label="حذف پیوست"
                           type="button"
                           onClick={() => setPendingAttachments((prev) => prev.filter((a) => a.id !== att.id))}
                           className="text-slate-400 hover:text-rose-500"
@@ -578,7 +578,7 @@ export default function FloatingChatWidget({
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     placeholder="پیام خود را بنویسید…"
-                    className="flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-nx-mist"
+                    className="flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-nx-muted dark:text-nx-mist"
                   />
                   <button
                     type="submit"

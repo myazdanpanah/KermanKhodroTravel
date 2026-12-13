@@ -7,6 +7,7 @@ import {
   ClockCircleOutlined,
 } from '@ant-design/icons'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 const statusColors: Record<string, string> = {
   draft: 'default',
@@ -55,13 +56,13 @@ export default function SalesDashboard() {
           <Card><Statistic title="کل سفارشات" value={stats.total_orders} prefix={<ShoppingCartOutlined />} /></Card>
         </Col>
         <Col span={6}>
-          <Card><Statistic title="در حال پردازش" value={stats.processing} prefix={<ClockCircleOutlined />} valueStyle={{ color: '#1890ff' }} /></Card>
+          <Card><Statistic title="در حال پردازش" value={stats.processing} prefix={<ClockCircleOutlined />} valueStyle={{ color: CHART_STATUS.info }} /></Card>
         </Col>
         <Col span={6}>
-          <Card><Statistic title="تکمیل شده" value={stats.completed} prefix={<CheckCircleOutlined />} valueStyle={{ color: '#52c41a' }} /></Card>
+          <Card><Statistic title="تکمیل شده" value={stats.completed} prefix={<CheckCircleOutlined />} valueStyle={{ color: CHART_STATUS.success }} /></Card>
         </Col>
         <Col span={6}>
-          <Card><Statistic title="مطالبات معوق" value={receivables.balance} prefix={<DollarOutlined />} valueStyle={{ color: '#faad14' }} suffix="ریال" /></Card>
+          <Card><Statistic title="مطالبات معوق" value={receivables.balance} prefix={<DollarOutlined />} valueStyle={{ color: CHART_STATUS.warning }} suffix="ریال" /></Card>
         </Col>
       </Row>
 

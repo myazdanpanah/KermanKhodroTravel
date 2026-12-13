@@ -8,6 +8,7 @@ import { PRESET_PALETTES } from '../utils/palettes'
 import { DEFAULT_WIDGET_STYLE, type WidgetStyle } from '../utils/themeConfig'
 import type { FontConfig } from '../utils/chartDefaults'
 import { Checkbox, Select, Slider, Switch, inputClass } from './ui'
+import { CHART_INK, CHART_SERIES } from '../lib/chartTokens'
 
 interface WidgetFilter {
   col: string
@@ -660,7 +661,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     className={`flex items-center gap-2 p-3 rounded-xl border-2 transition ${
                       chartType === ct.value
                         ? 'border-nx-blue bg-nx-blue/10 dark:bg-nx-blue/30 text-nx-blue dark:text-nx-blue'
-                        : 'border-nx-border hover:border-nx-mist text-nx-mist dark:border-nx-muted dark:text-nx-mist dark:hover:border-nx-muted'
+                        : 'border-nx-border hover:border-nx-mist text-nx-muted dark:border-nx-muted dark:text-nx-mist dark:hover:border-nx-muted'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -945,7 +946,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-2">
                 ستون‌ها
                 {chartType !== 'table' && (
-                  <span className="text-xs text-nx-mist mr-2">
+                  <span className="text-xs text-nx-muted dark:text-nx-mist mr-2">
                     (روی برچسب کلیک کنید تا بین دسته/مقدار تغییر کند)
                   </span>
                 )}
@@ -996,7 +997,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                               </Select>
                               <button
                                 onClick={() => toggleMetric(col)}
-                                className="text-[10px] w-3.5 h-3.5 flex items-center justify-center text-nx-warning-500 hover:text-nx-warning-700 hover:bg-nx-warning-200 rounded-full transition"
+                                className="text-[10px] w-3.5 h-3.5 flex items-center justify-center text-nx-warning-700 hover:text-nx-warning-700 hover:bg-nx-warning-200 rounded-full transition"
                                 title="تبدیل به دسته"
                               >
                                 ×
@@ -1025,14 +1026,14 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 >
                   انتخاب همه
                 </button>
-                <span className="text-nx-mist">|</span>
+                <span className="text-nx-muted dark:text-nx-mist">|</span>
                 <button
                   onClick={() => {
                     setSelectedColumns([])
                     setMetrics({})
                     setDateTruncs({})
                   }}
-                  className="text-xs text-nx-mist hover:text-nx-navy"
+                  className="text-xs text-nx-muted dark:text-nx-mist hover:text-nx-navy"
                 >
                   حذف انتخاب
                 </button>
@@ -1055,7 +1056,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
             <div>
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-2">
                 گروه‌بندی تاریخ
-                <span className="text-xs text-nx-mist mr-2">
+                <span className="text-xs text-nx-muted dark:text-nx-mist mr-2">
                   (ستون‌های تاریخی را خودکار گروه‌بندی کنید)
                 </span>
               </label>
@@ -1273,10 +1274,10 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   + افزودن فیلتر
                 </button>
               </div>
-              <p className="text-[10px] text-nx-mist">فیلترهایی که فقط روی این نمودار اعمال می‌شوند</p>
+              <p className="text-[10px] text-nx-muted dark:text-nx-mist">فیلترهایی که فقط روی این نمودار اعمال می‌شوند</p>
 
               {widgetFilters.length === 0 && (
-                <p className="text-xs text-nx-mist text-center py-2">بدون فیلتر</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist text-center py-2">بدون فیلتر</p>
               )}
 
               <div className="space-y-2">
@@ -1332,9 +1333,9 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     />
 
                     {/* Remove */}
-                    <button
+                    <button aria-label="حذف فیلتر ویجت"
                       onClick={() => setWidgetFilters(widgetFilters.filter((_, i) => i !== idx))}
-                      className="p-1 text-nx-mist hover:text-nx-danger-500 transition"
+                      className="p-1 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 transition"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -1421,7 +1422,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 <div key={col} className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={seriesColors[col] || '#6366f1'}
+                    value={seriesColors[col] || CHART_SERIES.indigo}
                     onChange={(e) => setSeriesColors({ ...seriesColors, [col]: e.target.value })}
                     className="w-8 h-8 rounded-lg border border-nx-mist dark:border-nx-muted cursor-pointer"
                   />
@@ -1433,7 +1434,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                         delete next[col]
                         setSeriesColors(next)
                       }}
-                      className="text-xs text-nx-danger-500 hover:text-nx-danger-700 mr-auto"
+                      className="text-xs text-nx-danger-600 hover:text-nx-danger-700 mr-auto"
                     >پاک</button>
                   )}
                 </div>
@@ -1445,7 +1446,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
           {(chartType === 'pie' || chartType === 'donut') && (
             <div className="border border-nx-border dark:border-nx-muted rounded-xl p-4 space-y-2">
               <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist">رنگ هر برش</label>
-              <p className="text-[10px] text-nx-mist">نام مقدار + رنگ دلخواه. مقادیر هنگام بارگذاری داده پدیدار می‌شوند.</p>
+              <p className="text-[10px] text-nx-muted dark:text-nx-mist">نام مقدار + رنگ دلخواه. مقادیر هنگام بارگذاری داده پدیدار می‌شوند.</p>
               {Object.entries(sliceColors).map(([name, color]) => (
                 <div key={name} className="flex items-center gap-2">
                   <input
@@ -1461,14 +1462,14 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                       delete next[name]
                       setSliceColors(next)
                     }}
-                    className="text-xs text-nx-danger-500 hover:text-nx-danger-700"
+                    className="text-xs text-nx-danger-600 hover:text-nx-danger-700"
                   >پاک</button>
                 </div>
               ))}
               <button
                 onClick={() => {
                   const name = window.prompt('نام مقدار (مثلاً: شرق):')
-                  if (name) setSliceColors({ ...sliceColors, [name]: '#6366f1' })
+                  if (name) setSliceColors({ ...sliceColors, [name]: CHART_SERIES.indigo })
                 }}
                 className="text-xs text-nx-blue hover:text-nx-blue"
               >+ افزودن رنگ برای مقدار</button>
@@ -1482,7 +1483,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={singleColor || '#6366f1'}
+                  value={singleColor || CHART_SERIES.indigo}
                   onChange={(e) => setSingleColor(e.target.value)}
                   className="w-8 h-8 rounded-lg border border-nx-mist dark:border-nx-muted cursor-pointer"
                 />
@@ -1490,12 +1491,12 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   type="text"
                   value={singleColor}
                   onChange={(e) => setSingleColor(e.target.value)}
-                  placeholder="#6366f1"
+                  placeholder={CHART_SERIES.indigo}
                   className={`${inputClass} flex-1 text-xs font-mono`}
                   dir="ltr"
                 />
                 {singleColor && (
-                  <button onClick={() => setSingleColor('')} className="text-xs text-nx-danger-500 hover:text-nx-danger-700">پاک</button>
+                  <button onClick={() => setSingleColor('')} className="text-xs text-nx-danger-600 hover:text-nx-danger-700">پاک</button>
                 )}
               </div>
             </div>
@@ -1546,7 +1547,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   value={kpiFormat.decimals}
                   onValueChange={(value) => setKpiFormat({ ...kpiFormat, decimals: value })}
                 />
-                <div className="flex justify-between text-[10px] text-nx-mist mt-0.5">
+                <div className="flex justify-between text-[10px] text-nx-muted dark:text-nx-mist mt-0.5">
                   <span>0</span>
                   <span>5</span>
                   <span>10</span>
@@ -1580,7 +1581,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               </div>
 
               {/* Preview */}                  <div className="bg-white dark:bg-nx-navy rounded-lg p-3 text-center">
-                <span className="text-[10px] text-nx-mist block mb-1">پیش‌نمایش</span>
+                <span className="text-[10px] text-nx-muted dark:text-nx-mist block mb-1">پیش‌نمایش</span>
                 <span className="text-lg font-bold text-nx-blue">
                   {formatKpiValue(12345.6789, kpiFormat)}
                 </span>
@@ -1669,7 +1670,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               <label className="block text-xs text-slate-600 dark:text-slate-200 mb-1">رنگ پس‌زمینه</label>
               <div className="flex items-center gap-2">                  <input
                     type="color"
-                    value={bgColor || '#ffffff'}
+                    value={bgColor || CHART_INK.light.surface}
                     onChange={(e) => setBgColor(e.target.value)}
                     className="w-8 h-8 rounded-lg border border-nx-mist dark:border-nx-muted cursor-pointer"
                   />
@@ -1677,12 +1678,12 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                     type="text"
                     value={bgColor}
                     onChange={(e) => setBgColor(e.target.value)}
-                    placeholder="#ffffff یا خالی برای شفاف"
+                    placeholder={`${CHART_INK.light.surface} یا خالی برای شفاف`}
                     className={`${inputClass} flex-1 text-xs font-mono`}
                   dir="ltr"
                 />
                 {bgColor && (
-                  <button onClick={() => setBgColor('')} className="text-xs text-nx-danger-500 hover:text-nx-danger-700">پاک</button>
+                  <button onClick={() => setBgColor('')} className="text-xs text-nx-danger-600 hover:text-nx-danger-700">پاک</button>
                 )}
               </div>
             </div>
@@ -1713,7 +1714,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                 placeholder="https://example.com/maps/iran.json"
                 dir="ltr"
               />
-              <p className="text-xs text-nx-mist mt-1">
+              <p className="text-xs text-nx-muted dark:text-nx-mist mt-1">
                 فایل GeoJSON باید شامل اطلاعات جغرافیایی نقشه باشد. نام نقشه در فایل باید با نام انتخاب شده مطابقت داشته باشد.
               </p>
             </div>
@@ -1725,13 +1726,13 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist">قالب‌بندی شرطی</label>
                 <button
-                  onClick={() => setCondRules([...condRules, { column: '', op: 'gt', value: 0, color: '#10b981' }])}
+                  onClick={() => setCondRules([...condRules, { column: '', op: 'gt', value: 0, color: CHART_SERIES.green }])}
                   className="text-xs text-nx-blue hover:text-nx-blue"
                 >+ قانون</button>
               </div>
-              <p className="text-[10px] text-nx-mist">رنگ بر اساس مقدار: قانون اول برنده. برای جدول، KPI، میله‌ای و دایره‌ای.</p>
+              <p className="text-[10px] text-nx-muted dark:text-nx-mist">رنگ بر اساس مقدار: قانون اول برنده. برای جدول، KPI، میله‌ای و دایره‌ای.</p>
               {condRules.length === 0 && (
-                <p className="text-xs text-nx-mist">هیچ قانونی تعریف نشده.</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">هیچ قانونی تعریف نشده.</p>
               )}
               {condRules.map((rule, idx) => (
                 <div key={idx} className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-nx-navy-elevated rounded-lg p-2">
@@ -1801,7 +1802,7 @@ export default function WidgetConfigPanel({ widgetId, onClose }: WidgetConfigPan
                   )}
                   <button
                     onClick={() => setCondRules(condRules.filter((_, i) => i !== idx))}
-                    className="text-xs text-nx-danger-500 hover:text-nx-danger-700 mr-auto"
+                    className="text-xs text-nx-danger-600 hover:text-nx-danger-700 mr-auto"
                   >حذف</button>
                 </div>
               ))}

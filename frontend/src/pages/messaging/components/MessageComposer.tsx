@@ -109,7 +109,7 @@ export default function MessageComposer({ conversationId }: Props) {
             >
               <File className="h-3.5 w-3.5 text-nx-blue dark:text-nx-teal" />
               <span className="max-w-[150px] truncate">{att.original_filename}</span>
-              <button
+              <button aria-label="حذف پیوست"
                 type="button"
                 onClick={() => removeAttachment(att.id)}
                 className="text-slate-400 hover:text-red-500"

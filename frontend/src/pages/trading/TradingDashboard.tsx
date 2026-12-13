@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Card, Row, Col, Statistic } from 'antd'
 import { ImportOutlined, ExportOutlined, WarningOutlined } from '@ant-design/icons'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 export default function TradingDashboard() {
   const [summary, setSummary] = useState({
@@ -19,9 +20,9 @@ export default function TradingDashboard() {
       <h1 className="text-2xl font-bold">داشبورد بازرگانی</h1>
       <Row gutter={16}>
         <Col span={6}><Card><Statistic title="کل واردات" value={summary.total_imports} prefix={<ImportOutlined />} /></Card></Col>
-        <Col span={6}><Card><Statistic title="در حال واردات" value={summary.active_imports} prefix={<ImportOutlined />} valueStyle={{ color: '#1890ff' }} /></Card></Col>
-        <Col span={6}><Card><Statistic title="در انتظار گمرک" value={summary.pending_customs} prefix={<WarningOutlined />} valueStyle={{ color: '#faad14' }} /></Card></Col>
-        <Col span={6}><Card><Statistic title="کل صادرات" value={summary.total_exports} prefix={<ExportOutlined />} valueStyle={{ color: '#52c41a' }} /></Card></Col>
+        <Col span={6}><Card><Statistic title="در حال واردات" value={summary.active_imports} prefix={<ImportOutlined />} valueStyle={{ color: CHART_STATUS.info }} /></Card></Col>
+        <Col span={6}><Card><Statistic title="در انتظار گمرک" value={summary.pending_customs} prefix={<WarningOutlined />} valueStyle={{ color: CHART_STATUS.warning }} /></Card></Col>
+        <Col span={6}><Card><Statistic title="کل صادرات" value={summary.total_exports} prefix={<ExportOutlined />} valueStyle={{ color: CHART_STATUS.success }} /></Card></Col>
       </Row>
       <Row gutter={16}>
         <Col span={12}><Card><Statistic title="ارزش واردات" value={summary.total_import_value_irr} suffix="ریال" prefix={<ImportOutlined />} /></Card></Col>

@@ -184,7 +184,7 @@ function ModuleManagementTab() {
       <Surface padding="lg">
         <h3 className="font-bold text-nx-navy dark:text-white mb-4">انتخاب شرکت</h3>
         {companies.length === 0 ? (
-          <p className="text-nx-mist text-sm">هنوز شرکتی تعریف نشده. ابتدا در تب «ساختار سازمانی» شرکت ایجاد کنید.</p>
+          <p className="text-nx-muted dark:text-nx-mist text-sm">هنوز شرکتی تعریف نشده. ابتدا در تب «ساختار سازمانی» شرکت ایجاد کنید.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {companies.map((c) => (
@@ -265,7 +265,7 @@ function ModuleManagementTab() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
-                          isEnabled ? 'bg-nx-teal/10 text-nx-teal' : 'bg-nx-mist/20 text-nx-muted dark:bg-nx-navy-elevated dark:text-nx-mist'
+                          isEnabled ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' : 'bg-nx-mist/20 text-nx-muted dark:bg-nx-navy-elevated dark:text-nx-mist'
                         }`}>
                           <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>
@@ -490,11 +490,11 @@ function OrganizationTab() {
                 <div key={company.id}>
                   <div className="px-6 py-4 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between">
                     <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggle(compKey)}>
-                      {isCompOpen ? <ChevronDown className="w-4 h-4 text-nx-mist" /> : <ChevronRight className="w-4 h-4 text-nx-mist" />}
+                      {isCompOpen ? <ChevronDown className="w-4 h-4 text-nx-muted dark:text-nx-mist" /> : <ChevronRight className="w-4 h-4 text-nx-muted dark:text-nx-mist" />}
                       <div className="w-8 h-8 bg-nx-blue/10 dark:bg-nx-blue rounded-lg flex items-center justify-center"><Building2 className="w-4 h-4 text-nx-blue dark:text-nx-blue" /></div>
                       <div>
                         <p className="text-sm font-bold text-nx-navy dark:text-white">{company.name}</p>
-                        <p className="text-xs text-nx-mist">{company.divisions.length} واحد · {company.employees.length} کارمند مستقیم</p>
+                        <p className="text-xs text-nx-muted dark:text-nx-mist">{company.divisions.length} واحد · {company.employees.length} کارمند مستقیم</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
@@ -512,11 +512,11 @@ function OrganizationTab() {
                           <div key={div.id}>
                             <div className="px-6 py-3 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
                               <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggle(divKey)}>
-                                {isDivOpen ? <ChevronDown className="w-3.5 h-3.5 text-nx-mist" /> : <ChevronRight className="w-3.5 h-3.5 text-nx-mist" />}
+                                {isDivOpen ? <ChevronDown className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" /> : <ChevronRight className="w-3.5 h-3.5 text-nx-muted dark:text-nx-mist" />}
                                 <div className="w-7 h-7 bg-nx-blue/10 dark:bg-nx-blue/30 rounded-lg flex items-center justify-center"><FolderTree className="w-3.5 h-3.5 text-nx-blue dark:text-nx-blue" /></div>
                                 <div>
                                   <p className="text-sm font-medium text-nx-navy dark:text-white">{div.name}</p>
-                                  <p className="text-[11px] text-nx-mist">{div.manager_name ? `مدیر: ${div.manager_name}` : 'بدون مدیر'} · {div.teams.length} تیم</p>
+                                  <p className="text-[11px] text-nx-muted dark:text-nx-mist">{div.manager_name ? `مدیر: ${div.manager_name}` : 'بدون مدیر'} · {div.teams.length} تیم</p>
                                 </div>
                               </div>
                               <div className="flex items-center gap-1">
@@ -530,10 +530,10 @@ function OrganizationTab() {
                                 {div.teams.map((team) => (
                                   <div key={team.id} className="px-6 py-2 hover:bg-nx-cream/60 dark:hover:bg-nx-navy-elevated transition flex items-center justify-between border-r-2 border-nx-blue/10 dark:border-nx-blue">
                                     <div className="flex items-center gap-3">
-                                      <Users className="w-3.5 h-3.5 text-nx-teal" />
+                                      <Users className="w-3.5 h-3.5 text-nx-teal-ink dark:text-nx-teal" />
                                       <div>
                                         <p className="text-xs font-medium text-nx-navy dark:text-nx-mist">{team.name}</p>
-                                        <p className="text-[10px] text-nx-mist">{team.manager_name ? `سرپرست: ${team.manager_name}` : 'بدون سرپرست'} · {team.member_count} عضو</p>
+                                        <p className="text-[10px] text-nx-muted dark:text-nx-mist">{team.manager_name ? `سرپرست: ${team.manager_name}` : 'بدون سرپرست'} · {team.member_count} عضو</p>
                                       </div>
                                     </div>
                                     <div className="flex items-center gap-1">

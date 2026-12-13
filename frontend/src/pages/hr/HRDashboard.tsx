@@ -31,10 +31,10 @@ export default function HRDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {[
           { key: 'active', label: 'کارکنان فعال', icon: Users, color: 'text-nx-blue bg-nx-blue/10 dark:bg-nx-blue' },
-          { key: 'departments', label: 'بخش‌ها', icon: Building2, color: 'text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
-          { key: 'on_leave', label: 'در مرخصی', icon: Calendar, color: 'text-nx-warning-500 bg-nx-warning-50 dark:bg-nx-warning-950' },
-          { key: 'terminated', label: 'منتشر شده', icon: Users, color: 'text-nx-danger-500 bg-nx-danger-50 dark:bg-nx-danger-950' },
-          { key: 'total', label: 'کل کارکنان', icon: Users, color: 'text-nx-mist bg-white dark:bg-nx-navy' },
+          { key: 'departments', label: 'بخش‌ها', icon: Building2, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal' },
+          { key: 'on_leave', label: 'در مرخصی', icon: Calendar, color: 'text-nx-warning-700 bg-nx-warning-50 dark:bg-nx-warning-950' },
+          { key: 'terminated', label: 'منتشر شده', icon: Users, color: 'text-nx-danger-600 bg-nx-danger-50 dark:bg-nx-danger-950' },
+          { key: 'total', label: 'کل کارکنان', icon: Users, color: 'text-nx-muted bg-white dark:bg-nx-navy' },
         ].map(({ key, label, icon: Icon, color }) => (
           <button key={key} onClick={() => navigate('/erp/hr/employees')}
             className={`${color} rounded-xl p-4 border border-nx-border dark:border-nx-navy-border hover:shadow-md transition-all text-center`}>
@@ -48,13 +48,13 @@ export default function HRDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'کارکنان', path: '/erp/hr/employees', icon: Users, color: 'text-nx-blue bg-nx-blue/10' },
-          { label: 'حضور و غیاب', path: '/erp/hr/attendance', icon: Calendar, color: 'text-nx-teal bg-nx-teal/10' },
+          { label: 'حضور و غیاب', path: '/erp/hr/attendance', icon: Calendar, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
           { label: 'مرخصی', path: '/erp/hr/leave', icon: Calendar, color: 'text-nx-blue bg-nx-blue/10' },
           { label: 'حقوق', path: '/erp/hr/payroll', icon: DollarSign, color: 'text-nx-blue bg-nx-blue/10' },
-          { label: 'ارزیابی', path: '/erp/hr/evaluations', icon: TrendingUp, color: 'text-nx-teal bg-nx-teal/10' },
+          { label: 'ارزیابی', path: '/erp/hr/evaluations', icon: TrendingUp, color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
           { label: 'استخدام', path: '/erp/hr/recruitment', icon: Briefcase, color: 'text-nx-blue bg-nx-blue/10' },
           { label: 'بخش‌ها', path: '/erp/hr/departments', icon: Building2, color: 'text-nx-blue bg-nx-blue/10' },
-          { label: 'انواع مرخصی', path: '/erp/hr/leave-types', icon: GraduationCap, color: 'text-nx-warning-500 bg-nx-warning-50' },
+          { label: 'انواع مرخصی', path: '/erp/hr/leave-types', icon: GraduationCap, color: 'text-nx-warning-700 bg-nx-warning-50' },
         ].map(({ label, path, icon: Icon, color }) => (
           <button key={path} onClick={() => navigate(path)}
             className="bg-white dark:bg-nx-navy rounded-xl p-4 border border-nx-border dark:border-nx-navy-border hover:shadow-md transition-all text-right">

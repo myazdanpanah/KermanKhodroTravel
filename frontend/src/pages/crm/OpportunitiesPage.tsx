@@ -242,7 +242,7 @@ export default function OpportunitiesPage() {
                         </div>
                       ))}
                       {cards.length === 0 && (
-                        <p className="py-6 text-center text-xs text-nx-mist">کارت را اینجا رها کنید</p>
+                        <p className="py-6 text-center text-xs text-nx-muted dark:text-nx-mist">کارت را اینجا رها کنید</p>
                       )}
                     </div>
                   </div>

@@ -14,7 +14,9 @@ import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatJalali } from '../../lib/jalali';
-import { Select, Button, Dialog, SearchInput, inputClass, Spinner } from '../../components/ui'
+import {
+  Select, Button, Dialog, EmptyState, ErrorState, ListSkeleton, SearchInput, inputClass, Spinner,
+} from '../../components/ui'
 
 const CARD = 'rounded-xl border border-nx-border bg-white p-4 dark:border-nx-navy-border dark:bg-nx-navy';
 const CURRENCIES = [
@@ -38,6 +40,7 @@ export default function ContractsPage() {
   const [meta, setMeta] = useState<OfficeMeta | null>(null);
   const [rows, setRows] = useState<ContractRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,10 +56,12 @@ export default function ContractsPage() {
 
   const load = async (term = '') => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await officeApi.getContracts(term || undefined);
       setRows(res.data.data);
     } catch (error) {
+      setLoadError(true);
       toast(apiErrorMessage(error, 'دریافت قراردادها انجام نشد'), 'error');
     } finally {
       setLoading(false);
@@ -160,7 +165,7 @@ export default function ContractsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-lg font-bold text-nx-navy dark:text-white">
-            <FileSignature className="h-5 w-5 text-nx-teal" /> قراردادها
+            <FileSignature className="h-5 w-5 text-nx-teal-ink dark:text-nx-teal" /> قراردادها
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-nx-mist">
             ثبت قرارداد همراه با شماره و مبلغ؛ نامهٔ رسمی آن به‌صورت خودکار در دبیرخانه صادر می‌شود.
@@ -178,12 +183,36 @@ export default function ContractsPage() {
         />
 
         {loading ? (
-          <p className="py-8 text-center text-sm text-nx-mist">در حال بارگذاری…</p>
+          <ListSkeleton rows={4} className="!p-0" />
+        ) : loadError ? (
+          <ErrorState
+            title="فهرست قراردادها بارگذاری نشد"
+            description="ارتباط با سرور برقرار نشد. یک بار دیگر تلاش کنید."
+            onRetry={() => void load(query)}
+            className="border-0 bg-transparent px-0 dark:bg-transparent"
+          />
         ) : rows.length === 0 ? (
-          <div className="py-10 text-center">
-            <FileSignature className="mx-auto mb-2 h-8 w-8 text-nx-mist/60" />
-            <p className="text-sm text-slate-500 dark:text-nx-mist">هنوز قراردادی ثبت نشده است.</p>
-          </div>
+          <EmptyState
+            icon={FileSignature}
+            title={query ? 'قراردادی با این جستجو پیدا نشد' : 'هنوز قراردادی ثبت نشده است'}
+            description={
+              query
+                ? 'واژهٔ جستجو را کوتاه‌تر کنید یا فیلتر را پاک کنید.'
+                : 'قرارداد جدید را ثبت کنید؛ نامهٔ رسمی آن به‌صورت خودکار در دبیرخانه صادر می‌شود.'
+            }
+            action={
+              query ? (
+                <Button variant="secondary" size="sm" onClick={() => { setQuery(''); void load(''); }}>
+                  پاک کردن جستجو
+                </Button>
+              ) : (
+                <Button size="sm" icon={Plus} onClick={() => setShowForm(true)}>
+                  قرارداد جدید
+                </Button>
+              )
+            }
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : (
           <ul className="space-y-2">
             {rows.map((contract) => (
@@ -198,7 +227,7 @@ export default function ContractsPage() {
                   </div>
                   <span className={`rounded-lg px-2 py-1 text-[10px] ${
                     contract.registration_status === 'registered'
-                      ? 'bg-nx-teal/10 text-nx-teal'
+                      ? 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal'
                       : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                   }`}>
                     {contract.registration_status === 'registered' ? 'نامه صادر شد' : 'پیش‌نویس نامه'}
@@ -206,10 +235,10 @@ export default function ContractsPage() {
                 </div>
 
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:grid-cols-4">
-                  <div><dt className="text-nx-mist">مبلغ</dt><dd className="text-nx-navy dark:text-white">{money(contract.amount, contract.currency)}</dd></div>
-                  <div><dt className="text-nx-mist">شروع</dt><dd className="text-nx-navy dark:text-white">{contract.start_date_jalali ? formatJalali(contract.start_date_jalali) : '—'}</dd></div>
-                  <div><dt className="text-nx-mist">پایان</dt><dd className="text-nx-navy dark:text-white">{contract.end_date_jalali ? formatJalali(contract.end_date_jalali) : '—'}</dd></div>
-                  <div><dt className="text-nx-mist">شمارهٔ نامه</dt><dd className="nx-number text-nx-navy dark:text-white">{contract.letter_number || '—'}</dd></div>
+                  <div><dt className="text-nx-muted dark:text-nx-mist">مبلغ</dt><dd className="text-nx-navy dark:text-white">{money(contract.amount, contract.currency)}</dd></div>
+                  <div><dt className="text-nx-muted dark:text-nx-mist">شروع</dt><dd className="text-nx-navy dark:text-white">{contract.start_date_jalali ? formatJalali(contract.start_date_jalali) : '—'}</dd></div>
+                  <div><dt className="text-nx-muted dark:text-nx-mist">پایان</dt><dd className="text-nx-navy dark:text-white">{contract.end_date_jalali ? formatJalali(contract.end_date_jalali) : '—'}</dd></div>
+                  <div><dt className="text-nx-muted dark:text-nx-mist">شمارهٔ نامه</dt><dd className="nx-number text-nx-navy dark:text-white">{contract.letter_number || '—'}</dd></div>
                 </dl>
 
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -225,7 +254,7 @@ export default function ContractsPage() {
                     </Button>
                   )}
                   {rowUpload?.id === contract.id && (
-                    <span className="flex items-center gap-1 text-[10px] text-nx-mist">
+                    <span className="flex items-center gap-1 text-[10px] text-nx-muted dark:text-nx-mist">
                       <Spinner size="sm" aria-label="در حال بارگذاری" />
                       {rowUpload.percent === 100 ? 'بارگذاری شد' : `${rowUpload.percent}٪`}
                     </span>
@@ -262,23 +291,23 @@ export default function ContractsPage() {
         }
       >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 عنوان قرارداد *
                 <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
                   className={`mt-1 ${inputClass}`} />
               </label>
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 طرف قرارداد *
                 <input value={form.counterparty} onChange={(e) => setForm({ ...form, counterparty: e.target.value })}
                   className={`mt-1 ${inputClass}`} />
               </label>
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 شمارهٔ قرارداد
                 <input value={form.contract_number} onChange={(e) => setForm({ ...form, contract_number: e.target.value })}
                   dir="ltr"
                   className={`mt-1 ${inputClass}`} />
               </label>
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 مبلغ قرارداد
                 <div className="mt-1 flex gap-2">
                   <input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
@@ -291,17 +320,17 @@ export default function ContractsPage() {
                   </div>
                 </div>
               </label>
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 تاریخ شروع
                 <div className="mt-1"><JalaliDateInput value={form.start_date_jalali}
                   onChange={(value) => setForm({ ...form, start_date_jalali: value })} /></div>
               </label>
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 تاریخ پایان
                 <div className="mt-1"><JalaliDateInput value={form.end_date_jalali}
                   onChange={(value) => setForm({ ...form, end_date_jalali: value })} /></div>
               </label>
-              <label className="block text-[11px] text-nx-mist">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 دبیرخانهٔ صادرکنندهٔ نامه
                 <Select value={form.secretariat_id} onChange={(e) => setForm({ ...form, secretariat_id: e.target.value })}
                   className={`mt-1 ${inputClass}`}>
@@ -311,7 +340,7 @@ export default function ContractsPage() {
                   ))}
                 </Select>
               </label>
-              <label className="block text-[11px] text-nx-mist sm:col-span-2">
+              <label className="block text-[11px] text-nx-muted dark:text-nx-mist sm:col-span-2">
                 توضیحات
                 <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
                   rows={3}
@@ -331,20 +360,20 @@ export default function ContractsPage() {
                   onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
               </div>
               {uploads.length === 0 ? (
-                <p className="mt-1 text-[10px] text-nx-mist">فایل‌ها پس از ثبت قرارداد به نامهٔ آن پیوست می‌شوند.</p>
+                <p className="mt-1 text-[10px] text-nx-muted dark:text-nx-mist">فایل‌ها پس از ثبت قرارداد به نامهٔ آن پیوست می‌شوند.</p>
               ) : (
                 <ul className="mt-2 space-y-1.5">
                   {uploads.map((row, index) => (
                     <li key={`${row.file.name}-${index}`} className="rounded-lg border border-nx-border p-2 text-[11px] dark:border-nx-navy-border">
                       <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 shrink-0 text-nx-mist" />
+                        <FileText className="h-4 w-4 shrink-0 text-nx-muted dark:text-nx-mist" />
                         <span className="min-w-0 flex-1 truncate text-nx-navy dark:text-white">{row.file.name}</span>
                         {row.status === 'uploading' && <Spinner size="sm" className="text-nx-blue" aria-label="در حال بارگذاری" />}
-                        {row.status === 'done' && <CheckCircle2 className="h-3.5 w-3.5 text-nx-teal" />}
+                        {row.status === 'done' && <CheckCircle2 className="h-3.5 w-3.5 text-nx-teal-ink dark:text-nx-teal" />}
                         {row.status === 'error' && <AlertCircle className="h-3.5 w-3.5 text-nx-danger" />}
                         {row.status === 'pending' && (
-                          <button onClick={() => setUploads((prev) => prev.filter((_, i) => i !== index))}
-                            className="text-nx-mist hover:text-nx-danger"><X className="h-3.5 w-3.5" /></button>
+                          <button aria-label="حذف فایل از فهرست" onClick={() => setUploads((prev) => prev.filter((_, i) => i !== index))}
+                            className="text-nx-muted dark:text-nx-mist hover:text-nx-danger"><X className="h-3.5 w-3.5" /></button>
                         )}
                       </div>
                       {(row.status === 'uploading' || row.status === 'done') && (

@@ -6,6 +6,7 @@ import { useAuthStore } from '../../store/authStore'
 import { rial, num, toPersianDigits } from './shared'
 import PayerStatementModal from './PayerStatementModal'
 import { PageHeader, Progress, Surface } from '../../components/ui'
+import { CHART_INK, CHART_SERIES } from '../../lib/chartTokens'
 import {
   LayoutDashboard, TrendingUp, Wallet, ReceiptText, AlertCircle, PieChart as PieIcon,
   Calendar
@@ -34,7 +35,7 @@ const STATUS_LABELS: Record<string, string> = {
   rejected: 'رد شده',
 }
 
-const COLOR_PALETTE = ['#3678F6', '#24C6B2', '#F59E0B', '#8B5CF6', '#EC4899', '#0EA5E9', '#F97316', '#10B981', '#6366F1', '#64748B']
+const COLOR_PALETTE = [CHART_SERIES.blue, CHART_SERIES.teal, CHART_SERIES.amber, CHART_SERIES.violet, CHART_SERIES.pink, CHART_SERIES.sky, CHART_SERIES.orange, CHART_SERIES.green, CHART_SERIES.indigo, CHART_INK.light.muted]
 
 export default function BillingDashboardPage() {
   const { toast } = useToast()
@@ -98,14 +99,14 @@ export default function BillingDashboardPage() {
   useEffect(() => {
     if (!trendRef.current || filteredMonthly.length === 0) return
     const isDark = document.documentElement.classList.contains('dark')
-    const axisColor = isDark ? '#94A3B8' : '#64748B'
+    const axisColor = isDark ? CHART_INK.dark.faint : CHART_INK.light.muted
     const splitColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.12)'
-    const textColor = isDark ? '#E2E8F0' : '#1E293B'
+    const textColor = isDark ? CHART_INK.dark.label : CHART_INK.light.text
 
     const chart = echarts.init(trendRef.current)
     chart.setOption({
       textStyle: { fontFamily: 'Vazirmatn' },
-      color: ['#3678F6', '#24C6B2'],
+      color: [CHART_SERIES.blue, CHART_SERIES.teal],
       legend: {
         data: ['صورت‌حساب‌های صادره', 'دریافت‌ها (وصول‌شده)'],
         top: 0,
@@ -117,7 +118,7 @@ export default function BillingDashboardPage() {
         axisPointer: {
           type: 'cross',
           label: {
-            backgroundColor: '#3678F6',
+            backgroundColor: CHART_SERIES.blue,
             fontFamily: 'Vazirmatn',
             formatter: (p: any) => toPersianDigits(p.value),
           },
@@ -166,7 +167,7 @@ export default function BillingDashboardPage() {
           name: 'صورت‌حساب‌های صادره',
           type: 'line',
           smooth: true,
-          lineStyle: { width: 3, color: '#3678F6' },
+          lineStyle: { width: 3, color: CHART_SERIES.blue },
           showSymbol: false,
           areaStyle: {
             opacity: 0.8,
@@ -182,7 +183,7 @@ export default function BillingDashboardPage() {
           name: 'دریافت‌ها (وصول‌شده)',
           type: 'line',
           smooth: true,
-          lineStyle: { width: 3, color: '#24C6B2' },
+          lineStyle: { width: 3, color: CHART_SERIES.teal },
           showSymbol: false,
           areaStyle: {
             opacity: 0.8,
@@ -209,7 +210,7 @@ export default function BillingDashboardPage() {
   useEffect(() => {
     if (!servicePieRef.current || processedServices.length === 0) return
     const isDark = document.documentElement.classList.contains('dark')
-    const textColor = isDark ? '#E2E8F0' : '#1E293B'
+    const textColor = isDark ? CHART_INK.dark.label : CHART_INK.light.text
 
     const chart = echarts.init(servicePieRef.current)
     chart.setOption({
@@ -242,7 +243,7 @@ export default function BillingDashboardPage() {
           padAngle: 3,
           itemStyle: {
             borderRadius: 8,
-            borderColor: isDark ? '#0F1B2E' : '#FFFFFF',
+            borderColor: isDark ? CHART_INK.dark.surface : CHART_INK.light.surface,
             borderWidth: 2,
           },
           labelLayout: {
@@ -269,7 +270,7 @@ export default function BillingDashboardPage() {
             length2: 6,
             smooth: true,
             lineStyle: {
-              color: isDark ? '#475569' : '#CBD5E1',
+              color: isDark ? CHART_INK.light.muted : CHART_INK.dark.muted,
               width: 1,
             },
           },
@@ -282,16 +283,16 @@ export default function BillingDashboardPage() {
               return sorted.map((item) => ({
                 name: item.invoice_type || 'بدون دسته‌بندی',
                 value: item.amount,
-                itemStyle: item.invoice_type === 'بدون دسته‌بندی' ? { color: '#F59E0B' } : undefined,
+                itemStyle: item.invoice_type === 'بدون دسته‌بندی' ? { color: CHART_SERIES.amber } : undefined,
               }))
             }
             const top = sorted.slice(0, 7).map((item) => ({
               name: item.invoice_type || 'بدون دسته‌بندی',
               value: item.amount,
-              itemStyle: item.invoice_type === 'بدون دسته‌بندی' ? { color: '#F59E0B' } : undefined,
+              itemStyle: item.invoice_type === 'بدون دسته‌بندی' ? { color: CHART_SERIES.amber } : undefined,
             }))
             const others = sorted.slice(7).reduce((sum, item) => sum + item.amount, 0)
-            return [...top, { name: 'سایر', value: others, itemStyle: { color: isDark ? '#64748b' : '#94a3b8' } }]
+            return [...top, { name: 'سایر', value: others, itemStyle: { color: isDark ? CHART_INK.light.muted : CHART_INK.light.faint } }]
           })(),
         },
       ],
@@ -309,7 +310,7 @@ export default function BillingDashboardPage() {
   useEffect(() => {
     if (!payerPieRef.current || top10Debtors.length === 0) return
     const isDark = document.documentElement.classList.contains('dark')
-    const textColor = isDark ? '#E2E8F0' : '#1E293B'
+    const textColor = isDark ? CHART_INK.dark.label : CHART_INK.light.text
 
     const chart = echarts.init(payerPieRef.current)
     chart.setOption({
@@ -330,7 +331,7 @@ export default function BillingDashboardPage() {
         textStyle: { color: textColor, fontFamily: 'Vazirmatn', fontSize: 11 },
         type: 'scroll',
       },
-      color: ['#EF4444', '#F97316', '#F59E0B', '#3678F6', '#8B5CF6', '#24C6B2', '#EC4899', '#0EA5E9', '#14B8A6', '#64748B'],
+      color: [CHART_SERIES.red, CHART_SERIES.orange, CHART_SERIES.amber, CHART_SERIES.blue, CHART_SERIES.violet, CHART_SERIES.teal, CHART_SERIES.pink, CHART_SERIES.sky, CHART_SERIES.tealDark, CHART_INK.light.muted],
       series: [
         {
           name: '۱۰ بدهکار برتر',
@@ -342,7 +343,7 @@ export default function BillingDashboardPage() {
           padAngle: 3,
           itemStyle: {
             borderRadius: 8,
-            borderColor: isDark ? '#0F1B2E' : '#FFFFFF',
+            borderColor: isDark ? CHART_INK.dark.surface : CHART_INK.light.surface,
             borderWidth: 2,
           },
           labelLayout: {
@@ -369,7 +370,7 @@ export default function BillingDashboardPage() {
             length2: 6,
             smooth: true,
             lineStyle: {
-              color: isDark ? '#475569' : '#CBD5E1',
+              color: isDark ? CHART_INK.light.muted : CHART_INK.dark.muted,
               width: 1,
             },
           },
@@ -383,7 +384,7 @@ export default function BillingDashboardPage() {
             }
             const top = sorted.slice(0, 7).map((p) => ({ name: p.payer, value: p.amount }))
             const others = sorted.slice(7).reduce((sum, p) => sum + p.amount, 0)
-            return [...top, { name: 'سایر', value: others, itemStyle: { color: isDark ? '#64748b' : '#94a3b8' } }]
+            return [...top, { name: 'سایر', value: others, itemStyle: { color: isDark ? CHART_INK.light.muted : CHART_INK.light.faint } }]
           })(),
         },
       ],
@@ -495,7 +496,7 @@ export default function BillingDashboardPage() {
                     title={canViewDetailedPayments ? 'مشاهده ریز گردش و کاردکس حساب' : undefined}
                   >
                     <span className="flex items-center gap-1.5 truncate font-medium text-nx-navy group-hover:text-nx-blue dark:text-nx-mist dark:group-hover:text-nx-blue-300">
-                      <span className="w-4 text-[10px] text-nx-mist">{toPersianDigits(idx + 1)}.</span>
+                      <span className="w-4 text-[10px] text-nx-muted dark:text-nx-mist">{toPersianDigits(idx + 1)}.</span>
                       {row.payer}
                     </span>
                     <span className="shrink-0 font-bold text-rose-600 dark:text-rose-400">{rial(row.amount)}</span>

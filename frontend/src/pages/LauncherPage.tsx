@@ -538,7 +538,7 @@ export default function LauncherPage() {
         ) : (
           <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {canReorder && (
-              <p className="col-span-full flex items-center gap-1.5 text-[11px] text-nx-mist">
+              <p className="col-span-full flex items-center gap-1.5 text-[11px] text-nx-muted dark:text-nx-mist">
                 <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
                 دسترسی مدیر: برای تغییر ترتیب کارت‌ها، کارت را بکشید و روی کارت دیگر رها کنید.
               </p>
@@ -588,7 +588,7 @@ export default function LauncherPage() {
                     <div className="flex items-center gap-1.5">
                       {canReorder && (
                         <GripVertical
-                          className="h-3.5 w-3.5 shrink-0 text-nx-mist"
+                          className="h-3.5 w-3.5 shrink-0 text-nx-muted dark:text-nx-mist"
                           aria-hidden="true"
                         />
                       )}
@@ -646,7 +646,7 @@ export default function LauncherPage() {
                       <span>ورود به سامانه</span>
                       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
-                    <span className="whitespace-nowrap text-[10px] text-nx-mist">مجوز دسترسی فعال</span>
+                    <span className="whitespace-nowrap text-[10px] text-nx-muted dark:text-nx-mist">مجوز دسترسی فعال</span>
                   </div>
                 </Surface>
                 </div>
@@ -677,7 +677,7 @@ export default function LauncherPage() {
                 <span
                   className={
                     !loading && systemsAvailable > 0
-                      ? 'mt-0.5 block text-[10px] text-nx-teal'
+                      ? 'mt-0.5 block text-[10px] text-nx-teal-ink dark:text-nx-teal'
                       : 'mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist'
                   }
                 >

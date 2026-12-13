@@ -716,7 +716,7 @@ export default function MessageTimeline({ messages }: Props) {
                                 variant="secondary"
                                 className={`!h-6 !gap-1 !rounded-full !px-2 text-[11px] ${
                                   hasMyReaction
-                                    ? '!text-nx-blue ring-1 ring-nx-blue/50 dark:!text-nx-teal dark:ring-nx-teal/40'
+                                    ? '!text-nx-blue ring-1 ring-nx-blue/50 dark:!text-nx-teal-ink dark:text-nx-teal dark:ring-nx-teal/40'
                                     : ''
                                 }`}
                                 onClick={() => handleReactionClick(msg, emoji)}

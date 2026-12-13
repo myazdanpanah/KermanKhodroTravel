@@ -91,7 +91,7 @@ export default function JalaliDateInput({
           className={
             shown
               ? 'truncate text-nx-navy dark:text-white'
-              : 'truncate text-nx-mist dark:text-nx-mist'
+              : 'truncate text-nx-muted dark:text-nx-mist'
           }
         >
           {shown ? persianDigits(shown) : placeholder}

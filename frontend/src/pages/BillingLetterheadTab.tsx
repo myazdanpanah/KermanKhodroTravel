@@ -314,7 +314,7 @@ export default function BillingLetterheadTab() {
   }
 
   if (loading) {
-    return <div className="text-sm text-nx-mist py-10 text-center">در حال بارگذاری…</div>
+    return <div className="text-sm text-nx-muted dark:text-nx-mist py-10 text-center">در حال بارگذاری…</div>
   }
 
   return (
@@ -666,7 +666,7 @@ export default function BillingLetterheadTab() {
                   پیش‌نمایش زنده جانمایی سربرگ رسمی روی برگه A4
                 </h4>
               </div>
-              <button
+              <button aria-label="بستن پیش‌نمایش سربرگ"
                 type="button"
                 onClick={() => setPreviewModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-nx-surface"

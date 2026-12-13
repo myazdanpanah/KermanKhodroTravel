@@ -169,7 +169,7 @@ export default function InvoiceDetailModal({
       className="nx-dialog-wide"
       title={
         <span className="flex flex-col gap-0.5">
-          <span className="text-[10px] font-semibold text-nx-mist">
+          <span className="text-[10px] font-semibold text-nx-muted dark:text-nx-mist">
             شناسنامه و کارت صورت‌حساب مالی{' '}
             <span dir="ltr">#{toPersianDigits(invoice?.letter_number || '')}</span>
           </span>

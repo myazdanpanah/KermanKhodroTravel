@@ -12,6 +12,15 @@ import HotelReservationView from './HotelReservationView';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
 import { Button, Dialog, Select, inputClass, Spinner } from '../../components/ui'
+import {
+  LETTER_INK,
+  elementBoxStyle,
+  frameStyle,
+  letterFont,
+  letterheadLayerStyle,
+  ruleStyle,
+  sheetStyle,
+} from './letterPrintStyles'
 
 interface Props {
   letterId: number;
@@ -231,10 +240,10 @@ export default function OfficialLetterPrintModal({
     const id = `custom_${kind}_${Date.now().toString(36)}`;
     const base: LetterDesignElement =
       kind === 'line'
-        ? { id, type: 'line', label: 'خط دلخواه', x: 25, y: 120, w: 160, h: 2, show: true, color: '#1e293b', thickness: 1.5 }
+        ? { id, type: 'line', label: 'خط دلخواه', x: 25, y: 120, w: 160, h: 2, show: true, color: LETTER_INK.line, thickness: 1.5 }
         : kind === 'rect'
-          ? { id, type: 'rect', label: 'کادر دلخواه', x: 25, y: 110, w: 80, h: 30, show: true, color: '#94a3b8', bg: 'transparent' }
-          : { id, type: 'text', label: 'متن دلخواه', x: 40, y: 110, w: 90, h: 12, show: true, fontSize: 11, bold: false, align: 'right', color: '#111827', text: 'متن دلخواه...' };
+          ? { id, type: 'rect', label: 'کادر دلخواه', x: 25, y: 110, w: 80, h: 30, show: true, color: LETTER_INK.muted, bg: 'transparent' }
+          : { id, type: 'text', label: 'متن دلخواه', x: 40, y: 110, w: 90, h: 12, show: true, fontSize: 11, bold: false, align: 'right', color: LETTER_INK.text, text: 'متن دلخواه...' };
     pushHistory(elements);
     setElements((prev) => [...prev, base]);
     setSelectedId(id);
@@ -558,10 +567,10 @@ export default function OfficialLetterPrintModal({
 
   const renderCanvasElementContent = (el: LetterDesignElement) => {
     const baseStyle: React.CSSProperties = {
-      fontSize: `${(el.fontSize || 12) * 0.3528 * zoom * 1.15}px`,
+      fontSize: letterFont(el.fontSize || 12, zoom, 1.15),
       fontWeight: el.bold ? 700 : 400,
       textAlign: el.align || 'right',
-      color: el.color || '#111827',
+      color: el.color || LETTER_INK.text,
       lineHeight: el.lineHeight || lineHeight,
       direction: 'rtl',
     };
@@ -579,10 +588,10 @@ export default function OfficialLetterPrintModal({
               <img src={company.logo_data_uri} alt="لوگو" style={{ height: `${14 * zoom}px` }} className="w-auto object-contain shrink-0" />
             )}
             <div className="min-w-0">
-              <div className="font-black text-slate-900 truncate" style={{ fontSize: `${12 * 0.3528 * zoom * 1.1}px` }}>
+              <div className="font-black text-slate-900 truncate" style={{ fontSize: letterFont(12, zoom) }}>
                 {company?.name}
               </div>
-              <div className="text-slate-600 truncate" style={{ fontSize: `${9 * 0.3528 * zoom * 1.1}px` }}>
+              <div className="text-slate-600 truncate" style={{ fontSize: letterFont(9, zoom) }}>
                 سامانه یکپارچه اتوماسیون و مکاتبات اداری
               </div>
             </div>
@@ -615,10 +624,10 @@ export default function OfficialLetterPrintModal({
 
       case 'line':
         if (hasLetterheadImage && showLetterheadGraphic && el.id === 'header_line') return null;
-        return <div style={{ width: '100%', height: Math.max(1, (el.thickness || 1.5)), backgroundColor: el.color || '#1e293b' }} />;
+        return <div style={ruleStyle(el.color, el.thickness)} />;
 
       case 'rect':
-        return <div style={{ width: '100%', height: '100%', border: `1px solid ${el.color || '#94a3b8'}`, background: el.bg || 'transparent' }} />;
+        return <div style={frameStyle(el.color, el.bg)} />;
 
       case 'subject':
         return (
@@ -698,7 +707,7 @@ export default function OfficialLetterPrintModal({
               <img src={company.stamp_data_uri} alt="مهر" className="max-h-full max-w-[48%] object-contain opacity-85 mix-blend-multiply pointer-events-none" />
             ) : null}
             {!(showSig && activeSignatory.signatureUri) && !(showStamp && company?.stamp_data_uri) && (
-              <span style={{ fontSize: `${9 * 0.3528 * zoom * 1.1}px` }} className="text-slate-400">
+              <span style={{ fontSize: letterFont(9, zoom) }} className="text-slate-400">
                 باکس مهر و امضا
               </span>
             )}
@@ -748,7 +757,7 @@ export default function OfficialLetterPrintModal({
               {dirty ? 'تغییرات ذخیره نشده' : 'همگام'}
             </span>
           </span>
-          <span className="text-[11px] font-normal text-nx-mist">
+          <span className="text-[11px] font-normal text-nx-muted dark:text-nx-mist">
             شماره ثبت: <span dir="ltr" className="font-mono font-bold">{regNumFa}</span>
           </span>
         </span>
@@ -1005,11 +1014,7 @@ export default function OfficialLetterPrintModal({
                     <div
                       dir="ltr"
                       className="relative bg-white shadow-2xl select-none"
-                      style={{
-                        width: canvasW,
-                        height: canvasH,
-                        fontFamily: selectedFont,
-                      }}
+                      style={sheetStyle(canvasW, canvasH, selectedFont)}
                       onPointerMove={onPointerMove}
                       onPointerUp={endDrag}
                       onPointerLeave={endDrag}
@@ -1017,11 +1022,7 @@ export default function OfficialLetterPrintModal({
                       {hasLetterheadImage && showLetterheadGraphic && (
                         <div
                           className="absolute inset-0 pointer-events-none"
-                          style={{
-                            backgroundImage: `url(${effectiveLetterheadUri})`,
-                            backgroundSize: '100% 100%',
-                            backgroundPosition: 'center',
-                          }}
+                          style={letterheadLayerStyle(effectiveLetterheadUri || '')}
                         />
                       )}
 
@@ -1038,12 +1039,11 @@ export default function OfficialLetterPrintModal({
                               if (designMode) setSelectedId(el.id);
                             }}
                             style={{
-                              position: 'absolute',
-                              left: el.x * zoom,
-                              top: el.y * zoom,
-                              width: el.w * zoom,
-                              height: el.type === 'body' && letter?.extra_data?.hotel_reservation ? undefined : el.h * zoom,
-                              minHeight: el.h * zoom,
+                              ...elementBoxStyle(
+                                el,
+                                zoom,
+                                el.type === 'body' && Boolean(letter?.extra_data?.hotel_reservation),
+                              ),
                               cursor: designMode ? 'move' : 'default',
                             }}
                             className={`transition-shadow ${
@@ -1230,7 +1230,7 @@ export default function OfficialLetterPrintModal({
 
                   <div>
                     <label className="block text-[10px] text-slate-500 mb-0.5">رنگ</label>
-                    <input type="color" value={selectedEl.color || '#111827'} onChange={(e) => updateElement(selectedEl.id, { color: e.target.value })} className="h-7 w-full rounded border border-slate-300 dark:border-nx-navy-border bg-white p-0.5 cursor-pointer" />
+                    <input type="color" value={selectedEl.color || LETTER_INK.text} onChange={(e) => updateElement(selectedEl.id, { color: e.target.value })} className="h-7 w-full rounded border border-slate-300 dark:border-nx-navy-border bg-white p-0.5 cursor-pointer" />
                   </div>
 
                   {selectedEl.type === 'signatory' && (

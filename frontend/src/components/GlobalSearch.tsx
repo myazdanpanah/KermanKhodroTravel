@@ -169,7 +169,7 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
       case 'invoice':
         return <FileText className="h-4 w-4 text-emerald-500" />;
       case 'payment':
-        return <CreditCard className="h-4 w-4 text-nx-teal" />;
+        return <CreditCard className="h-4 w-4 text-nx-teal-ink dark:text-nx-teal" />;
       case 'customer':
         return <Building2 className="h-4 w-4 text-amber-500" />;
       case 'crm':

@@ -41,7 +41,7 @@ const ROLE_COLORS: Record<string, string> = {
   deputy: 'bg-indigo-100 text-indigo-700 border-indigo-200',
   admin: 'bg-nx-blue/10 text-nx-blue border-nx-blue/10',
   finance: 'bg-nx-blue/10 text-nx-blue border-nx-blue/10',
-  sales: 'bg-nx-teal/10 text-nx-teal border-nx-teal/10',
+  sales: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal border-nx-teal/10',
   shareholder: 'bg-amber-100 text-amber-700 border-amber-200',
 }
 
@@ -62,12 +62,12 @@ function MemberCard({ member, compact = false }: { member: OrgMember; compact?: 
   if (compact) {
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border rounded-xl hover:shadow-sm transition">
-        <div className="w-8 h-8 bg-nx-mist/10 rounded-full flex items-center justify-center text-xs font-bold text-nx-mist flex-shrink-0">
+        <div className="w-8 h-8 bg-nx-mist/10 rounded-full flex items-center justify-center text-xs font-bold text-nx-muted dark:text-nx-mist flex-shrink-0">
           {initials}
         </div>
         <div className="min-w-0">
           <p className="text-xs font-medium text-nx-navy dark:text-slate-100 truncate">{fullName}</p>
-          <p className="text-[10px] text-nx-mist">{ROLE_LABELS[member.role] || member.role}</p>
+          <p className="text-[10px] text-nx-muted dark:text-nx-mist">{ROLE_LABELS[member.role] || member.role}</p>
         </div>
       </div>
     )
@@ -82,13 +82,13 @@ function MemberCard({ member, compact = false }: { member: OrgMember; compact?: 
         <div className="min-w-0">
           <p className="text-sm font-bold text-nx-navy dark:text-slate-100 truncate">{fullName}</p>
           <p className="text-xs text-slate-600 dark:text-slate-200">@{member.username}</p>
-          <span className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[10px] font-medium border ${ROLE_COLORS[member.role] || 'bg-nx-mist/10 text-nx-mist border-nx-border'}`}>
+          <span className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[10px] font-medium border ${ROLE_COLORS[member.role] || 'bg-nx-mist/10 text-nx-muted dark:text-nx-mist border-nx-border'}`}>
             {ROLE_LABELS[member.role] || member.role}
           </span>
         </div>
       </div>
       {member.email && (
-        <p className="text-[10px] text-nx-mist mt-2 truncate">{member.email}</p>
+        <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-2 truncate">{member.email}</p>
       )}
     </div>
   )
@@ -108,7 +108,7 @@ function TeamNode({ team }: { team: OrgTeam }) {
           <span className="text-sm font-bold text-nx-navy dark:text-slate-100">{team.name}</span>
           <span className="text-[10px] bg-nx-mist/20 dark:bg-nx-muted text-slate-600 dark:text-slate-200 px-1.5 py-0.5 rounded-full">{team.members.length}</span>
         </div>
-        {expanded ? <ChevronDown className="w-4 h-4 text-nx-mist" /> : <ChevronRight className="w-4 h-4 text-nx-mist" />}
+        {expanded ? <ChevronDown className="w-4 h-4 text-nx-muted dark:text-nx-mist" /> : <ChevronRight className="w-4 h-4 text-nx-muted dark:text-nx-mist" />}
       </button>
 
       {expanded && (
@@ -123,7 +123,7 @@ function TeamNode({ team }: { team: OrgTeam }) {
           )}
           {team.members.length > 0 && (
             <div>
-              <p className="text-[10px] font-medium text-nx-mist mb-1">اعضا ({team.members.length})</p>
+              <p className="text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">اعضا ({team.members.length})</p>
               <div className="space-y-1">
                 {team.members.filter(m => m.id !== team.manager?.id).map(m => (
                   <MemberCard key={m.id} member={m} compact />
@@ -158,13 +158,13 @@ function DivisionNode({ division }: { division: OrgDivision }) {
           <div>
             <span className="text-base font-bold text-nx-navy dark:text-slate-100">{division.name}</span>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-nx-mist">{totalMembers} نفر</span>
-              <span className="text-[10px] text-nx-mist">·</span>
-              <span className="text-[10px] text-nx-mist">{division.teams.length} تیم</span>
+              <span className="text-[10px] text-nx-muted dark:text-nx-mist">{totalMembers} نفر</span>
+              <span className="text-[10px] text-nx-muted dark:text-nx-mist">·</span>
+              <span className="text-[10px] text-nx-muted dark:text-nx-mist">{division.teams.length} تیم</span>
             </div>
           </div>
         </div>
-        {expanded ? <ChevronDown className="w-5 h-5 text-nx-mist" /> : <ChevronRight className="w-5 h-5 text-nx-mist" />}
+        {expanded ? <ChevronDown className="w-5 h-5 text-nx-muted dark:text-nx-mist" /> : <ChevronRight className="w-5 h-5 text-nx-muted dark:text-nx-mist" />}
       </button>
 
       {expanded && (
@@ -180,7 +180,7 @@ function DivisionNode({ division }: { division: OrgDivision }) {
 
           {division.direct_employees && division.direct_employees.length > 0 && (
             <div className="mb-3">
-              <p className="text-[10px] font-medium text-nx-mist mb-1">کارکنان مستقیم</p>
+              <p className="text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">کارکنان مستقیم</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {division.direct_employees.filter(m => m.id !== division.manager?.id).map(m => (
                   <MemberCard key={m.id} member={m} compact />
@@ -249,7 +249,7 @@ export default function OrgChartPage() {
             { label: 'شرکت', count: totalStats.companies, icon: Building2, color: 'bg-nx-blue/10 text-nx-blue' },
             { label: 'واحد', count: totalStats.divisions, icon: FolderTree, color: 'bg-nx-blue/10 text-nx-blue' },
             { label: 'تیم', count: totalStats.teams, icon: Users, color: 'bg-nx-blue/10 text-nx-blue' },
-            { label: 'کارمند', count: totalStats.members, icon: User, color: 'bg-nx-teal/10 text-nx-teal' },
+            { label: 'کارمند', count: totalStats.members, icon: User, color: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' },
           ].map((stat) => (
             <div key={stat.label} className="bg-white dark:bg-nx-navy rounded-2xl border border-nx-border dark:border-nx-navy-border p-4">
               <div className="flex items-center gap-3">
@@ -265,10 +265,10 @@ export default function OrgChartPage() {
         </div>
 
         {loading ? (
-          <div className="text-center py-20 text-nx-mist">در حال بارگذاری...</div>
+          <div className="text-center py-20 text-nx-muted dark:text-nx-mist">در حال بارگذاری...</div>
         ) : orgTree.length === 0 ? (
           <div className="text-center py-20">
-            <Building2 className="w-16 h-16 text-nx-mist mx-auto mb-4" />
+            <Building2 className="w-16 h-16 text-nx-muted dark:text-nx-mist mx-auto mb-4" />
             <h3 className="text-lg font-medium text-nx-navy dark:text-slate-100 mb-2">هنوز ساختار سازمانی تعریف نشده</h3>
             <p className="text-slate-600 dark:text-slate-200 mb-6">از بخش مدیریت سازمانی شرکت، واحد و تیم اضافه کنید</p>
             <Link
@@ -302,7 +302,7 @@ export default function OrgChartPage() {
 
                   {company.unassigned && company.unassigned.length > 0 && (
                     <div className="border border-dashed border-nx-mist dark:border-nx-muted rounded-2xl p-4">
-                      <p className="text-xs font-medium text-nx-mist mb-2">بدون واحد سازمانی ({company.unassigned.length})</p>
+                      <p className="text-xs font-medium text-nx-muted dark:text-nx-mist mb-2">بدون واحد سازمانی ({company.unassigned.length})</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {company.unassigned.map((m) => (
                           <MemberCard key={m.id} member={m} compact />

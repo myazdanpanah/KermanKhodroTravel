@@ -10,7 +10,7 @@ import { useActionLock } from '../../lib/useActionLock'
 import { Select, Spinner, SearchInput, inputClass } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal' },
+  active: { label: 'فعال', color: 'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal' },
   on_leave: { label: 'در مرخصی', color: 'bg-nx-warning-100 text-nx-warning-700' },
   terminated: { label: 'منتشر شده', color: 'bg-nx-danger-100 text-nx-danger-700' },
   retired: { label: 'بازنشسته', color: 'bg-nx-mist/10 text-nx-navy' },
@@ -71,17 +71,17 @@ export default function EmployeesPage() {
       {showForm && (
         <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div><label className="block text-xs text-nx-mist mb-1">نام *</label><input type="text" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">نام خانوادگی *</label><input type="text" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">شماره کارمندی *</label><input type="text" value={form.employee_id} onChange={e => setForm({ ...form, employee_id: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">سمت</label><input type="text" value={form.position} onChange={e => setForm({ ...form, position: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">تلفن</label><input type="text" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">ایمیل</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">حقوق پایه</label><input type="number" value={form.base_salary} onChange={e => setForm({ ...form, base_salary: Number(e.target.value) })} className={inputClass} /></div>
-            <div><label className="block text-xs text-nx-mist mb-1">تاریخ استخدام</label><input type="date" value={form.hire_date} onChange={e => setForm({ ...form, hire_date: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نام *</label><input type="text" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">نام خانوادگی *</label><input type="text" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">شماره کارمندی *</label><input type="text" value={form.employee_id} onChange={e => setForm({ ...form, employee_id: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">سمت</label><input type="text" value={form.position} onChange={e => setForm({ ...form, position: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">تلفن</label><input type="text" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">ایمیل</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">حقوق پایه</label><input type="number" value={form.base_salary} onChange={e => setForm({ ...form, base_salary: Number(e.target.value) })} className={inputClass} /></div>
+            <div><label className="block text-xs text-nx-muted dark:text-nx-mist mb-1">تاریخ استخدام</label><input type="date" value={form.hire_date} onChange={e => setForm({ ...form, hire_date: e.target.value })} className={inputClass} /></div>
           </div>
           <div className="flex justify-end gap-3 mt-4">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-mist">انصراف</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-nx-muted dark:text-nx-mist">انصراف</button>
             <button onClick={handleCreate} className="px-4 py-2 bg-nx-blue text-white rounded-lg hover:bg-nx-blue text-sm">ایجاد</button>
           </div>
         </div>
@@ -95,7 +95,7 @@ export default function EmployeesPage() {
             <option value="">همه وضعیت‌ها</option>
             {Object.entries(STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </Select>
-          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-mist pointer-events-none" />
+          <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-nx-muted dark:text-nx-mist pointer-events-none" />
         </div>
       </div>
 
@@ -103,18 +103,18 @@ export default function EmployeesPage() {
         {loading ? (
           <div className="flex items-center justify-center h-48"><Spinner size="lg" /></div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 text-nx-mist"><Users className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ کارمندی یافت نشد</p></div>
+          <div className="text-center py-12 text-nx-muted dark:text-nx-mist"><Users className="h-12 w-12 mx-auto mb-3 opacity-30" /><p>هیچ کارمندی یافت نشد</p></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy">
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">کد</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">نام</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">سمت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">وضعیت</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">تاریخ استخدام</th>
-                  <th className="text-right px-4 py-3 font-medium text-nx-mist">عملیات</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">کد</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">نام</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">سمت</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">وضعیت</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">تاریخ استخدام</th>
+                  <th className="text-right px-4 py-3 font-medium text-nx-muted dark:text-nx-mist">عملیات</th>
                 </tr>
               </thead>
               <tbody>
@@ -122,7 +122,7 @@ export default function EmployeesPage() {
                   <tr key={emp.id} className="border-b border-nx-border dark:border-nx-navy-border hover:bg-white dark:hover:bg-nx-navy">
                     <td className="px-4 py-3 font-mono text-xs">{emp.employee_id}</td>
                     <td className="px-4 py-3 font-medium">{emp.full_name}</td>
-                    <td className="px-4 py-3 text-nx-mist">{emp.position || '—'}</td>
+                    <td className="px-4 py-3 text-nx-muted dark:text-nx-mist">{emp.position || '—'}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${(STATUS_MAP[emp.status] || STATUS_MAP.active).color}`}>
                         {(STATUS_MAP[emp.status] || STATUS_MAP.active).label}
@@ -130,7 +130,7 @@ export default function EmployeesPage() {
                     </td>
                     <td className="px-4 py-3 text-xs">{emp.hire_date}</td>
                     <td className="px-4 py-3">
-                      <button onClick={(e) => { e.stopPropagation(); handleDelete(emp.id); }} disabled={busy} className="p-1.5 text-nx-mist hover:text-nx-danger-500 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+                      <button aria-label="حذف کارمند" onClick={(e) => { e.stopPropagation(); handleDelete(emp.id); }} disabled={busy} className="p-1.5 text-nx-muted dark:text-nx-mist hover:text-nx-danger-600 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
                     </td>
                   </tr>
                 ))}

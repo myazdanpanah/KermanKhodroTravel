@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import api from '../../api/client'
 import { reportingApi, type KPI, type Dashboard as ReportingDashboard, type KPISummary } from '../../api/reporting'
 import { Spinner } from '../../components/ui'
+import { CHART_INK, CHART_PALETTE, CHART_SERIES } from '../../lib/chartTokens'
 
 // ─── Types ──────────────────────────────────────────────────────
 interface AnalyticsMetric {
@@ -46,7 +47,7 @@ interface AIDashboardData {
 // ─── Simple SVG Chart Components ────────────────────────────────
 
 function LineChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoint[]; width?: number; height?: number }) {
-  if (!data.length) return <div className="text-nx-mist text-sm p-4">No data available</div>
+  if (!data.length) return <div className="text-nx-muted dark:text-nx-mist text-sm p-4">No data available</div>
 
   const maxVal = Math.max(...data.map(d => d.value))
   const minVal = Math.min(...data.map(d => d.value))
@@ -67,29 +68,29 @@ function LineChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoi
     <svg width={width} height={height} className="overflow-visible">
       {[0, 0.25, 0.5, 0.75, 1].map((pct, i) => (
         <g key={i}>
-          <line x1={padding.left} y1={padding.top + chartHeight * (1 - pct)} x2={padding.left + chartWidth} y2={padding.top + chartHeight * (1 - pct)} stroke="#e5e7eb" strokeWidth={1} />
-          <text x={padding.left - 8} y={padding.top + chartHeight * (1 - pct) + 4} textAnchor="end" fontSize={10} fill="#9ca3af">
+          <line x1={padding.left} y1={padding.top + chartHeight * (1 - pct)} x2={padding.left + chartWidth} y2={padding.top + chartHeight * (1 - pct)} stroke={CHART_INK.light.gridLine} strokeWidth={1} />
+          <text x={padding.left - 8} y={padding.top + chartHeight * (1 - pct) + 4} textAnchor="end" fontSize={10} fill={CHART_INK.light.empty}>
             {(minVal + range * pct).toFixed(0)}
           </text>
         </g>
       ))}
       <path d={areaD} fill="url(#areaGradient)" opacity={0.3} />
-      <path d={pathD} fill="none" stroke="#6366f1" strokeWidth={2} />
+      <path d={pathD} fill="none" stroke={CHART_SERIES.indigo} strokeWidth={2} />
       {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={3} fill="#6366f1" className="hover:r-5 transition-all" />
+        <circle key={i} cx={p.x} cy={p.y} r={3} fill={CHART_SERIES.indigo} className="hover:r-5 transition-all" />
       ))}
       {data.filter((_, i) => i % Math.ceil(data.length / 6) === 0 || i === data.length - 1).map((d, i) => {
         const idx = data.indexOf(d)
         return (
-          <text key={i} x={padding.left + (idx / Math.max(data.length - 1, 1)) * chartWidth} y={height - 8} textAnchor="middle" fontSize={10} fill="#9ca3af">
+          <text key={i} x={padding.left + (idx / Math.max(data.length - 1, 1)) * chartWidth} y={height - 8} textAnchor="middle" fontSize={10} fill={CHART_INK.light.empty}>
             {d.date.slice(5)}
           </text>
         )
       })}
       <defs>
         <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6366f1" stopOpacity={0.4} />
-          <stop offset="100%" stopColor="#6366f1" stopOpacity={0.05} />
+          <stop offset="0%" stopColor={CHART_SERIES.indigo} stopOpacity={0.4} />
+          <stop offset="100%" stopColor={CHART_SERIES.indigo} stopOpacity={0.05} />
         </linearGradient>
       </defs>
     </svg>
@@ -97,7 +98,7 @@ function LineChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoi
 }
 
 function BarChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoint[]; width?: number; height?: number }) {
-  if (!data.length) return <div className="text-nx-mist text-sm p-4">No data available</div>
+  if (!data.length) return <div className="text-nx-muted dark:text-nx-mist text-sm p-4">No data available</div>
 
   const maxVal = Math.max(...data.map(d => d.value)) || 1
   const padding = { top: 20, right: 20, bottom: 40, left: 60 }
@@ -105,14 +106,14 @@ function BarChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoin
   const chartHeight = height - padding.top - padding.bottom
   const barWidth = (chartWidth / data.length) * 0.7
   const barGap = (chartWidth / data.length) * 0.3
-  const barColors = ['#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16']
+  const barColors = CHART_PALETTE.slice(0, 8)
 
   return (
     <svg width={width} height={height} className="overflow-visible">
       {[0, 0.25, 0.5, 0.75, 1].map((pct, i) => (
         <g key={i}>
-          <line x1={padding.left} y1={padding.top + chartHeight * (1 - pct)} x2={padding.left + chartWidth} y2={padding.top + chartHeight * (1 - pct)} stroke="#e5e7eb" strokeWidth={1} />
-          <text x={padding.left - 8} y={padding.top + chartHeight * (1 - pct) + 4} textAnchor="end" fontSize={10} fill="#9ca3af">
+          <line x1={padding.left} y1={padding.top + chartHeight * (1 - pct)} x2={padding.left + chartWidth} y2={padding.top + chartHeight * (1 - pct)} stroke={CHART_INK.light.gridLine} strokeWidth={1} />
+          <text x={padding.left - 8} y={padding.top + chartHeight * (1 - pct) + 4} textAnchor="end" fontSize={10} fill={CHART_INK.light.empty}>
             {(maxVal * pct).toFixed(0)}
           </text>
         </g>
@@ -123,7 +124,7 @@ function BarChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoin
         return (
           <g key={i}>
             <rect x={x} y={padding.top + chartHeight - barHeight} width={barWidth} height={barHeight} fill={barColors[i % barColors.length]} rx={4} className="transition-all duration-300 hover:opacity-80" />
-            <text x={x + barWidth / 2} y={height - 8} textAnchor="middle" fontSize={10} fill="#9ca3af">
+            <text x={x + barWidth / 2} y={height - 8} textAnchor="middle" fontSize={10} fill={CHART_INK.light.empty}>
               {(d.label || d.date).slice(0, 10)}
             </text>
           </g>
@@ -134,15 +135,15 @@ function BarChart({ data, width = 600, height = 300 }: { data: AnalyticsDataPoin
 }
 
 function PieChart({ data, width = 300, height = 300 }: { data: AnalyticsDataPoint[]; width?: number; height?: number }) {
-  if (!data.length) return <div className="text-nx-mist text-sm p-4">No data available</div>
+  if (!data.length) return <div className="text-nx-muted dark:text-nx-mist text-sm p-4">No data available</div>
 
   const total = data.reduce((sum, d) => sum + d.value, 0)
-  if (total === 0) return <div className="text-nx-mist text-sm p-4">No data available</div>
+  if (total === 0) return <div className="text-nx-muted dark:text-nx-mist text-sm p-4">No data available</div>
 
   const cx = width / 2
   const cy = height / 2
   const radius = Math.min(width, height) / 2 - 20
-  const colors = ['#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16']
+  const colors = CHART_PALETTE.slice(0, 8)
 
   let currentAngle = -Math.PI / 2
   const slices = data.map((d, i) => {
@@ -179,7 +180,7 @@ function PieChart({ data, width = 300, height = 300 }: { data: AnalyticsDataPoin
 
 // ─── Metric Card Component ──────────────────────────────────────
 function MetricCard({ metric }: { metric: AnalyticsMetric }) {
-  const trendColor = metric.trend === 'up' ? 'text-nx-teal' : metric.trend === 'down' ? 'text-nx-danger-500' : 'text-nx-mist'
+  const trendColor = metric.trend === 'up' ? 'text-nx-teal-ink dark:text-nx-teal' : metric.trend === 'down' ? 'text-nx-danger-600' : 'text-nx-muted dark:text-nx-mist'
   const trendBg = metric.trend === 'up' ? 'bg-nx-teal/10 dark:bg-nx-teal/20' : metric.trend === 'down' ? 'bg-nx-danger-50 dark:bg-nx-danger-900/20' : 'bg-white dark:bg-nx-navy'
 
   return (
@@ -196,7 +197,7 @@ function MetricCard({ metric }: { metric: AnalyticsMetric }) {
       <div className={`text-sm mt-2 flex items-center gap-1 ${trendColor}`}>
         <span>{metric.trend === 'up' ? '↑' : metric.trend === 'down' ? '↓' : '→'}</span>
         <span>{Math.abs(metric.change).toFixed(1)}%</span>
-        <span className="text-nx-mist text-xs ml-1">vs last period</span>
+        <span className="text-nx-muted dark:text-nx-mist text-xs ml-1">vs last period</span>
       </div>
     </div>
   )
@@ -236,7 +237,7 @@ function AnalyticsWidgetComponent({ widget }: { widget: AnalyticsWidget }) {
     <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border overflow-hidden hover:shadow-md transition-shadow">
       <div className="px-5 py-3 border-b border-nx-border dark:border-nx-navy-border flex items-center justify-between">
         <h3 className="font-semibold text-nx-navy dark:text-slate-100">{widget.title}</h3>
-        <span className="text-xs text-nx-mist bg-nx-mist/10 dark:bg-nx-navy px-2 py-0.5 rounded-full">
+        <span className="text-xs text-nx-muted bg-nx-mist/10 dark:bg-nx-navy px-2 py-0.5 rounded-full">
           {widget.type}
         </span>
       </div>
@@ -440,7 +441,7 @@ export default function AdvancedAnalyticsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="flex items-center gap-3 text-nx-mist">
+        <div className="flex items-center gap-3 text-nx-muted dark:text-nx-mist">
           <Spinner size="sm" />
           Loading analytics...
         </div>
@@ -452,7 +453,7 @@ export default function AdvancedAnalyticsPage() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <div className="text-nx-danger-500 text-lg mb-2">⚠️ {error}</div>
+          <div className="text-nx-danger-600 text-lg mb-2">⚠️ {error}</div>
           <button onClick={fetchAnalytics} className="text-nx-blue hover:underline">
             Try again
           </button>
@@ -539,7 +540,7 @@ export default function AdvancedAnalyticsPage() {
         <div>
           <div className="flex items-center gap-2 mb-4">
             <h2 className="text-lg font-semibold text-nx-navy dark:text-slate-100">{selectedDashboard.name}</h2>
-            <span className="text-xs text-nx-mist bg-nx-mist/10 dark:bg-nx-navy px-2 py-0.5 rounded-full">
+            <span className="text-xs text-nx-muted bg-nx-mist/10 dark:bg-nx-navy px-2 py-0.5 rounded-full">
               {selectedDashboard.widgets.length} widgets
             </span>
           </div>
@@ -551,9 +552,9 @@ export default function AdvancedAnalyticsPage() {
             </div>
           ) : (
             <div className="bg-white dark:bg-nx-navy rounded-xl border border-nx-border dark:border-nx-navy-border p-12 text-center">
-              <div className="text-nx-mist text-lg mb-2">📊</div>
+              <div className="text-nx-muted dark:text-nx-mist text-lg mb-2">📊</div>
               <div className="text-slate-600 dark:text-slate-200">No widgets configured for this dashboard</div>
-              <p className="text-nx-mist text-sm mt-1">Add KPIs and report templates to populate widgets</p>
+              <p className="text-nx-muted dark:text-nx-mist text-sm mt-1">Add KPIs and report templates to populate widgets</p>
             </div>
           )}
         </div>
@@ -575,7 +576,7 @@ export default function AdvancedAnalyticsPage() {
                 }`}
               >
                 <div className="font-medium text-nx-navy dark:text-slate-100">{dashboard.name}</div>
-                <div className="text-sm text-nx-mist mt-1">{dashboard.widgets.length} widgets</div>
+                <div className="text-sm text-nx-muted dark:text-nx-mist mt-1">{dashboard.widgets.length} widgets</div>
               </button>
             ))}
           </div>

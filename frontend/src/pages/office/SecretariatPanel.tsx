@@ -9,7 +9,7 @@ import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Button, Checkbox, Dialog, Select, inputClass } from '../../components/ui'
+import { Button, Checkbox, Dialog, Field, Select, inputClass } from '../../components/ui'
 
 const ROLE_LABEL: Record<string, string> = {
   admin: 'مدیر سیستم',
@@ -68,6 +68,9 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  // A failing field turns red and shakes; the message sits under it.
+  const [errors, setErrors] = useState<{ pattern?: string; padding?: string }>({});
+  const [attempt, setAttempt] = useState(0);
   const [form, setForm] = useState<NumberingForm>({
     pattern: row.number_pattern || '{year}/{code}/{type}/{seq}',
     padding: String(row.sequence_padding ?? 6),
@@ -99,19 +102,18 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
   }, [row]);
 
   const save = async () => {
-    if (!form.pattern.includes('{seq}')) {
-      toast('الگوی شماره باید شامل {seq} باشد', 'error');
-      return;
-    }
+    const next: typeof errors = {};
     const unknown = (form.pattern.match(/\{[^}]+\}/g) || [])
       .filter((token) => !['{year}', '{code}', '{type}', '{seq}'].includes(token));
-    if (unknown.length > 0) {
-      toast(`جای‌نگهدار ناشناخته: ${unknown.join('، ')}`, 'error');
-      return;
-    }
+    if (!form.pattern.includes('{seq}')) next.pattern = 'الگوی شماره باید شامل {seq} باشد.';
+    else if (unknown.length > 0) next.pattern = `جای‌نگهدار ناشناخته: ${unknown.join('، ')}`;
     const padding = Number(form.padding);
-    if (!Number.isFinite(padding) || padding < 3 || padding > 10) {
-      toast('تعداد ارقام شماره باید بین ۳ و ۱۰ باشد', 'error');
+    if (!Number.isFinite(padding) || padding < 3 || padding > 10)
+      next.padding = 'تعداد ارقام شماره باید بین ۳ و ۱۰ باشد.';
+    setErrors(next);
+    setAttempt((value) => value + 1);
+    if (next.pattern || next.padding) {
+      toast(next.pattern || next.padding || '', 'error');
       return;
     }
     setSaving(true);
@@ -151,25 +153,33 @@ function NumberingEditor({ row, onSaved }: { row: SecretariatInfo; onSaved: (row
       </div>
       {open && (
         <div className="mt-3 space-y-3 border-t border-nx-border pt-3 dark:border-nx-navy-border">
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-            الگوی شماره (جای‌نگهدارها: {'{year} {code} {type} {seq}'})
+          <Field
+            label="الگوی شماره (جای‌نگهدارها: {year} {code} {type} {seq})"
+            error={errors.pattern}
+            shakeKey={attempt}
+          >
             <input
               value={form.pattern}
-              onChange={(e) => setForm({ ...form, pattern: e.target.value })}
+              onChange={(e) => {
+                setForm({ ...form, pattern: e.target.value })
+                if (errors.pattern) setErrors((prev) => ({ ...prev, pattern: undefined }))
+              }}
               dir="ltr"
-              className={`${inputClass} mt-1 font-mono`}
+              className={`${inputClass} font-mono`}
             />
-          </label>
+          </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-              تعداد ارقام شمارهٔ ترتیبی
+            <Field label="تعداد ارقام شمارهٔ ترتیبی" error={errors.padding} shakeKey={attempt}>
               <input
                 value={form.padding}
-                onChange={(e) => setForm({ ...form, padding: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, padding: e.target.value })
+                  if (errors.padding) setErrors((prev) => ({ ...prev, padding: undefined }))
+                }}
                 inputMode="numeric"
-                className={`${inputClass} mt-1`}
+                className={inputClass}
               />
-            </label>
+            </Field>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {([
                 ['incoming', 'وارده'],
@@ -312,6 +322,10 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
     body_template: string;
   } | null>(null);
   const [savingTpl, setSavingTpl] = useState(false);
+  const [draftErrors, setDraftErrors] = useState<{ name?: string; code?: string }>({});
+  const [draftAttempt, setDraftAttempt] = useState(0);
+  const [tplTitleError, setTplTitleError] = useState<string>();
+  const [tplAttempt, setTplAttempt] = useState(0);
 
   const load = async () => {
     setLoading(true);
@@ -336,10 +350,14 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   };
 
   const handleSaveTemplate = async () => {
-    if (!editingTpl || !editingTpl.title.trim()) {
-      toast('عنوان قالب الزامی است', 'error');
+    if (!editingTpl) return;
+    if (!editingTpl.title.trim()) {
+      setTplTitleError('عنوان قالب را بنویسید.');
+      setTplAttempt((value) => value + 1);
+      toast('عنوان قالب را بنویسید', 'error');
       return;
     }
+    setTplTitleError(undefined);
     setSavingTpl(true);
     try {
       if (editingTpl.id) {
@@ -410,8 +428,13 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   };
 
   const create = async () => {
-    if (!draft.name.trim() || !draft.code.trim()) {
-      toast('نام و کد دبیرخانه الزامی است', 'error');
+    const next: typeof draftErrors = {};
+    if (!draft.name.trim()) next.name = 'نام دبیرخانه را بنویسید.';
+    if (!draft.code.trim()) next.code = 'کد دبیرخانه را بنویسید.';
+    setDraftErrors(next);
+    setDraftAttempt((value) => value + 1);
+    if (next.name || next.code) {
+      toast(next.name || next.code || '', 'error');
       return;
     }
     try {
@@ -517,45 +540,55 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
         {embedded && (
           <div className="mb-4">
             <h2 className="text-lg font-bold text-nx-navy dark:text-white">دبیرخانه‌ها و ثبت‌کنندگان</h2>
-            <p className="mt-1 text-xs text-nx-mist">
+            <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">
               کاربران از فهرست مرکزی کاربران شرکت انتخاب می‌شوند؛ فقط اعضای دارای حق «ثبت» می‌توانند برای نامه شماره رسمی بگیرند.
             </p>
           </div>
         )}
 
-        <div className="mb-4 grid gap-2 rounded-lg border border-nx-border bg-slate-50/50 p-3 sm:grid-cols-3 dark:border-nx-navy-border dark:bg-nx-navy-elevated/20">
-          <input
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            placeholder="نام دبیرخانه"
-            className={inputClass}
-          />
-          <input
-            value={draft.code}
-            onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-            placeholder="کد (مثلاً CEN)"
-            className={inputClass}
-          />
+        <div className="mb-4 grid items-start gap-2 rounded-lg border border-nx-border bg-slate-50/50 p-3 sm:grid-cols-3 dark:border-nx-navy-border dark:bg-nx-navy-elevated/20">
+          <Field label="نام دبیرخانه" required error={draftErrors.name} shakeKey={draftAttempt}>
+            <input
+              value={draft.name}
+              onChange={(e) => {
+                setDraft({ ...draft, name: e.target.value })
+                if (draftErrors.name) setDraftErrors((prev) => ({ ...prev, name: undefined }))
+              }}
+              placeholder="نام دبیرخانه"
+              className={inputClass}
+            />
+          </Field>
+          <Field label="کد دبیرخانه" required error={draftErrors.code} shakeKey={draftAttempt}>
+            <input
+              value={draft.code}
+              onChange={(e) => {
+                setDraft({ ...draft, code: e.target.value })
+                if (draftErrors.code) setDraftErrors((prev) => ({ ...prev, code: undefined }))
+              }}
+              placeholder="کد (مثلاً CEN)"
+              className={inputClass}
+            />
+          </Field>
           <Button icon={Plus} onClick={create}>ایجاد</Button>
         </div>
 
         {loading ? (
-          <p className="text-sm text-nx-mist">در حال بارگذاری…</p>
+          <p className="text-sm text-nx-muted dark:text-nx-mist">در حال بارگذاری…</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-nx-mist">دبیرخانه‌ای تعریف نشده است.</p>
+          <p className="text-sm text-nx-muted dark:text-nx-mist">دبیرخانه‌ای تعریف نشده است.</p>
         ) : (
           <ul className="space-y-3">
             {rows.map((row) => (
               <li key={row.id} className="rounded-lg border border-nx-border p-3 dark:border-nx-navy-border">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-nx-navy dark:text-white">
-                    {row.name} <span className="font-mono text-xs text-nx-mist">({row.code})</span>
+                    {row.name} <span className="font-mono text-xs text-nx-muted dark:text-nx-mist">({row.code})</span>
                   </p>
                   {!row.is_active && <span className="text-xs text-nx-danger">غیرفعال</span>}
                 </div>
 
                 {row.members.length === 0 ? (
-                  <p className="mt-2 text-xs text-nx-mist">عضوی ندارد؛ فقط مدیر/CEO می‌تواند ثبت کند.</p>
+                  <p className="mt-2 text-xs text-nx-muted dark:text-nx-mist">عضوی ندارد؛ فقط مدیر/CEO می‌تواند ثبت کند.</p>
                 ) : (
                   <ul className="mt-2 space-y-1">
                     {row.members.map((member) => (
@@ -578,7 +611,7 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                             />
                             مدیر دبیرخانه
                           </label>
-                          <label className="flex items-center gap-1 cursor-pointer text-[11px] text-nx-teal">
+                          <label className="flex items-center gap-1 cursor-pointer text-[11px] text-nx-teal-ink dark:text-nx-teal">
                             <Checkbox
                               checked={Boolean(member.can_register)}
                               onCheckedChange={(value) =>
@@ -693,7 +726,7 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                   امضاهای دیجیتال کاربران (مکاتبات اداری، صورت‌حساب‌ها و نامه اعلام بدهی)
                 </h3>
               </div>
-              <span className="text-[11px] text-nx-mist">
+              <span className="text-[11px] text-nx-muted dark:text-nx-mist">
                 امضای مدیر مالی به‌طور خودکار زیر صورت‌حساب‌های صادرشده و نامه‌های اعلام بدهی با سمت «مدیر مالی و اداری» درج می‌شود.
               </span>
             </div>
@@ -716,7 +749,7 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-[11px] text-nx-mist">
+                    <p className="mt-0.5 text-[11px] text-nx-muted dark:text-nx-mist">
                       {sig.department || ROLE_LABEL[sig.role] || sig.role}
                     </p>
                   </div>
@@ -728,7 +761,7 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                         className="h-9 w-20 rounded border border-slate-200 bg-white object-contain p-0.5"
                       />
                     ) : (
-                      <span className="text-[10px] text-nx-mist">بدون امضا</span>
+                      <span className="text-[10px] text-nx-muted dark:text-nx-mist">بدون امضا</span>
                     )}
                     <label className="cursor-pointer rounded-lg border border-nx-border bg-white px-2.5 py-1 text-[11px] font-medium text-nx-blue hover:bg-nx-blue/5 dark:border-nx-navy-border dark:bg-nx-navy">
                       <span className="inline-flex items-center gap-1">
@@ -806,14 +839,25 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                   aria-label="بستن قالب"
                 />
               </div>
-              <div className="grid gap-2.5 sm:grid-cols-3">
-                <input
-                  type="text"
-                  placeholder="عنوان قالب (نمایش در لیست)"
-                  value={editingTpl.title}
-                  onChange={(e) => setEditingTpl({ ...editingTpl, title: e.target.value })}
-                  className={`sm:col-span-2 ${inputClass}`}
-                />
+              <div className="grid items-start gap-2.5 sm:grid-cols-3">
+                <Field
+                  label="عنوان قالب"
+                  required
+                  error={tplTitleError}
+                  shakeKey={tplAttempt}
+                  className="sm:col-span-2"
+                >
+                  <input
+                    type="text"
+                    placeholder="عنوان قالب (نمایش در لیست)"
+                    value={editingTpl.title}
+                    onChange={(e) => {
+                      setEditingTpl({ ...editingTpl, title: e.target.value })
+                      if (tplTitleError) setTplTitleError(undefined)
+                    }}
+                    className={inputClass}
+                  />
+                </Field>
                 <Select
                   value={editingTpl.template_type}
                   onChange={(e) => setEditingTpl({ ...editingTpl, template_type: e.target.value })}
@@ -867,7 +911,7 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-nx-mist">
+                    <p className="mt-0.5 truncate text-[11px] text-nx-muted dark:text-nx-mist">
                       موضوع: {tpl.subject_template || '—'}
                     </p>
                   </div>

@@ -22,7 +22,9 @@ import { useToast } from '../../components/Toast';
 import JalaliDateInput from '../../components/JalaliDateInput';
 import { formatJalali } from '../../lib/jalali';
 import { apiErrorMessage } from '../../lib/apiError';
-import { Select, Button, Checkbox, Dialog, FilterTabs, inputClass } from '../../components/ui'
+import {
+  Select, Button, Checkbox, Dialog, EmptyState, ErrorState, Field, FilterTabs, ListSkeleton, inputClass,
+} from '../../components/ui'
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   pending: { label: 'در انتظار تأیید', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
@@ -54,18 +56,21 @@ function Time24Field({
   label,
   value,
   onChange,
+  error,
+  shakeKey,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  error?: string;
+  shakeKey?: number;
 }) {
   const [hour, minute] = (value || '00:00').split(':');
   const selectCls =
     `${inputClass} cursor-pointer px-2 text-center tabular-nums`;
   return (
-    <div className="block text-xs text-nx-mist">
-      {label}
-      <div className="mt-1 flex items-center gap-1" dir="ltr">
+    <Field label={label} error={error} shakeKey={shakeKey}>
+      <div className="flex items-center gap-1" dir="ltr">
         <Select value={hour} onChange={(e) => onChange(`${e.target.value}:${minute}`)} className={selectCls}>
           {HOURS.map((h) => (
             <option key={h} value={h}>
@@ -73,7 +78,7 @@ function Time24Field({
             </option>
           ))}
         </Select>
-        <span className="text-sm text-nx-mist">:</span>
+        <span className="text-sm text-nx-muted dark:text-nx-mist">:</span>
         <Select value={minute} onChange={(e) => onChange(`${hour}:${e.target.value}`)} className={selectCls}>
           {MINUTES.map((m) => (
             <option key={m} value={m}>
@@ -82,7 +87,7 @@ function Time24Field({
           ))}
         </Select>
       </div>
-    </div>
+    </Field>
   );
 }
 
@@ -92,12 +97,24 @@ export default function StaffRequestsPage({ type }: Props) {
   const [meta, setMeta] = useState<StaffRequestMeta | null>(null);
   const [rows, setRows] = useState<OfficeStaffRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState('all');
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [rejectTarget, setRejectTarget] = useState<OfficeStaffRequest | null>(null);
   const [rejectNote, setRejectNote] = useState('');
+  // One message per field that failed the last submit; the field turns red and shakes.
+  const [errors, setErrors] = useState<{
+    start_date?: string;
+    end_date?: string;
+    start_time?: string;
+    end_time?: string;
+    mission_description?: string;
+    mission_location?: string;
+    transport?: string;
+  }>({});
+  const [attempt, setAttempt] = useState(0);
 
   const [form, setForm] = useState({
     mode: 'daily' as StaffRequestMode,
@@ -118,11 +135,13 @@ export default function StaffRequestsPage({ type }: Props) {
 
   const load = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const scope = !canViewAll ? 'mine' : tab === 'all' ? undefined : tab;
       const res = await officeApi.listStaffRequests({ type, scope });
       setRows(res.data.data || []);
     } catch (err) {
+      setLoadError(true);
       toast(apiErrorMessage(err, 'خطا در دریافت درخواست‌ها'), 'error');
     } finally {
       setLoading(false);
@@ -148,7 +167,8 @@ export default function StaffRequestsPage({ type }: Props) {
     return parts.length ? parts.join(' ← ') : '';
   }, [meta]);
 
-  const resetForm = () =>
+  const resetForm = () => {
+    setErrors({});
     setForm({
       mode: 'daily',
       start_date: '',
@@ -160,34 +180,28 @@ export default function StaffRequestsPage({ type }: Props) {
       mission_location: '',
       transport: '',
     });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.start_date) {
-      toast('انتخاب تاریخ شروع الزامی است', 'error');
-      return;
-    }
-    if (!form.end_date) {
-      toast('انتخاب تاریخ پایان الزامی است', 'error');
-      return;
-    }
-    if (form.mode === 'hourly' && (!form.start_time || !form.end_time)) {
-      toast('برای درخواست ساعتی، ساعت شروع و پایان الزامی است', 'error');
-      return;
-    }
+    const next: typeof errors = {};
+    if (!form.start_date) next.start_date = 'تاریخ شروع را انتخاب کنید.';
+    if (!form.end_date) next.end_date = 'تاریخ پایان را انتخاب کنید.';
+    if (form.mode === 'hourly' && !form.start_time) next.start_time = 'ساعت شروع را انتخاب کنید.';
+    if (form.mode === 'hourly' && !form.end_time) next.end_time = 'ساعت پایان را انتخاب کنید.';
     if (isMission) {
-      if (!form.mission_description.trim()) {
-        toast('شرح ماموریت الزامی است', 'error');
-        return;
-      }
-      if (!form.mission_location.trim()) {
-        toast('محل ماموریت الزامی است', 'error');
-        return;
-      }
-      if (!form.transport) {
-        toast('نوع ایاب و ذهاب را انتخاب کنید', 'error');
-        return;
-      }
+      if (!form.mission_description.trim()) next.mission_description = 'شرح ماموریت را بنویسید.';
+      if (!form.mission_location.trim()) next.mission_location = 'محل ماموریت را بنویسید.';
+      if (!form.transport) next.transport = 'نوع ایاب و ذهاب را انتخاب کنید.';
+    }
+    setErrors(next);
+    setAttempt((value) => value + 1);
+    const first =
+      next.start_date || next.end_date || next.start_time || next.end_time ||
+      next.mission_description || next.mission_location || next.transport;
+    if (first) {
+      toast(first, 'error');
+      return;
     }
 
     setSaving(true);
@@ -277,15 +291,15 @@ export default function StaffRequestsPage({ type }: Props) {
             <Icon className="h-5 w-5 text-nx-blue" />
             {isMission ? 'ماموریت' : 'مرخصی'}
           </h1>
-          <p className="mt-1 text-sm text-nx-mist">
+          <p className="mt-1 text-sm text-nx-muted dark:text-nx-mist">
             درخواست {isMission ? 'ماموریت' : 'مرخصی'} روزانه یا ساعتی
           </p>
           {!canViewAll && (
-            <p className="mt-1 text-xs text-nx-mist">
+            <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">
               در این صفحه فقط درخواست‌های خودتان و وضعیت تأیید یا رد آن‌ها نمایش داده می‌شود.
             </p>
           )}
-          {chainHint && <p className="mt-1 text-xs text-nx-mist">مسیر تأیید شما: {chainHint}</p>}
+          {chainHint && <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">مسیر تأیید شما: {chainHint}</p>}
         </div>
         <Button icon={Plus} onClick={() => setShowForm(true)}>درخواست جدید</Button>
       </div>
@@ -301,14 +315,26 @@ export default function StaffRequestsPage({ type }: Props) {
 
       <div className="rounded-xl border border-nx-border bg-white dark:border-nx-navy-border dark:bg-nx-navy">
         {loading ? (
-          <p className="p-6 text-sm text-nx-mist">در حال بارگذاری…</p>
+          <ListSkeleton rows={4} />
+        ) : loadError ? (
+          <ErrorState
+            title="فهرست درخواست‌ها بارگذاری نشد"
+            description="ارتباط با سرور برقرار نشد. یک بار دیگر تلاش کنید."
+            onRetry={() => void load()}
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-10 text-center text-nx-mist">
-            <Icon className="mb-2 h-8 w-8 opacity-40" />
-            <p className="text-sm">
-              {isMission ? 'درخواست ماموریتی' : 'درخواست مرخصی‌ای'} در این بخش ثبت نشده است.
-            </p>
-          </div>
+          <EmptyState
+            icon={Icon}
+            title={`${isMission ? 'درخواست ماموریتی' : 'درخواست مرخصی‌ای'} در این بخش ثبت نشده است`}
+            description="درخواست جدید بسازید تا به گردش تأیید برسد."
+            action={
+              <Button size="sm" icon={Plus} onClick={() => setShowForm(true)}>
+                درخواست جدید
+              </Button>
+            }
+            className="border-0 bg-transparent dark:bg-transparent"
+          />
         ) : (
           <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
             {rows.map((row) => {
@@ -329,16 +355,16 @@ export default function StaffRequestsPage({ type }: Props) {
                           {row.requester_name}
                         </span>
                         {row.requester_division && (
-                          <span className="text-[11px] text-nx-mist">{row.requester_division}</span>
+                          <span className="text-[11px] text-nx-muted dark:text-nx-mist">{row.requester_division}</span>
                         )}
                       </div>
-                      <p className="inline-flex items-center gap-1 text-xs text-nx-mist">
+                      <p className="inline-flex items-center gap-1 text-xs text-nx-muted dark:text-nx-mist">
                         <Clock className="h-3.5 w-3.5" />
                         {rangeText(row)}
                         {row.mode === 'hourly' && row.hours > 0 && ` — ${row.hours} ساعت`}
                       </p>
                       {isMission && (
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-nx-mist">
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-nx-muted dark:text-nx-mist">
                           <span className="font-medium text-nx-navy dark:text-white">
                             {row.mission_description}
                           </span>
@@ -349,7 +375,7 @@ export default function StaffRequestsPage({ type }: Props) {
                         </p>
                       )}
                       {!isMission && row.reason && (
-                        <p className="text-xs text-nx-mist">{row.reason}</p>
+                        <p className="text-xs text-nx-muted dark:text-nx-mist">{row.reason}</p>
                       )}
                       {row.status === 'pending' && (
                         <p className="text-[11px] text-amber-600 dark:text-amber-300">
@@ -411,17 +437,17 @@ export default function StaffRequestsPage({ type }: Props) {
                       <li className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-nx-blue" />
                         <span className="font-medium text-nx-navy dark:text-white">ثبت درخواست</span>
-                        <span className="text-nx-mist">— {row.requester_name}</span>
+                        <span className="text-nx-muted dark:text-nx-mist">— {row.requester_name}</span>
                       </li>
                       {row.approvals.map((step) => (
                         <li key={step.id} className="flex flex-wrap items-center gap-2">
                           <span className={`h-2 w-2 rounded-full ${STEP_BADGE[step.status] || 'bg-slate-300'}`} />
                           <span className="font-medium text-nx-navy dark:text-white">{step.role_display}</span>
-                          <span className="text-nx-mist">— {step.approver_name || 'نامشخص'}</span>
-                          <span className="text-nx-mist">({step.status_display})</span>
-                          {step.note && <span className="text-nx-mist">· {step.note}</span>}
+                          <span className="text-nx-muted dark:text-nx-mist">— {step.approver_name || 'نامشخص'}</span>
+                          <span className="text-nx-muted dark:text-nx-mist">({step.status_display})</span>
+                          {step.note && <span className="text-nx-muted dark:text-nx-mist">· {step.note}</span>}
                           {step.acted_at && (
-                            <span className="text-nx-mist">
+                            <span className="text-nx-muted dark:text-nx-mist">
                               · {formatJalali(step.acted_at.slice(0, 10))}
                             </span>
                           )}
@@ -454,7 +480,7 @@ export default function StaffRequestsPage({ type }: Props) {
       >
         <form id="staff-request-form" onSubmit={submit} className="space-y-3">
               <div>
-                <span className="block text-xs text-nx-mist">
+                <span className="block text-xs text-nx-muted dark:text-nx-mist">
                   نوع {isMission ? 'ماموریت' : 'مرخصی'} *
                 </span>
                 <div className="mt-1 grid grid-cols-2 gap-2">
@@ -464,7 +490,7 @@ export default function StaffRequestsPage({ type }: Props) {
                       className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition ${
                         form.mode === mode
                           ? 'border-nx-blue bg-nx-blue/10 text-nx-blue'
-                          : 'border-nx-border text-nx-mist dark:border-nx-navy-border'
+                          : 'border-nx-border text-nx-muted dark:text-nx-mist dark:border-nx-navy-border'
                       }`}
                     >
                       <Checkbox
@@ -478,63 +504,62 @@ export default function StaffRequestsPage({ type }: Props) {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="text-xs text-nx-mist">
+                <Field label="تاریخ شروع" required error={errors.start_date} shakeKey={attempt}>
                   <JalaliDateInput
-                    label="تاریخ شروع *"
                     value={form.start_date}
                     onChange={(iso) => setForm({ ...form, start_date: iso })}
                   />
-                </div>
-                <div className="text-xs text-nx-mist">
+                </Field>
+                <Field label="تاریخ پایان" required error={errors.end_date} shakeKey={attempt}>
                   <JalaliDateInput
-                    label="تاریخ پایان *"
                     value={form.end_date}
                     minIso={form.start_date || undefined}
                     onChange={(iso) => setForm({ ...form, end_date: iso })}
                   />
-                </div>
+                </Field>
               </div>
 
               {form.mode === 'hourly' && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Time24Field
-                    label="ساعت شروع *"
+                    label="ساعت شروع"
                     value={form.start_time}
                     onChange={(v) => setForm({ ...form, start_time: v })}
+                    error={errors.start_time}
+                    shakeKey={attempt}
                   />
                   <Time24Field
-                    label="ساعت پایان *"
+                    label="ساعت پایان"
                     value={form.end_time}
                     onChange={(v) => setForm({ ...form, end_time: v })}
+                    error={errors.end_time}
+                    shakeKey={attempt}
                   />
                 </div>
               )}
 
               {isMission && (
                 <>
-                  <label className="block text-xs text-nx-mist">
-                    شرح ماموریت *
+                  <Field label="شرح ماموریت" required error={errors.mission_description} shakeKey={attempt}>
                     <textarea
                       rows={2}
                       value={form.mission_description}
                       onChange={(e) => setForm({ ...form, mission_description: e.target.value })}
-                      className={`mt-1 ${inputClass}`}
+                      className={inputClass}
                     />
-                  </label>
-                  <label className="block text-xs text-nx-mist">
-                    محل ماموریت *
+                  </Field>
+                  <Field label="محل ماموریت" required error={errors.mission_location} shakeKey={attempt}>
                     <input
                       value={form.mission_location}
                       onChange={(e) => setForm({ ...form, mission_location: e.target.value })}
-                      className={`mt-1 ${inputClass}`}
+                      className={inputClass}
                     />
-                  </label>
-                  <label className="block text-xs text-nx-mist">
-                    نوع ایاب و ذهاب *
+                  </Field>
+                  <Field label="نوع ایاب و ذهاب" required error={errors.transport} shakeKey={attempt}>
                     <Select
                       value={form.transport}
                       onChange={(e) => setForm({ ...form, transport: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
+                      className="w-full rounded-lg border border-nx-border bg-transparent px-3 py-2 text-sm dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
                     >
                       <option value="">انتخاب کنید…</option>
                       {transports.map((item) => (
@@ -543,11 +568,11 @@ export default function StaffRequestsPage({ type }: Props) {
                         </option>
                       ))}
                     </Select>
-                  </label>
+                  </Field>
                 </>
               )}
 
-              <label className="block text-xs text-nx-mist">
+              <label className="block text-xs text-nx-muted dark:text-nx-mist">
                 {isMission ? 'توضیحات (اختیاری)' : 'علت / توضیحات'}
                 <textarea
                   rows={2}
@@ -557,7 +582,7 @@ export default function StaffRequestsPage({ type }: Props) {
                 />
               </label>
 
-              {chainHint && <p className="text-[11px] text-nx-mist">پس از ثبت، درخواست به این ترتیب تأیید می‌شود: {chainHint}</p>}
+              {chainHint && <p className="text-[11px] text-nx-muted dark:text-nx-mist">پس از ثبت، درخواست به این ترتیب تأیید می‌شود: {chainHint}</p>}
         </form>
       </Dialog>
 
@@ -579,7 +604,7 @@ export default function StaffRequestsPage({ type }: Props) {
           </>
         }
       >
-            <p className="text-xs text-nx-mist">دلیل رد برای درخواست‌کننده ثبت می‌شود.</p>
+            <p className="text-xs text-nx-muted dark:text-nx-mist">دلیل رد برای درخواست‌کننده ثبت می‌شود.</p>
             <textarea
               rows={3}
               value={rejectNote}

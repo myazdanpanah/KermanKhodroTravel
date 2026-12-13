@@ -10,6 +10,8 @@
 import {
   Children,
   isValidElement,
+  useEffect,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
@@ -30,7 +32,7 @@ import {
   Spinner,
   Switch,
 } from 'glisse'
-import { X } from 'lucide-react'
+import { AlertTriangle, RefreshCw, X } from 'lucide-react'
 import RtlSegmented, { type SegmentedOption } from '../RtlSegmented'
 
 /* Glisse's own primitives, re-exported so a screen imports its loading,
@@ -302,7 +304,7 @@ export function TagPicker({
                 type="button"
                 onClick={() => onChange(value.filter((item) => item !== name))}
                 aria-label={`حذف ${name}`}
-                className="text-nx-mist transition hover:text-nx-danger-500"
+                className="text-nx-muted dark:text-nx-mist transition hover:text-nx-danger-600"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -388,7 +390,7 @@ export function StatCard({
     >
       <span className="block text-[11px] text-nx-muted dark:text-nx-mist">{label}</span>
       <p className={clsx('mt-1 truncate text-sm font-bold sm:text-base', tones[tone])}>{value}</p>
-      {hint ? <span className="mt-0.5 block text-[10px] text-nx-mist">{hint}</span> : null}
+      {hint ? <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">{hint}</span> : null}
     </div>
   )
 }
@@ -605,7 +607,7 @@ const PILL_TONES: Record<PillTone, string> = {
   neutral: 'bg-nx-cream text-nx-muted dark:bg-nx-navy-elevated dark:text-nx-mist',
   info: 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20',
   success:
-    'bg-nx-teal/10 text-nx-teal dark:bg-nx-teal/20',
+    'bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal dark:bg-nx-teal/20',
   warning:
     'bg-nx-warning-100 text-nx-warning-700 dark:bg-nx-warning-900 dark:text-nx-warning-300',
   danger: 'bg-nx-danger-100 text-nx-danger-700 dark:bg-nx-danger-900 dark:text-nx-danger-300',
@@ -855,25 +857,42 @@ export function Field({
   hint,
   error,
   required,
+  shakeKey,
   children,
   className,
 }: {
   label: ReactNode
   htmlFor?: string
   hint?: ReactNode
+  /** A message makes the field the cause of the error: red title, one small shake. */
   error?: ReactNode
   required?: boolean
+  /** Change it to shake an already red field again, on a second failed submit. */
+  shakeKey?: number
   children: ReactNode
   className?: string
 }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const flagged = Boolean(error)
+  useEffect(() => {
+    if (!flagged) return
+    const el = boxRef.current
+    if (!el) return
+    el.classList.remove('animate-nx-shake')
+    void el.offsetWidth
+    el.classList.add('animate-nx-shake')
+  }, [flagged, shakeKey])
   return (
-    <div className={clsx('space-y-1.5', className)}>
+    <div ref={boxRef} className={clsx('space-y-1.5', className)}>
       <label
         htmlFor={htmlFor}
-        className="block text-xs font-medium text-nx-navy dark:text-nx-mist"
+        className={clsx(
+          'block text-xs font-medium',
+          flagged ? 'text-nx-danger-600' : 'text-nx-navy dark:text-nx-mist'
+        )}
       >
         {label}
-        {required ? <span className="text-nx-danger-500"> *</span> : null}
+        {required ? <span className="text-nx-danger-600"> *</span> : null}
       </label>
       {children}
       {error ? (
@@ -887,7 +906,7 @@ export function Field({
 
 /** Shared input styling for native inputs/selects/textarea. */
 export const inputClass =
-  'w-full min-h-[2.5rem] rounded-lg border border-nx-border bg-white px-3 py-2 text-[13px] leading-6 text-nx-navy shadow-sm transition placeholder:text-nx-mist focus:border-nx-blue focus:outline-none focus:ring-1 focus:ring-nx-blue disabled:opacity-60 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white'
+  'w-full min-h-[2.5rem] rounded-lg border border-nx-border bg-white px-3 py-2 text-[13px] leading-6 text-nx-navy shadow-sm transition placeholder:text-nx-muted focus:border-nx-blue focus:outline-none focus:ring-1 focus:ring-nx-blue disabled:opacity-60 dark:border-nx-navy-border dark:bg-nx-navy dark:text-white'
 
 /* ── Empty state & skeleton ──────────────────────────────────────────────── */
 
@@ -912,7 +931,7 @@ export function EmptyState({
         className
       )}
     >
-      {Icon ? <Icon className="h-8 w-8 text-nx-mist" aria-hidden="true" /> : null}
+      {Icon ? <Icon className="h-8 w-8 text-nx-muted dark:text-nx-mist" aria-hidden="true" /> : null}
       <h3 className="text-sm font-bold text-nx-navy dark:text-white">{title}</h3>
       {description ? (
         <p className="max-w-md text-xs leading-6 text-nx-muted dark:text-nx-mist">{description}</p>
@@ -925,4 +944,66 @@ export function EmptyState({
 /** Shimmering placeholder — one skeleton for the whole app. */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('nx-skeleton rounded-xl', className)} aria-hidden="true" />
+}
+
+/**
+ * Placeholder rows while a list loads: same block shape as the real rows, so the
+ * page does not jump when the data arrives. Use it instead of a text «loading» line.
+ */
+export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
+  return (
+    <div className={clsx('space-y-2 p-4', className)} aria-busy="true" aria-label="در حال بارگذاری">
+      {Array.from({ length: rows }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center gap-3 rounded-lg border border-nx-border/60 px-3 py-3 dark:border-nx-navy-border/60"
+        >
+          <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+          <Skeleton className="h-3 w-1/3" />
+          <Skeleton className="ms-auto h-3 w-16" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * A list that failed to load: says what went wrong and offers the same request
+ * again. Use it for the first load of a page, where a toast alone leaves the
+ * body empty and the reason lost.
+ */
+export function ErrorState({
+  title = 'اطلاعات بارگذاری نشد',
+  description,
+  onRetry,
+  retryLabel = 'تلاش دوباره',
+  className,
+}: {
+  title?: ReactNode
+  description?: ReactNode
+  onRetry?: () => void
+  retryLabel?: string
+  className?: string
+}) {
+  return (
+    <div
+      role="alert"
+      className={clsx(
+        'flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-nx-danger-600/40 bg-nx-danger-50/40 px-6 py-10 text-center',
+        'dark:border-nx-danger-600/50 dark:bg-nx-danger-950/20',
+        className
+      )}
+    >
+      <AlertTriangle className="h-8 w-8 text-nx-danger-600 dark:text-nx-danger-300" aria-hidden="true" />
+      <h3 className="text-sm font-bold text-nx-navy dark:text-white">{title}</h3>
+      {description ? (
+        <p className="max-w-md text-xs leading-6 text-nx-muted dark:text-nx-mist">{description}</p>
+      ) : null}
+      {onRetry ? (
+        <Button variant="secondary" size="sm" icon={RefreshCw} className="mt-2" onClick={onRetry}>
+          {retryLabel}
+        </Button>
+      ) : null}
+    </div>
+  )
 }
