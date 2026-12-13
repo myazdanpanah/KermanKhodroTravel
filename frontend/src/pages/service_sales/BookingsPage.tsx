@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Table, Button, Modal, Form, Input, Tag, message, Space, Popconfirm } from 'antd';
 import { PlusOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import api from '../../api/client';
+import { CHART_STATUS } from '../../lib/chartTokens';
 
 interface Booking {
   id: number;
@@ -85,7 +86,7 @@ export default function BookingsPage() {
                 )}
                 {record.status === 'in_progress' && (
                   <Popconfirm title="تکمیل رزرو؟" onConfirm={() => handleAction(record.id, 'complete')}>
-                    <Button size="small" type="primary" style={{ background: '#52c41a' }}>تکمیل</Button>
+                    <Button size="small" type="primary" style={{ background: CHART_STATUS.success }}>تکمیل</Button>
                   </Popconfirm>
                 )}
                 {!['completed', 'cancelled'].includes(record.status) && (

@@ -401,8 +401,8 @@ export default function MessageTimeline({ messages }: Props) {
                             : isDeleted
                             ? 'bg-slate-100 italic text-slate-500 dark:bg-zinc-800/70 dark:text-slate-300'
                             : isMe
-                            ? 'orbit-bubble-own bg-[#0b84ff] text-white'
-                            : 'bg-[#e9e9eb] text-[#0b0b0f] dark:bg-[#2c2c2e] dark:text-white'
+                            ? 'orbit-bubble-own bg-nx-blue text-white'
+                            : 'bg-nx-cream text-nx-navy dark:bg-nx-navy-elevated dark:text-white'
                         } ${isLastOfRun ? (isMe ? 'rounded-bl-[7px]' : 'rounded-br-[7px]') : ''}`}
                       >
                         {/* Announcement Badge */}

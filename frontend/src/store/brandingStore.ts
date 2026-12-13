@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import api from '../api/client'
+import { BRAND_COLOR, PWA_INK } from '../lib/themeTokens'
 
 /**
  * System-wide branding — company logo + brand colors.
@@ -19,8 +20,8 @@ export interface Branding {
 
 export const BRAND_DEFAULTS: Branding = {
   logoUrl: null,
-  primaryColor: '#3678F6',
-  accentColor: '#24C6B2',
+  primaryColor: BRAND_COLOR.primary,
+  accentColor: BRAND_COLOR.accent,
   name: 'NEXIVO',
 }
 
@@ -131,8 +132,8 @@ function publishManifest(
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0b1524',
-    theme_color: '#0b1524',
+    background_color: PWA_INK.background,
+    theme_color: PWA_INK.theme,
     icons: icons.map((icon) => ({
       src: icon.src,
       sizes: icon.sizes,

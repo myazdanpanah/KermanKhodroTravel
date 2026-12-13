@@ -759,7 +759,7 @@ export default function DashboardBuilderPage() {
                           import('echarts').then((echarts) => {
                             const instance = echarts.getInstanceByDom(container)
                             if (!instance) { toast('امکان خروجی وجود ندارد', 'error'); return }
-                            const url = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+                            const url = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: CHART_INK.light.surface })
                             const link = document.createElement('a')
                             link.download = `${w.title || 'chart'}.png`
                             link.href = url

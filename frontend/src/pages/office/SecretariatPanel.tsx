@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../lib/apiError';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
 import { Button, Checkbox, Dialog, Field, Select, inputClass } from '../../components/ui'
+import { CHART_SERIES } from '../../lib/chartTokens'
 
 const ROLE_LABEL: Record<string, string> = {
   admin: 'مدیر سیستم',
@@ -235,7 +236,7 @@ function TagManagerSection({
   onRemove: (tagId: number) => Promise<void>;
 }) {
   const [name, setName] = useState('');
-  const [color, setColor] = useState('#3678F6');
+  const [color, setColor] = useState<string>(CHART_SERIES.blue);
 
   const submit = async () => {
     const trimmed = name.trim();
@@ -278,7 +279,7 @@ function TagManagerSection({
               key={t.id}
               className="inline-flex items-center gap-1.5 rounded-full border border-nx-border bg-white px-3 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-nx-navy-border dark:bg-nx-navy dark:text-white"
             >
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color || '#3678F6' }} />
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.color || CHART_SERIES.blue }} />
               {t.name}
               <Button
                 variant="ghost"

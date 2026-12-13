@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 interface GoodsReceipt {
   id: number
@@ -149,7 +150,7 @@ export default function GoodsReceiptsPage() {
             <Statistic
               title="پیش‌نویس"
               value={stats.draft}
-              valueStyle={{ color: '#8c8c8c' }}
+              valueStyle={{ color: CHART_STATUS.neutral }}
               prefix={<InboxOutlined />}
             />
           </Card>
@@ -159,7 +160,7 @@ export default function GoodsReceiptsPage() {
             <Statistic
               title="دریافت شده"
               value={stats.received}
-              valueStyle={{ color: '#1890ff' }}
+              valueStyle={{ color: CHART_STATUS.info }}
               prefix={<ClockCircleOutlined />}
             />
           </Card>
@@ -169,7 +170,7 @@ export default function GoodsReceiptsPage() {
             <Statistic
               title="پذیرفته شده"
               value={stats.accepted}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: CHART_STATUS.success }}
               prefix={<CheckCircleOutlined />}
             />
           </Card>

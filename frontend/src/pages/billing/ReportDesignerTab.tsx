@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
+import { REPORT_INK } from '../../lib/chartTokens'
 
 /**
  * Settings → گزارش‌ساز
@@ -335,7 +336,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
       size: 10,
       bold: false,
       align: 'right',
-      color: '#000000',
+      color: REPORT_INK.ink,
       box: false,
       bg: '',
       border: false,
@@ -401,7 +402,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
       element.size = 11
       element.bold = false
       element.align = 'right'
-      element.color = '#000000'
+      element.color = REPORT_INK.ink
       element.box = false
       element.bg = ''
       element.border = false
@@ -425,7 +426,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
       element.template = '{passenger} — {debt}'
       element.max_rows = 6
       element.size = 10
-      element.color = '#000000'
+      element.color = REPORT_INK.ink
     }
     if (type === 'labels') {
       element.template = '{passenger}'
@@ -862,8 +863,8 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                             fontSize: (element.size || 11) * 0.3528 * zoom * 1.35,
                             fontWeight: element.bold ? 700 : 400,
                             textAlign: element.align || 'right',
-                            color: element.color || '#000',
-                            background: element.box ? element.bg || '#f0f0f0' : 'transparent',
+                            color: element.color || REPORT_INK.ink,
+                            background: element.box ? element.bg || REPORT_INK.box : 'transparent',
                             border: element.border ? `${Math.max(1, 0.4 * zoom * 0.5)}px solid ${design.accent_color}` : 'none',
                             padding: element.border ? 3 : 0,
                             whiteSpace: 'pre-wrap',
@@ -954,11 +955,11 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       const variant = element.variant || 'container'
                       const lines =
                         variant === 'row'
-                          ? 'repeating-linear-gradient(to left, transparent 0 24%, #94a3b822 24%, transparent 24.4%)'
+                          ? `repeating-linear-gradient(to left, transparent 0 24%, ${REPORT_INK.guide} 24%, transparent 24.4%)`
                           : variant === 'column'
-                            ? 'repeating-linear-gradient(to bottom, transparent 0 24%, #94a3b822 24%, transparent 24.4%)'
+                            ? `repeating-linear-gradient(to bottom, transparent 0 24%, ${REPORT_INK.guide} 24%, transparent 24.4%)`
                             : variant === 'grid'
-                              ? 'linear-gradient(to right, #94a3b822 0 1px, transparent 1px 25%), linear-gradient(to bottom, #94a3b822 0 1px, transparent 1px 25%)'
+                              ? `linear-gradient(to right, ${REPORT_INK.guide} 0 1px, transparent 1px 25%), linear-gradient(to bottom, ${REPORT_INK.guide} 0 1px, transparent 1px 25%)`
                               : 'none'
                       return (
                         <div
@@ -987,7 +988,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                           key={element.id} {...common}
                           style={{
                             ...common.style,
-                            color: element.color || '#111827',
+                            color: element.color || REPORT_INK.text,
                             fontSize: `${Math.max(7, (element.size || 10) * zoom * 0.34)}px`,
                           }}
                         >
@@ -1250,7 +1251,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     </div>
                     <div>
                       <label className={LABEL}>رنگ متن</label>
-                      <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.color || '#000000'} onChange={(event) => updateElement(selected.id, { color: event.target.value })} />
+                      <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.color || REPORT_INK.ink} onChange={(event) => updateElement(selected.id, { color: event.target.value })} />
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -1283,7 +1284,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   {selected.box && (
                     <div>
                       <label className={LABEL}>رنگ پس‌زمینه</label>
-                      <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#f0f0f0'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
+                      <input type="color" className="h-8 w-full rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || REPORT_INK.box} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
                     </div>
                   )}
                 </>
@@ -1342,7 +1343,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                     <div className="col-span-2">
                       <label className={LABEL}>رنگ داخل (خالی = بدون رنگ)</label>
                       <div className="flex items-center gap-2">
-                        <input type="color" className="h-8 w-16 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#ffffff'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
+                        <input type="color" className="h-8 w-16 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || REPORT_INK.paper} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
                         <button type="button" className={BTN} onClick={() => updateElement(selected.id, { bg: '' })}>بدون رنگ</button>
                       </div>
                     </div>
@@ -1390,7 +1391,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                   <div>
                     <label className={LABEL}>رنگ پس‌زمینه (خالی = بدون رنگ)</label>
                     <div className="flex items-center gap-2">
-                      <input type="color" className="h-8 w-16 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || '#ffffff'} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
+                      <input type="color" className="h-8 w-16 rounded-lg border border-nx-border dark:border-nx-navy-border bg-white dark:bg-nx-navy" value={selected.bg || REPORT_INK.paper} onChange={(event) => updateElement(selected.id, { bg: event.target.value })} />
                       <button type="button" className={BTN} onClick={() => updateElement(selected.id, { bg: '' })}>بدون رنگ</button>
                     </div>
                   </div>

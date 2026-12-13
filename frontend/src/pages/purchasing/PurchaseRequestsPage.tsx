@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 interface PurchaseRequest {
   id: number
@@ -187,7 +188,7 @@ export default function PurchaseRequestsPage() {
             <Statistic
               title="پیش‌نویس"
               value={stats.draft}
-              valueStyle={{ color: '#8c8c8c' }}
+              valueStyle={{ color: CHART_STATUS.neutral }}
               prefix={<FileTextOutlined />}
             />
           </Card>
@@ -197,7 +198,7 @@ export default function PurchaseRequestsPage() {
             <Statistic
               title="ارسال شده"
               value={stats.submitted}
-              valueStyle={{ color: '#1890ff' }}
+              valueStyle={{ color: CHART_STATUS.info }}
               prefix={<ClockCircleOutlined />}
             />
           </Card>
@@ -207,7 +208,7 @@ export default function PurchaseRequestsPage() {
             <Statistic
               title="تأیید شده"
               value={stats.approved}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: CHART_STATUS.success }}
               prefix={<CheckCircleOutlined />}
             />
           </Card>

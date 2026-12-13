@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 interface SalesInvoice {
   id: number; invoice_number: string; customer_name: string; invoice_date: string;
@@ -91,7 +92,7 @@ export default function SalesInvoicesPage() {
       </div>
       <Row gutter={16}>
         <Col span={12}><Card><Statistic title="صورتحساب‌های باز" value={receivables.outstanding_invoices} prefix={<WarningOutlined />} /></Card></Col>
-        <Col span={12}><Card><Statistic title="مطالبات معوق" value={receivables.balance} prefix={<DollarOutlined />} suffix="ریال" valueStyle={{ color: '#faad14' }} /></Card></Col>
+        <Col span={12}><Card><Statistic title="مطالبات معوق" value={receivables.balance} prefix={<DollarOutlined />} suffix="ریال" valueStyle={{ color: CHART_STATUS.warning }} /></Card></Col>
       </Row>
       <Card>
         <Table columns={columns} dataSource={invoices} rowKey="id" loading={loading} pagination={{ pageSize: 10 }} />

@@ -28,6 +28,7 @@ import { useToast } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore } from '../store/themeStore'
 import { inputClass, Spinner } from '../components/ui'
+import { CHART_INK, CHART_SERIES } from '../lib/chartTokens'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -56,7 +57,7 @@ export default function TableEditorPage() {
   const gridTheme = useMemo(() => {
     const base = themeQuartz.withParams({
       fontFamily: 'Vazirmatn, sans-serif',
-      accentColor: '#1d4ed8',
+      accentColor: CHART_SERIES.blue,
       headerFontWeight: 700,
     })
     return dark ? base.withPart(colorSchemeDark) : base
@@ -411,8 +412,8 @@ export default function TableEditorPage() {
               loading={loading}
               pagination={false}
               getRowId={(params) => String(params.data[pkColumn] ?? Math.random())}
-              overlayNoRowsTemplate='<span style="font-family: Vazirmatn; font-size: 13px; color: #64748b;">هیچ داده‌ای در این جدول یافت نشد</span>'
-              overlayLoadingTemplate='<span style="font-family: Vazirmatn; font-size: 13px; color: #2563eb;">در حال بارگذاری داده‌ها...</span>'
+              overlayNoRowsTemplate={`<span style="font-family: Vazirmatn; font-size: 13px; color: ${CHART_INK.light.muted};">هیچ داده‌ای در این جدول یافت نشد</span>`}
+              overlayLoadingTemplate={`<span style="font-family: Vazirmatn; font-size: 13px; color: ${CHART_SERIES.blue};">در حال بارگذاری داده‌ها...</span>`}
             />
           </div>
 

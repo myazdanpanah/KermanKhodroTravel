@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import api from '../../api/client'
+import { CHART_STATUS } from '../../lib/chartTokens'
 
 interface Reservation {
   id: number
@@ -221,7 +222,7 @@ export default function ReservationsPage() {
             <Statistic
               title="رزروهای فعال"
               value={stats.active}
-              valueStyle={{ color: '#1890ff' }}
+              valueStyle={{ color: CHART_STATUS.info }}
               prefix={<ClockCircleOutlined />}
             />
           </Card>
@@ -231,7 +232,7 @@ export default function ReservationsPage() {
             <Statistic
               title="تکمیل شده"
               value={stats.fulfilled}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: CHART_STATUS.success }}
               prefix={<CheckCircleOutlined />}
             />
           </Card>
@@ -241,7 +242,7 @@ export default function ReservationsPage() {
             <Statistic
               title="لغو شده"
               value={stats.cancelled}
-              valueStyle={{ color: '#ff4d4f' }}
+              valueStyle={{ color: CHART_STATUS.danger }}
               prefix={<CloseCircleOutlined />}
             />
           </Card>

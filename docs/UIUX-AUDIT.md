@@ -174,10 +174,21 @@
 جمع شد: `MM_TO_PX`، `LETTER_INK`، `letterFont`، `sheetStyle`،
 `letterheadLayerStyle`، `elementBoxStyle`، `ruleStyle` و `frameStyle`.
 
-باقی‌مانده: `ReportDesignerTab`، `LauncherPage`، `MessageTimeline`،
-`TableEditorPage`، `ReservationsPage`، `PurchaseRequestsPage`،
-`GoodsReceiptsPage`، `SecretariatPanel`، `CorrespondenceListPage`،
-`BookingsPage` و `SalesInvoicesPage` (چند مورد در هر فایل).
+ادامه (۲۲ آذر): یازده فایل بعدی هم پاک شدند — `ReportDesignerTab`،
+`LauncherPage`، `MessageTimeline`، `TableEditorPage`، `ReservationsPage`،
+`PurchaseRequestsPage`، `GoodsReceiptsPage`، `SecretariatPanel`،
+`CorrespondenceListPage`، `BookingsPage` و `SalesInvoicesPage`.
+`CHART_STATUS` دو نقش `danger` و `neutral` گرفت. دو فایل تازه:
+`lib/moduleAccents.ts` (رنگ کارت‌های لانچر) و `REPORT_INK` در
+`lib/chartTokens.ts` (کاغذ، مرکب و راهنمای چیدمان گزارش‌ساز).
+
+ادامه (۲۳ آذر): سه فایل آخر هم پاک شدند. `lib/themeTokens.ts` تازه سه گروه دارد:
+`BRAND_COLOR`، `PWA_INK` و `PRINT_INK`. `brandingStore` و `printCard` از آن
+می‌خوانند و `themeConfig` کلاس `bg-[#101D35]` را با `bg-nx-navy` عوض کرد.
+
+وضعیت نهایی: بیرون از فایل‌های توکن (`lib/palettes.ts`، `lib/chartTokens.ts`،
+`lib/moduleAccents.ts`، `lib/themeTokens.ts`، `pages/office/letterPrintStyles.ts`)
+و JSONهای `src/design/tokens` هیچ هگز خامی در کد فرانت نیست.
 
 ### ۹) دسترس‌پذیری کنترل‌های آیکونی — اصلاح شد (۲۱ آذر ۱۴۰۵)
 

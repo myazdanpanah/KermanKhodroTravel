@@ -2,6 +2,8 @@
  * Prints the contents of a modal/card element in an isolated RTL print window
  * so browser print doesn't clip scrollable modal containers or print the background page.
  */
+import { PRINT_INK } from '../lib/themeTokens'
+
 export function printCardElement(el: HTMLElement | null, title = 'چاپ سند'): void {
   if (!el) {
     window.print()
@@ -28,8 +30,8 @@ export function printCardElement(el: HTMLElement | null, title = 'چاپ سند'
   <style>
     @page { size: auto; margin: 12mm; }
     html, body {
-      background: #ffffff !important;
-      color: #0f172a !important;
+      background: ${PRINT_INK.paper} !important;
+      color: ${PRINT_INK.text} !important;
       height: auto !important;
       overflow: visible !important;
       font-family: 'B Nazanin', 'BNazanin', 'KKT Vazirmatn', Vazirmatn, Tahoma, sans-serif !important;

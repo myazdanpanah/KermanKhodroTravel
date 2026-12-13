@@ -3,6 +3,7 @@
  */
 
 import type { EChartsOption } from 'echarts'
+import { CHART_HEATMAP_STEPS } from '../lib/chartTokens'
 
 /** Font configuration stored on widget.chartConfig. */
 export interface FontConfig {
@@ -249,7 +250,7 @@ export function getChartDefaults(chartType: string): EChartsOption {
           max: 100,
           calculable: true,
           inRange: {
-            color: ['#e0f3f8', '#abd9e9', '#74add1', '#4575b4', '#313695'],
+            color: [...CHART_HEATMAP_STEPS],
           },
           text: ['بالا', 'پایین'],
           textStyle: {

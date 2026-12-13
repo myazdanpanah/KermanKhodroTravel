@@ -9,6 +9,19 @@ All notable changes to the Nexivo platform are documented here.
 - **دکمهٔ «عملیات» جای دو دکمه** — «چاپ کاردکس» و «دانلود اکسل» به یک منوی شیشه‌ای رفتند تا در تبلت و پنجرهٔ کوچک‌تر از صفحه بیرون نزنند. منو با کلیک بیرون یا Escape بسته می‌شود.
 - **بدنهٔ جدول** یک کادر اسکرول با سرستون ثابت دارد؛ در دسکتاپ همهٔ ستون‌ها یک‌جا دیده می‌شوند.
 
+### 🎨 صفر شدن هگز خام در سه فایل آخر
+- **`lib/themeTokens.ts`** تازه: `BRAND_COLOR` (رنگ پیش‌فرض برند)، `PWA_INK` (پس‌زمینه و تم مانیفست نصب) و `PRINT_INK` (کاغذ و متن کارت چاپی).
+- `store/brandingStore.ts` و `utils/printCard.ts` از همین سه گروه می‌خوانند.
+- `utils/themeConfig.ts` کلاس `bg-[#101D35]` را با توکن `bg-nx-navy` عوض کرد (همان رنگ).
+- بیرون از فایل‌های توکن (`palettes.ts`، `chartTokens.ts`، `moduleAccents.ts`، `themeTokens.ts`، `letterPrintStyles.ts` و JSONهای `design/tokens`) هیچ هگزی در کد فرانت نمانده است.
+
+### 🎨 هگز خام در یازده فایل آخر هم صفر شد
+- **فایل‌های پاک‌شده:** `ReportDesignerTab`، `LauncherPage`، `MessageTimeline`، `TableEditorPage`، `ReservationsPage`، `PurchaseRequestsPage`، `GoodsReceiptsPage`، `SecretariatPanel`، `CorrespondenceListPage`، `BookingsPage`، `SalesInvoicesPage`.
+- **`CHART_STATUS` گسترش یافت** با `danger` و `neutral`؛ رنگ کارت‌های آماری این داشبوردها از همین نقش‌ها می‌آید.
+- **`lib/moduleAccents.ts`** رنگ اکسنت نه کارت لانچر را نگه می‌دارد (رنگ‌ها عیناً همان قبلی‌اند).
+- **`REPORT_INK`** در `lib/chartTokens.ts` کاغذ، مرکب، کادر و راهنمای چیدمان گزارش‌ساز را یک‌جا دارد.
+- **حباب گفتگو** به `bg-nx-blue` / `bg-nx-cream` رفت؛ پالت نقشه هم از `CHART_HEATMAP_STEPS` می‌آید.
+
 ### 🎨 پایان رنگ خام و جمع‌شدن استایل چاپ
 - **هشت فایل داشبورد و پنل ویجت به صفر هگز رسیدند** — `AdvancedAnalyticsPage`، `WidgetConfigPanel`، `DashboardBuilderPage`، `TradingDashboard`، `SalesDashboard`، `QualityControlPage`، `ManufacturingDashboard` و `OfficialLetterPrintModal`.
 - **توکن‌های تازه** — `CHART_INK.light.gridLine` برای خط راهنمای نمودار و `CHART_STATUS` برای رنگ‌های وضعیت داشبوردهای قدیمی. پالت ستونی SVG از `CHART_PALETTE` می‌آید.

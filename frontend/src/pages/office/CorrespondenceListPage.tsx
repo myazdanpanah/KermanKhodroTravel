@@ -20,6 +20,7 @@ import HotelReservationForm, {
   formatHotelReservationBody,
 } from './HotelReservationForm';
 import CounterpartyOrgInput from './CounterpartyOrgInput';
+import { CHART_SERIES } from '../../lib/chartTokens';
 import { Select, Button, Dialog, EmptyState, ErrorState, FilterBar, FilterTabs, ListSkeleton, SearchInput, ComboBox, TagPicker, inputClass, Spinner } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
@@ -406,7 +407,7 @@ export default function CorrespondenceListPage({
                     <span className="inline-flex items-center gap-1.5">
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: t.color || '#3678F6' }}
+                        style={{ backgroundColor: t.color || CHART_SERIES.blue }}
                       />
                       {t.name}
                     </span>
@@ -495,7 +496,7 @@ export default function CorrespondenceListPage({
                           }}
                           className="inline-flex items-center gap-1 rounded-full border border-nx-border bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-200"
                         >
-                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tag.color || '#3678F6' }} />
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tag.color || CHART_SERIES.blue }} />
                           {tag.name}
                         </span>
                       ))}

@@ -33,6 +33,7 @@ import {
   Clock,
 } from 'lucide-react'
 import { Button, Chip, EmptyState, Skeleton, StatusPill, Surface, SegmentedTabs, inputClass } from '../components/ui'
+import { MODULE_ACCENT } from '../lib/moduleAccents'
 import './launcher.css'
 
 interface ModuleInfo {
@@ -66,7 +67,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'صدور رسمی صورت‌حساب، ثبت پرداخت‌ها و چک‌ها، اعلامیه بدهی و تسویه‌حساب مشتریان',
     icon: DollarSign,
     route: '/erp/billing',
-    accent: '#3678f6',
+    accent: MODULE_ACCENT.finance,
     badgeText: 'عملیاتی و حیاتی',
     shortcuts: [
       { label: 'صدور صورت‌حساب', route: '/erp/billing/issue' },
@@ -83,7 +84,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'مشاهده و تحلیل شاخص‌های عملکرد، نمودارهای فروش و خدمات، و طراحی داشبوردهای پویا',
     icon: BarChart3,
     route: '/dashboards',
-    accent: '#24c6b2',
+    accent: MODULE_ACCENT.analytics,
     badgeText: 'تحلیل داده زنده',
     shortcuts: [
       { label: 'داشبوردهای فعال', route: '/dashboards' },
@@ -100,7 +101,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'پیام‌رسانی یکپارچه با قابلیت پیوست مستقیم نامه‌های اتوماسیون، صورت‌حساب‌ها و پرداخت‌ها',
     icon: MessageSquare,
     route: '/orbit',
-    accent: '#7c3aed',
+    accent: MODULE_ACCENT.collaboration,
     badgeText: 'همکاری و چت تیمی',
     shortcuts: [
       { label: 'ورود به پیام‌رسان', route: '/orbit' },
@@ -116,7 +117,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'پیام‌رسانی یکپارچه با قابلیت پیوست مستقیم نامه‌های اتوماسیون، صورت‌حساب‌ها و پرداخت‌ها',
     icon: MessageSquare,
     route: '/orbit',
-    accent: '#7c3aed',
+    accent: MODULE_ACCENT.collaboration,
     badgeText: 'همکاری و چت تیمی',
     shortcuts: [
       { label: 'ورود به پیام‌رسان', route: '/orbit' },
@@ -132,7 +133,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'مدیریت یکپارچه نامه‌های اداری وارده و صادره، ثبت در دبیرخانه، گردش کار و بایگانی اسناد',
     icon: Inbox,
     route: '/erp/office',
-    accent: '#e08610',
+    accent: MODULE_ACCENT.office,
     badgeText: 'دبیرخانه متمرکز',
     shortcuts: [
       { label: 'کارتابل مکاتبات', route: '/erp/office' },
@@ -149,7 +150,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'مدیریت پرونده مشتریان، ثبت فرصت‌های فروش و تحلیل رضایت‌مندی مشتریان سازمان',
     icon: Users,
     route: '/erp/crm',
-    accent: '#e11d63',
+    accent: MODULE_ACCENT.crm,
     badgeText: 'فروش و تعامل',
     shortcuts: [{ label: 'فرصت‌های تجاری', route: '/erp/crm' }],
   },
@@ -162,7 +163,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'شخصی‌سازی لوگو و رنگ‌های سازمانی، مدیریت دسترسی کاربران و فونت‌های سربرگ',
     icon: Settings,
     route: '/erp/settings',
-    accent: '#475569',
+    accent: MODULE_ACCENT.system,
     badgeText: 'سطح دسترسی مدیران',
     shortcuts: [
       { label: 'هویت سازمانی و برندینگ', route: '/erp/settings' },
@@ -178,7 +179,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'محیط اختصاصی ادمین اصلی (مشابه SSMS) جهت مشاهده، ویرایش ردیف‌ها، حذف، درج داده و اجرای کوئری‌های مستقیم SQL',
     icon: Database,
     route: '/db-manager',
-    accent: '#4338ca',
+    accent: MODULE_ACCENT.database,
     badgeText: 'مخصوص ادمین اصلی',
     shortcuts: [
       { label: 'مدیریت و ویرایش جداول', route: '/db-manager' },
@@ -194,7 +195,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
     description: 'آپلود داده‌های تجاری، تطبیق ستون‌ها و تبدیل فرمت به جداول ساختاریافته',
     icon: Upload,
     route: '/data/upload',
-    accent: '#0d9488',
+    accent: MODULE_ACCENT.data,
     badgeText: 'ورود داده',
     shortcuts: [{ label: 'آپلود فایل جدید', route: '/data/upload' }],
   },
@@ -391,7 +392,7 @@ export default function LauncherPage() {
         description: `سامانه و ابزارهای مرتبط با ${mod.label}`,
         icon: FallbackIcon,
         route: `/erp/${mod.id}`,
-        accent: '#475569',
+        accent: MODULE_ACCENT.system,
         badgeText: 'فعال',
         shortcuts: [],
       }

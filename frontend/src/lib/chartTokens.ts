@@ -75,6 +75,21 @@ export const CHART_STATUS = {
   info: '#1890FF',
   warning: '#FAAD14',
   success: '#52C41A',
+  danger: '#FF4D4F',
+  neutral: '#8C8C8C',
+} as const
+
+/**
+ * Document-designer canvas: the paper, the ink and the faint guides that show
+ * a frame layout. The user picks these with a colour input, so they stay
+ * strings; they sit here so no page hard-codes them.
+ */
+export const REPORT_INK = {
+  paper: '#FFFFFF',
+  text: '#111827',
+  ink: '#000000',
+  box: '#F0F0F0',
+  guide: '#94A3B822',
 } as const
 
 /** The optional dark tooltip a widget can pick in its settings. */
