@@ -40,6 +40,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libharfbuzz0b \
     libffi8 \
     libpq5 \
+    postgresql-client \
     libjpeg62-turbo \
     libopenjp2-7 \
     fonts-vazirmatn \
@@ -50,6 +51,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /opt/venv /opt/venv
 COPY . .
 
+# The entrypoint runs migrate + collectstatic when RUN_MIGRATIONS=1 (web only)
+# and then hands over to the command below. Celery shares the image and skips it.
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
 EXPOSE 8000
 
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["gunicorn", "nexivo.asgi:application", "--bind", "0.0.0.0:8000", "-k", "uvicorn.workers.UvicornWorker", "--workers", "5", "--backlog", "4096", "--max-requests", "2000", "--max-requests-jitter", "200"]

@@ -11,7 +11,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Security
 SECRET_KEY = config("SECRET_KEY", default="django-insecure-change-me-in-production")
 DEBUG = config("DEBUG", default="0", cast=bool)
-ALLOWED_HOSTS = ["*"]
+# A production host sets this to its real host names; the "*" default keeps
+# local runs and the compose healthcheck working.
+ALLOWED_HOSTS = [host.strip() for host in config("ALLOWED_HOSTS", default="*").split(",") if host.strip()]
+
+# The container healthcheck calls /health/ on 127.0.0.1, which has no domain in
+# its Host header. These loopback names are always accepted, so setting a real
+# ALLOWED_HOSTS cannot turn the probe into a 400 and block the frontend. They
+# only resolve inside the host or the compose network, so nothing is opened up.
+ALLOWED_HOSTS = sorted(set(ALLOWED_HOSTS) | {"127.0.0.1", "localhost", "[::1]", "backend"})
+
+# Cookies are marked Secure only when the site is served over TLS, because a
+# Secure cookie is dropped on plain HTTP and login would silently fail.
+COOKIE_SECURE = config("COOKIE_SECURE", default=0, cast=bool)
+SESSION_COOKIE_SECURE = COOKIE_SECURE
+CSRF_COOKIE_SECURE = COOKIE_SECURE
+
+# nginx terminates TLS and forwards the original scheme in this header.
+if config("TRUST_PROXY", default=1, cast=bool):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Application definition
 INSTALLED_APPS = [
@@ -54,6 +72,7 @@ INSTALLED_APPS = [
     "apps.sso.apps.SSOConfig",
     "apps.audit_log.apps.AuditLogConfig",
     "apps.messaging.apps.MessagingConfig",
+    "apps.updater.apps.UpdaterConfig",
 ]
 
 # Rate Limiting
@@ -142,6 +161,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 # through an authenticated, permission-checked endpoint.
 OFFICE_ATTACHMENT_ROOT = BASE_DIR / "private_media" / "office"
 
+# Backups written by the update page. It is a volume in production so the files
+# survive a rebuild of the web image.
+BACKUP_ROOT = config("BACKUP_ROOT", default=str(BASE_DIR / "backups"))
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # REST Framework
@@ -170,13 +193,23 @@ REST_FRAMEWORK = {
     },
 }
 
-# CORS
+# CORS. The production host passes its real origin through CORS_ALLOWED_ORIGINS.
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:3000",
+    origin.strip()
+    for origin in config(
+        "CORS_ALLOWED_ORIGINS",
+        default="http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000",
+    ).split(",")
+    if origin.strip()
 ]
 CORS_ALLOW_CREDENTIALS = True
+
+# Needed when the site is behind a TLS proxy on a different origin.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in config("CSRF_TRUSTED_ORIGINS", default="").split(",")
+    if origin.strip()
+]
 
 # JWT Settings
 JWT_SECRET = config("SECRET_KEY", default=SECRET_KEY)

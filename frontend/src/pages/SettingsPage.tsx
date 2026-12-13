@@ -7,7 +7,7 @@ import { useBrandingStore, BRAND_DEFAULTS, DEFAULT_MARK, applyBranding } from '.
 import {
   Puzzle, Users, Building2, FolderTree, Settings,
   ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
-  Zap, Save,
+  Zap, Save, RefreshCw,
   Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2,
   ArrowLeftRight, BarChart3, Boxes, BrainCircuit, Briefcase, Factory, HandCoins, ShoppingCart, Sparkles, TrendingUp, Workflow, Wrench
 } from 'lucide-react'
@@ -18,6 +18,7 @@ import { officeApi, OfficeMeta } from '../api/office'
 import SmsSettingsPanel from '../components/SmsSettingsPanel'
 import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
+import UpdatesTab from './settings/UpdatesTab'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 import {
@@ -925,7 +926,7 @@ function SecretariatsTab() {
 // ─── Main Settings Page ───────────────────────────────────────────
 
 const SETTINGS_TAB_IDS = [
-  'modules', 'users', 'branding', 'letterhead', 'org', 'secretariats', 'sms', 'fonts', 'report-design',
+  'modules', 'users', 'branding', 'letterhead', 'org', 'secretariats', 'sms', 'fonts', 'report-design', 'updates',
 ] as const
 
 type SettingsTab = (typeof SETTINGS_TAB_IDS)[number]
@@ -980,6 +981,7 @@ export default function SettingsPage() {
     { id: 'sms' as const, label: 'تنظیمات پیامک', icon: MessageSquare },
     { id: 'fonts' as const, label: 'فونت‌های اسناد', icon: Type },
     { id: 'report-design' as const, label: 'گزارش‌ساز', icon: LayoutTemplate },
+    { id: 'updates' as const, label: 'به‌روزرسانی', icon: RefreshCw },
   ]
 
   return (
@@ -1025,6 +1027,7 @@ export default function SettingsPage() {
         {activeTab === 'secretariats' && <SecretariatsTab />}
         {activeTab === 'sms' && <SmsSettingsPanel />}
         {activeTab === 'fonts' && <FontsTab />}
+        {activeTab === 'updates' && <UpdatesTab />}
         {activeTab === 'report-design' && (
           <div className="space-y-4">
             <Surface padding="lg">

@@ -1,3 +1,19 @@
+# Production stack for the NEXIVO server.
+#
+# Only the frontend publishes a port, and by default it binds to 127.0.0.1 so a
+# TLS proxy on the host is the only public door. The database and Redis have no
+# host port at all: they are reachable only by name inside this network.
+#
+# Values that matter for security (passwords, port, bind address) come from the
+# .env file next to this file. Copy .env.prod.example to .env and fill it in.
+# A missing password stops the deploy instead of starting with a default.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:15
@@ -5,7 +21,7 @@ services:
     environment:
       POSTGRES_DB: nexivo
       POSTGRES_USER: nexivo_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from .env}
     command: >
       postgres
       -c shared_buffers=4GB
@@ -19,13 +35,35 @@ services:
       -c random_page_cost=1.1
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexivo_user -d nexivo"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    logging: *logging
 
   redis:
     image: redis:7-alpine
     container_name: nexivo_redis
-    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save "" --appendonly no
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is missing from .env}
+    # A password turns "somebody reached the compose network" into a dead end.
+    command: >
+      sh -c 'exec redis-server
+      --requirepass "$$REDIS_PASSWORD"
+      --maxmemory 2gb --maxmemory-policy allkeys-lru --save "" --appendonly no'
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    logging: *logging
 
   backend:
     build:
@@ -33,22 +71,50 @@ services:
     container_name: nexivo_backend
     environment:
       - DEBUG=0
-      - SECRET_KEY=${DJANGO_SECRET_KEY}
+      - SECRET_KEY=${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is missing from .env}
       - POSTGRES_DB=nexivo
       - POSTGRES_USER=nexivo_user
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DB_HOST=postgres
       - DB_PORT=5432
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
       - SUPERSET_API_URL=http://superset:8088/api/v1
-      - SUPERSET_SECRET_KEY=${SUPERSET_SECRET_KEY}
+      - SUPERSET_SECRET_KEY=${SUPERSET_SECRET_KEY:-}
+      # Host names, browser origins and cookie flags for this deployment.
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-}
+      - COOKIE_SECURE=${COOKIE_SECURE:-0}
+      - APP_VERSION=${APP_VERSION:-unknown}
+      # Backups written from the update page, and the token the host agent
+      # uses to pick up a scheduled update.
+      - BACKUP_ROOT=/app/backups
+      - UPDATE_AGENT_TOKEN=${UPDATE_AGENT_TOKEN:-}
+      # This is the only service that changes the schema.
+      - RUN_MIGRATIONS=1
     volumes:
       - static_volume:/app/static
       - media_volume:/app/media
+      - backup_volume:/app/backups
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=5).status == 200 else 1)"
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    logging: *logging
 
   celery:
     build:
@@ -60,12 +126,20 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DB_HOST=postgres
       - DB_PORT=5432
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - RUN_MIGRATIONS=0
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     command: celery -A nexivo worker --loglevel=info
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    logging: *logging
 
   celery-beat:
     build:
@@ -77,12 +151,20 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DB_HOST=postgres
       - DB_PORT=5432
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - RUN_MIGRATIONS=0
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     command: celery -A nexivo beat --loglevel=info
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    logging: *logging
 
   frontend:
     build:
@@ -90,12 +172,24 @@ services:
       target: production
     container_name: nexivo_frontend
     ports:
-      - "80:3000"
+      # Bind address and port come from .env, so the public door is not the
+      # familiar :80. Keep 127.0.0.1 and let the host proxy hold the TLS port.
+      - "${NEXIVO_BIND_IP:-127.0.0.1}:${NEXIVO_HTTP_PORT:-18080}:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   postgres_data:
   static_volume:
   media_volume:
+  backup_volume:

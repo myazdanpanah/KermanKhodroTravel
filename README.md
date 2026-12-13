@@ -481,6 +481,9 @@ KermanKhodroTravel/
 │   │   └── lib/                     # کلاینت Axios، توابع تقویم جلالی و ارقام فارسی
 ├── docker-compose.yml               # پیکربندی کانتینرهای توسعه
 ├── docker-compose.prod.yml          # پیکربندی استقرار سرور اصلی
+├── deploy.sh                        # بکاپ، آپدیت و برگشت روی سرور
+├── deploy/                          # اسکریپت نصب، nginx میزبان، اجرای بازهٔ آپدیت
+├── .env.prod.example                # نمونهٔ متغیرهای محیطی پروداکشن
 ├── dev.bat / Makefile               # اسکریپت‌های اتوماسیون توسعه برای ویندوز و لینوکس
 └── README.md                        # سند جامع مهندسی نرم‌افزار
 ```
@@ -605,6 +608,46 @@ npm run build
 ---
 
 ## 🚢 استقرار، داکر و عملیات در محیط Production
+
+### استقرار با یک دستور
+
+پیش‌نیاز: سرور تازهٔ Ubuntu یا Debian، یک دامنه که به IP سرور اشاره می‌کند، و دسترسی `sudo`.
+
+```bash
+git clone https://github.com/myazdanpanah/KermanKhodroTravel.git
+cd KermanKhodroTravel
+sudo deploy/install.sh
+```
+
+اسکریپت به ترتیب این‌ها را می‌پرسد و انجام می‌دهد:
+
+1. **دامنه** (چند دامنه با فاصله) و **ایمیل** برای Let's Encrypt.
+2. **نام شرکت**، **نام کاربری** و **رمز مدیر** را می‌پرسد؛ رمز دو بار پرسیده و پنهان نوشته می‌شود.
+3. **Docker، nginx و certbot** را نصب می‌کند.
+4. **`.env`** را با رمزهای تصادفی می‌سازد. پورت اپ فقط روی `127.0.0.1` است.
+5. استک را **می‌سازد و بالا می‌آورد** و تا جواب `/health/` صبر می‌کند.
+6. **شرکت و حساب مدیر** را می‌سازد (`bootstrap_admin`).
+7. nginx را روی **۸۰** می‌گذارد، **گواهی** می‌گیرد و بعد **۴۴۳** را روشن می‌کند.
+
+آخر کار آدرس سامانه و نام کاربری مدیر را چاپ می‌کند. بعد از آن وارد `https://<دامنه>` شوید و با همان حساب مدیر وارد شوید.
+
+اگر DNS هنوز آماده نبود و گواهی گرفته نشد، سایت روی HTTP بالا می‌ماند. بعد از درست کردن DNS این را بزنید تا HTTPS روشن شود:
+
+```bash
+sudo deploy/install.sh --https-only
+```
+
+**همهٔ مراحل دستی** (بدون اسکریپت) در [`docs/PRODUCTION-HARDENING.md`](docs/PRODUCTION-HARDENING.md) آمده: `.env.prod.example`، ساخت `.env`، `docker compose up -d --build`، `deploy/host-nginx.conf` و `certbot`.
+
+هر آپدیت بعدی:
+
+```bash
+./deploy.sh
+```
+
+- **بکاپ، آپدیت و برگشت:** [`docs/PRODUCTION-UPDATE.md`](docs/PRODUCTION-UPDATE.md)
+- **پورت‌ها، فایروال و TLS:** [`docs/PRODUCTION-HARDENING.md`](docs/PRODUCTION-HARDENING.md)
+- **صفحهٔ به‌روزرسانی در تنظیمات:** تب «به‌روزرسانی» در `/erp/settings?tab=updates` نسخه را چک می‌کند، بکاپ می‌گیرد، به FTP می‌فرستد و برای بازهٔ انتخابی درخواست آپدیت ثبت می‌کند. اجرا با `deploy/update-window.sh` روی هاست است.
 
 - **فایل داکر تولیدی (`backend/Dockerfile`):**
   به صورت Multi-Stage بر پایه `python:3.11-slim` ساخته شده است. این تصویر شامل باینری کامل `chromium`، کتابخانه‌های Pango/Harfbuzz و فونت‌های فارسی بوده و برای رندر PDF در لینوکس به هیچ‌گونه سرور X11 یا مرورگر روی هاست احتیاج ندارد.

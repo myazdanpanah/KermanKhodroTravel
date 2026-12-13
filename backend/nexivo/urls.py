@@ -4,7 +4,11 @@ from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.core.health import health_view
+
 urlpatterns = [
+    # Unauthenticated readiness probe for compose and the deploy script.
+    path("health/", health_view, name="health"),
     path("admin/", admin.site.urls),
     # API
     path("api/v1/auth/", include("apps.accounts.urls")),
@@ -33,6 +37,7 @@ urlpatterns = [
     path("api/v1/audit/", include("apps.audit_log.urls")),
     path("api/v1/messaging/", include("apps.messaging.urls")),
     path("api/v1/search/", include("apps.core.urls")),
+    path("api/v1/updates/", include("apps.updater.urls")),
     # Schema
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
