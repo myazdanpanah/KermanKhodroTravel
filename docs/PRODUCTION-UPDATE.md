@@ -23,11 +23,15 @@ cd ~/KermanKhodroTravel
 | کاربر دیتابیس | `nexivo_user` |
 | کانتینر بک‌اند | `nexivo_backend` |
 
-نام والیوم فایل‌های آپلودی به نام پوشهٔ پروژه بستگی دارد. یک بار چک کنید:
+فایل‌های آپلودی از مسیر `/app/media` داخل کانتینر بک‌اند خوانده می‌شوند. پس لازم نیست نام والیوم را بدانید.
+
+اگر این دستورها را از ویندوز با Git Bash اجرا می‌کنید، مسیرهایی که با `/` شروع می‌شوند (مثل `/app/media`) به مسیر ویندوز تبدیل می‌شوند و خطا می‌دهند. در آن حالت قبل از دستور، این را بگذارید:
 
 ```bash
-docker volume ls | grep media
+export MSYS2_ARG_CONV_EXCL='*'
 ```
+
+روی سرور لینوکس این کار لازم نیست.
 
 ## ۱. بکاپ
 
@@ -36,13 +40,11 @@ STAMP=$(date +%Y%m%d_%H%M)
 mkdir -p backups
 
 # دیتابیس: همهٔ داده‌ها و تنظیمات (برندینگ، SSO، LLM، تنظیمات ماژول‌ها)
-docker exec nexivo_postgres pg_dump -U nexivo_user -d nexivo -Fc -f /tmp/nexivo_$STAMP.dump
-docker cp nexivo_postgres:/tmp/nexivo_$STAMP.dump backups/before_$STAMP.dump
-docker exec nexivo_postgres rm /tmp/nexivo_$STAMP.dump
+docker exec nexivo_postgres pg_dump -U nexivo_user -d nexivo -Fc > backups/before_$STAMP.dump
 
-# فایل‌های آپلودی: در دیتابیس نیستند
-docker run --rm -v nexivo_media_volume:/media -v "$PWD/backups":/b alpine \
-  tar czf /b/media_$STAMP.tar.gz -C /media .
+# فایل‌های آپلودی: در دیتابیس نیستند، از مسیر بک‌اند خوانده می‌شوند
+docker compose -f docker-compose.prod.yml exec -T backend \
+  tar czf - -C /app/media . > backups/media_$STAMP.tar.gz
 
 # نسخه و ایمیج فعلی، برای برگشت
 git rev-parse --short HEAD > backups/version_$STAMP.txt
@@ -58,7 +60,15 @@ ls -lh backups/*_$STAMP*
 - `backups/version_20260101_0930.txt` — کامیت فعلی
 - `backups/images_20260101_0930.txt` — ایمیج‌های فعلی
 
-تا وقتی `ls` فایل دامپ را با اندازهٔ درست نشان ندهد، سراغ آپدیت نروید.
+تست کنید که هر دو فایل بکاپ خالی نباشند. `pg_dump` و `tar` اگر خطا بدهند هم فایل خالی می‌سازند:
+
+```bash
+test -s backups/before_$STAMP.dump && echo "database backup ok"
+test -s backups/media_$STAMP.tar.gz && echo "media backup ok"
+tar tzf backups/media_$STAMP.tar.gz | head
+```
+
+تا وقتی `ls` فایل‌ها را با اندازهٔ درست نشان ندهد و این دو تست پیام `ok` ندهند، سراغ آپدیت نروید.
 
 ## ۲. بکاپ را از سرور بیرون ببرید
 
@@ -106,13 +116,17 @@ git checkout $PREV
 # ۲. دیتابیس را از بکاپ برگردانید
 docker exec nexivo_postgres dropdb -U nexivo_user --if-exists nexivo
 docker exec nexivo_postgres createdb -U nexivo_user nexivo
-docker cp backups/before_$STAMP.dump nexivo_postgres:/tmp/restore.dump
-docker exec nexivo_postgres pg_restore -U nexivo_user -d nexivo --no-owner /tmp/restore.dump
-docker exec nexivo_postgres rm /tmp/restore.dump
+docker exec -i nexivo_postgres pg_restore -U nexivo_user -d nexivo --no-owner \
+  < backups/before_$STAMP.dump
+
+docker exec nexivo_postgres psql -U nexivo_user -d nexivo -Atc \
+  "select count(*) from information_schema.tables where table_schema='public'"
 
 # ۳. فایل‌های آپلودی را اگر لازم بود برگردانید
-docker run --rm -v nexivo_media_volume:/media -v "$PWD/backups":/b alpine \
-  sh -c "rm -rf /media/* && tar xzf /b/media_$STAMP.tar.gz -C /media"
+docker compose -f docker-compose.prod.yml exec -T backend \
+  sh -c 'rm -rf /app/media/*'
+docker compose -f docker-compose.prod.yml exec -T backend \
+  tar xzf - -C /app/media < backups/media_$STAMP.tar.gz
 
 # ۴. اپ را با کد قبل بالا بیاورید
 docker compose -f docker-compose.prod.yml up -d --build
@@ -126,11 +140,10 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ```bash
 docker exec nexivo_postgres createdb -U nexivo_user restore_test
-docker cp backups/before_$STAMP.dump nexivo_postgres:/tmp/test.dump
-docker exec nexivo_postgres pg_restore -U nexivo_user -d restore_test --no-owner /tmp/test.dump
+docker exec -i nexivo_postgres pg_restore -U nexivo_user -d restore_test --no-owner \
+  < backups/before_$STAMP.dump
 docker exec nexivo_postgres psql -U nexivo_user -d restore_test -c "\dt" | head
 docker exec nexivo_postgres dropdb -U nexivo_user restore_test
-docker exec nexivo_postgres rm /tmp/test.dump
 ```
 
 اگر جدول‌ها لیست شدند، بکاپ سالم است.

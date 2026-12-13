@@ -615,6 +615,14 @@ npm run build
   ```cron
   0 3 * * * cd /app/backend && python manage.py purge_billing_files --hours 24
   ```
+- **آپدیت با بکاپ:**
+  برای هر آپدیت، ترتیب نوشته‌شده در [`docs/PRODUCTION-UPDATE.md`](docs/PRODUCTION-UPDATE.md) را دنبال کنید: دامپ تاریخ‌دار دیتابیس، آرشیو فایل‌های آپلودی، بیرون بردن بکاپ از سرور، سپس آپدیت. بخش برگشت همان فایل، کد را به کامیت ثبت‌شده برمی‌گرداند و دیتابیس را از دامپ برمی‌گرداند.
+- **`migrate` خودکار نیست:**
+  `docker-compose.prod.yml` هیچ `command`ی ندارد و `backend/Dockerfile` فقط gunicorn را اجرا می‌کند. بعد از هر `up -d --build` این دو دستور را دستی بزنید:
+  ```bash
+  docker exec nexivo_backend python manage.py migrate
+  docker exec nexivo_backend python manage.py collectstatic --noinput
+  ```
 
 ---
 
