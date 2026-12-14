@@ -194,7 +194,7 @@ export default function SqlEditorPage() {
               ))}
             </Select>
 
-            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-nx-mist cursor-pointer whitespace-nowrap" title="چند دستور SQL را پشت سر هم اجرا کن">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-nx-mist cursor-pointer whitespace-nowrap" title="چند دستور SQL را پشت سر هم اجرا کن. همه در یک تراکنش‌اند: اگر یکی خطا بدهد، هیچ سطری ثبت نمی‌شود.">
               <input
                 type="checkbox"
                 checked={allowMulti}

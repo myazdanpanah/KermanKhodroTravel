@@ -493,7 +493,12 @@ def sql_execute(request):
     except ValueError as e:
         return Response({"error": str(e)}, status=status.HTTP_403_FORBIDDEN)
     except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        # The whole script runs in one transaction, so a failure here means the
+        # database is exactly as it was before the call.
+        return Response(
+            {"error": f"{e} — هیچ تغییری ثبت نشد."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 # ---- Google Sheets Sync ----
