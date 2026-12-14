@@ -273,6 +273,29 @@ export default function UpdatesTab() {
     }
   }
 
+  // Runs the update in this moment: the host agent picks any queued request
+  // whose time has come, so a time a few seconds from now is "right now".
+  const updateNow = async () => {
+    const ok = await confirmAction({
+      message: 'نسخهٔ تازه همین حالا نصب شود؟ سامانه اول بکاپ می‌گیرد و اگر نسخهٔ تازه بالا نیاید، برمی‌گردد.',
+    })
+    if (!ok) return
+    setBusy('update-now')
+    try {
+      await api.post('/updates/requests/', {
+        scheduled_for: new Date(Date.now() + 5000).toISOString(),
+        target_commit: checkResult?.commits[0]?.sha || '',
+      })
+      toast('درخواست آپدیت فوری ثبت شد. عامل سرور آن را اجرا می‌کند.', 'success')
+      await load()
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      toast(detail || 'ثبت درخواست فوری ناموفق بود', 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const cancelRequest = async (row: UpdateRequestRow) => {
     setBusy(`cancel-${row.id}`)
     try {
@@ -321,6 +344,16 @@ export default function UpdatesTab() {
                 شاخهٔ {checkResult.local_version} روی شاخهٔ گیت‌هاب بررسی شد.
               </span>
             </div>
+            {behind > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-nx-border px-3 py-2 dark:border-nx-navy-border">
+                <span className="text-xs text-nx-navy dark:text-white">
+                  نسخهٔ تازه روی گیت آماده است. می‌توانی همین حالا نصب کنی یا در بازهٔ آپدیت بگذاری.
+                </span>
+                <Button icon={ArrowDownToLine} onClick={updateNow} loading={busy === 'update-now'}>
+                  آپدیت همین حالا
+                </Button>
+              </div>
+            )}
             {checkResult.commits.length > 0 && (
               <ul className="space-y-2">
                 {checkResult.commits.slice(0, 5).map((commit) => (
