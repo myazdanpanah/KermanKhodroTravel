@@ -21,21 +21,39 @@ class Command(BaseCommand):
     help = "Create the first company and a system admin account, idempotently."
 
     def add_arguments(self, parser):
-        parser.add_argument("--company", required=True, help="Organization name")
-        parser.add_argument("--username", required=True, help="Admin username")
-        parser.add_argument("--password", required=True, help="Admin password")
+        parser.add_argument("--company", default="", help="Organization name")
+        parser.add_argument("--username", default="", help="Admin username")
+        parser.add_argument("--password", default="", help="Admin password")
         parser.add_argument("--email", default="", help="Admin email (optional)")
+        parser.add_argument(
+            "--check",
+            action="store_true",
+            help=(
+                "Only report whether a superuser exists. Prints 'exists' and exits 0, "
+                "or prints 'missing' and exits 1. Nothing is written."
+            ),
+        )
 
     def handle(self, *args, **options):
-        company_name = options["company"].strip()
-        username = options["username"].strip()
-        password = options["password"]
+        # The installer uses --check to decide whether the admin step is still
+        # needed. It reads one boolean from the database, so nothing about the
+        # answer depends on shell quoting or on parsing extra output.
+        if options["check"]:
+            exists = User.objects.filter(is_superuser=True).exists()
+            self.stdout.write("exists" if exists else "missing")
+            if not exists:
+                raise SystemExit(1)
+            return
+
+        company_name = (options["company"] or "").strip()
+        username = (options["username"] or "").strip()
+        password = options["password"] or ""
         email = (options["email"] or "").strip()
 
         if not company_name:
-            raise CommandError("نام شرکت خالی است.")
+            raise CommandError("نام شرکت خالی است. --company را بدهید.")
         if not username:
-            raise CommandError("نام کاربری خالی است.")
+            raise CommandError("نام کاربری خالی است. --username را بدهید.")
         if len(password) < 8:
             raise CommandError("رمز عبور باید حداقل ۸ نویسه باشد.")
 

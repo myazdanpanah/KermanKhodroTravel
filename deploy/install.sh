@@ -3,6 +3,7 @@
 #
 #   sudo deploy/install.sh                 # first setup, asks everything
 #   sudo deploy/install.sh --resume        # only the steps that are left
+#   sudo deploy/install.sh --rebuild       # build the images again and restart
 #   sudo deploy/install.sh --https-only    # turn the HTTPS block on later
 #
 # It asks for the domain, an email, the company name and the admin account,
@@ -12,6 +13,9 @@
 # An existing .env does not stop the script: it reads the domain and the port
 # from that file and skips the steps that are already done. --resume does the
 # same on purpose, so you can continue after a run that failed half way.
+#
+# A healthy stack is left alone, so new code is not built on a resume. Add
+# --rebuild to build the images again and restart, even when /health/ answers.
 #
 # Run it from the repository folder on a Debian or Ubuntu server.
 
@@ -25,6 +29,7 @@ NGINX_SITE=/etc/nginx/sites-available/nexivo
 CERTBOT_WEBROOT=/var/www/certbot
 HTTPS_ONLY=0
 RESUME=0
+REBUILD=0
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 info() { printf '  %s\n' "$*"; }
@@ -168,8 +173,9 @@ stack_is_healthy() {
 }
 
 start_stack() {
-  if stack_is_healthy; then
+  if [ "$REBUILD" = "0" ] && stack_is_healthy; then
     info "سامانه از قبل بالا و سالم است؛ این مرحله رد شد."
+    info "برای ساخت دوبارهٔ ایمیج‌ها از --rebuild استفاده کنید."
     return 0
   fi
 
@@ -188,16 +194,10 @@ start_stack() {
   die "سامانه بالا آمد ولی /health/ جواب نداد. لاگ: docker logs nexivo_backend"
 }
 
-# True when the database already holds a superuser.
+# True when the database already holds a superuser. The command answers with
+# a plain exit code: 0 = exists, 1 = missing. No output parsing, no heredoc.
 admin_exists() {
-  local count
-  count=$(
-    "${COMPOSE[@]}" exec -T backend python manage.py shell 2>/dev/null <<'PY' | tr -cd '0-9'
-from django.contrib.auth import get_user_model
-print(get_user_model().objects.filter(is_superuser=True).count())
-PY
-  )
-  [ -n "$count" ] && [ "$count" -gt 0 ]
+  "${COMPOSE[@]}" exec -T backend python manage.py bootstrap_admin --check >/dev/null 2>&1
 }
 
 create_admin() {
@@ -296,13 +296,16 @@ enable_https_later() {
 # ── Main ───────────────────────────────────────────────────────────
 
 main() {
-  case "${1:-}" in
-    --resume) RESUME=1 ;;
-    --https-only) HTTPS_ONLY=1 ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
-    "") ;;
-    *) die "گزینهٔ ناشناخته: $1" ;;
-  esac
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --resume) RESUME=1 ;;
+      --rebuild) REBUILD=1 ;;
+      --https-only) HTTPS_ONLY=1 ;;
+      -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+      *) die "گزینهٔ ناشناخته: $1" ;;
+    esac
+    shift
+  done
 
   require_root
 
@@ -340,7 +343,7 @@ main() {
     info "سامانه: http://$PRIMARY_DOMAIN"
   fi
   [ -n "${ADMIN_USER:-}" ] && info "کاربر مدیر: $ADMIN_USER"
-  info "آپدیت‌های بعدی: sudo ./deploy.sh"
+  info "آپدیت‌های بعدی: sudo ./deploy.sh (یا: sudo deploy/install.sh --rebuild)"
   info "بکاپ و برگشت: docs/PRODUCTION-UPDATE.md"
 }
 
