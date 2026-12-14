@@ -75,6 +75,72 @@ def create_media_backup() -> BackupRecord:
     )
 
 
+def restore_database_backup(record: BackupRecord) -> None:
+    """Load a .dump file over the live database.
+
+    This drops and recreates the schema, so the caller must be an admin and
+    must confirm the file name. The app's own connections are closed first:
+    pg_restore needs exclusive locks, and an open connection would block it.
+    """
+    if record.kind != "database":
+        raise RuntimeError("این فایل بکاپ دیتابیس نیست.")
+    path = record.path
+    if not path.exists():
+        raise RuntimeError("فایل بکاپ روی سرور پیدا نشد.")
+
+    from django.db import connections
+
+    connections.close_all()
+
+    db = settings.DATABASES["default"]
+    env = {**os.environ, "PGPASSWORD": db["PASSWORD"]}
+    cmd = [
+        "pg_restore",
+        "--host", str(db["HOST"]),
+        "--port", str(db["PORT"]),
+        "--username", str(db["USER"]),
+        "--dbname", str(db["NAME"]),
+        "--clean",
+        "--if-exists",
+        "--no-owner",
+        "--single-transaction",
+        "--exit-on-error",
+        str(path),
+    ]
+    try:
+        subprocess.run(cmd, check=True, env=env, capture_output=True, timeout=3600)
+    except FileNotFoundError as exc:
+        raise RuntimeError("pg_restore در این ایمیج نصب نیست.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(exc.stderr.decode(errors="replace")[:500]) from exc
+
+
+def restore_media_backup(record: BackupRecord) -> int:
+    """Unpack a media archive into MEDIA_ROOT. Returns the number of files."""
+    if record.kind != "media":
+        raise RuntimeError("این فایل بکاپ فایل‌ها نیست.")
+    path = record.path
+    if not path.exists():
+        raise RuntimeError("فایل بکاپ روی سرور پیدا نشد.")
+
+    root = Path(settings.MEDIA_ROOT).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with tarfile.open(path, "r:gz") as archive:
+        for member in archive.getmembers():
+            # A crafted archive could carry "../../etc/passwd"; refuse those.
+            target = (root / member.name).resolve()
+            if target != root and root not in target.parents:
+                raise RuntimeError("این بکاپ مسیر نامعتبر دارد و بازگردانی نشد.")
+            if member.isfile():
+                count += 1
+        try:
+            archive.extractall(root, filter="data")
+        except TypeError:  # Python without the extraction filter
+            archive.extractall(root)
+    return count
+
+
 def check_remote(config: UpdateSettings) -> dict:
     """Compare the running commit with the tracked branch on GitHub."""
     local = os.environ.get("APP_VERSION", "").strip()

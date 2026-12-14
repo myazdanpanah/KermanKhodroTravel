@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowDownToLine, CalendarClock, CheckCircle2, CloudUpload, Database,
-  HardDriveDownload, RefreshCw, ServerCog, Trash2, UploadCloud,
+  HardDriveDownload, RefreshCw, RotateCcw, ServerCog, Trash2, UploadCloud,
 } from 'lucide-react'
 import api from '../../api/client'
 import { useToast } from '../../components/Toast'
-import { confirmAction } from '../../components/ConfirmDialog'
+import { confirmAction, confirmWithNote } from '../../components/ConfirmDialog'
 import {
   Button, EmptyState, Field, Select, Skeleton, StatusPill, Surface, SurfaceHeader,
   Switch, inputClass,
@@ -209,6 +209,35 @@ export default function UpdatesTab() {
     }
   }
 
+  // The file name has to be typed: a database restore replaces every row.
+  const restore = async (row: BackupRow) => {
+    const { ok, value } = await confirmWithNote({
+      title: 'بازگردانی از بکاپ',
+      tone: 'danger',
+      confirmText: 'بازگردانی',
+      message: row.kind === 'database'
+        ? 'دیتابیس فعلی با این بکاپ جایگزین می‌شود و داده‌های امروز از دست می‌روند. برای تأیید، نام فایل را بنویسید.'
+        : 'فایل‌های آپلودی این بکاپ روی فایل‌های فعلی نوشته می‌شوند. برای تأیید، نام فایل را بنویسید.',
+      input: { label: 'نام فایل بکاپ', placeholder: row.filename },
+    })
+    if (!ok) return
+    if (value.trim() !== row.filename) {
+      toast('نام فایل درست نبود؛ بازگردانی انجام نشد', 'error')
+      return
+    }
+    setBusy(`restore-${row.id}`)
+    try {
+      const res = await api.post(`/updates/backups/${row.id}/restore/`, { confirm: value.trim() })
+      toast(res.data?.detail || 'بازگردانی انجام شد', 'success')
+      await load()
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      toast(detail || 'بازگردانی ناموفق بود', 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const saveSettings = async (extra: Record<string, unknown> = {}) => {
     if (!form) return
     setBusy('save')
@@ -376,7 +405,7 @@ export default function UpdatesTab() {
         <SurfaceHeader
           icon={HardDriveDownload}
           title="بکاپ‌ها"
-          subtitle="دیتابیس و فایل‌های آپلودی. فایل‌ها در سرور می‌مانند تا دانلود یا به FTP فرستاده شوند."
+          subtitle="دیتابیس و فایل‌های آپلودی. فایل‌ها در سرور می‌مانند تا دانلود، فرستادن به FTP یا بازگردانی شوند."
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" icon={Database} onClick={() => createBackup('database')} loading={busy === 'database'}>
@@ -425,6 +454,15 @@ export default function UpdatesTab() {
                     loading={busy === `download-${row.id}`}
                     title="دانلود"
                     aria-label={`دانلود ${row.filename}`}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={RotateCcw}
+                    onClick={() => restore(row)}
+                    loading={busy === `restore-${row.id}`}
+                    title="بازگردانی این بکاپ"
+                    aria-label={`بازگردانی ${row.filename}`}
                   />
                   <Button
                     variant="ghost"

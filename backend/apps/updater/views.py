@@ -203,6 +203,33 @@ def upload_backup(request, pk: int):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+def restore_backup(request, pk: int):
+    """Put a backup file back: the whole database, or the uploaded files."""
+    if not _admin(request.user):
+        return _forbidden()
+    record = BackupRecord.objects.filter(pk=pk).first()
+    if not record or not record.path.exists():
+        return Response({"detail": "فایل بکاپ پیدا نشد."}, status=404)
+    # Typing the file name is the guard: a restore replaces live data.
+    if str(request.data.get("confirm") or "") != record.filename:
+        return Response(
+            {"detail": "برای بازگردانی، نام فایل بکاپ را در کادر تأیید بنویسید."},
+            status=400,
+        )
+    try:
+        if record.kind == "database":
+            services.restore_database_backup(record)
+            message = "دیتابیس از این بکاپ بازگردانی شد. یک بار از نو وارد شوید."
+        else:
+            files = services.restore_media_backup(record)
+            message = f"{files} فایل از بکاپ بازگردانی شد."
+    except RuntimeError as exc:
+        return Response({"detail": str(exc)}, status=400)
+    return Response({"detail": message, "kind": record.kind})
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def test_ftp(request):
     if not _admin(request.user):
         return _forbidden()

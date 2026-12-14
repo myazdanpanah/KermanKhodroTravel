@@ -12,6 +12,7 @@ urlpatterns = [
     path("backups/<int:pk>/download/", views.download_backup, name="update-backup-download"),
     path("backups/<int:pk>/delete/", views.delete_backup, name="update-backup-delete"),
     path("backups/<int:pk>/ftp/", views.upload_backup, name="update-backup-ftp"),
+    path("backups/<int:pk>/restore/", views.restore_backup, name="update-backup-restore"),
     path("ftp/test/", views.test_ftp, name="update-ftp-test"),
     path("requests/", views.request_update, name="update-request-create"),
     path("requests/<int:pk>/cancel/", views.cancel_update, name="update-request-cancel"),
