@@ -637,6 +637,26 @@ sudo deploy/install.sh
 sudo deploy/install.sh --https-only
 ```
 
+### اجرای دوباره و ادامهٔ کار نیمه‌کاره
+
+اسکریپت وضعیت سرور را می‌خواند و تنها مراحلی را انجام می‌دهد که هنوز انجام نشده‌اند.
+
+- **`.env` که از قبل هست** کار را رد نمی‌کند. دامنه‌ها را از `ALLOWED_HOSTS` و پورت را از `NEXIVO_HTTP_PORT` می‌خواند و فایل را دست نمی‌زند.
+- **`--resume`** همان رفتار را عمداً اجرا می‌کند؛ برای وقتی اجرای قبلی نصفه مانده است.
+- **`--rebuild`** حتی وقتی `/health/` جواب می‌دهد، ایمیج‌ها را دوباره می‌سازد و استک را بالا می‌آورد. برای آوردن کد تازه بعد از `git pull` این را بزنید.
+- گزینه‌ها با هم کار می‌کنند: `sudo deploy/install.sh --resume --rebuild`.
+
+| مرحله | چه‌وقت رد می‌شود |
+|---|---|
+| نصب بسته‌ها | Docker، nginx و certbot از قبل نصب باشند |
+| نوشتن `.env` | فایل `.env` موجود باشد |
+| بالا آوردن استک | `/health/` جواب بدهد و `--rebuild` داده نشده باشد |
+| حساب مدیر | `manage.py bootstrap_admin --check` بگوید یک superuser هست |
+| فایل nginx | `/etc/nginx/sites-available/nexivo` موجود باشد |
+| گواهی Let's Encrypt | فایل گواهی دامنه موجود باشد |
+
+سؤال‌ها هم فقط وقتی پرسیده می‌شوند که لازم باشند: ایمیل وقتی گواهی نیست، و نام شرکت و رمز مدیر وقتی هنوز حساب مدیری نیست.
+
 **همهٔ مراحل دستی** (بدون اسکریپت) در [`docs/PRODUCTION-HARDENING.md`](docs/PRODUCTION-HARDENING.md) آمده: `.env.prod.example`، ساخت `.env`، `docker compose up -d --build`، `deploy/host-nginx.conf` و `certbot`.
 
 هر آپدیت بعدی:
