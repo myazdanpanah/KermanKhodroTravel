@@ -5,7 +5,7 @@ import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import { rial, num, toPersianDigits } from './shared'
 import PayerStatementModal from './PayerStatementModal'
-import { PageHeader, Progress, Surface } from '../../components/ui'
+import { PageHeader, Spinner, Surface } from '../../components/ui'
 import { CHART_INK, CHART_SERIES } from '../../lib/chartTokens'
 import {
   LayoutDashboard, TrendingUp, Wallet, ReceiptText, AlertCircle, PieChart as PieIcon,
@@ -408,9 +408,9 @@ export default function BillingDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center gap-3 p-10 text-center text-sm text-nx-muted dark:text-nx-mist">
-        <Progress className="w-64 max-w-full" aria-label="در حال بارگذاری داشبورد مالی" />
-        در حال بارگذاری داشبورد مالی…
+      <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-500 dark:text-nx-mist">
+        <Spinner size="lg" className="text-nx-blue" aria-label="در حال بارگذاری" />
+        <p className="text-sm">در حال بارگذاری داشبورد مالی…</p>
       </div>
     )
   }
