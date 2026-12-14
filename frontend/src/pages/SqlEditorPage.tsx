@@ -24,8 +24,12 @@ export default function SqlEditorPage() {
     data?: Record<string, unknown>[]
     row_count?: number
     rows_affected?: number
+    statements?: number
   } | null>(null)
   const [loading, setLoading] = useState(false)
+  // A pasted script holds many statements. Send them all by default, so a file
+  // does not need to be split by hand.
+  const [allowMulti, setAllowMulti] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const { toast } = useToast()
@@ -95,11 +99,16 @@ export default function SqlEditorPage() {
     setError(null)
     setResult(null)
     try {
-      const res = await api.post('/db-manager/sql/', { source, sql: sqlText.trim() })
+      const res = await api.post('/db-manager/sql/', {
+        source,
+        sql: sqlText.trim(),
+        allow_multi: allowMulti,
+      })
       setResult(res.data)
       setHistory((prev) => [sqlText.trim(), ...prev.filter((h) => h !== sqlText.trim()).slice(0, 19)])
       if (res.data.rows_affected !== undefined) {
-        toast(`دستور با موفقیت اجرا شد (${res.data.rows_affected} سطر تأثیر یافت)`, 'success')
+        const parts = res.data.statements ? ` · ${res.data.statements} دستور` : ''
+        toast(`دستور با موفقیت اجرا شد (${res.data.rows_affected} سطر تأثیر یافت${parts})`, 'success')
       }
     } catch (err: unknown) {
       const respError = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
@@ -184,6 +193,16 @@ export default function SqlEditorPage() {
                 </option>
               ))}
             </Select>
+
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-nx-mist cursor-pointer whitespace-nowrap" title="چند دستور SQL را پشت سر هم اجرا کن">
+              <input
+                type="checkbox"
+                checked={allowMulti}
+                onChange={(e) => setAllowMulti(e.target.checked)}
+                className="h-3.5 w-3.5 accent-nx-blue"
+              />
+              چند دستوری
+            </label>
 
             <button
               onClick={executeQuery}

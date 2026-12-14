@@ -5,8 +5,16 @@ import sqlparse
 from django.db import connection as django_connection
 from .connection import resolve_source
 
-# Statements that are ALLOWED (read + DML)
-ALLOWED_STATEMENTS = {"SELECT", "INSERT", "UPDATE", "DELETE", "WITH", "EXPLAIN"}
+# Statements that are ALLOWED (read + DML + transaction control)
+ALLOWED_STATEMENTS = {
+    "SELECT", "INSERT", "UPDATE", "DELETE", "WITH", "EXPLAIN",
+    # Transaction control is harmless: the console runs on the app connection,
+    # and a pasted script often starts with BEGIN and ends with COMMIT.
+    "BEGIN", "COMMIT", "ROLLBACK", "END", "START", "SAVEPOINT", "RELEASE",
+}
+
+# Keywords that open or close a transaction block and return no rows.
+TRANSACTION_KEYWORDS = {"BEGIN", "COMMIT", "ROLLBACK", "END", "START", "SAVEPOINT", "RELEASE"}
 
 # Statements that are BLOCKED (DDL / dangerous)
 BLOCKED_STATEMENTS = {"DROP", "ALTER", "CREATE", "TRUNCATE", "GRANT", "REVOKE", "REINDEX", "COMMENT"}
@@ -54,22 +62,28 @@ def execute_sql(source_str, sql, allow_multi=False):
 
     try:
         with conn.cursor() as cursor:
-            # Execute the last statement (or only statement)
-            last_stmt = statements[-1].strip()
-            cursor.execute(last_stmt)
+            # Run every statement in order. A pasted script is only useful when
+            # all of it runs; executing just the last one wrote nothing.
+            last_result = None
+            affected = 0
 
-            first_word = _get_first_keyword(last_stmt).upper()
+            for stmt in statements:
+                cursor.execute(stmt.strip())
+                first_word = _get_first_keyword(stmt).upper()
 
-            if first_word in ("SELECT", "WITH", "EXPLAIN"):
-                columns = [desc[0] for desc in cursor.description] if cursor.description else []
-                rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-                return {
-                    "columns": columns,
-                    "data": rows,
-                    "row_count": len(rows),
-                }
-            else:
-                return {"rows_affected": cursor.rowcount}
+                if first_word in TRANSACTION_KEYWORDS:
+                    continue
+                if first_word in ("SELECT", "WITH", "EXPLAIN"):
+                    columns = [desc[0] for desc in cursor.description] if cursor.description else []
+                    rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                    last_result = {"columns": columns, "data": rows, "row_count": len(rows)}
+                else:
+                    affected += max(cursor.rowcount, 0)
+
+            if last_result is not None:
+                last_result["statements"] = len(statements)
+                return last_result
+            return {"rows_affected": affected, "statements": len(statements)}
     finally:
         if close:
             conn.close()
