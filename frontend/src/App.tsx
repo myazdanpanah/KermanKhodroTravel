@@ -1,6 +1,7 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
+import api from './api/client'
 import { useBrandLogo } from './store/brandingStore'
 import { getDefaultERPPath } from './lib/erpNavigation'
 
@@ -271,6 +272,29 @@ function PageFallback() {
 }
 
 export default function App() {
+  const token = useAuthStore((s) => s.token)
+  const updateUser = useAuthStore((s) => s.updateUser)
+
+  // The stored user is written once at login and kept in localStorage. Module
+  // switches and permission changes made by an administrator would otherwise
+  // stay invisible until the user logs out. Read the profile once per page
+  // load so the menu follows the server.
+  useEffect(() => {
+    if (!token) return
+    let alive = true
+    api
+      .get('/auth/profile/')
+      .then((res) => {
+        if (alive) updateUser(res.data)
+      })
+      .catch(() => {
+        // Keep the stored user; the next page load tries again.
+      })
+    return () => {
+      alive = false
+    }
+  }, [token, updateUser])
+
   return (
     <Suspense fallback={<PageFallback />}>
       <SessionLockScreen />

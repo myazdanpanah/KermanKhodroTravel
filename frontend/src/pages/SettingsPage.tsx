@@ -95,6 +95,7 @@ function ModuleManagementTab() {
   const [loading, setLoading] = useState(true)
   const [savingModuleId, setSavingModuleId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const updateUser = useAuthStore((s) => s.updateUser)
 
   const fetchCompanies = useCallback(async () => {
     try {
@@ -151,6 +152,15 @@ function ModuleManagementTab() {
         enabled_modules: updated,
       })
       if (res.data?.enabled_modules) setCompanyModules(res.data)
+      // The sidebar builds its menu from accessible_modules in the stored
+      // user, which is written once at login. Refresh it, or the module you
+      // just switched off stays in the menu until the next login.
+      try {
+        const profile = await api.get('/auth/profile/')
+        updateUser(profile.data)
+      } catch {
+        // The module list above is saved already; a stale menu is the only cost.
+      }
       toast(updated.includes(moduleId) ? 'ماژول فعال شد' : 'ماژول غیرفعال شد', 'success')
     } catch {
       setCompanyModules(previous)

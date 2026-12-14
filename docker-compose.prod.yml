@@ -171,6 +171,10 @@ services:
       context: ./frontend
       target: production
     container_name: nexivo_frontend
+    volumes:
+      # Read-only view of the uploads that the backend writes. nginx serves
+      # /media/ from here; with DEBUG off Django does not serve it at all.
+      - media_volume:/media:ro
     ports:
       # Bind address and port come from .env, so the public door is not the
       # familiar :80. Keep 127.0.0.1 and let the host proxy hold the TLS port.
