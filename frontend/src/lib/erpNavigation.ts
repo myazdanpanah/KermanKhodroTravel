@@ -185,7 +185,7 @@ export function getFilteredNavSections(user: any): NavSection[] {
   const canAccessSales = hasSalesModule
   const canAccessHr = hasHrModule
   const canAccessManagement =
-    (isSysAdmin || isCeo || (canViewFinance && isFinanceRole)) && hasBiModule
+    (isSysAdmin || isCeo || Boolean(user.permissions?.view_management)) && hasBiModule
   const canAccessSettings = isSysAdmin
 
   const sections: NavSection[] = []

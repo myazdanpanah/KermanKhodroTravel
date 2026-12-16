@@ -1497,11 +1497,7 @@ def invoice_types(request):
 def management_summary(request):
     """Cross-module KPIs and ERP database status for the management dashboard with Redis caching."""
     user = request.user
-    if not (
-        getattr(user, "is_superuser", False)
-        or getattr(user, "role", "") in ("admin", "ceo")
-        or (getattr(user, "role", "") == "finance" and getattr(user, "can_view", False))
-    ):
+    if not has_perm(user, "can_view_management"):
         return Response(
             {"error": "شما مجوز دسترسی به داشبورد مدیریتی را ندارید."},
             status=status.HTTP_403_FORBIDDEN,

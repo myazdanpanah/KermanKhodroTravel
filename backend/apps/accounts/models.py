@@ -250,6 +250,7 @@ class User(AbstractUser):
     can_delete_payment = models.BooleanField(default=False, verbose_name="حذف پرداخت")
     can_export = models.BooleanField(default=False, verbose_name="خروجی گرفتن")
     can_manage_companies = models.BooleanField(default=False, verbose_name="مدیریت شرکت‌ها")
+    can_view_management = models.BooleanField(default=False, verbose_name="مشاهده داشبورد مدیریتی")
     can_submit = models.BooleanField(default=True, verbose_name="ارسال درخواست")
     can_approve = models.BooleanField(default=False, verbose_name="تأیید درخواست")
     can_edit_template = models.BooleanField(default=False, verbose_name="ویرایش قالب")

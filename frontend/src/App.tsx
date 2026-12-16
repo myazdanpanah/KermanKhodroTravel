@@ -181,11 +181,11 @@ function ManagementRoute({ children }: { children: React.ReactNode }) {
   if (!token) return <Navigate to="/login" replace />
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
   const isCeo = user?.role === 'ceo'
-  const isFinanceWithView = user?.role === 'finance' && Boolean(user?.permissions?.view)
   const hasBiModule = Boolean(
     user?.accessible_modules?.some((m) => m === 'bi_dashboard' || m === 'bi')
   )
-  const canAccessManagement = (isSysAdmin || isCeo || isFinanceWithView) && hasBiModule
+  const canAccessManagement =
+    (isSysAdmin || isCeo || Boolean(user?.permissions?.view_management)) && hasBiModule
   return canAccessManagement ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 

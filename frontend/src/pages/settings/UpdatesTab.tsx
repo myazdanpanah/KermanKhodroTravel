@@ -325,6 +325,52 @@ export default function UpdatesTab() {
     }
   }
 
+  // One press: check GitHub, queue the update for this moment, then follow
+  // the request until the host agent reports back.
+  const updateInstantly = async () => {
+    const ok = await confirmAction({
+      message: 'نسخهٔ تازه همین حالا بررسی و نصب شود؟ سامانه اول بکاپ می‌گیرد و اگر نسخهٔ تازه بالا نیاید، برمی‌گردد.',
+    })
+    if (!ok) return
+    setBusy('update-now')
+    try {
+      const res = await api.post('/updates/requests/now/')
+      if (res.data?.check) setCheckResult(res.data.check)
+      if (res.data?.already_up_to_date) {
+        toast('سامانه به‌روز است؛ نسخهٔ تازه‌ای وجود ندارد', 'success')
+        return
+      }
+      const requestId = res.data?.request?.id as number | undefined
+      toast('درخواست آپدیت فوری ثبت شد؛ اجرا شروع می‌شود', 'info')
+      await load()
+      if (!requestId) return
+      for (let i = 0; i < 20; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+        const overviewRes = await api.get('/updates/')
+        setOverview(overviewRes.data)
+        const row = (overviewRes.data.requests as UpdateRequestRow[]).find(
+          (item) => item.id === requestId
+        )
+        if (row?.status === 'done') {
+          toast('آپدیت نصب شد؛ صفحه چند لحظهٔ دیگر تازه می‌شود', 'success')
+          break
+        }
+        if (row?.status === 'failed') {
+          toast(row.message || 'آپدیت ناموفق بود', 'error')
+          break
+        }
+        if (i === 19) {
+          toast('درخواست ثبت شد ولی هنوز اجرا نشده. عامل آپدیت روی سرور فعال باشد.', 'info')
+        }
+      }
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      toast(detail || 'ثبت درخواست آپدیت فوری ناموفق بود', 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const cancelRequest = async (row: UpdateRequestRow) => {
     setBusy(`cancel-${row.id}`)
     try {
@@ -358,9 +404,18 @@ export default function UpdatesTab() {
           title="نسخهٔ سامانه"
           subtitle={<>نسخهٔ نصب‌شده: <span className="font-mono">{overview?.version || '—'}</span></>}
           actions={
-            <Button icon={RefreshCw} onClick={check} loading={checking}>
-              بررسی نسخهٔ تازه
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" icon={RefreshCw} onClick={check} loading={checking}>
+                بررسی نسخهٔ تازه
+              </Button>
+              <Button
+                icon={ArrowDownToLine}
+                onClick={() => void updateInstantly()}
+                loading={busy === 'update-now'}
+              >
+                آپدیت در لحظه
+              </Button>
+            </div>
           }
         />
         {checkResult && !checkResult.error && (

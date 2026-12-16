@@ -64,7 +64,8 @@ class UserSerializer(serializers.ModelSerializer):
             # Writable per-feature flags (spec §6.1) for the user editor.
             "can_view", "can_pay", "can_issue", "can_manage_users",
             "can_manage_settings", "can_delete_history", "can_delete_payment",
-            "can_export", "can_manage_companies", "can_submit", "can_approve",
+            "can_export", "can_manage_companies", "can_view_management",
+            "can_submit", "can_approve",
             "can_edit_template", "can_manage_circulars",
             "can_view_operational_docs", "can_manage_operational_docs",
             "is_office_manager",
@@ -141,7 +142,11 @@ class UserSerializer(serializers.ModelSerializer):
                     filtered.append(m)
             elif m in ("bi_dashboard", "bi"):
                 # BI is accessible to management, finance, sales, or users with view permission
-                if obj.role in ("finance", "sales") or getattr(obj, "can_view", False):
+                if (
+                    obj.role in ("finance", "sales")
+                    or getattr(obj, "can_view", False)
+                    or getattr(obj, "can_view_management", False)
+                ):
                     filtered.append(m)
             else:
                 # Other modules (e.g., office, orbit) are accessible to all company members when enabled

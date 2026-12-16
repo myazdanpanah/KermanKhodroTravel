@@ -15,6 +15,7 @@ urlpatterns = [
     path("backups/<int:pk>/restore/", views.restore_backup, name="update-backup-restore"),
     path("ftp/test/", views.test_ftp, name="update-ftp-test"),
     path("requests/", views.request_update, name="update-request-create"),
+    path("requests/now/", views.request_update_now, name="update-request-now"),
     path("requests/<int:pk>/cancel/", views.cancel_update, name="update-request-cancel"),
     # Host agent; authenticated by the shared token header, not by a user.
     path("agent/due/", views.agent_due, name="update-agent-due"),

@@ -119,7 +119,8 @@ install_packages() {
   if command -v docker >/dev/null &&
      docker compose version >/dev/null 2>&1 &&
      command -v nginx >/dev/null &&
-     command -v certbot >/dev/null; then
+     command -v certbot >/dev/null &&
+     command -v cron >/dev/null; then
     info "Docker، nginx و certbot از قبل نصب هستند؛ این مرحله رد شد."
     return 0
   fi
@@ -127,7 +128,7 @@ install_packages() {
   say "۴. نصب Docker، nginx و certbot"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
-  apt-get install -y -qq curl ca-certificates nginx certbot openssl >/dev/null
+  apt-get install -y -qq curl ca-certificates nginx certbot openssl cron >/dev/null
 
   if ! command -v docker >/dev/null; then
     info "Docker نصب می‌شود؛ این چند دقیقه طول می‌کشد."
@@ -198,6 +199,28 @@ start_stack() {
 # a plain exit code: 0 = exists, 1 = missing. No output parsing, no heredoc.
 admin_exists() {
   "${COMPOSE[@]}" exec -T backend python manage.py bootstrap_admin --check >/dev/null 2>&1
+}
+
+# Installs the host agent that runs updates asked for from the settings page.
+# A request becomes an UpdateRequest row; this script picks it up within a
+# minute and runs deploy.sh with its backup and rollback.
+install_update_agent() {
+  local target=/etc/cron.d/nexivo-update
+  if [ -f "$target" ] && grep -q "$REPO_DIR/deploy/update-window.sh" "$target"; then
+    info "عامل آپدیت از قبل نصب است؛ این مرحله رد شد."
+    return 0
+  fi
+
+  say "عامل آپدیت"
+  mkdir -p /etc/cron.d
+  cat > "$target" <<EOF
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * root $REPO_DIR/deploy/update-window.sh >> /var/log/nexivo-update.log 2>&1
+EOF
+  chmod 644 "$target"
+  touch /var/log/nexivo-update.log
+  info "درخواست‌های آپدیت از صفحهٔ تنظیمات، حداکثر تا یک دقیقه بعد اجرا می‌شوند."
 }
 
 create_admin() {
@@ -333,6 +356,7 @@ main() {
   [ -f .env ] || write_env
   start_stack
   create_admin
+  install_update_agent
   setup_nginx_http
   request_certificate
 

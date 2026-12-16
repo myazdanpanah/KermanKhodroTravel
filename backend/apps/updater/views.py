@@ -262,6 +262,27 @@ def request_update(request):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+def request_update_now(request):
+    """Queue an update for this moment after checking GitHub for new commits."""
+    if not _admin(request.user):
+        return _forbidden()
+    check = services.check_remote(UpdateSettings.load())
+    if check.get("error"):
+        return Response({"detail": check["error"], "check": check}, status=400)
+    behind = check.get("behind_by") or 0
+    if behind <= 0:
+        return Response({"already_up_to_date": True, "check": check})
+    target = (check.get("commits") or [{}])[0].get("sha", "")
+    item = UpdateRequest.objects.create(
+        scheduled_for=timezone.now(),
+        requested_by=request.user,
+        target_commit=str(target)[:64],
+    )
+    return Response({"request": _request_payload(item), "check": check}, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def cancel_update(request, pk: int):
     if not _admin(request.user):
         return _forbidden()

@@ -366,7 +366,8 @@ export default function LauncherPage() {
 
   const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
   const canIssue = isSysAdmin || user?.role === 'ceo' || Boolean(user?.permissions?.issue)
-  const canAccessManagement = isSysAdmin || user?.role === 'ceo' || (user?.role === 'finance' && Boolean(user?.permissions?.view))
+  const canAccessManagement =
+    isSysAdmin || user?.role === 'ceo' || Boolean(user?.permissions?.view_management)
 
   // Build resolved module list
   const resolvedModules = useMemo(() => {
