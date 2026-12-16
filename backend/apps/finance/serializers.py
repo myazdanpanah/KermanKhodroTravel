@@ -50,6 +50,7 @@ class BankAccountSerializer(serializers.ModelSerializer):
             "id", "name", "account_type", "bank_name", "branch_name",
             "account_number", "card_number", "sheba_number",
             "tafzili", "tafzili_name", "opening_balance", "current_balance", "is_active",
+            "updated_at",
         ]
 
 

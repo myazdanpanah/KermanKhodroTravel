@@ -8,12 +8,13 @@ Per DJANGO_BACKEND.md §23: Views delegate to services/selectors.
 """
 
 import logging
+from django.core.cache import cache
 from django.db.models import Q
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from apps.accounts.permissions import RequireModule
+from apps.accounts.permissions import IsFinanceOrAbove, RequireModule
 from apps.core.responses import (
     success_response, error_response, validation_error_response,
     business_rule_error, not_found_response, forbidden_response,
@@ -226,6 +227,23 @@ def chart_of_accounts_tree(request):
 
 # ─── Bank Accounts ───────────────────────────────────────────────
 
+def _can_edit_bank_accounts(request) -> bool:
+    """Only finance, CEO, admin or staff may change bank accounts."""
+    user = request.user
+    if getattr(user, "is_superuser", False):
+        return True
+    return IsFinanceOrAbove().has_permission(request, None)
+
+
+def _clear_management_summary_cache(user):
+    """The management dashboard shows the bank total, so drop its cache."""
+    company_id = getattr(user, "company_id", None)
+    cache.delete_many([
+        f"kkt:billing:management_summary:{company_id or 'global'}",
+        "kkt:billing:management_summary",
+    ])
+
+
 @api_view(["GET", "POST"])
 def bank_account_list(request):
     """List or create bank accounts."""
@@ -236,10 +254,19 @@ def bank_account_list(request):
         accounts = BankAccount.objects.filter(company=request.user.company)
         return success_response(data=BankAccountSerializer(accounts, many=True).data)
     elif request.method == "POST":
+        if not _can_edit_bank_accounts(request):
+            return forbidden_response(
+                "فقط کاربر مالی، مدیرعامل یا ادمین می‌تواند حساب‌های بانکی را تغییر دهد."
+            )
+        if not request.user.company:
+            return error_response(
+                "حساب کاربری به هیچ شرکتی متصل نیست. ابتدا شرکت کاربر را در تنظیمات مشخص کنید."
+            )
         data = request.data.copy()
         serializer = BankAccountSerializer(data=data)
         serializer.is_valid(raise_exception=True)
         ba = serializer.save(company=request.user.company)
+        _clear_management_summary_cache(request.user)
         return success_response(
             data=BankAccountSerializer(ba).data,
             message="Bank account created",
@@ -259,13 +286,26 @@ def bank_account_detail(request, pk):
         return not_found_response("Bank account not found")
     if request.method == "GET":
         return success_response(data=BankAccountSerializer(ba).data)
-    elif request.method == "PUT":
+    if not _can_edit_bank_accounts(request):
+        return forbidden_response(
+            "فقط کاربر مالی، مدیرعامل یا ادمین می‌تواند حساب‌های بانکی را تغییر دهد."
+        )
+    if request.method == "PUT":
         serializer = BankAccountSerializer(ba, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         ba = serializer.save()
+        _clear_management_summary_cache(request.user)
         return success_response(data=BankAccountSerializer(ba).data)
     elif request.method == "DELETE":
-        ba.delete()
+        from django.db.models.deletion import ProtectedError
+
+        try:
+            ba.delete()
+        except ProtectedError:
+            return error_response(
+                "این حساب در پرداخت‌ها یا دریافت‌ها استفاده شده و حذف نمی‌شود. می‌توانید آن را غیرفعال کنید."
+            )
+        _clear_management_summary_cache(request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

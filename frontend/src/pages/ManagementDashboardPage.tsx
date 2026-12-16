@@ -8,12 +8,13 @@ import * as echarts from 'echarts';
 import api from '../api/client';
 import { rial, num, toPersianDigits } from './billing/shared';
 import PayerStatementModal from './billing/PayerStatementModal';
+import BankBalancesModal from './billing/BankBalancesModal';
 import { useToast } from '../components/Toast';
 import { useThemeStore } from '../store/themeStore';
 import { Spinner } from '../components/ui';
 import { CHART_INK, CHART_SERIES } from '../lib/chartTokens';
 import {
-  Wallet, AlertCircle, ReceiptText, Users, FileSignature, Target, Building2, UserRound,
+  Wallet, AlertCircle, ReceiptText, Users, FileSignature, Target, Landmark, UserRound,
   PieChart as PieIcon, Calendar
 } from 'lucide-react';
 
@@ -34,6 +35,7 @@ interface DBStatus {
 interface Summary {
   kpis: {
     invoiced: number; paid: number; outstanding: number; payers: number; invoices: number;
+    bank_balance?: number;
     leads?: number; opportunities?: number; pipeline?: number; campaigns?: number;
     letters?: number; contracts?: number; contract_value?: number;
     employees?: number; sales_orders?: number; sales_value?: number;
@@ -53,6 +55,8 @@ export default function ManagementDashboardPage() {
   const [data, setData] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPayer, setSelectedPayer] = useState<{ code: string; name: string } | null>(null);
+  const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const barRef = useRef<HTMLDivElement>(null);
   const pieRef = useRef<HTMLDivElement>(null);
@@ -81,7 +85,7 @@ export default function ManagementDashboardPage() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reloadTick]);
 
   // 1. Monthly invoiced vs collected bar chart
   useEffect(() => {
@@ -259,11 +263,25 @@ export default function ManagementDashboardPage() {
   }
 
   const k = data.kpis;
-  const cards = [
+  const cards: {
+    label: string;
+    value: number;
+    money?: boolean;
+    icon: typeof Wallet;
+    tone: string;
+    onClick?: () => void;
+  }[] = [
     { label: 'وصول‌شده', value: k.paid, money: true, icon: Wallet, tone: 'text-emerald-500 bg-emerald-500/10' },
     { label: 'مطالبات باز', value: k.outstanding, money: true, icon: AlertCircle, tone: 'text-rose-500 bg-rose-500/10' },
     { label: 'صورت‌حساب صادره', value: k.invoiced, money: true, icon: ReceiptText, tone: 'text-nx-blue bg-nx-blue/10' },
-    { label: 'شرکت‌های طرف حساب', value: k.payers, icon: Building2, tone: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10' },
+    {
+      label: 'مانده موجودی بانک‌ها',
+      value: k.bank_balance ?? 0,
+      money: true,
+      icon: Landmark,
+      tone: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10',
+      onClick: () => setBankModalOpen(true),
+    },
     { label: 'قراردادها', value: k.contracts ?? 0, icon: FileSignature, tone: 'text-violet-500 bg-violet-500/10' },
     { label: 'فرصت‌های فروش', value: k.opportunities ?? 0, icon: Target, tone: 'text-amber-500 bg-amber-500/10' },
     { label: 'نامه‌ها', value: k.letters ?? 0, icon: Users, tone: 'text-sky-500 bg-sky-500/10' },
@@ -274,19 +292,36 @@ export default function ManagementDashboardPage() {
     <div className="space-y-5" dir="rtl">
       {/* 8 Primary KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <div key={card.label} className={`${CARD} flex items-center gap-3`}>
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${card.tone}`}>
-              <card.icon className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[11px] text-slate-500 dark:text-nx-mist">{card.label}</p>
-              <p className="truncate text-base font-bold text-nx-navy dark:text-white">
-                {card.money ? rial(card.value) : num(card.value)}
-              </p>
+        {cards.map((card) => {
+          const inner = (
+            <>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${card.tone}`}>
+                <card.icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 text-right">
+                <p className="text-[11px] text-slate-500 dark:text-nx-mist">{card.label}</p>
+                <p className="truncate text-base font-bold text-nx-navy dark:text-white">
+                  {card.money ? rial(card.value) : num(card.value)}
+                </p>
+              </div>
+            </>
+          );
+          return card.onClick ? (
+            <button
+              key={card.label}
+              type="button"
+              onClick={card.onClick}
+              title="مشاهده و ویرایش مانده موجودی بانک‌ها"
+              className={`${CARD} flex items-center gap-3 cursor-pointer transition hover:border-nx-teal/50 hover:shadow-md`}
+            >
+              {inner}
+            </button>
+          ) : (
+            <div key={card.label} className={`${CARD} flex items-center gap-3`}>
+              {inner}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Row 1: Monthly Financial Bar Chart + Org Activity Mix */}
@@ -381,6 +416,13 @@ export default function ManagementDashboardPage() {
           payerCode={selectedPayer.code}
           payerName={selectedPayer.name}
           onClose={() => setSelectedPayer(null)}
+        />
+      )}
+      {/* Bank / Cash Balance Modal */}
+      {bankModalOpen && (
+        <BankBalancesModal
+          onClose={() => setBankModalOpen(false)}
+          onChanged={() => setReloadTick((tick) => tick + 1)}
         />
       )}
     </div>

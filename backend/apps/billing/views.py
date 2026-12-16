@@ -1567,6 +1567,16 @@ def management_summary(request):
         mix.append({"name": "سفارش‌های فروش", "value": kpis["sales_orders"]})
     except Exception:
         kpis.setdefault("sales_orders", 0)
+    try:
+        from apps.finance.models import BankAccount
+        accounts = (
+            BankAccount.objects.filter(company=company, is_active=True)
+            if company
+            else BankAccount.objects.filter(is_active=True)
+        )
+        kpis["bank_balance"] = accounts.aggregate(total=Sum("current_balance"))["total"] or 0
+    except Exception:
+        kpis.setdefault("bank_balance", 0)
 
     # Last six months: invoiced vs collected.
     monthly = []
