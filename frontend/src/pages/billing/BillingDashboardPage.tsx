@@ -5,16 +5,18 @@ import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import { rial, num, toPersianDigits } from './shared'
 import PayerStatementModal from './PayerStatementModal'
+import BankBalancesModal from './BankBalancesModal'
 import { PageHeader, Spinner, Surface } from '../../components/ui'
 import { CHART_INK, CHART_SERIES } from '../../lib/chartTokens'
 import {
-  LayoutDashboard, TrendingUp, Wallet, ReceiptText, AlertCircle, PieChart as PieIcon,
+  LayoutDashboard, Wallet, ReceiptText, AlertCircle, Landmark, PieChart as PieIcon,
   Calendar
 } from 'lucide-react'
 
 interface Summary {
   totals: { invoices: number; manual_debts: number; payments: number; credits: number }
   outstanding: number
+  bank_balance: number
   per_service: { invoice_type: string; amount: number }[]
   per_payer: { payer_code: string; payer: string; amount: number }[]
   monthly: {
@@ -49,6 +51,8 @@ export default function BillingDashboardPage() {
   const [data, setData] = useState<Summary | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedPayer, setSelectedPayer] = useState<{ code: string; name: string } | null>(null)
+  const [bankModalOpen, setBankModalOpen] = useState(false)
+  const [reloadTick, setReloadTick] = useState(0)
   const trendRef = useRef<HTMLDivElement>(null)
   const servicePieRef = useRef<HTMLDivElement>(null)
   const payerPieRef = useRef<HTMLDivElement>(null)
@@ -66,7 +70,7 @@ export default function BillingDashboardPage() {
       })
       .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [reloadTick])
 
   // 1. Process Monthly Trend data: fixed 12-month period for chronological display on the curve
   const filteredMonthly = useMemo(() => {
@@ -418,11 +422,23 @@ export default function BillingDashboardPage() {
     return <div className="p-10 text-center text-sm text-nx-muted dark:text-nx-mist">داده‌ای برای نمایش نیست.</div>
   }
 
-  const cards = [
+  const cards: {
+    label: string
+    value: number
+    icon: typeof Wallet
+    color: string
+    onClick?: () => void
+  }[] = [
     { label: 'جمع صورت‌حساب‌ها', value: data.totals.invoices, icon: ReceiptText, color: 'text-nx-blue bg-nx-blue/10' },
     { label: 'جمع پرداخت‌ها', value: data.totals.payments, icon: Wallet, color: 'text-emerald-500 bg-emerald-500/10' },
-    { label: 'اعتبار (بستانکاری)', value: data.totals.credits, icon: TrendingUp, color: 'text-amber-500 bg-amber-500/10' },
     { label: 'مانده وصول‌نشده', value: data.outstanding, icon: AlertCircle, color: 'text-rose-500 bg-rose-500/10' },
+    {
+      label: 'مانده موجودی بانک‌ها',
+      value: data.bank_balance ?? 0,
+      icon: Landmark,
+      color: 'text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10',
+      onClick: () => setBankModalOpen(true),
+    },
   ]
 
   return (
@@ -435,17 +451,33 @@ export default function BillingDashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ label, value, icon: Icon, color }) => (
-          <Surface key={label} className="flex items-center gap-3">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${color}`}>
-              <Icon className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <span className="text-xs text-nx-muted dark:text-nx-mist">{label}</span>
-              <p className="truncate text-lg font-bold text-nx-navy dark:text-white">{rial(value)}</p>
-            </div>
-          </Surface>
-        ))}
+        {cards.map(({ label, value, icon: Icon, color, onClick }) => {
+          const inner = (
+            <>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${color}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <span className="text-xs text-nx-muted dark:text-nx-mist">{label}</span>
+                <p className="truncate text-lg font-bold text-nx-navy dark:text-white">{rial(value)}</p>
+              </div>
+            </>
+          )
+          return onClick ? (
+            <Surface
+              key={label}
+              as="button"
+              onClick={onClick}
+              className="flex w-full items-center gap-3 text-right cursor-pointer transition hover:border-nx-teal/50 hover:shadow-md"
+            >
+              {inner}
+            </Surface>
+          ) : (
+            <Surface key={label} className="flex items-center gap-3">
+              {inner}
+            </Surface>
+          )
+        })}
       </div>
 
       {/* 1. Monthly Trend: Dual Gradient Area Curves (Invoices & Collections) - Fixed 12-month */}
@@ -558,6 +590,13 @@ export default function BillingDashboardPage() {
           ))}
         </ul>
       </Surface>
+      {/* Bank / Cash Balance Modal */}
+      {bankModalOpen && (
+        <BankBalancesModal
+          onClose={() => setBankModalOpen(false)}
+          onChanged={() => setReloadTick((tick) => tick + 1)}
+        />
+      )}
       {/* Statement Ledger Modal (internal managers only) */}
       {canViewDetailedPayments && selectedPayer && (
         <PayerStatementModal

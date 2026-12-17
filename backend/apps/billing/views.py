@@ -1302,6 +1302,8 @@ def dashboard_summary(request):
     cache_key = "kkt:billing:dashboard_summary"
     cached = cache.get(cache_key)
     if cached is not None:
+        cached = dict(cached)
+        cached["bank_balance"] = _active_bank_balance(request.user)
         return Response(cached)
 
     from collections import defaultdict
@@ -1399,7 +1401,24 @@ def dashboard_summary(request):
         ),
     }
     cache.set(cache_key, result, BILLING_CACHE_TTL)
+    result["bank_balance"] = _active_bank_balance(request.user)
     return Response(result)
+
+
+def _active_bank_balance(user) -> int:
+    """Sum of active bank/cash balances for the user's company (same source as the management card)."""
+    try:
+        from apps.finance.models import BankAccount
+
+        company = getattr(user, "company", None)
+        accounts = (
+            BankAccount.objects.filter(company=company, is_active=True)
+            if company
+            else BankAccount.objects.filter(is_active=True)
+        )
+        return int(accounts.aggregate(total=Sum("current_balance"))["total"] or 0)
+    except Exception:
+        return 0
 
 
 @api_view(["POST"])
