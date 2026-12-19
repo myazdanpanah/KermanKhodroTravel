@@ -981,12 +981,25 @@ def update_draft(letter, user, data):
     recipients = data.pop("recipients", None)
     tag_ids = data.pop("tag_ids", None)
     tag_names = data.pop("tag_names", None)
+    secretariat_changed = "secretariat_id" in data
+    secretariat_id = data.pop("secretariat_id", None)
     changed = [field for field in DRAFT_EDITABLE_FIELDS if field in data]
     for field in changed:
         val = data[field]
         if field == "sender_organization" and isinstance(val, str):
             val = val.strip()
         setattr(letter, field, val)
+    if secretariat_changed:
+        if secretariat_id is None:
+            letter.secretariat = None
+        else:
+            secretariat = Secretariat.objects.filter(
+                pk=secretariat_id, company=letter.company, is_active=True,
+            ).first()
+            if secretariat is None:
+                raise OfficeError("دبیرخانه انتخاب‌شده معتبر نیست", 400)
+            letter.secretariat = secretariat
+        changed.append("secretariat")
     letter.updated_by = user
     letter.save()
     _sync_counterparty_customer_link(letter, user)

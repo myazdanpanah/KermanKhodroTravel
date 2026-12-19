@@ -310,8 +310,8 @@ export default function CorrespondenceListPage({
       clearUploads();
       officeApi.getMeta().then((m) => setMeta(m.data.data)).catch(() => {});
       navigate(`/erp/office/correspondence/${letterId}`);
-    } catch {
-      toast('خطا در ایجاد نامه', 'error');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'خطا در ایجاد نامه'), 'error');
     } finally {
       setSaving(false);
     }

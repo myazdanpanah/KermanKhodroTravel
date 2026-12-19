@@ -210,6 +210,7 @@ class DraftUpdateSerializer(serializers.Serializer):
 
     subject = serializers.CharField(max_length=300, required=False)
     body = serializers.CharField(required=False, allow_blank=True)
+    secretariat_id = serializers.IntegerField(required=False, allow_null=True)
     priority = serializers.ChoiceField(choices=Correspondence.PRIORITY_CHOICES, required=False)
     confidentiality = serializers.ChoiceField(
         choices=Correspondence.CONFIDENTIALITY_CHOICES, required=False,

@@ -115,6 +115,7 @@ export default function CorrespondenceDetailPage() {
   const [editForm, setEditForm] = useState({
     subject: '',
     body: '',
+    secretariat_id: '',
     priority: 'normal',
     due_at: '',
     sender_organization: '',
@@ -169,8 +170,8 @@ export default function CorrespondenceDetailPage() {
       await fn();
       toast(message, 'success');
       await load();
-    } catch {
-      toast('عملیات انجام نشد', 'error');
+    } catch (err) {
+      toast(errorMessage(err, 'عملیات انجام نشد'), 'error');
     } finally {
       setBusy(false);
     }
@@ -193,6 +194,7 @@ export default function CorrespondenceDetailPage() {
     setEditForm({
       subject: letter.subject,
       body: letter.body || '',
+      secretariat_id: letter.secretariat ? String(letter.secretariat) : '',
       priority: letter.priority,
       due_at: letter.due_at ? new Date(letter.due_at).toISOString().slice(0, 10) : '',
       sender_organization: letter.sender_organization || '',
@@ -228,6 +230,7 @@ export default function CorrespondenceDetailPage() {
       await officeApi.updateLetter(letter.id, {
         subject: editForm.subject,
         body: editHotelForm ? formatHotelReservationBody(editHotelForm) : editForm.body,
+        secretariat_id: editForm.secretariat_id ? Number(editForm.secretariat_id) : null,
         sender_organization: editForm.sender_organization.trim(),
         extra_data: nextExtra,
         priority: editForm.priority,
@@ -518,9 +521,22 @@ export default function CorrespondenceDetailPage() {
               ))}
             </Select>
           </div>
-          <div className="mt-2 text-xs text-nx-muted dark:text-nx-mist">
-            <JalaliDateInput label="مهلت اقدام" value={editForm.due_at}
-              onChange={(iso) => setEditForm({ ...editForm, due_at: iso })} />
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <label className="text-xs text-nx-muted dark:text-nx-mist">
+              دبیرخانه
+              <Select value={editForm.secretariat_id}
+                onChange={(e) => setEditForm({ ...editForm, secretariat_id: e.target.value })}
+                className={`mt-1 ${inputClass}`}>
+                <option value="">— بدون دبیرخانه —</option>
+                {(meta?.secretariats || []).map((s) => (
+                  <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+                ))}
+              </Select>
+            </label>
+            <div className="text-xs text-nx-muted dark:text-nx-mist">
+              <JalaliDateInput label="مهلت اقدام" value={editForm.due_at}
+                onChange={(iso) => setEditForm({ ...editForm, due_at: iso })} />
+            </div>
           </div>
           {(letter.correspondence_type === 'incoming' ||
             letter.correspondence_type === 'outgoing' ||
