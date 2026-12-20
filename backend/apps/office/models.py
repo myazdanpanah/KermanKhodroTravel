@@ -951,3 +951,194 @@ class BoardCardEvent(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# تقویم و جلسات
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class CalendarEvent(BaseModel):
+    """رویداد تقویم: جلسه، یادآور یا رویداد عمومی؛ با تکرار اختیاری."""
+
+    EVENT_TYPE_CHOICES = [
+        ("meeting", "جلسه"),
+        ("reminder", "یادآور"),
+        ("event", "رویداد"),
+    ]
+    RECURRENCE_CHOICES = [
+        ("none", "بدون تکرار"),
+        ("daily", "روزانه"),
+        ("weekly", "هفتگی"),
+        ("monthly", "ماهانه"),
+    ]
+    STATUS_CHOICES = [
+        ("active", "فعال"),
+        ("cancelled", "لغوشده"),
+    ]
+
+    title = models.CharField(max_length=250, verbose_name="عنوان")
+    description = models.TextField(blank=True, default="", verbose_name="توضیحات")
+    event_type = models.CharField(
+        max_length=20, choices=EVENT_TYPE_CHOICES, default="meeting", verbose_name="نوع"
+    )
+    starts_at = models.DateTimeField(verbose_name="شروع")
+    ends_at = models.DateTimeField(verbose_name="پایان")
+    all_day = models.BooleanField(default=False, verbose_name="تمام‌روز")
+    location = models.CharField(max_length=250, blank=True, default="", verbose_name="مکان")
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="active", verbose_name="وضعیت"
+    )
+    recurrence = models.CharField(
+        max_length=20, choices=RECURRENCE_CHOICES, default="none", verbose_name="تکرار"
+    )
+    recurrence_until = models.DateField(null=True, blank=True, verbose_name="پایان تکرار")
+
+    class Meta:
+        ordering = ["starts_at", "id"]
+        verbose_name = "رویداد تقویم"
+        verbose_name_plural = "رویدادهای تقویم"
+        indexes = [
+            models.Index(fields=["company", "starts_at"]),
+            models.Index(fields=["company", "status"]),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class CalendarEventAttendee(models.Model):
+    """دعوت‌شدهٔ یک رویداد و پاسخ او."""
+
+    RESPONSE_CHOICES = [
+        ("pending", "در انتظار"),
+        ("accepted", "پذیرفتم"),
+        ("declined", "رد کردم"),
+        ("tentative", "شاید"),
+    ]
+
+    event = models.ForeignKey(CalendarEvent, on_delete=models.CASCADE, related_name="attendees")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="calendar_invitations",
+        null=True, blank=True,
+    )
+    guest_name = models.CharField(max_length=200, blank=True, default="", verbose_name="نام مهمان")
+    guest_email = models.EmailField(blank=True, default="", verbose_name="ایمیل مهمان")
+    response = models.CharField(max_length=20, choices=RESPONSE_CHOICES, default="pending")
+    is_organizer = models.BooleanField(default=False)
+    invited_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "دعوت‌شدهٔ رویداد"
+        verbose_name_plural = "دعوت‌شدگان رویداد"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "user"], condition=models.Q(user__isnull=False),
+                name="uniq_calendar_attendee",
+            ),
+            models.UniqueConstraint(
+                fields=["event", "guest_email"], condition=models.Q(user__isnull=True),
+                name="uniq_calendar_guest_attendee",
+            ),
+        ]
+
+    @property
+    def is_guest(self):
+        return self.user_id is None
+
+    @property
+    def display_name(self):
+        if self.user_id:
+            return self.user.get_full_name() or self.user.username
+        return self.guest_name or self.guest_email
+
+    def __str__(self):
+        return f"{self.display_name} @ {self.event}"
+
+
+class CalendarEventCancellation(models.Model):
+    """لغو یک رخداد از سری تکرارشونده (بر اساس تاریخ محلی رخداد)."""
+
+    event = models.ForeignKey(CalendarEvent, on_delete=models.CASCADE, related_name="cancellations")
+    occurrence_date = models.DateField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="calendar_cancellations",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["occurrence_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "occurrence_date"], name="uniq_calendar_cancellation"
+            ),
+        ]
+
+
+class CalendarEventReminderLog(models.Model):
+    """ثبت ارسال یادآوری برای یک رخداد و نوع آن تا تکرار نشود."""
+
+    event = models.ForeignKey(CalendarEvent, on_delete=models.CASCADE, related_name="reminder_logs")
+    occurrence_start = models.DateTimeField()
+    kind = models.CharField(max_length=10)  # "24h" or "1h"
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "occurrence_start", "kind"], name="uniq_calendar_reminder_log"
+            ),
+        ]
+
+
+class MeetingMinutes(models.Model):
+    """صورت‌جلسهٔ یک رویداد از نوع جلسه (یک‌به‌یک)."""
+
+    event = models.OneToOneField(
+        CalendarEvent, on_delete=models.CASCADE, related_name="minutes"
+    )
+    agenda = models.TextField(blank=True, default="", verbose_name="دستور جلسه")
+    minutes = models.TextField(blank=True, default="", verbose_name="متن صورت‌جلسه")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="updated_meeting_minutes",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"صورت‌جلسه: {self.event}"
+
+
+class MeetingDecision(models.Model):
+    """مصوبهٔ جلسه؛ می‌تواند به کارت برد وظایف تبدیل شود."""
+
+    minutes = models.ForeignKey(
+        MeetingMinutes, on_delete=models.CASCADE, related_name="decisions"
+    )
+    title = models.CharField(max_length=250, verbose_name="عنوان مصوبه")
+    description = models.TextField(blank=True, default="", verbose_name="شرح")
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="meeting_decisions", verbose_name="مسئول پیگیری",
+    )
+    due_date = models.DateField(null=True, blank=True, verbose_name="سررسید")
+    due_date_jalali = models.CharField(max_length=10, blank=True, default="")
+    board_card = models.ForeignKey(
+        BoardCard, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="meeting_decisions", verbose_name="کارت برد",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="created_meeting_decisions",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.title

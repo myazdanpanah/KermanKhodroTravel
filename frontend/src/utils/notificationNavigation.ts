@@ -27,6 +27,11 @@ export function resolveNotificationRoute(n: NotificationTarget): NavigationRoute
     }
   }
 
+  // Office calendar events
+  if (targetType === 'office_calendar_event' || targetType === 'calendar_event') {
+    return { pathname: '/erp/office/calendar' }
+  }
+
   // Office correspondence / letters
   if (
     targetType === 'office_correspondence' ||

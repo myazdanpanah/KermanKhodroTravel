@@ -106,6 +106,8 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
       { to: '/erp/office/contracts', icon: FileSignature, label: 'قراردادها' },
       { to: '/erp/office/leave', icon: CalendarDays, label: 'مرخصی' },
       { to: '/erp/office/missions', icon: Plane, label: 'ماموریت' },
+      { to: '/erp/office/calendar', icon: CalendarDays, label: 'تقویم اداری' },
+      { to: '/erp/office/meetings', icon: ClipboardList, label: 'جلسات و صورت‌جلسه‌ها' },
     ],
   },
   {
@@ -283,6 +285,8 @@ export function getFilteredNavSections(user: any): NavSection[] {
     }
     officeItems.push({ to: '/erp/office/leave', icon: CalendarDays, label: 'مرخصی' })
     officeItems.push({ to: '/erp/office/missions', icon: Plane, label: 'ماموریت' })
+    officeItems.push({ to: '/erp/office/calendar', icon: CalendarDays, label: 'تقویم اداری' })
+    officeItems.push({ to: '/erp/office/meetings', icon: ClipboardList, label: 'جلسات و صورت‌جلسه‌ها' })
 
     sections.push({
       id: 'office',

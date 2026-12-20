@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .boards import deliver_card_reminder
+from .calendar import run_event_reminders
 from .models import BoardCard, BoardMember, BoardTimeEntry, TaskBoard
 
 
@@ -77,6 +78,12 @@ def remind_board_cards():
     )
 
     return {"reminders_sent": sent}
+
+
+@shared_task(name="office.remind_calendar_events")
+def remind_calendar_events():
+    """یادآوری ۲۴ ساعت و ۱ ساعت قبل از رویدادهای تقویم (اعلان، ایمیل، اوربیت)."""
+    return run_event_reminders()
 
 
 def _recipients(card):

@@ -257,6 +257,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "office.remind_board_cards",
         "schedule": 3600.0,
     },
+    # یادآوری رویدادهای تقویم ۲۴ ساعت و ۱ ساعت قبل
+    "remind-calendar-events": {
+        "task": "office.remind_calendar_events",
+        "schedule": 1800.0,
+    },
 }
 
 # Django Channels (WebSocket support for real-time alerts)
