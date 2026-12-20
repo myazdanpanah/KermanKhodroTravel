@@ -334,6 +334,26 @@ export default function CorrespondenceDetailPage() {
 
   const closePreview = () => setPreview(null);
 
+  const downloadWord = async () => {
+    if (!letter) return;
+    setBusy(true);
+    try {
+      const response = await officeApi.exportDocx(letter.id, {});
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `letter_${(letter.registration_number || `draft_${letter.id}`).replace(/\//g, '-')}.docx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast('خروجی Word انجام نشد', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const downloadAttachment = async (attachment: Attachment) => {
     if (!letter) return;
     try {
@@ -396,6 +416,7 @@ export default function CorrespondenceDetailPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" icon={Printer} onClick={() => setPrintModalOpen(true)}>چاپ نامه با سربرگ</Button>
+          <Button variant="secondary" icon={Download} disabled={busy} onClick={downloadWord}>خروجی Word</Button>
           {letter.can_edit && !editing && (
             <Button variant="secondary" icon={Pencil} onClick={startEdit}>ویرایش پیش‌نویس</Button>
           )}

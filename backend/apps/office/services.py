@@ -318,11 +318,36 @@ def build_hierarchical_office_users(company, viewer):
     return flat_users, user_groups
 
 
+def _restricted_access_q(user):
+    """Whitelist for restricted letters: creator, owner, sender, direct users, whitelist ids."""
+    return (
+        Q(created_by=user)
+        | Q(owner=user)
+        | Q(sender_user=user)
+        | Q(recipients__recipient_user=user)
+        | Q(routes__to_user=user)
+        | Q(extra_data__allowed_user_ids__contains=[user.id])
+    )
+
+
+def _restricted_whitelist_ids(letter):
+    extra = letter.extra_data if isinstance(letter.extra_data, dict) else {}
+    raw = extra.get("allowed_user_ids") or []
+    ids = set()
+    for item in raw if isinstance(raw, list) else []:
+        try:
+            ids.add(int(item))
+        except (TypeError, ValueError):
+            continue
+    return ids
+
+
 def visible_correspondence(user):
     """Letters the user may open: recipients and people attached to the letter only."""
     qs = Correspondence.objects.filter(company=user.company)
     if can_manage_all_correspondence(user):
-        return qs
+        # Managers oversee every letter except restricted ones, which follow the whitelist.
+        return qs.filter(~Q(confidentiality="restricted") | _restricted_access_q(user)).distinct()
 
     participation = (
         Q(created_by=user)
@@ -331,6 +356,7 @@ def visible_correspondence(user):
         | Q(recipients__recipient_user=user)
         | Q(routes__to_user=user)
         | Q(secretariat__members__user=user)
+        | Q(extra_data__allowed_user_ids__contains=[user.id])
     )
 
     # Only add team/division clauses when the user belongs to one: a NULL
@@ -349,15 +375,27 @@ def visible_correspondence(user):
         | Q(sender_user=user)
         | Q(recipients__recipient_user=user)
         | Q(routes__to_user=user)
+        | Q(extra_data__allowed_user_ids__contains=[user.id])
     ).distinct()
 
 
 def can_open(user, letter):
     if letter.company_id != getattr(user.company, "id", None):
         return False
+    if letter.confidentiality == "restricted":
+        # Restricted letters only open for their explicit whitelist, even for managers.
+        if user.id in _restricted_whitelist_ids(letter):
+            return True
+        return (
+            letter.created_by_id == user.id
+            or letter.owner_id == user.id
+            or letter.sender_user_id == user.id
+            or letter.recipients.filter(recipient_user=user).exists()
+            or letter.routes.filter(to_user=user).exists()
+        )
     if can_manage_all_correspondence(user):
         return True
-    if letter.confidentiality in ("highly_confidential", "restricted"):
+    if letter.confidentiality == "highly_confidential":
         # Confidential letters are limited to people explicitly attached to them.
         return (
             letter.created_by_id == user.id
@@ -746,7 +784,14 @@ def refer_correspondence(letter, user, data):
         letter.save(update_fields=["current_status"])
 
     if route.to_user_id:
+        from .orbit import send_orbit_message
+
         notify(route.to_user, "ارجاع نامه", f"نامه «{letter.subject}» برای شما ارجاع شد.", letter)
+        instruction = (data.get("instruction") or "").strip()
+        orbit_text = f"نامه «{letter.subject}» برای شما ارجاع شد."
+        if instruction:
+            orbit_text += f"\nدستور: {instruction}"
+        send_orbit_message(user, route.to_user, orbit_text)
     log_action(letter, user, "referred", note=data.get("instruction", ""),
                metadata={"route_id": route.id, "target_type": target})
     return route
@@ -779,7 +824,10 @@ def reply_to_correspondence(letter, user, body, subject=""):
             recipient_user=letter.sender_user,
             delivery_type="primary",
         )
+        from .orbit import send_orbit_message
+
         notify(letter.sender_user, "پاسخ نامه", f"پاسخی برای «{letter.subject}» ثبت شد.", child)
+        send_orbit_message(user, letter.sender_user, f"پاسخی برای نامه «{letter.subject}» ثبت شد.")
 
     letter.current_status = "answered"
     letter.save(update_fields=["current_status"])

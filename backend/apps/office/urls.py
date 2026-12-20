@@ -25,6 +25,7 @@ urlpatterns = [
     path("correspondence/<int:pk>/tags/", views.correspondence_tags, name="office-correspondence-tags"),
     path("correspondence/<int:pk>/print-data/", views.correspondence_print_data, name="office-correspondence-print-data"),
     path("correspondence/<int:pk>/pdf/", views.correspondence_export_pdf, name="office-correspondence-pdf"),
+    path("correspondence/<int:pk>/docx/", views.correspondence_export_docx, name="office-correspondence-docx"),
     path("letterhead-design/", views.office_letterhead_design, name="office-letterhead-design"),
     path("letterhead-design/reset/", views.office_letterhead_design_reset, name="office-letterhead-design-reset"),
 

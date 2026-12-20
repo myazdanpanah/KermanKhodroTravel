@@ -104,6 +104,17 @@ def _base_queryset(user):
             | Q(sender_user=user)
             | Q(recipients__recipient_user=user)
             | Q(routes__to_user=user)
+            | Q(extra_data__allowed_user_ids__contains=[user.id])
+        )
+    else:
+        qs = qs.filter(
+            ~Q(confidentiality="restricted")
+            | Q(created_by=user)
+            | Q(owner=user)
+            | Q(sender_user=user)
+            | Q(recipients__recipient_user=user)
+            | Q(routes__to_user=user)
+            | Q(extra_data__allowed_user_ids__contains=[user.id])
         )
     return qs.distinct()
 
@@ -1582,6 +1593,37 @@ def correspondence_export_pdf(request, pk):
     )
     response["Cache-Control"] = "private, no-store"
     response["X-Temp-Pdf-Path-Cleaned"] = "true"
+    return response
+
+
+@api_view(["GET", "POST"])
+def correspondence_export_docx(request, pk):
+    """Render the official letter as an editable Word (.docx) download."""
+    gate = _gate(request)
+    if gate:
+        return gate
+    letter, error = _letter(request, pk)
+    if error:
+        return error
+
+    from io import BytesIO
+    from .letter_docx import render_letter_docx_bytes
+
+    payload = request.data if request.method == "POST" and isinstance(request.data, dict) else {}
+    try:
+        docx_bytes = render_letter_docx_bytes(letter, overrides=payload)
+    except Exception as exc:  # noqa: BLE001 — report a clean business error
+        return business_rule_error(f"ساخت خروجی Word انجام نشد: {exc}")
+
+    slug = (letter.registration_number or f"draft_{letter.id}").replace("/", "-")
+    response = FileResponse(
+        BytesIO(docx_bytes),
+        as_attachment=True,
+        filename=f"letter_{slug}.docx",
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 

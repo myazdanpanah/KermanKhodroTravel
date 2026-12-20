@@ -363,17 +363,10 @@ def _send_email(user, subject, message):
 
 
 def _send_orbit_message(actor, user, text):
-    """پیام مستقیم در پیام‌رسان داخلی (اوربیت). خطاها نادیده گرفته می‌شوند."""
-    if actor is None or user is None or actor.id == user.id:
-        return
-    try:
-        from apps.messaging.services.conversation_service import get_or_create_direct_conversation
-        from apps.messaging.services.message_service import send_message
+    """پیام مستقیم در پیام‌رسان داخلی (اوربیت) از سرویس مشترک Office."""
+    from .orbit import send_orbit_message
 
-        conversation, _created = get_or_create_direct_conversation(actor.company_id, actor, user)
-        send_message(actor.company_id, actor, conversation.id, text)
-    except Exception:  # noqa: BLE001
-        pass
+    send_orbit_message(actor, user, text)
 
 
 def deliver_card_reminder(card, recipients, title, message):

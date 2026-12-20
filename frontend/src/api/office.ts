@@ -538,6 +538,10 @@ export const officeApi = {
     apiClient.post<Blob>(`/office/correspondence/${id}/pdf/`, payload, {
       responseType: 'blob',
     }),
+  exportDocx: (id: number, payload: Record<string, unknown>) =>
+    apiClient.post<Blob>(`/office/correspondence/${id}/docx/`, payload, {
+      responseType: 'blob',
+    }),
   saveLetterheadDesign: (payload: LetterheadConfig) =>
     apiClient.put<{ data: LetterheadConfig }>('/office/letterhead-design/', payload),
   resetLetterheadDesign: () =>
