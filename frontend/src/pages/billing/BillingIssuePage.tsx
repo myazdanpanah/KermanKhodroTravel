@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import api from '../../api/client'
+import { apiErrorMessage } from '../../lib/apiError'
+import { confirmAction } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
@@ -102,6 +104,7 @@ interface ApprovalFile {
 
 interface Approval {
   id: number
+  requester?: number
   requester_name: string
   requester_username?: string
   payer_code: string
@@ -574,6 +577,20 @@ export default function BillingIssuePage() {
     }
   }
 
+  const removeApproval = async (id: number) => {
+    const ok = await confirmAction({
+      message: 'این درخواست حذف شود؟ شماره نامهٔ آن آزاد می‌شود و در صدور بعدی قابل استفاده است.',
+    })
+    if (!ok) return
+    try {
+      await api.delete(`/billing/approvals/${id}/`)
+      toast('درخواست حذف شد و شماره آزاد شد', 'success')
+      void load()
+    } catch (err: unknown) {
+      toast(apiErrorMessage(err, 'خطا در حذف درخواست'), 'error')
+    }
+  }
+
   const active = blocks[activeService]
   const totals = blockTotals(activeService)
 
@@ -847,6 +864,18 @@ export default function BillingIssuePage() {
                         </Button>
                       </>
                     )}
+                    {approval.status === 'pending' && (canApprove || approval.requester === user?.id) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void removeApproval(approval.id)}
+                        title="حذف درخواست"
+                        aria-label="حذف درخواست"
+                        className="text-nx-danger-600 hover:bg-nx-danger-100 dark:text-nx-danger-300 dark:hover:bg-nx-danger-900/40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -964,30 +993,46 @@ export default function BillingIssuePage() {
             </span>
           }
           footer={
-            previewApproval.status === 'pending' && canApprove ? (
+            previewApproval.status === 'pending' && (canApprove || previewApproval.requester === user?.id) ? (
               <div className="flex items-center justify-end gap-2">
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
                   onClick={() => {
                     const id = previewApproval.id
                     setPreviewApproval(null)
-                    void act(id, 'reject')
+                    void removeApproval(id)
                   }}
-                  className="border-nx-danger-500 text-nx-danger-600 hover:bg-nx-danger-100 dark:border-nx-danger-500/40 dark:text-nx-danger-300 dark:hover:bg-nx-danger-900/40"
+                  className="text-nx-danger-600 dark:text-nx-danger-300"
                 >
-                  <XCircle className="h-4 w-4" /> رد درخواست
+                  <Trash2 className="h-4 w-4" /> حذف درخواست
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const id = previewApproval.id
-                    setPreviewApproval(null)
-                    void act(id, 'approve')
-                  }}
-                >
-                  <CheckCircle2 className="h-4 w-4" /> تأیید و صدور صورت‌حساب
-                </Button>
+                {canApprove && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const id = previewApproval.id
+                        setPreviewApproval(null)
+                        void act(id, 'reject')
+                      }}
+                      className="border-nx-danger-500 text-nx-danger-600 hover:bg-nx-danger-100 dark:border-nx-danger-500/40 dark:text-nx-danger-300 dark:hover:bg-nx-danger-900/40"
+                    >
+                      <XCircle className="h-4 w-4" /> رد درخواست
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        const id = previewApproval.id
+                        setPreviewApproval(null)
+                        void act(id, 'approve')
+                      }}
+                    >
+                      <CheckCircle2 className="h-4 w-4" /> تأیید و صدور صورت‌حساب
+                    </Button>
+                  </>
+                )}
               </div>
             ) : undefined
           }

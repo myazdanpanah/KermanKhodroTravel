@@ -59,6 +59,7 @@ from .models import (
     Credit,
     FinalFile,
     Invoice,
+    InvoiceItem,
     InvoiceTemplate,
     ManualDebt,
     Payer,
@@ -97,6 +98,7 @@ from .services.generation import (
 from .services.normalize import gregorian_to_persian, persian_date_to_gregorian, to_english_digits
 from .services.numbers import (
     full_letter_number,
+    number_from_letter,
     peek_letter,
     release_numbers,
     reserve_numbers,
@@ -387,6 +389,85 @@ def invoice_list(request):
     return response
 
 
+def _release_letter_for_invoice(payer_code: str, letter_number: str) -> None:
+    """Put an invoice's letter number back in the recyclable pool."""
+    parts = (letter_number or "").split("/")
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        release_numbers(payer_code, parts[0][-2:], [int(parts[2])])
+
+
+def _delete_unread_request_notifications(approval_id: int) -> None:
+    """Drop unread bell notifications that point at a request being deleted."""
+    try:
+        from apps.dashboards.models import Notification
+
+        Notification.objects.filter(
+            target_type="billing_request", target_id=str(approval_id), is_read=False
+        ).delete()
+    except Exception:
+        pass
+
+
+def _delete_approval_for_letter(letter_number: str) -> None:
+    """Keep the approval request in sync when one of its invoices is deleted.
+
+    A batch request gives each service its own letter. Removing one invoice
+    drops that letter from the request; when no letter is left, the request
+    row itself goes together with its files and line items.
+    """
+    if not letter_number:
+        return
+    number = number_from_letter(letter_number)
+    candidates = ApprovalRequest.objects.filter(letter_number=letter_number)
+    try:
+        candidates = (
+            candidates | ApprovalRequest.objects.filter(service_letters__icontains=letter_number)
+        ).distinct()
+        approvals = list(candidates)
+    except Exception:
+        approvals = list(ApprovalRequest.objects.filter(letter_number=letter_number))
+    for approval in approvals:
+        service_letters = {
+            key: value
+            for key, value in (approval.service_letters or {}).items()
+            if value != letter_number
+        }
+        reserved = [
+            n for n in (approval.reserved_numbers or [])
+            if number is None or int(n) != int(number)
+        ]
+        remaining_files = (
+            FinalFile.objects.filter(request=approval).exclude(letter_number=letter_number).exists()
+        )
+        if not service_letters and not remaining_files:
+            FinalFile.objects.filter(request=approval).delete()
+            InvoiceItem.objects.filter(approval_request=approval).delete()
+            _delete_unread_request_notifications(approval.pk)
+            approval.delete()
+            continue
+        approval.service_letters = service_letters
+        approval.reserved_numbers = reserved
+        if approval.letter_number == letter_number:
+            approval.letter_number = next(iter(service_letters.values()), "")
+        approval.save(update_fields=["letter_number", "service_letters", "reserved_numbers"])
+
+
+def _delete_invoice_dependents(invoice: Invoice, letter_number: str, reason: str) -> None:
+    """Remove everything that belonged to one invoice so its letter is free."""
+    _release_letter_for_invoice(invoice.payer_code, letter_number)
+    InvoiceItem.objects.filter(Q(invoice=invoice) | Q(letter_number=letter_number)).delete()
+    FinalFile.objects.filter(letter_number=letter_number).delete()
+    try:
+        from apps.office.models import OfficeReminder
+
+        OfficeReminder.objects.filter(
+            linked_entity_type="invoice", linked_entity_id=str(invoice.id)
+        ).delete()
+    except Exception:
+        pass
+    _delete_approval_for_letter(letter_number)
+
+
 @api_view(["GET", "DELETE"])
 @perm_required("can_view")
 def invoice_detail(request, pk: int):
@@ -417,22 +498,7 @@ def invoice_detail(request, pk: int):
         except Exception:
             pass
 
-        # Recycle letter number so it can be reused on next issuance
-        parts = (letter_number or "").split("/")
-        if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
-            from .services.numbers import release_numbers
-
-            release_numbers(payer_code, parts[0][-2:], [int(parts[2])])
-
-        # Remove linked generated files & office reminders
-        FinalFile.objects.filter(letter_number=letter_number).delete()
-        try:
-            from apps.office.models import OfficeReminder
-
-            OfficeReminder.objects.filter(linked_entity_type="invoice", linked_entity_id=str(invoice.id)).delete()
-        except Exception:
-            pass
-
+        _delete_invoice_dependents(invoice, letter_number, reason)
         invoice.delete()
 
     invalidate_billing_caches()
@@ -813,9 +879,33 @@ def approval_detail(request, pk: int):
         return _error("درخواست یافت نشد.", status.HTTP_404_NOT_FOUND)
     if request.method == "GET":
         return Response(ApprovalRequestSerializer(approval).data)
-    if not has_perm(request.user, "can_approve"):
+    can_approve = has_perm(request.user, "can_approve")
+    is_owner = approval.requester_id == request.user.id
+    if approval.status == ApprovalRequest.STATUS_PENDING:
+        if not (is_owner or can_approve):
+            return _error(
+                "فقط درخواست‌دهنده یا مدیر مالی می‌تواند این درخواست را حذف کند.",
+                status.HTTP_403_FORBIDDEN,
+            )
+    elif not can_approve:
         return _error("شما مجوز حذف درخواست را ندارید.", status.HTTP_403_FORBIDDEN)
-    approval.delete()
+
+    with transaction.atomic():
+        numbers = [int(n) for n in (approval.reserved_numbers or []) if str(n).isdigit()]
+        # A pending request never reserved a number, so only an approved one releases.
+        if approval.status == ApprovalRequest.STATUS_APPROVED and numbers:
+            year_two = f"{approval.year % 100:02d}" if approval.year else ""
+            if not year_two:
+                letters = list((approval.service_letters or {}).values()) or [approval.letter_number]
+                parts = (letters[0] or "").split("/")
+                year_two = parts[0][-2:] if len(parts) == 3 and parts[0].isdigit() else ""
+            if year_two:
+                release_numbers(approval.payer_code, year_two, numbers)
+        FinalFile.objects.filter(request=approval).delete()
+        InvoiceItem.objects.filter(approval_request=approval).delete()
+        _delete_unread_request_notifications(approval.pk)
+        approval.delete()
+    invalidate_billing_caches()
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 

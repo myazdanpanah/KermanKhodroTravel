@@ -20,6 +20,7 @@ from apps.billing.models import (
     CompanySettings,
     FinalFile,
     Invoice,
+    InvoiceItem,
     InvoiceTemplate,
     LetterSequence,
     ManualDebt,
@@ -401,6 +402,77 @@ class BillingApiTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/billing/invoices/").data, [])
 
         # The number is released and recycled for next issuance
+        self.assertEqual(reserve_numbers("2001", "04", 1), [reserved[0]])
+
+    def test_pending_request_owner_can_delete_it_and_other_user_cannot(self):
+        owner = User.objects.create_user(
+            username="kkt_owner", password="pass12345", role="finance", can_submit=True
+        )
+        other = User.objects.create_user(
+            username="kkt_other", password="pass12345", role="finance", can_submit=True
+        )
+        approval = ApprovalRequest.objects.create(
+            requester=owner, requester_name="kkt_owner", payer_code="2001", payer_name="شرکت آلفا",
+            service_type="ویزا", letter_number="1404/2001/00001", letter_date="1404/01/15",
+            start_day=1, end_day=31, month="فروردین", year=1404, period_range="",
+            flight_data=[{"بدهکار": 1000}], reserved_numbers=[5],
+        )
+        from apps.dashboards.models import Notification
+
+        unread = Notification.objects.create(
+            recipient=self.admin, notification_type="system", title="درخواست جدید",
+            target_type="billing_request", target_id=str(approval.pk), is_read=False,
+        )
+        read = Notification.objects.create(
+            recipient=self.admin, notification_type="system", title="قدیمی",
+            target_type="billing_request", target_id=str(approval.pk), is_read=True,
+        )
+
+        self.client.force_authenticate(user=other)
+        denied = self.client.delete(f"/api/v1/billing/approvals/{approval.id}/")
+        self.assertEqual(denied.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=owner)
+        deleted = self.client.delete(f"/api/v1/billing/approvals/{approval.id}/")
+        self.assertEqual(deleted.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(ApprovalRequest.objects.filter(pk=approval.id).exists())
+        self.assertFalse(Notification.objects.filter(pk=unread.pk).exists())
+        self.assertTrue(Notification.objects.filter(pk=read.pk).exists())
+        # A pending request never reserved a number, so nothing is released for it.
+        self.assertFalse(AvailableLetterNumber.objects.filter(payer_code="2001", number=5).exists())
+        # And the number is still the next one handed out.
+        self.assertEqual(reserve_numbers("2001", "04", 1), [1])
+
+    def test_invoice_delete_removes_items_files_and_request_and_frees_number(self):
+        reserved = reserve_numbers("2001", "04", 1)
+        letter = full_letter_number("04", reserved[0], "2001")
+        approval = ApprovalRequest.objects.create(
+            requester=self.admin, requester_name="kkt_admin", payer_code="2001", payer_name="شرکت آلفا",
+            service_type="پرواز", letter_number=letter, letter_date="1404/01/15",
+            start_day=1, end_day=31, month="فروردین", year=1404, period_range="",
+            flight_data=[{"بدهکار": 1000}], status=ApprovalRequest.STATUS_APPROVED,
+            reserved_numbers=reserved, service_letters={"flight": letter},
+        )
+        invoice = Invoice.objects.create(
+            letter_number=letter, payer="شرکت آلفا", payer_code="2001", invoice_type="پرواز",
+            amount=1000, issue_date=dt.date(2025, 4, 1),
+        )
+        InvoiceItem.objects.create(
+            invoice=invoice, approval_request=approval, letter_number=letter,
+            payer="شرکت آلفا", payer_code="2001", service_type="پرواز",
+            passenger_name="مسافر تست", debt_amount=1000, amount=1000,
+        )
+        FinalFile.objects.create(
+            request=approval, letter_number=letter, service_type="flight", file_name="flight.docx"
+        )
+
+        response = self.client.delete(
+            f"/api/v1/billing/invoices/{invoice.id}/", {"reason": "تست"}, format="json"
+        )
+        self.assertIn(response.status_code, (status.HTTP_200_OK, status.HTTP_204_NO_CONTENT))
+        self.assertFalse(InvoiceItem.objects.filter(letter_number=letter).exists())
+        self.assertFalse(FinalFile.objects.filter(letter_number=letter).exists())
+        self.assertFalse(ApprovalRequest.objects.filter(pk=approval.pk).exists())
         self.assertEqual(reserve_numbers("2001", "04", 1), [reserved[0]])
 
     def test_invoice_reversal_is_audited_with_the_actor(self):

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../../api/client'
+import { apiErrorMessage } from '../../lib/apiError'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
@@ -163,8 +164,8 @@ export default function BillingInvoicesPage() {
       await api.delete(`/billing/invoices/${invoice.id}/`)
       toast('صورت‌حساب حذف شد', 'success')
       void load()
-    } catch {
-      toast('خطا در حذف صورت‌حساب', 'error')
+    } catch (err: unknown) {
+      toast(apiErrorMessage(err, 'خطا در حذف صورت‌حساب'), 'error')
     }
   })
 
