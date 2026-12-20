@@ -99,6 +99,7 @@ export function ComboBox({
   value,
   onChange,
   onInputChange,
+  allowCustom = false,
   placeholder,
   ariaLabel,
   className,
@@ -110,6 +111,8 @@ export function ComboBox({
   onChange: (value: string) => void
   /** The typed text, for the fields that also accept a name not yet listed. */
   onInputChange?: (text: string) => void
+  /** Keep text that is not in the list as the value, instead of clearing it. */
+  allowCustom?: boolean
   placeholder?: string
   ariaLabel: string
   className?: string
@@ -117,16 +120,28 @@ export function ComboBox({
   /** Its field's height, to match the field it sits beside. */
   size?: 'sm' | 'md' | 'lg'
 }) {
+  // Glisse clears text that matches no item. Adding the typed value as its own
+  // option makes it a real choice, so the field keeps it on blur and on reopen.
+  const custom =
+    allowCustom && value.trim() !== '' && !items.some((item) => item.value === value)
+  const options = custom ? [...items, { value, label: value }] : items
   return (
     <Combobox
       aria-label={ariaLabel}
       size={size}
-      items={items}
+      items={options}
       value={value || null}
       onValueChange={(next) => onChange(next ?? '')}
-      onInputValueChange={onInputChange}
+      onInputValueChange={
+        allowCustom
+          ? (text) => {
+              if (onInputChange) onInputChange(text)
+              else onChange(text)
+            }
+          : onInputChange
+      }
       placeholder={placeholder}
-      empty="موردی یافت نشد"
+      empty={allowCustom ? 'موردی در فهرست نیست؛ همین نام استفاده می‌شود' : 'موردی یافت نشد'}
       className={clsx('w-full', className)}
       disabled={disabled}
     />

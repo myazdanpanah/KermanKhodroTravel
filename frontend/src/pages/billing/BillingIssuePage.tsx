@@ -890,7 +890,7 @@ export default function BillingIssuePage() {
         title={`افزودن دستی خدمت — ${SERVICES.find((s) => s.key === activeService)?.label}`}
         size="lg"
       >
-            <p className="mb-3 text-[11px] text-nx-muted dark:text-nx-mist">ردیف‌ها مثل ردیف‌های اکسل به همان جدول اضافه و با ثبت درخواست در دیتابیس ذخیره می‌شوند.</p>
+            <p className="mb-3 text-[11px] text-nx-muted dark:text-nx-mist">ردیف‌ها مثل ردیف‌های اکسل به همان جدول اضافه و با ثبت درخواست در دیتابیس ذخیره می‌شوند. در فهرست‌های کشویی می‌توانید نام تازه را دستی تایپ کنید و همان نام ذخیره می‌شود.</p>
 
             <div className="overflow-x-auto rounded-xl border border-nx-border dark:border-nx-navy-border">
               <table className="w-full min-w-[720px] text-xs">
@@ -918,6 +918,7 @@ export default function BillingIssuePage() {
                               value={draft[field.key] || ''}
                               onChange={(value) => setDraftCell(index, field.key, value)}
                               onInputChange={(text) => setDraftCell(index, field.key, text)}
+                              allowCustom
                               className="min-w-[120px]"
                               items={(field.type === 'passenger' ? passengers : serviceCatalog).map((name) => ({
                                 value: name,
