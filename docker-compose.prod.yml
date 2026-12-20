@@ -28,7 +28,7 @@ services:
       -c effective_cache_size=10GB
       -c work_mem=32MB
       -c maintenance_work_mem=1GB
-      -c max_connections=200
+      -c max_connections=300
       -c checkpoint_completion_target=0.9
       -c wal_buffers=16MB
       -c default_statistics_target=100
@@ -77,6 +77,8 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DB_HOST=postgres
       - DB_PORT=5432
+      # Reuse each thread's connection instead of opening one per request.
+      - CONN_MAX_AGE=${CONN_MAX_AGE:-60}
       - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
       - SUPERSET_API_URL=http://superset:8088/api/v1
       - SUPERSET_SECRET_KEY=${SUPERSET_SECRET_KEY:-}

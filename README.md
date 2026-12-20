@@ -677,6 +677,12 @@ sudo deploy/install.sh --https-only
   به صورت Multi-Stage بر پایه `python:3.11-slim` ساخته شده است. این تصویر شامل باینری کامل `chromium`، کتابخانه‌های Pango/Harfbuzz و فونت‌های فارسی بوده و برای رندر PDF در لینوکس به هیچ‌گونه سرور X11 یا مرورگر روی هاست احتیاج ندارد.
 - **اجرای Gunicorn و قفل پردازه‌ها:**
   موتور تولید PDF مجهز به مکانیسم همگام‌سازی داخلی پردازه‌ها (`_browser_lock`) است تا در هر ورکر Gunicorn تنها یک مرورگر فعال شود و از اتلاف حافظه RAM جلوگیری به عمل آید.
+- **مقاوم‌سازی و ظرفیت (کامپوز، Dockerfile و nginx):**
+  - **Postgres:** `max_connections=300` در `docker-compose.prod.yml`؛ برای اعمال، کانتینر `postgres` را بازسازی کنید (`up -d postgres`) و با `SHOW max_connections;` بررسی کنید.
+  - **اتصال دیتابیس:** `CONN_MAX_AGE=60` در سرویس `backend` تا هر ترد اتصالش را دوباره استفاده کند.
+  - **گانیکورن:** ۹ ورکر `uvicorn` با `--backlog 4096`، `--timeout 120`، `--graceful-timeout 30` و `--keep-alive 5` در `backend/Dockerfile`.
+  - **nginx میزبان:** `upstream nexivo_app` با `keepalive 64` در `deploy/host-nginx.conf`.
+  - **محدودیت شناخته‌شده:** ویوهای sync در حالت ASGI در هر ورکر یکی‌یکی اجرا می‌شوند؛ برای ۱۵۰۰ کاربر هم‌زمان پایدار باید تعداد ورکرها را روی سرور واقعی با تست بار سنجید یا HTTP را به gthread و WebSocket را جدا کرد. PgBouncer هم گزینهٔ بعدی برای تعداد ورکر بالاتر است.
 - **زمان‌بندی دوره‌ای (Cron):**
   دستور پاک‌سازی اسناد موقت را به صورت کرون‌جاب روزانه تنظیم نمایید:
   ```cron
