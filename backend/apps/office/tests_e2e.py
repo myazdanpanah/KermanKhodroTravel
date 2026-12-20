@@ -105,7 +105,11 @@ class SecretariatJourneyTests(OfficeE2EBase):
             f"/api/v1/office/correspondence/{letter_id}/reply/", {"body": "بررسی شد"}, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         reply_id = response.data["data"]["id"]
-        response = self.as_user(self.ceo).post(
+        # CEO oversees every company letter even when not a recipient.
+        response = self.as_user(self.ceo).get(f"/api/v1/office/correspondence/{letter_id}/")
+        self.assertEqual(response.status_code, 200)
+        # The drafter (creator and attached to the letter) archives it; the number stays.
+        response = self.as_user(self.sales).post(
             f"/api/v1/office/correspondence/{letter_id}/archive/", {}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["data"]["registration_number"], "1404/CEN/O/000001")

@@ -127,18 +127,87 @@ class CorrespondenceTests(OfficeTestBase):
 
     def test_tenant_and_participant_access(self):
         letter = self.draft(user=self.sales)
-        self.assertTrue(can_open(self.ceo, letter))
+        admin = create_test_user(username="office_admin_reader", company=self.company, role="admin")
+        office_manager = create_test_user(
+            username="office_ops_manager", company=self.company, role="sales", is_office_manager=True,
+        )
+        self.assertTrue(can_open(self.ceo, letter))  # CEO oversees all letters
+        self.assertTrue(can_open(office_manager, letter))  # office manager oversees all letters
+        self.assertTrue(can_open(admin, letter))  # system admin reads all
         self.assertTrue(can_open(self.sales, letter))  # sender + owner
+        self.assertFalse(can_open(self.finance, letter))  # not attached
         self.assertFalse(can_open(self.other_user, letter))
         self.assertEqual(visible_correspondence(self.other_user).count(), 0)
+        self.assertEqual(visible_correspondence(self.finance).count(), 0)
+        self.assertEqual(visible_correspondence(self.ceo).count(), 1)
+        self.assertEqual(visible_correspondence(office_manager).count(), 1)
+        self.assertEqual(visible_correspondence(admin).count(), 1)
+
+    def test_office_manager_can_archive_a_letter_they_are_not_recipient_of(self):
+        letter = self.draft(user=self.sales)
+        register_correspondence(letter, self.ceo)
+        manager = create_test_user(
+            username="office_archive_manager", company=self.company, role="sales", is_office_manager=True,
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(manager)
+        response = self.client.post(f"/api/v1/office/correspondence/{letter.id}/archive/", {}, format="json")
+        self.assertEqual(response.status_code, 200)
+        letter.refresh_from_db()
+        self.assertIsNotNone(letter.archived_at)
+
+    def test_staff_flag_alone_does_not_grant_read_access(self):
+        letter = self.draft(user=self.sales)
+        staff_user = create_test_user(
+            username="office_staff_only", company=self.company, role="sales", is_staff=True,
+        )
+        self.assertFalse(can_open(staff_user, letter))
+        self.assertNotIn(letter, visible_correspondence(staff_user))
 
     def test_highly_confidential_hidden_from_non_participants(self):
         letter = self.draft(user=self.sales, confidentiality="highly_confidential")
+        admin = create_test_user(username="office_admin_reader2", company=self.company, role="admin")
         self.assertTrue(can_open(self.sales, letter))  # creator
+        self.assertTrue(can_open(admin, letter))
         outsider = create_test_user(username="office_sales2", company=self.company, role="sales")
         self.assertFalse(can_open(outsider, letter))
+        self.assertFalse(can_open(self.finance, letter))
         self.assertNotIn(letter, visible_correspondence(outsider))
+        self.assertNotIn(letter, visible_correspondence(self.finance))
         self.assertIn(letter, visible_correspondence(self.ceo))
+        self.assertIn(letter, visible_correspondence(admin))
+
+    def test_operational_doc_hidden_without_participation(self):
+        creator = create_test_user(
+            username="office_ops_creator", company=self.company, role="sales",
+            can_manage_operational_docs=True,
+        )
+        letter = self.draft(
+            user=creator, correspondence_type="operational_doc",
+            recipients=[{"recipient_type": "user", "recipient_user_id": self.finance.id}],
+        )
+        viewer = create_test_user(
+            username="office_ops_viewer", company=self.company, role="sales",
+            can_view_operational_docs=True,
+        )
+        self.assertFalse(can_open(viewer, letter))
+        self.assertNotIn(letter, visible_correspondence(viewer))
+        self.assertTrue(can_open(self.finance, letter))
+
+    def test_team_recipient_members_still_see_the_letter(self):
+        from apps.accounts.models import Division, Team
+
+        division = Division.objects.create(company=self.company, name="واحد")
+        team = Team.objects.create(division=division, name="تیم")
+        member = create_test_user(
+            username="office_team_member", company=self.company, role="sales",
+            division=division, team=team,
+        )
+        letter = self.draft(user=self.sales, recipients=[{
+            "recipient_type": "team", "recipient_team_id": team.id,
+        }])
+        self.assertTrue(can_open(member, letter))
+        self.assertIn(letter, visible_correspondence(member))
 
 
 class WorkbenchAPITests(OfficeTestBase):
@@ -401,7 +470,7 @@ class DeleteLetterTests(OfficeTestBase):
         res_reg = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
         self.assertEqual(res_reg.status_code, 403)
 
-        # CEO (non-admin) cannot delete registered letter either
+        # CEO oversees the letter but is not admin or secretariat manager: no delete
         self.client.force_authenticate(self.ceo)
         res_ceo = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
         self.assertEqual(res_ceo.status_code, 403)
@@ -417,7 +486,7 @@ class DeleteLetterTests(OfficeTestBase):
 
 
 class UnitScopedTagsAndCircularsTests(OfficeTestBase):
-    """Tags and circulars are scoped to the creator's unit except for CEO, Finance, and Deputy."""
+    """Tags are unit-scoped except for CEO, Finance and Deputy; circulars follow recipients."""
 
     def setUp(self):
         super().setUp()
@@ -443,6 +512,7 @@ class UnitScopedTagsAndCircularsTests(OfficeTestBase):
         self.circ_a = create_correspondence(
             self.user_a1,
             {"subject": "بخشنامه تیم الف", "correspondence_type": "circular", "secretariat_id": self.secretariat.id},
+            recipients=[{"recipient_type": "team", "recipient_team_id": self.team_a.id}],
         )
         self.circ_a.registration_status = "registered"
         self.circ_a.save(update_fields=["registration_status"])
@@ -450,6 +520,7 @@ class UnitScopedTagsAndCircularsTests(OfficeTestBase):
         self.circ_b = create_correspondence(
             self.user_b1,
             {"subject": "بخشنامه تیم ب", "correspondence_type": "circular", "secretariat_id": self.secretariat.id},
+            recipients=[{"recipient_type": "team", "recipient_team_id": self.team_b.id}],
         )
         self.circ_b.registration_status = "registered"
         self.circ_b.save(update_fields=["registration_status"])
@@ -469,15 +540,23 @@ class UnitScopedTagsAndCircularsTests(OfficeTestBase):
             self.assertIn("برچسب واحد الف", names)
             self.assertIn("برچسب واحد ب", names)
 
-    def test_circulars_are_unit_scoped_for_teammates_and_global_for_ceo_finance_deputy(self):
+    def test_circulars_are_visible_to_recipient_unit_and_admin_only(self):
         self.client.force_authenticate(self.user_a2)
         res_a = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
         subjects_a = [c["subject"] for c in res_a.data["data"]]
         self.assertIn("بخشنامه تیم الف", subjects_a)
         self.assertNotIn("بخشنامه تیم ب", subjects_a)
 
-        for privileged_user in (self.ceo, self.finance_mgr, self.deputy):
-            self.client.force_authenticate(privileged_user)
+        for outsider in (self.finance_mgr, self.deputy):
+            self.client.force_authenticate(outsider)
+            res = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
+            subjects = [c["subject"] for c in res.data["data"]]
+            self.assertNotIn("بخشنامه تیم الف", subjects)
+            self.assertNotIn("بخشنامه تیم ب", subjects)
+
+        admin = create_test_user(username="circular_admin", company=self.company, role="admin")
+        for overseer in (self.ceo, admin):
+            self.client.force_authenticate(overseer)
             res = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
             subjects = [c["subject"] for c in res.data["data"]]
             self.assertIn("بخشنامه تیم الف", subjects)

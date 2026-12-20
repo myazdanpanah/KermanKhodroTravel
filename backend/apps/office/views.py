@@ -48,6 +48,7 @@ from .services import (
     archive_correspondence,
     can_manage_attachments,
     can_open,
+    can_manage_all_correspondence,
     can_view_all_tags_and_circulars,
     create_contract,
     create_correspondence,
@@ -95,12 +96,14 @@ def _letter(request, pk):
 
 def _base_queryset(user):
     qs = visible_correspondence(user).select_related("secretariat", "owner", "sender_user")
-    if not is_privileged(user):
+    if not can_manage_all_correspondence(user):
         qs = qs.filter(
             Q(confidentiality__in=["normal", "confidential"])
             | Q(created_by=user)
             | Q(owner=user)
+            | Q(sender_user=user)
             | Q(recipients__recipient_user=user)
+            | Q(routes__to_user=user)
         )
     return qs.distinct()
 
@@ -351,9 +354,9 @@ def correspondence_archive(request, pk):
     letter, error = _letter(request, pk)
     if error:
         return error
-    if not (is_privileged(request.user) or letter.owner_id == request.user.id
-            or letter.created_by_id == request.user.id):
-        return forbidden_response("بایگانی نامه فقط توسط مسئول یا سازنده آن مجاز است")
+    if not (is_privileged(request.user) or can_manage_all_correspondence(request.user)
+            or letter.owner_id == request.user.id or letter.created_by_id == request.user.id):
+        return forbidden_response("بایگانی نامه فقط توسط مسئول، سازنده یا مدیر مجاز است")
     try:
         archive_correspondence(letter, request.user, request.data.get("note", ""))
     except OfficeError as exc:

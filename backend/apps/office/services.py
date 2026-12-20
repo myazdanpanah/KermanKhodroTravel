@@ -53,8 +53,16 @@ class OfficeError(Exception):
 
 
 def is_privileged(user):
-    """Admins and CEOs see every letter in their company."""
+    """Admins, CEOs and managers may run office actions in their company."""
     return bool(user.is_staff or getattr(user, "is_superuser", False) or getattr(user, "role", None) in PRIVILEGED_ROLES or getattr(user, "can_manage_settings", False))
+
+
+def can_manage_all_correspondence(user):
+    """CEO, office manager (is_office_manager) and system admin oversee all letters."""
+    return bool(
+        getattr(user, "role", "") in ("admin", "ceo")
+        or getattr(user, "is_office_manager", False)
+    )
 
 
 def can_view_all_tags_and_circulars(user):
@@ -311,24 +319,10 @@ def build_hierarchical_office_users(company, viewer):
 
 
 def visible_correspondence(user):
-    """Letters the user may open, scoped to the user's company."""
+    """Letters the user may open: recipients and people attached to the letter only."""
     qs = Correspondence.objects.filter(company=user.company)
-    if is_privileged(user):
+    if can_manage_all_correspondence(user):
         return qs
-
-    can_view_ops = (
-        not is_board_or_shareholder(user)
-        and bool(getattr(user, "can_view_operational_docs", False) or getattr(user, "can_manage_operational_docs", False))
-    )
-    if not can_view_ops:
-        qs = qs.exclude(correspondence_type="operational_doc")
-
-    if is_board_or_shareholder(user):
-        circular_q = Q(pk__in=[])
-    else:
-        circular_q = Q(correspondence_type="circular", registration_status="registered")
-        if not can_view_all_tags_and_circulars(user):
-            circular_q &= same_unit_q(user, prefix="created_by")
 
     participation = (
         Q(created_by=user)
@@ -337,10 +331,7 @@ def visible_correspondence(user):
         | Q(recipients__recipient_user=user)
         | Q(routes__to_user=user)
         | Q(secretariat__members__user=user)
-        | circular_q
     )
-    if can_view_ops:
-        participation |= Q(correspondence_type="operational_doc")
 
     # Only add team/division clauses when the user belongs to one: a NULL
     # team would otherwise match every letter whose recipient has no team.
@@ -364,7 +355,7 @@ def visible_correspondence(user):
 def can_open(user, letter):
     if letter.company_id != getattr(user.company, "id", None):
         return False
-    if is_privileged(user):
+    if can_manage_all_correspondence(user):
         return True
     if letter.confidentiality in ("highly_confidential", "restricted"):
         # Confidential letters are limited to people explicitly attached to them.
