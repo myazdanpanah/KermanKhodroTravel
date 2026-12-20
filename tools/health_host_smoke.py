@@ -14,9 +14,9 @@ from django.conf import settings  # noqa: E402
 from django.test import Client  # noqa: E402
 
 print("ALLOWED_HOSTS:", settings.ALLOWED_HOSTS)
-print("configured domain allowed:", "erp.example.com" in settings.ALLOWED_HOSTS)
+print("configured domain allowed:", "kmctravel.ir" in settings.ALLOWED_HOSTS)
 
-for host in ("127.0.0.1", "localhost", "erp.example.com", "evil.example.com"):
+for host in ("127.0.0.1", "localhost", "kmctravel.ir", "evil.example.com"):
     response = Client().get("/health/", HTTP_HOST=host)
     print(f"GET /health/  Host: {host:20} -> {response.status_code}")
 

@@ -85,7 +85,7 @@ mkdir -p /var/www/certbot
 
 # دامنه را در فایل عوض کنید، بعد نصب کنید
 cp deploy/host-nginx.conf /etc/nginx/sites-available/nexivo
-sed -i 's/erp.example.com/your-domain.com/g' /etc/nginx/sites-available/nexivo
+# If your domain is not kmctravel.ir, replace it in this file first
 ln -sf /etc/nginx/sites-available/nexivo /etc/nginx/sites-enabled/nexivo
 rm -f /etc/nginx/sites-enabled/default
 ```
@@ -95,7 +95,7 @@ rm -f /etc/nginx/sites-enabled/default
 ```bash
 nginx -t && systemctl reload nginx
 certbot certonly --webroot -w /var/www/certbot \
-  -d your-domain.com --email you@example.com --agree-tos --no-eff-email
+  -d kmctravel.ir --email info@kmctravel.ir --agree-tos --no-eff-email
 ```
 
 بعد بلوک ۴۴۳ را از کامنت دربیاورید و:
@@ -107,9 +107,9 @@ nginx -t && systemctl reload nginx
 در آخر در `.env` این‌ها را ست کنید و سرویس را بالا بیاورید:
 
 ```bash
-ALLOWED_HOSTS=your-domain.com
-CORS_ALLOWED_ORIGINS=https://your-domain.com
-CSRF_TRUSTED_ORIGINS=https://your-domain.com
+ALLOWED_HOSTS=kmctravel.ir
+CORS_ALLOWED_ORIGINS=https://kmctravel.ir
+CSRF_TRUSTED_ORIGINS=https://kmctravel.ir
 COOKIE_SECURE=1
 ```
 
@@ -134,7 +134,7 @@ systemctl list-timers | grep certbot
 | متغیر | کار |
 |:---|:---|
 | `ALLOWED_HOSTS` | دامنهٔ واقعی. پیش‌فرض `*` فقط برای راه‌اندازی اول است؛ در پروداکشن پرش کنید. نام‌های `127.0.0.1`، `localhost`، `[::1]` و `backend` همیشه پذیرفته می‌شوند تا healthcheck کانتینر جواب بگیرد. |
-| `CORS_ALLOWED_ORIGINS` | مبدأ مرورگر، مثل `https://erp.example.com`. |
+| `CORS_ALLOWED_ORIGINS` | مبدأ مرورگر، مثل `https://kmctravel.ir`. |
 | `CSRF_TRUSTED_ORIGINS` | همان مبدأ، وقتی پشت پروکسی TLS هستید. |
 | `COOKIE_SECURE` | بعد از فعال شدن HTTPS روی `1` بگذارید. قبل از آن `0` بماند، وگرنه ورود در حلقه می‌افتد. |
 | `TRUST_PROXY` | پیش‌فرض `1`. هدر `X-Forwarded-Proto` را باور می‌کند تا Django بداند درخواست HTTPS است. |

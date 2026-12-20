@@ -47,7 +47,8 @@ require_root() {
 ask_domain() {
   say "۱. دامنه"
   info "دامنه‌ای که به IP این سرور اشاره می‌کند. چند دامنه را با فاصله بنویسید."
-  read -r -p "  دامنه: " DOMAINS
+  read -r -p "  دامنه [kmctravel.ir]: " DOMAINS
+  DOMAINS="${DOMAINS:-kmctravel.ir}"
   DOMAINS="$(echo "$DOMAINS" | xargs)"
   [ -n "$DOMAINS" ] || die "دامنه لازم است."
   # shellcheck disable=SC2206
@@ -244,8 +245,8 @@ create_admin() {
 build_config() {
   # $1 = "http" writes only the port 80 block; "full" writes both blocks.
   local mode="$1"
-  sed -e "s/server_name erp.example.com;/server_name $DOMAINS;/" \
-      -e "s|/etc/letsencrypt/live/erp.example.com/|/etc/letsencrypt/live/$PRIMARY_DOMAIN/|g" \
+  sed -e "s/server_name kmctravel.ir;/server_name $DOMAINS;/" \
+      -e "s|/etc/letsencrypt/live/kmctravel.ir/|/etc/letsencrypt/live/$PRIMARY_DOMAIN/|g" \
       deploy/host-nginx.conf > /tmp/nexivo-nginx.conf
   if [ "$mode" = "http" ]; then
     sed -i '/^# ===== HTTPS server/,$d' /tmp/nexivo-nginx.conf
