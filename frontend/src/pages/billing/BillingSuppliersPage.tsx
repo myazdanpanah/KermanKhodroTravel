@@ -57,6 +57,8 @@ export default function BillingSuppliersPage() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState<Supplier | null>(null)
   const [busyDelete, setBusyDelete] = useState(false)
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -99,9 +101,6 @@ export default function BillingSuppliersPage() {
     })
     setOpen(true)
   }
-
-  const [nameError, setNameError] = useState('')
-  const [attempt, setAttempt] = useState(0)
 
   const submit = async () => {
     if (!form.name.trim()) {

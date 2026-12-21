@@ -28,6 +28,8 @@ export default function SuppliersPage() {
   const [form, setForm] = useState({
     name: '', national_id: '', phone: '', mobile: '', email: '', address: '', service_type: '',
   })
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => { fetchSuppliers() }, [])
 
@@ -41,9 +43,6 @@ export default function SuppliersPage() {
       setLoading(false)
     }
   }
-
-  const [nameError, setNameError] = useState('')
-  const [attempt, setAttempt] = useState(0)
 
   const handleCreate = async () => {
     if (!form.name.trim()) {

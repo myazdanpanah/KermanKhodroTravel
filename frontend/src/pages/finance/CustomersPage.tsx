@@ -31,6 +31,8 @@ export default function CustomersPage() {
   const [form, setForm] = useState({
     name: '', national_id: '', phone: '', mobile: '', email: '', address: '',
   })
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => { fetchCustomers() }, [])
 
@@ -46,9 +48,6 @@ export default function CustomersPage() {
   }
 
   const handleSearch = () => { fetchCustomers() }
-
-  const [nameError, setNameError] = useState('')
-  const [attempt, setAttempt] = useState(0)
 
   const handleCreate = async () => {
     if (!form.name.trim()) {

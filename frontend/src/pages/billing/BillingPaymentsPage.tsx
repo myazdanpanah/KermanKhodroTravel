@@ -47,6 +47,8 @@ export default function BillingPaymentsPage() {
   const [page, setPage] = useState(1)
   // 100 rows a page; the totals cover every row that matches the filters.
   const [totals, setTotals] = useState({ count: 0, amount: 0 })
+  const [errors, setErrors] = useState<{ payer?: string; amount?: string }>({})
+  const [attempt, setAttempt] = useState(0)
 
   // Quick-add from the mobile bar lands here with ?new=1: open the form once.
   useEffect(() => {
@@ -102,9 +104,6 @@ export default function BillingPaymentsPage() {
     setIdempotencyKey(newIdempotencyKey())
     setOpen(true)
   }
-
-  const [errors, setErrors] = useState<{ payer?: string; amount?: string }>({})
-  const [attempt, setAttempt] = useState(0)
 
   const submit = async () => {
     const nextErrors = {

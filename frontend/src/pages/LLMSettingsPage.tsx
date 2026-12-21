@@ -62,6 +62,9 @@ export default function LLMSettingsPage() {
     temperature: 0.7,
     max_tokens: 4096,
   })
+  const [nameError, setNameError] = useState('')
+  const [modelError, setModelError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => { fetchData() }, [])
 
@@ -83,10 +86,6 @@ export default function LLMSettingsPage() {
       api_base_url: info?.defaultUrl || '',
     }))
   }
-
-  const [nameError, setNameError] = useState('')
-  const [modelError, setModelError] = useState('')
-  const [attempt, setAttempt] = useState(0)
 
   const handleCreate = async () => {
     const nextName = form.name.trim() ? '' : 'نام مستعار را وارد کنید.'
