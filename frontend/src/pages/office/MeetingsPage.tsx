@@ -11,6 +11,7 @@ import {
 } from '../../components/ui'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { useToast } from '../../components/Toast'
+import { confirmAction } from '../../components/ConfirmDialog'
 import { apiErrorMessage } from '../../lib/apiError'
 import { formatJalali, todayIso } from '../../lib/jalali'
 import {
@@ -54,6 +55,7 @@ export default function MeetingsPage() {
   const [openEventId, setOpenEventId] = useState<number | null>(null)
   const [minutes, setMinutes] = useState<MeetingMinutesDto | null>(null)
   const [minutesLoading, setMinutesLoading] = useState(false)
+  const [minutesError, setMinutesError] = useState('')
   const [agenda, setAgenda] = useState('')
   const [minutesText, setMinutesText] = useState('')
   const [savingMinutes, setSavingMinutes] = useState(false)
@@ -61,6 +63,10 @@ export default function MeetingsPage() {
   const [savingDecision, setSavingDecision] = useState(false)
   const [busyDecisionId, setBusyDecisionId] = useState<number | null>(null)
   const [boardChoice, setBoardChoice] = useState<Record<number, string>>({})
+  const [decisionError, setDecisionError] = useState('')
+  const [decisionAttempt, setDecisionAttempt] = useState(0)
+  const [boardErrors, setBoardErrors] = useState<Record<number, string>>({})
+  const [boardAttempt, setBoardAttempt] = useState(0)
   const [columnChoice, setColumnChoice] = useState<Record<number, string>>({})
 
   const rangeFrom = useMemo(() => addDaysIso(todayIso(), -120), [])
@@ -90,32 +96,41 @@ export default function MeetingsPage() {
 
   const loadMinutes = useCallback(async (eventId: number) => {
     setMinutesLoading(true)
+    setMinutesError('')
     try {
       const res = await calendarApi.minutes(eventId)
       setMinutes(res.data.data)
       setAgenda(res.data.data.agenda || '')
       setMinutesText(res.data.data.minutes || '')
     } catch (err) {
-      toast(apiErrorMessage(err, 'خطا در دریافت صورت‌جلسه'), 'error')
-      setOpenEventId(null)
+      const message = apiErrorMessage(err, 'خطا در دریافت صورت‌جلسه')
+      setMinutes(null)
+      setMinutesError(message)
+      toast(message, 'error')
     } finally {
       setMinutesLoading(false)
     }
   }, [toast])
+
+  const openMinutesFor = useCallback((eventId: number) => {
+    setOpenEventId(eventId)
+    setMinutes(null)
+    setMinutesError('')
+    void loadMinutes(eventId)
+  }, [loadMinutes])
 
   useEffect(() => {
     const eventParam = searchParams.get('event')
     if (!eventParam) return
     const id = Number(eventParam)
     if (!Number.isFinite(id)) return
-    setOpenEventId(id)
-    setMinutes(null)
-    void loadMinutes(id)
-  }, [loadMinutes, searchParams])
+    openMinutesFor(id)
+  }, [openMinutesFor, searchParams])
 
   const closeMinutes = () => {
     setOpenEventId(null)
     setMinutes(null)
+    setMinutesError('')
     setDecisionForm(emptyDecision())
     if (searchParams.get('event')) {
       const next = new URLSearchParams(searchParams)
@@ -153,9 +168,12 @@ export default function MeetingsPage() {
   const addDecision = async () => {
     if (!openEvent) return
     if (!decisionForm.title.trim()) {
+      setDecisionError('عنوان مصوبه را وارد کنید.')
+      setDecisionAttempt((n) => n + 1)
       toast('عنوان مصوبه الزامی است', 'error')
       return
     }
+    setDecisionError('')
     setSavingDecision(true)
     try {
       await calendarApi.createDecision(openEvent.id, {
@@ -177,7 +195,12 @@ export default function MeetingsPage() {
 
   const removeDecision = async (decision: MeetingDecisionDto) => {
     if (!openEvent) return
-    if (!window.confirm('این مصوبه حذف شود؟')) return
+    const confirmed = await confirmAction({
+      title: 'حذف مصوبه',
+      message: 'این مصوبه حذف شود؟',
+      confirmText: 'حذف مصوبه',
+    })
+    if (!confirmed) return
     setBusyDecisionId(decision.id)
     try {
       await calendarApi.deleteDecision(decision.id)
@@ -194,9 +217,12 @@ export default function MeetingsPage() {
     if (!openEvent) return
     const boardId = Number(boardChoice[decision.id] || '')
     if (!boardId) {
+      setBoardErrors((prev) => ({ ...prev, [decision.id]: 'برد مقصد را انتخاب کنید.' }))
+      setBoardAttempt((n) => n + 1)
       toast('ابتدا برد مقصد را انتخاب کنید', 'error')
       return
     }
+    setBoardErrors((prev) => { const next = { ...prev }; delete next[decision.id]; return next })
     setBusyDecisionId(decision.id)
     try {
       const columnId = Number(columnChoice[decision.id] || '')
@@ -259,7 +285,7 @@ export default function MeetingsPage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">
                   <h3 className="truncate text-sm font-bold text-nx-navy dark:text-white">{event.title}</h3>
-                  <p className="flex flex-wrap items-center gap-2 text-[11px] text-nx-muted dark:text-nx-mist">
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-nx-muted dark:text-nx-mist">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {formatJalali(event.occurrence_date)}
@@ -273,7 +299,7 @@ export default function MeetingsPage() {
                     </span>
                   </p>
                   {event.description && (
-                    <p className="line-clamp-2 text-[11px] leading-5 text-nx-navy dark:text-nx-mist">{event.description}</p>
+                    <p className="line-clamp-2 text-xs leading-5 text-nx-navy dark:text-nx-mist">{event.description}</p>
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -282,7 +308,7 @@ export default function MeetingsPage() {
                     size="sm"
                     variant="secondary"
                     icon={FileText}
-                    onClick={() => { setOpenEventId(event.id); void loadMinutes(event.id) }}
+                    onClick={() => openMinutesFor(event.id)}
                   >
                     صورت‌جلسه و مصوبه‌ها
                   </Button>
@@ -304,12 +330,20 @@ export default function MeetingsPage() {
           </Button>
         ) : null}
       >
-        {minutesLoading || !minutes ? (
+        {minutesLoading ? (
           <ListSkeleton rows={4} />
+        ) : minutesError ? (
+          <ErrorState
+            title="صورت‌جلسه دریافت نشد"
+            description={minutesError}
+            onRetry={() => { if (openEventId !== null) void loadMinutes(openEventId) }}
+          />
+        ) : !minutes ? (
+          <p className="text-xs text-nx-muted dark:text-nx-mist">صورت‌جلسه‌ای برای این جلسه ثبت نشده است.</p>
         ) : (
           <div className="space-y-4 text-xs">
             {openEvent && (
-              <p className="flex flex-wrap items-center gap-2 text-[11px] text-nx-muted dark:text-nx-mist">
+              <p className="flex flex-wrap items-center gap-2 text-xs text-nx-muted dark:text-nx-mist">
                 <span>{formatJalali(openEvent.occurrence_date)}</span>
                 {!openEvent.all_day && <span>{persianDigits(localTime(openEvent.starts_at))} تا {persianDigits(localTime(openEvent.ends_at))}</span>}
                 {openEvent.location && <span>· {openEvent.location}</span>}
@@ -353,7 +387,7 @@ export default function MeetingsPage() {
                 <ClipboardList className="h-3.5 w-3.5 text-nx-blue" /> مصوبه‌ها
               </h4>
               {minutes.decisions.length === 0 ? (
-                <p className="text-[11px] text-nx-muted dark:text-nx-mist">مصوبه‌ای ثبت نشده است.</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">مصوبه‌ای ثبت نشده است.</p>
               ) : (
                 <div className="space-y-2">
                   {minutes.decisions.map((decision) => {
@@ -369,11 +403,11 @@ export default function MeetingsPage() {
                           <div className="min-w-0">
                             <p className="font-semibold text-nx-navy dark:text-white">{decision.title}</p>
                             {decision.description && (
-                              <p className="mt-0.5 whitespace-pre-line text-[11px] leading-5 text-nx-muted dark:text-nx-mist">
+                              <p className="mt-0.5 whitespace-pre-line text-xs leading-5 text-nx-muted dark:text-nx-mist">
                                 {decision.description}
                               </p>
                             )}
-                            <p className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-nx-muted dark:text-nx-mist">
+                            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-nx-muted dark:text-nx-mist">
                               {decision.assignee_name && <span>مسئول: {decision.assignee_name}</span>}
                               {decision.due_date && <span>سررسید: {formatJalali(decision.due_date)}</span>}
                             </p>
@@ -393,25 +427,27 @@ export default function MeetingsPage() {
                         </div>
 
                         {decision.board_card ? (
-                          <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-nx-teal-ink dark:text-nx-teal">
+                          <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-nx-teal-ink dark:text-nx-teal">
                             <CheckSquare2 className="h-3.5 w-3.5" />
                             به کارت برد «{decision.board_card.board_name}» / {decision.board_card.column_name} تبدیل شد
                           </p>
                         ) : minutes.can_edit && (
-                          <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <Select
-                              ariaLabel="برد مقصد"
-                              value={selectedBoardId}
-                              onChange={(e) => setBoardChoice((prev) => ({
-                                ...prev, [decision.id]: e.target.value,
-                              }))}
-                              className="min-w-[150px] flex-1"
-                            >
-                              <option value="">— برد مقصد —</option>
-                              {(meta?.boards || []).map((b) => (
-                                <option key={b.id} value={b.id}>{b.name}</option>
-                              ))}
-                            </Select>
+                          <div className="mt-2 flex flex-wrap items-end gap-2">
+                            <Field label="برد مقصد" error={boardErrors[decision.id]} shakeKey={boardAttempt} className="min-w-[150px] flex-1">
+                              <Select
+                                ariaLabel="برد مقصد"
+                                value={selectedBoardId}
+                                onChange={(e) => {
+                                  setBoardChoice((prev) => ({ ...prev, [decision.id]: e.target.value }))
+                                  setBoardErrors((prev) => { const next = { ...prev }; delete next[decision.id]; return next })
+                                }}
+                              >
+                                <option value="">— برد مقصد —</option>
+                                {(meta?.boards || []).map((b) => (
+                                  <option key={b.id} value={b.id}>{b.name}</option>
+                                ))}
+                              </Select>
+                            </Field>
                             <Select
                               ariaLabel="ستون مقصد"
                               value={selectedColumnId}
@@ -448,11 +484,11 @@ export default function MeetingsPage() {
                     <Plus className="h-3.5 w-3.5 text-nx-blue" /> مصوبهٔ جدید
                   </h5>
                   <div className="space-y-2">
-                    <Field label="عنوان مصوبه" required>
+                    <Field label="عنوان مصوبه" required error={decisionError} shakeKey={decisionAttempt}>
                       <input
                         className={inputClass}
                         value={decisionForm.title}
-                        onChange={(e) => setDecisionForm((prev) => ({ ...prev, title: e.target.value }))}
+                        onChange={(e) => { setDecisionForm((prev) => ({ ...prev, title: e.target.value })); setDecisionError('') }}
                         placeholder="مثلاً تهیه گزارش بودجه"
                       />
                     </Field>
@@ -500,7 +536,7 @@ export default function MeetingsPage() {
             {!minutes.can_edit && (
               <div className="flex items-center gap-2">
                 <StatusPill tone="neutral">فقط خواندن</StatusPill>
-                <span className="text-[11px] text-nx-muted dark:text-nx-mist">
+                <span className="text-xs text-nx-muted dark:text-nx-mist">
                   ویرایش صورت‌جلسه فقط برای دعوت‌کننده یا مدیر است.
                 </span>
               </div>

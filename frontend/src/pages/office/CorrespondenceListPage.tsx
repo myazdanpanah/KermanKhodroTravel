@@ -21,7 +21,7 @@ import HotelReservationForm, {
 } from './HotelReservationForm';
 import CounterpartyOrgInput from './CounterpartyOrgInput';
 import { CHART_SERIES } from '../../lib/chartTokens';
-import { Select, Button, Dialog, EmptyState, ErrorState, FilterBar, FilterTabs, ListSkeleton, SearchInput, ComboBox, TagPicker, inputClass, Spinner } from '../../components/ui'
+import { Select, Button, Dialog, EmptyState, ErrorState, Field, FilterBar, FilterTabs, ListSkeleton, SearchInput, ComboBox, TagPicker, inputClass, Spinner } from '../../components/ui'
 
 const BUCKETS: { key: string; label: string; icon: typeof Inbox }[] = [
   { key: 'inbox', label: 'صندوق ورودی', icon: Inbox },
@@ -87,6 +87,8 @@ export default function CorrespondenceListPage({
   const [selectedOrg, setSelectedOrg] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const [showForm, setShowForm] = useState(params.get('new') === '1');
+  const [subjectError, setSubjectError] = useState('');
+  const [subjectAttempt, setSubjectAttempt] = useState(0);
   const [bodyExpanded, setBodyExpanded] = useState(false);
   const defaultType = mode === 'circular' ? 'circular' : mode === 'operational_doc' ? 'operational_doc' : 'internal';
   const [form, setForm] = useState({ ...emptyForm, correspondence_type: defaultType });
@@ -230,9 +232,12 @@ export default function CorrespondenceListPage({
 
   const submit = async () => {
     if (!form.subject.trim()) {
+      setSubjectError('موضوع نامه را وارد کنید.');
+      setSubjectAttempt((n) => n + 1);
       toast('موضوع نامه را وارد کنید', 'error');
       return;
     }
+    setSubjectError('');
     setSaving(true);
     try {
       const payload: Record<string, unknown> = {
@@ -534,11 +539,12 @@ export default function CorrespondenceListPage({
         }
       >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="sm:col-span-2 text-xs text-nx-muted dark:text-nx-mist">
-                موضوع *
-                <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  className={`mt-1 ${inputClass}`} />
-              </label>
+              <div className="sm:col-span-2">
+                <Field label="موضوع نامه" required error={subjectError} shakeKey={subjectAttempt}>
+                  <input value={form.subject} onChange={(e) => { setForm({ ...form, subject: e.target.value }); setSubjectError(''); }}
+                    className={inputClass} />
+                </Field>
+              </div>
               <label className="text-xs text-nx-muted dark:text-nx-mist">
                 نوع نامه
                 <Select value={form.correspondence_type} onChange={(e) => setForm({ ...form, correspondence_type: e.target.value })}

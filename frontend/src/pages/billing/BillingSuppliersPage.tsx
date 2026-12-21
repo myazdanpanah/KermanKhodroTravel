@@ -5,7 +5,7 @@ import api from '../../api/client'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { Button, PageHeader, SearchInput, StatusPill, Surface, TableLoading } from '../../components/ui'
+import { Button, Field, PageHeader, SearchInput, StatusPill, Surface, TableLoading } from '../../components/ui'
 import { INPUT, TD, TH, THEAD, TR, rial } from './shared'
 import { Pencil, Plus, Power, Trash2, Truck } from 'lucide-react'
 
@@ -78,10 +78,12 @@ export default function BillingSuppliersPage() {
   const startCreate = () => {
     setEditing(null)
     setForm(empty)
+    setNameError('')
     setOpen(true)
   }
 
   const startEdit = (supplier: Supplier) => {
+    setNameError('')
     setEditing(supplier.id)
     setForm({
       name: supplier.name || '',
@@ -98,11 +100,17 @@ export default function BillingSuppliersPage() {
     setOpen(true)
   }
 
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
   const submit = async () => {
     if (!form.name.trim()) {
+      setNameError('نام تأمین‌کننده را وارد کنید.')
+      setAttempt((n) => n + 1)
       toast('نام تأمین‌کننده الزامی است', 'error')
       return
     }
+    setNameError('')
     setSaving(true)
     try {
       if (editing) {
@@ -201,8 +209,9 @@ export default function BillingSuppliersPage() {
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">نام</label>
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} />
+              <Field label="نام" required error={nameError} shakeKey={attempt}>
+                <input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); setNameError('') }} className={INPUT} />
+              </Field>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">نام لاتین</label>

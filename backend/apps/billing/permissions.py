@@ -25,6 +25,11 @@ PERMISSION_FLAGS = [
     "can_view_operational_docs",
     "can_manage_operational_docs",
     "is_office_manager",
+    "can_crm_view",
+    "can_crm_edit",
+    "can_crm_delete",
+    "can_crm_close",
+    "can_crm_convert",
 ]
 
 
@@ -82,4 +87,9 @@ def permissions_payload(user) -> dict:
         "manage_circulars": has_perm(user, "can_manage_circulars"),
         "view_operational_docs": has_perm(user, "can_view_operational_docs"),
         "manage_operational_docs": has_perm(user, "can_manage_operational_docs"),
+        "crm_view": has_perm(user, "can_crm_view"),
+        "crm_edit": has_perm(user, "can_crm_edit"),
+        "crm_delete": has_perm(user, "can_crm_delete"),
+        "crm_close": has_perm(user, "can_crm_close"),
+        "crm_convert": has_perm(user, "can_crm_convert"),
     }

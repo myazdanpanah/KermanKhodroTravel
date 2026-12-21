@@ -414,6 +414,120 @@ class OpportunityRecordActivityTests(CRMTestBase):
         self.assertIsNone(response.json()["data"]["opportunity"])
 
 
+class CRMPermissionTests(CRMTestBase):
+    """CRM writes need explicit flags; viewing stays available with the module."""
+
+    def setUp(self):
+        super().setUp()
+        from rest_framework.test import APIClient
+        self.sales = create_test_user(username="crm_sales", company=self.company, role="sales")
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.sales)
+
+    def test_sales_without_flags_can_view_but_not_write(self):
+        opp = OpportunityService.create_opportunity(company=self.company, name="Guarded")
+        lead = LeadService.create_lead(company=self.company, name="Lead Guard")
+
+        self.assertEqual(self.client.get("/api/v1/crm/leads/").status_code, 200)
+        self.assertEqual(
+            self.client.post("/api/v1/crm/leads/", {"name": "Blocked"}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.put(f"/api/v1/crm/opportunities/{opp.id}/", {"name": "Nope"}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(self.client.delete(f"/api/v1/crm/leads/{lead.id}/").status_code, 403)
+        self.assertEqual(self.client.post(f"/api/v1/crm/leads/{lead.id}/convert/").status_code, 403)
+        self.assertEqual(self.client.post(f"/api/v1/crm/opportunities/{opp.id}/close-won/").status_code, 403)
+
+    def test_granted_flags_allow_write_close_and_convert(self):
+        self.sales.can_crm_edit = True
+        self.sales.can_crm_delete = True
+        self.sales.can_crm_close = True
+        self.sales.can_crm_convert = True
+        self.sales.save(update_fields=["can_crm_edit", "can_crm_delete", "can_crm_close", "can_crm_convert"])
+
+        created = self.client.post("/api/v1/crm/leads/", {"name": "Allowed"}, format="json")
+        self.assertEqual(created.status_code, 201, created.content)
+        lead_id = created.json()["data"]["id"]
+        converted = self.client.post(f"/api/v1/crm/leads/{lead_id}/convert/")
+        self.assertEqual(converted.status_code, 200, converted.content)
+        opp_id = converted.json()["data"]["opportunity_id"]
+        won = self.client.post(f"/api/v1/crm/opportunities/{opp_id}/close-won/")
+        self.assertEqual(won.status_code, 200, won.content)
+
+    def test_assignee_must_be_an_active_user_of_same_company(self):
+        self.sales.can_crm_edit = True
+        self.sales.save(update_fields=["can_crm_edit"])
+        other_company = create_test_company(name="Other Co")
+        other_company.enable_module("crm")
+        outsider = create_test_user(username="outsider", company=other_company, role="sales")
+
+        lead = self.client.post(
+            "/api/v1/crm/leads/", {"name": "Bad Owner", "assigned_to_id": outsider.id}, format="json",
+        )
+        opp = self.client.post(
+            "/api/v1/crm/opportunities/", {"name": "Bad Owner Opp", "assigned_to_id": outsider.id}, format="json",
+        )
+
+        self.assertEqual(lead.status_code, 400)
+        self.assertEqual(opp.status_code, 400)
+        self.assertFalse(Lead.objects.filter(name="Bad Owner").exists())
+        self.assertFalse(Opportunity.objects.filter(name="Bad Owner Opp").exists())
+
+
+class CRMAttentionTests(CRMTestBase):
+    """The attention queue flags overdue deals and clears after a follow-up."""
+
+    def test_overdue_deal_without_next_step_is_flagged_until_activity(self):
+        from rest_framework.test import APIClient
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        opp = OpportunityService.create_opportunity(
+            company=self.company, name="Overdue Deal",
+            expected_close_date=timezone.localdate() - datetime.timedelta(days=3),
+        )
+
+        response = client.get("/api/v1/crm/attention/")
+        self.assertEqual(response.status_code, 200)
+        rows = response.json()["data"]
+        flagged = next((row for row in rows if row["id"] == opp.id), None)
+        self.assertIsNotNone(flagged)
+        self.assertIn("overdue_close", flagged["reasons"])
+
+        ActivityService.create_activity(
+            company=self.company, activity_type="call", subject="Follow up",
+            opportunity_id=opp.id, status="planned",
+        )
+        response = client.get("/api/v1/crm/attention/")
+        ids = [row["id"] for row in response.json()["data"]]
+        self.assertNotIn(opp.id, ids)
+
+
+class CRMAuditTrailTests(CRMTestBase):
+    """Opportunity changes leave an audit entry queryable by object id."""
+
+    def test_opportunity_update_is_audited_and_filterable(self):
+        from rest_framework.test import APIClient
+        from apps.audit_log.models import AuditLog
+        from django.contrib.contenttypes.models import ContentType
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        opp = OpportunityService.create_opportunity(company=self.company, name="Audited Deal")
+        response = client.put(f"/api/v1/crm/opportunities/{opp.id}/", {"name": "Audited Deal 2"}, format="json")
+        self.assertEqual(response.status_code, 200, response.content)
+        ct = ContentType.objects.get_for_model(Opportunity)
+        self.assertTrue(
+            AuditLog.objects.filter(content_type=ct, object_id=str(opp.id), action="update").exists()
+        )
+        history = client.get(
+            f"/api/v1/audit/entries/?content_type=crm.opportunity&object_id={opp.id}"
+        )
+        self.assertEqual(history.status_code, 200)
+        self.assertGreaterEqual(len(history.json()["results"]) if isinstance(history.json(), dict) else len(history.json()), 1)
+
+
 # ─── SMS Routes ───────────────────────────────────────────────
 
 from unittest.mock import patch  # noqa: E402

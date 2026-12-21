@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
-import { Spinner, Button, Dialog } from '../components/ui'
+import { Spinner, Button, Dialog, Field } from '../components/ui'
 
 interface LLMProvider {
   id: number
@@ -84,11 +84,22 @@ export default function LLMSettingsPage() {
     }))
   }
 
+  const [nameError, setNameError] = useState('')
+  const [modelError, setModelError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
   const handleCreate = async () => {
-    if (!form.name || !form.model_name) {
+    const nextName = form.name.trim() ? '' : 'نام مستعار را وارد کنید.'
+    const nextModel = form.model_name.trim() ? '' : 'نام مدل را وارد کنید.'
+    if (nextName || nextModel) {
+      setNameError(nextName)
+      setModelError(nextModel)
+      setAttempt((n) => n + 1)
       toast('نام و مدل الزامی هستند', 'error')
       return
     }
+    setNameError('')
+    setModelError('')
     try {
       await createLLMProvider(form)
       toast('ارائه‌دهنده LLM ایجاد شد', 'success')
@@ -288,17 +299,15 @@ export default function LLMSettingsPage() {
                   ))}
                 </div>
               </div>
-              <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نام مستعار *</label>
-                <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+              <Field label="نام مستعار" required error={nameError} shakeKey={attempt}>
+                <input type="text" value={form.name} onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setNameError('') }}
                   placeholder="مثلاً Gemma 4 Local"
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-blue" />
-              </div>
-              <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نام مدل *</label>
-                <input type="text" value={form.model_name} onChange={e => setForm(f => ({ ...f, model_name: e.target.value }))}
+              </Field>
+              <Field label="نام مدل" required error={modelError} shakeKey={attempt}>
+                <input type="text" value={form.model_name} onChange={e => { setForm(f => ({ ...f, model_name: e.target.value })); setModelError('') }}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-blue" />
-              </div>
+              </Field>
               {form.provider_type !== 'ollama' && (
                 <div>
                   <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">API Key *</label>

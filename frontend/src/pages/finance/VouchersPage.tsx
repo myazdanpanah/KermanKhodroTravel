@@ -4,7 +4,7 @@ import { useToast } from '../../components/Toast'
 import { Plus, Calculator, Check, Trash2, ChevronDown, ChevronRight } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select, Spinner, Button, Dialog } from '../../components/ui'
+import { Select, Spinner, Button, Dialog, Field } from '../../components/ui'
 
 interface JournalEntry {
   id: number
@@ -127,6 +127,9 @@ export default function VouchersPage() {
     }
   })
 
+  const [voucherError, setVoucherError] = useState('')
+  const [voucherAttempt, setVoucherAttempt] = useState(0)
+
   const handleCreate = async () => {
     const today = new Date().toISOString().split('T')[0]
     const todayJalali = new Date().toLocaleDateString('fa-IR')
@@ -134,9 +137,12 @@ export default function VouchersPage() {
     const totalCredit = form.entries.reduce((s, e) => s + (Number(e.credit) || 0), 0)
 
     if (totalDebit !== totalCredit || totalDebit === 0) {
+      setVoucherError('جمع بدهکار و بستانکار باید برابر و غیرصفر باشد.')
+      setVoucherAttempt((n) => n + 1)
       toast('جمع بدهکار و بستانکار باید برابر و غیرصفر باشد', 'error')
       return
     }
+    setVoucherError('')
 
     try {
       await createVoucher({
@@ -323,7 +329,7 @@ export default function VouchersPage() {
 
               {/* Entry Lines */}
               <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-2">سطرهای سند</label>
+                <Field label="سطرهای سند" error={voucherError} shakeKey={voucherAttempt}><span /></Field>
                 {form.entries.map((entry, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 mb-2">
                     <Select value={entry.kol} onChange={e => {

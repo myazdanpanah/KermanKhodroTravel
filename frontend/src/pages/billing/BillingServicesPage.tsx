@@ -3,7 +3,7 @@ import api from '../../api/client'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import { INPUT, TH, TD, THEAD, TR } from './shared'
-import { Button, ComboBox, PageHeader, StatusPill, Surface, TableLoading } from '../../components/ui'
+import { Button, ComboBox, Field, PageHeader, StatusPill, Surface, TableLoading } from '../../components/ui'
 import { Briefcase, Plus, Save, Trash2, X } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
@@ -33,6 +33,8 @@ export default function BillingServicesPage() {
   const [parentId, setParentId] = useState('')
   const [editing, setEditing] = useState<ServiceCategory | null>(null)
   const [busy, setBusy] = useState(false)
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -55,14 +57,18 @@ export default function BillingServicesPage() {
     setName('')
     setCode('')
     setParentId('')
+    setNameError('')
     setEditing(null)
   }
 
   const save = async () => {
     if (!name.trim()) {
+      setNameError('نام خدمت را وارد کنید.')
+      setAttempt((n) => n + 1)
       toast('نام خدمت را وارد کنید', 'error')
       return
     }
+    setNameError('')
     setBusy(true)
     const payload = {
       name: name.trim(),
@@ -129,10 +135,9 @@ export default function BillingServicesPage() {
 
       <Surface>
         <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">نام خدمت *</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} className={INPUT} placeholder="مثلاً ویزا" />
-          </div>
+          <Field label="نام خدمت" required error={nameError} shakeKey={attempt}>
+            <input value={name} onChange={(e) => { setName(e.target.value); setNameError('') }} className={INPUT} placeholder="مثلاً ویزا" />
+          </Field>
           <div>
             <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">کد (اختیاری)</label>
             <input value={code} onChange={(e) => setCode(e.target.value)} className={INPUT} placeholder="VISA" dir="ltr" />

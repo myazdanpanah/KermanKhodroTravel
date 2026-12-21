@@ -104,6 +104,8 @@ export default function StaffRequestsPage({ type }: Props) {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [rejectTarget, setRejectTarget] = useState<OfficeStaffRequest | null>(null);
   const [rejectNote, setRejectNote] = useState('');
+  const [rejectError, setRejectError] = useState('');
+  const [rejectAttempt, setRejectAttempt] = useState(0);
   // One message per field that failed the last submit; the field turns red and shakes.
   const [errors, setErrors] = useState<{
     start_date?: string;
@@ -246,9 +248,12 @@ export default function StaffRequestsPage({ type }: Props) {
   const reject = async () => {
     if (!rejectTarget) return;
     if (!rejectNote.trim()) {
+      setRejectError('دلیل رد را وارد کنید.');
+      setRejectAttempt((n) => n + 1);
       toast('ثبت دلیل رد الزامی است', 'error');
       return;
     }
+    setRejectError('');
     try {
       await officeApi.rejectStaffRequest(rejectTarget.id, rejectNote.trim());
       toast('درخواست رد شد', 'success');
@@ -402,6 +407,7 @@ export default function StaffRequestsPage({ type }: Props) {
                             icon={XCircle}
                             className="text-nx-danger-600 dark:text-nx-danger-300"
                             onClick={() => {
+                              setRejectError('');
                               setRejectTarget(row);
                               setRejectNote('');
                             }}
@@ -604,14 +610,16 @@ export default function StaffRequestsPage({ type }: Props) {
           </>
         }
       >
-            <p className="text-xs text-nx-muted dark:text-nx-mist">دلیل رد برای درخواست‌کننده ثبت می‌شود.</p>
-            <textarea
-              rows={3}
-              value={rejectNote}
-              onChange={(e) => setRejectNote(e.target.value)}
-              className={`mt-3 ${inputClass}`}
-              placeholder="دلیل رد…"
-            />
+            <p className="mb-3 text-xs text-nx-muted dark:text-nx-mist">دلیل رد برای درخواست‌کننده ثبت می‌شود.</p>
+            <Field label="دلیل رد" required error={rejectError} shakeKey={rejectAttempt}>
+              <textarea
+                rows={3}
+                value={rejectNote}
+                onChange={(e) => { setRejectNote(e.target.value); setRejectError(''); }}
+                className={inputClass}
+                placeholder="دلیل رد…"
+              />
+            </Field>
       </Dialog>
     </div>
   );

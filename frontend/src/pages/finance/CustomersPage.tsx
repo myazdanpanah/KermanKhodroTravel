@@ -4,7 +4,7 @@ import { useToast } from '../../components/Toast'
 import { Plus, Users, Trash2 } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Spinner, Button, Dialog, SearchInput } from '../../components/ui'
+import { Spinner, Button, Dialog, Field, SearchInput } from '../../components/ui'
 
 interface CustomerItem {
   id: number
@@ -47,8 +47,17 @@ export default function CustomersPage() {
 
   const handleSearch = () => { fetchCustomers() }
 
+  const [nameError, setNameError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
   const handleCreate = async () => {
-    if (!form.name) { toast('نام مشتری الزامی است', 'error'); return }
+    if (!form.name.trim()) {
+      setNameError('نام مشتری را وارد کنید.')
+      setAttempt((n) => n + 1)
+      toast('نام مشتری الزامی است', 'error')
+      return
+    }
+    setNameError('')
     try {
       await createCustomer(form)
       toast('مشتری ایجاد شد', 'success')
@@ -167,11 +176,10 @@ export default function CustomersPage() {
         }
       >
         <div className="space-y-4">
-              <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">نام *</label>
-                <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+              <Field label="نام" required error={nameError} shakeKey={attempt}>
+                <input type="text" value={form.name} onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setNameError('') }}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-              </div>
+              </Field>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">کد ملی</label>

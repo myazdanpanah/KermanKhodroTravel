@@ -4,7 +4,7 @@ import { useToast } from '../../components/Toast'
 import { Plus, Landmark, Trash2, Check } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select, Spinner, Button, Dialog, FilterTabs } from '../../components/ui'
+import { Select, Spinner, Button, Dialog, Field, FilterTabs } from '../../components/ui'
 
 interface ChequeItem {
   id: number
@@ -42,6 +42,8 @@ export default function ChequesPage() {
   const [loading, setLoading] = useState(true)
   const [typeFilter, setTypeFilter] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({})
+  const [attempt, setAttempt] = useState(0)
   const [form, setForm] = useState({
     cheque_type: 'received',
     number: '',
@@ -69,10 +71,20 @@ export default function ChequesPage() {
   }
 
   const handleCreate = async () => {
-    if (!form.number || !form.bank_name || !form.amount || !form.issue_date_jalali || !form.due_date_jalali) {
+    const nextErrors = {
+      number: form.number.trim() ? undefined : 'شماره چک را وارد کنید.',
+      bank_name: form.bank_name.trim() ? undefined : 'نام بانک را وارد کنید.',
+      amount: form.amount ? undefined : 'مبلغ چک را وارد کنید.',
+      issue_date_jalali: form.issue_date_jalali.trim() ? undefined : 'تاریخ صدور را وارد کنید.',
+      due_date_jalali: form.due_date_jalali.trim() ? undefined : 'تاریخ سررسید را وارد کنید.',
+    }
+    if (Object.values(nextErrors).some(Boolean)) {
+      setErrors(nextErrors)
+      setAttempt((n) => n + 1)
       toast('لطفاً فیلدهای ضروری را پر کنید', 'error')
       return
     }
+    setErrors({})
     try {
       await createCheque({
         ...form,
@@ -219,40 +231,35 @@ export default function ChequesPage() {
                     {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </Select>
                 </div>
-                <div>
-                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">شماره چک</label>
-                  <input type="text" value={form.number} onChange={e => setForm(f => ({ ...f, number: e.target.value }))}
+                <Field label="شماره چک" required error={errors.number} shakeKey={attempt}>
+                  <input type="text" value={form.number} onChange={e => { setForm(f => ({ ...f, number: e.target.value })); setErrors(prev => ({ ...prev, number: undefined })) }}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-                </div>
+                </Field>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">بانک</label>
-                  <input type="text" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))}
+                <Field label="بانک" required error={errors.bank_name} shakeKey={attempt}>
+                  <input type="text" value={form.bank_name} onChange={e => { setForm(f => ({ ...f, bank_name: e.target.value })); setErrors(prev => ({ ...prev, bank_name: undefined })) }}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-                </div>
+                </Field>
                 <div>
                   <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">شعبه</label>
                   <input type="text" value={form.branch_name} onChange={e => setForm(f => ({ ...f, branch_name: e.target.value }))}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
               </div>
-              <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">مبلغ (ریال)</label>
-                <input type="number" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+              <Field label="مبلغ (ریال)" required error={errors.amount} shakeKey={attempt}>
+                <input type="number" value={form.amount} onChange={e => { setForm(f => ({ ...f, amount: e.target.value })); setErrors(prev => ({ ...prev, amount: undefined })) }}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-              </div>
+              </Field>
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تاریخ صدور</label>
-                  <input type="text" value={form.issue_date_jalali} onChange={e => setForm(f => ({ ...f, issue_date_jalali: e.target.value }))} placeholder="۱۴۰۴/۰۴/۲۵"
+                <Field label="تاریخ صدور" required error={errors.issue_date_jalali} shakeKey={attempt}>
+                  <input type="text" value={form.issue_date_jalali} onChange={e => { setForm(f => ({ ...f, issue_date_jalali: e.target.value })); setErrors(prev => ({ ...prev, issue_date_jalali: undefined })) }} placeholder="۱۴۰۴/۰۴/۲۵"
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-                </div>
-                <div>
-                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تاریخ سررسید</label>
-                  <input type="text" value={form.due_date_jalali} onChange={e => setForm(f => ({ ...f, due_date_jalali: e.target.value }))} placeholder="۱۴۰۴/۰۷/۲۵"
+                </Field>
+                <Field label="تاریخ سررسید" required error={errors.due_date_jalali} shakeKey={attempt}>
+                  <input type="text" value={form.due_date_jalali} onChange={e => { setForm(f => ({ ...f, due_date_jalali: e.target.value })); setErrors(prev => ({ ...prev, due_date_jalali: undefined })) }} placeholder="۱۴۰۴/۰۷/۲۵"
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-                </div>
+                </Field>
               </div>
               <div>
                 <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">توضیحات</label>

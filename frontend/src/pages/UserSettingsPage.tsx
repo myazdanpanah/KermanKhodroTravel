@@ -30,6 +30,8 @@ export default function UserSettingsPage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
+  const [passwordAttempt, setPasswordAttempt] = useState(0);
   const [savingPassword, setSavingPassword] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -79,14 +81,17 @@ export default function UserSettingsPage() {
   };
 
   const savePassword = async () => {
-    if (newPassword.length < 8) {
-      toast('رمز جدید باید حداقل ۸ کاراکتر باشد', 'error');
-      return;
+    const nextErrors = {
+      newPassword: newPassword.length < 8 ? 'رمز جدید باید حداقل ۸ کاراکتر باشد.' : undefined,
+      confirmPassword: newPassword === confirmPassword ? undefined : 'تکرار رمز جدید مطابقت ندارد.',
     }
-    if (newPassword !== confirmPassword) {
-      toast('تکرار رمز جدید مطابقت ندارد', 'error');
-      return;
+    if (nextErrors.newPassword || nextErrors.confirmPassword) {
+      setPasswordErrors(nextErrors)
+      setPasswordAttempt((n) => n + 1)
+      toast(nextErrors.newPassword || nextErrors.confirmPassword || '', 'error')
+      return
     }
+    setPasswordErrors({})
     setSavingPassword(true);
     try {
       await api.put('/auth/profile/update/', { current_password: currentPassword, password: newPassword });
@@ -205,13 +210,13 @@ export default function UserSettingsPage() {
             <input type="password" value={currentPassword} autoComplete="current-password"
               onChange={(event) => setCurrentPassword(event.target.value)} className={inputClass} />
           </Field>
-          <Field label="رمز جدید">
+          <Field label="رمز جدید" required error={passwordErrors.newPassword} shakeKey={passwordAttempt}>
             <input type="password" value={newPassword} autoComplete="new-password"
-              onChange={(event) => setNewPassword(event.target.value)} className={inputClass} />
+              onChange={(event) => { setNewPassword(event.target.value); setPasswordErrors((prev) => ({ ...prev, newPassword: undefined })) }} className={inputClass} />
           </Field>
-          <Field label="تکرار رمز جدید">
+          <Field label="تکرار رمز جدید" required error={passwordErrors.confirmPassword} shakeKey={passwordAttempt}>
             <input type="password" value={confirmPassword} autoComplete="new-password"
-              onChange={(event) => setConfirmPassword(event.target.value)} className={inputClass} />
+              onChange={(event) => { setConfirmPassword(event.target.value); setPasswordErrors((prev) => ({ ...prev, confirmPassword: undefined })) }} className={inputClass} />
           </Field>
         </div>
         <div className="flex justify-end">

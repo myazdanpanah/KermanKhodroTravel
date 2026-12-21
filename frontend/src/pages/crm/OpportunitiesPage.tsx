@@ -10,8 +10,11 @@ import { useToast } from '../../components/Toast';
 import { useAuthStore } from '../../store/authStore';
 import { confirmWithNote } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
+import { apiErrorMessage } from '../../lib/apiError';
+import { formatJalali } from '../../lib/jalali';
+import JalaliDateInput from '../../components/JalaliDateInput';
 import {
-  Button, EmptyState, Field, FilterBar, FilterTabs, PageHeader, SearchInput, Spinner, StatusPill, Surface, inputClass,
+  Button, EmptyState, ErrorState, Field, FilterBar, FilterTabs, ListSkeleton, PageHeader, SearchInput, StatusPill, Surface, inputClass,
 } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' }> = {
@@ -36,7 +39,7 @@ const STAGE_LABELS: Record<string, string> = {
   verbal_agreement: 'توافق شفاهی', contract_sent: 'قرارداد ارسال شده', closed: 'بسته شده',
 };
 
-const TH = 'px-4 py-2.5 text-right text-[11px] font-semibold text-nx-muted dark:text-nx-mist'
+const TH = 'px-4 py-2.5 text-right text-xs font-semibold text-nx-muted dark:text-nx-mist'
 const TD = 'px-4 py-3 text-[13px] text-nx-navy dark:text-white'
 
 export default function OpportunitiesPage() {
@@ -46,17 +49,31 @@ export default function OpportunitiesPage() {
   const [search, setSearch] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
   const userId = useAuthStore(state => state.user?.id);
+  const permissions = useAuthStore(state => state.user?.permissions);
+  const canEdit = Boolean(permissions?.crm_edit);
+  const canClose = Boolean(permissions?.crm_close);
+  const [loadError, setLoadError] = useState('');
+  const [formError, setFormError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: '', estimated_value: 0, probability: 0, description: '' });
+  const [form, setForm] = useState({ name: '', estimated_value: 0, probability: 0, description: '', expected_close_date: '' });
   const [view, setView] = useState<'board' | 'list'>('board');
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const draggedRef = useRef(false);
 
+  const loadOpportunities = () => {
+    setLoading(true);
+    setLoadError('');
+    crmApi.getOpportunities()
+      .then(r => setOpps(r.data.data))
+      .catch(err => setLoadError(apiErrorMessage(err, 'خطا در دریافت فرصت‌ها')))
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
-    crmApi.getOpportunities().then(r => setOpps(r.data.data)).catch(() => toast('خطا در دریافت فرصت‌ها', 'error')).finally(() => setLoading(false));
+    loadOpportunities();
   }, []);
 
   const filtered = opps.filter(o =>
@@ -64,18 +81,29 @@ export default function OpportunitiesPage() {
   );
 
   const handleCreate = async () => {
-    if (!form.name || saving) return;
+    if (saving) return;
+    if (!form.name.trim()) {
+      setFormError('نام فرصت را وارد کنید.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     try {
-      const res = await crmApi.createOpportunity(form);
+      const res = await crmApi.createOpportunity({
+        ...form,
+        expected_close_date: form.expected_close_date || null,
+      });
       setOpps(prev => [res.data.data, ...prev]);
       setShowForm(false);
-      setForm({ name: '', estimated_value: 0, probability: 0, description: '' });
+      setForm({ name: '', estimated_value: 0, probability: 0, description: '', expected_close_date: '' });
       toast('فرصت ایجاد شد', 'success');
-    } catch { toast('خطا در ایجاد فرصت', 'error'); } finally { setSaving(false); }
+    } catch (err) {
+      toast(apiErrorMessage(err, 'خطا در ایجاد فرصت'), 'error');
+    } finally { setSaving(false); }
   };
 
   const moveCard = async (opp: Opportunity, status: string) => {
+    if (!canEdit) return;
     if (opp.status === status || opp.status.startsWith('closed_')) return;
     const previous = opp.status;
     setOpps(prev => prev.map(o => (o.id === opp.id ? { ...o, status } : o)));
@@ -135,7 +163,7 @@ export default function OpportunitiesPage() {
                 { value: 'list', label: <><List className="h-3.5 w-3.5" /> فهرست</>, searchLabel: 'فهرست' },
               ]}
             />
-            <Button icon={Plus} onClick={() => setShowForm(value => !value)}>فرصت جدید</Button>
+            {canEdit && <Button icon={Plus} onClick={() => setShowForm(value => !value)}>فرصت جدید</Button>}
           </>
         }
       />
@@ -143,8 +171,8 @@ export default function OpportunitiesPage() {
       {showForm && (
         <Surface padding="md" className="space-y-3">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Field label="نام" required>
-              <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
+            <Field label="نام" required error={formError || undefined}>
+              <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); if (formError) setFormError(''); }} className={inputClass} />
             </Field>
             <Field label="ارزش تخمینی">
               <input type="number" value={form.estimated_value} onChange={e => setForm({ ...form, estimated_value: Number(e.target.value) })} className={inputClass} />
@@ -152,10 +180,13 @@ export default function OpportunitiesPage() {
             <Field label="احتمال">
               <input type="number" value={form.probability} onChange={e => setForm({ ...form, probability: Number(e.target.value) })} className={inputClass} />
             </Field>
+            <div>
+              <JalaliDateInput label="تاریخ بستن مورد انتظار" value={form.expected_close_date} onChange={iso => setForm({ ...form, expected_close_date: iso })} />
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowForm(false)}>انصراف</Button>
-            <Button onClick={() => void handleCreate()} loading={saving} disabled={!form.name}>ایجاد</Button>
+            <Button onClick={() => void handleCreate()} loading={saving}>ایجاد</Button>
           </div>
         </Surface>
       )}
@@ -211,7 +242,7 @@ export default function OpportunitiesPage() {
                       {cards.map(opp => (
                         <div
                           key={opp.id}
-                          draggable
+                          draggable={canEdit}
                           onMouseDown={() => { draggedRef.current = false; }}
                           onDragStart={e => {
                             draggedRef.current = true;
@@ -239,6 +270,9 @@ export default function OpportunitiesPage() {
                             <span>{Number(opp.estimated_value).toLocaleString('fa-IR')} ریال</span>
                             <span>{opp.probability.toLocaleString('fa-IR')}٪</span>
                           </div>
+                          {opp.expected_close_date && (
+                            <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">بستن: {formatJalali(opp.expected_close_date)}</p>
+                          )}
                         </div>
                       ))}
                       {cards.length === 0 && (
@@ -271,9 +305,11 @@ export default function OpportunitiesPage() {
       {view === 'list' && (
         <Surface padding="none" className="overflow-x-auto">
           {loading ? (
-            <div className="flex h-40 items-center justify-center"><Spinner size="lg" /></div>
+            <ListSkeleton rows={5} />
+          ) : loadError ? (
+            <ErrorState title="دریافت فرصت‌ها انجام نشد" description={loadError} onRetry={loadOpportunities} />
           ) : filtered.length === 0 ? (
-            <EmptyState icon={TrendingUp} title="هیچ فرصتی یافت نشد" className="border-0 bg-transparent" />
+            <EmptyState icon={TrendingUp} title="هیچ فرصتی یافت نشد" description="یک فرصت جدید بسازید یا فیلتر را عوض کنید." className="border-0 bg-transparent" />
           ) : (
             <table className="w-full text-sm">
               <thead className="border-b border-nx-border dark:border-nx-navy-border">
@@ -284,6 +320,7 @@ export default function OpportunitiesPage() {
                   <th className={TH}>وضعیت</th>
                   <th className={TH}>ارزش</th>
                   <th className={TH}>احتمال</th>
+                  <th className={TH}>بستن مورد انتظار</th>
                   <th className={TH}>عملیات</th>
                 </tr>
               </thead>
@@ -300,8 +337,9 @@ export default function OpportunitiesPage() {
                       <td className={TD}><StatusPill tone={status.tone}>{status.label}</StatusPill></td>
                       <td className={`${TD} text-xs`}>{opp.estimated_value.toLocaleString('fa-IR')}</td>
                       <td className={`${TD} text-xs`}>{opp.probability}%</td>
+                      <td className={`${TD} text-xs`}>{opp.expected_close_date ? formatJalali(opp.expected_close_date) : '—'}</td>
                       <td className={TD}>
-                        {opp.status !== 'closed_won' && opp.status !== 'closed_lost' && (
+                        {canClose && opp.status !== 'closed_won' && opp.status !== 'closed_lost' && (
                           <div className="flex gap-1">
                             <Button variant="ghost" size="sm" onClick={() => void handleCloseWon(opp.id)}>برد</Button>
                             <Button variant="ghost" size="sm" className="text-nx-danger-600 dark:text-nx-danger-300" onClick={() => handleCloseLost(opp.id)}>باخت</Button>

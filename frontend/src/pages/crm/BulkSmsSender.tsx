@@ -6,7 +6,7 @@ import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/apiError';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Button, Checkbox, FilterTabs, Select, SearchInput, inputClass } from '../../components/ui'
+import { Button, Checkbox, Field, FilterTabs, Select, SearchInput, inputClass } from '../../components/ui'
 
 interface BulkSmsSenderProps {
   campaigns: Campaign[];
@@ -34,6 +34,9 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
 
   // Template & Settings
   const [template, setTemplate] = useState('سلام {نام} عزیز، صورت‌حساب شما به شماره {شماره_نامه} صادر گردید.');
+  const [recipientError, setRecipientError] = useState('');
+  const [templateError, setTemplateError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [campaignId, setCampaignId] = useState('');
   const [availableTags, setAvailableTags] = useState<string[]>(DEFAULT_TAGS);
 
@@ -329,14 +332,17 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
   const { runOnce } = useActionLock()
   const handleBulkSend = () => runOnce(async () => {
     const selectedRecipients = recipients.filter((r) => r.selected && r.isValidPhone);
-    if (selectedRecipients.length === 0) {
-      toast('هیچ گیرنده معتبری انتخاب نشده است.', 'error');
+    const nextRecipient = selectedRecipients.length === 0 ? 'هیچ گیرندهٔ معتبری انتخاب نشده است.' : '';
+    const nextTemplate = template.trim() ? '' : 'متن الگوی پیامک را وارد کنید.';
+    if (nextRecipient || nextTemplate) {
+      setRecipientError(nextRecipient);
+      setTemplateError(nextTemplate);
+      setAttempt((n) => n + 1);
+      toast(nextRecipient || nextTemplate, 'error');
       return;
     }
-    if (!template.trim()) {
-      toast('متن الگوی پیامک خالی است.', 'error');
-      return;
-    }
+    setRecipientError('');
+    setTemplateError('');
 
     const confirmed = await confirmAction({
       title: 'ارسال گروهی پیامک',
@@ -391,6 +397,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
             <p className="mt-1 text-xs text-slate-500 dark:text-nx-mist">
               لیست مخاطبان را از فایل اکسل آپلود کنید، از سرنخ‌های CRM انتخاب نمایید یا به صورت دستی وارد کنید.
             </p>
+            {recipientError ? <p key={attempt} className="animate-nx-shake mt-1 text-[11px] text-nx-danger-600">{recipientError}</p> : null}
           </div>
 
           <FilterTabs
@@ -473,7 +480,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
                   <p className="text-xs font-semibold text-nx-navy dark:text-white">
                     بارگذاری مخاطبان و سرنخ‌ها از پایگاه داده CRM
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-nx-mist">
+                  <p className="text-xs text-slate-500 dark:text-nx-mist">
                     نام، شرکت، ایمیل و شماره همراه از پرونده‌های CRM استخراج می‌شوند.
                   </p>
                 </div>
@@ -511,7 +518,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
             <Sparkles className="h-4 w-4 text-nx-teal-ink dark:text-nx-teal" /> مرحله ۲: متن الگو و جایگذاری متغیرها
           </h2>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-500 dark:text-nx-mist">کمپین مرتبط:</span>
+            <span className="text-xs text-slate-500 dark:text-nx-mist">کمپین مرتبط:</span>
             <Select
               value={campaignId}
               onChange={(e) => setCampaignId(e.target.value)}
@@ -530,14 +537,14 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
         {/* Dynamic Tag Pills */}
         <div className="pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-nx-mist">متغیرهای در دسترس:</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-nx-mist">متغیرهای در دسترس:</span>
             {availableTags.map((tag) => (
               <Button
                 key={tag}
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="!h-7 !rounded-full !px-2.5 text-[11px]"
+                className="!h-7 !rounded-full !px-2.5 text-xs"
                 onClick={() => insertTag(tag)}
                 title={`کلیک برای درج {${tag}} در محل نشانگر`}
               >
@@ -548,17 +555,17 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
           </div>
 
           {/* Template Input */}
-          <div className="mt-3">
+          <Field label="متن الگوی پیامک" required error={templateError} shakeKey={attempt} className="mt-3">
             <textarea
               ref={textareaRef}
               rows={4}
               value={template}
-              onChange={(e) => setTemplate(e.target.value)}
+              onChange={(e) => { setTemplate(e.target.value); setTemplateError(''); }}
               maxLength={1000}
               placeholder="متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید..."
               className={`${inputClass} resize-y`}
             />
-          </div>
+          </Field>
 
           {/* Character & Part Counter */}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -573,7 +580,7 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
                 <strong className="text-nx-teal-ink dark:text-nx-teal dark:text-emerald-400">{tplParts.toLocaleString('fa-IR')} صفحه</strong>
               </span>
             </div>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-xs text-slate-400">
               * بخش‌های پیامک فارسی: صفحه اول ۷۰ کاراکتر، صفحات بعدی هر کدام ۶۷ کاراکتر
             </span>
           </div>
@@ -669,17 +676,17 @@ export default function BulkSmsSender({ campaigns, isGatewayEnabled, onSent }: B
                         <div className="line-clamp-2 text-slate-700 dark:text-nx-mist" title={renderedText}>
                           {renderedText}
                         </div>
-                        <div className="mt-0.5 text-[10px] text-slate-400">
+                        <div className="mt-0.5 text-xs text-slate-400">
                           {chars.toLocaleString('fa-IR')} کاراکتر ({parts.toLocaleString('fa-IR')} پارت)
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-center">
                         {row.isValidPhone ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400">
                             <CheckCircle2 className="h-3 w-3" /> معتبر
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] text-rose-600 dark:text-rose-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs text-rose-600 dark:text-rose-400">
                             <XCircle className="h-3 w-3" /> نامعتبر
                           </span>
                         )}

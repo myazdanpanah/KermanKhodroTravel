@@ -8,8 +8,10 @@ import { crmApi, Campaign, Lead } from '../../api/crm';
 import { useToast } from '../../components/Toast';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
+import { useAuthStore } from '../../store/authStore';
+import { apiErrorMessage } from '../../lib/apiError';
 import {
-  Button, EmptyState, Field, FilterBar, PageHeader, SearchInput, Select, Spinner, StatusPill, Surface, inputClass,
+  Button, EmptyState, ErrorState, Field, FilterBar, ListSkeleton, PageHeader, SearchInput, Select, StatusPill, Surface, inputClass,
 } from '../../components/ui'
 
 const STATUS_MAP: Record<string, { label: string; tone: 'info' | 'success' | 'neutral' | 'danger' }> = {
@@ -26,7 +28,7 @@ const SOURCE_MAP: Record<string, string> = {
   social_media: 'شبکه اجتماعی', phone: 'تلفن', email: 'ایمیل', event: 'رویداد', other: 'سایر',
 };
 
-const TH = 'px-4 py-2.5 text-right text-[11px] font-semibold text-nx-muted dark:text-nx-mist'
+const TH = 'px-4 py-2.5 text-right text-xs font-semibold text-nx-muted dark:text-nx-mist'
 const TD = 'px-4 py-3 text-[13px] text-nx-navy dark:text-white'
 
 const EMPTY_FORM = { name: '', company_name: '', email: '', phone: '', source: 'other', priority: 'medium', notes: '', campaign_id: '' }
@@ -41,21 +43,40 @@ export default function LeadsPage() {
   const [saving, setSaving] = useState(false);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [loadError, setLoadError] = useState('');
+  const [formError, setFormError] = useState('');
+  const permissions = useAuthStore(state => state.user?.permissions);
+  const canEdit = Boolean(permissions?.crm_edit);
+  const canConvert = Boolean(permissions?.crm_convert);
+
+  const loadLeads = () => {
+    setLoading(true);
+    setLoadError('');
+    const params: Record<string, string> = {};
+    if (statusFilter) params.status = statusFilter;
+    crmApi.getLeads(params)
+      .then(r => setLeads(r.data.data))
+      .catch(err => setLoadError(apiErrorMessage(err, 'خطا در دریافت سرنخ‌ها')))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     crmApi.getCampaigns().then(r => setCampaigns(r.data.data)).catch(() => undefined);
   }, []);
 
   useEffect(() => {
-    const params: Record<string, string> = {};
-    if (statusFilter) params.status = statusFilter;
-    crmApi.getLeads(params).then(r => setLeads(r.data.data)).catch(() => toast('خطا در دریافت سرنخ‌ها', 'error')).finally(() => setLoading(false));
+    loadLeads();
   }, [statusFilter]);
 
   const filtered = leads.filter(l => !search || l.name.includes(search) || l.company_name.includes(search));
 
   const handleCreate = async () => {
-    if (!form.name || saving) return;
+    if (saving) return;
+    if (!form.name.trim()) {
+      setFormError('نام سرنخ را وارد کنید.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     try {
       const res = await crmApi.createLead({ ...form, campaign_id: form.campaign_id ? Number(form.campaign_id) : null } as Partial<Lead>);
@@ -63,7 +84,9 @@ export default function LeadsPage() {
       setShowForm(false);
       setForm(EMPTY_FORM);
       toast('سرنخ با موفقیت ایجاد شد', 'success');
-    } catch { toast('خطا در ایجاد سرنخ', 'error'); } finally { setSaving(false); }
+    } catch (err) {
+      toast(apiErrorMessage(err, 'خطا در ایجاد سرنخ'), 'error');
+    } finally { setSaving(false); }
   };
 
   const { runOnce } = useActionLock()
@@ -87,15 +110,15 @@ export default function LeadsPage() {
         title="سرنخ‌ها"
         subtitle={`${filtered.length} سرنخ`}
         icon={Users}
-        actions={<Button icon={Plus} onClick={() => setShowForm(value => !value)}>سرنخ جدید</Button>}
+        actions={canEdit ? <Button icon={Plus} onClick={() => setShowForm(value => !value)}>سرنخ جدید</Button> : undefined}
       />
 
       {showForm && (
         <Surface padding="md" className="space-y-3">
           <h3 className="text-sm font-bold text-nx-navy dark:text-white">سرنخ جدید</h3>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Field label="نام" required>
-              <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
+            <Field label="نام" required error={formError || undefined}>
+              <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); if (formError) setFormError(''); }} className={inputClass} />
             </Field>
             <Field label="شرکت">
               <input type="text" value={form.company_name} onChange={e => setForm({ ...form, company_name: e.target.value })} className={inputClass} />
@@ -127,7 +150,7 @@ export default function LeadsPage() {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowForm(false)}>انصراف</Button>
-            <Button onClick={() => void handleCreate()} loading={saving} disabled={!form.name}>ایجاد</Button>
+            <Button onClick={() => void handleCreate()} loading={saving}>ایجاد</Button>
           </div>
         </Surface>
       )}
@@ -142,9 +165,11 @@ export default function LeadsPage() {
 
       <Surface padding="none" className="overflow-x-auto">
         {loading ? (
-          <div className="flex h-40 items-center justify-center"><Spinner size="lg" /></div>
+          <ListSkeleton rows={5} />
+        ) : loadError ? (
+          <ErrorState title="دریافت سرنخ‌ها انجام نشد" description={loadError} onRetry={loadLeads} />
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Users} title="هیچ سرنخی یافت نشد" className="border-0 bg-transparent" />
+          <EmptyState icon={Users} title="هیچ سرنخی یافت نشد" description="با ثبت سرنخ جدید شروع کنید." className="border-0 bg-transparent" />
         ) : (
           <table className="w-full text-sm">
             <thead className="border-b border-nx-border dark:border-nx-navy-border">
@@ -168,7 +193,7 @@ export default function LeadsPage() {
                     <td className={`${TD} text-xs`}>{SOURCE_MAP[lead.source] || lead.source}</td>
                     <td className={TD}><StatusPill tone={status.tone}>{status.label}</StatusPill></td>
                     <td className={TD}>
-                      {lead.status !== 'converted' && (
+                      {lead.status !== 'converted' && canConvert && (
                         <Button variant="ghost" size="sm" icon={ArrowLeftRight} onClick={() => handleConvert(lead.id)}>
                           تبدیل
                         </Button>

@@ -10,7 +10,7 @@ import { ALL_ROLES, ROLE_MAP } from '../utils/roles'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 import {
-  Select, Button, Checkbox, Dialog, SegmentedTabs, EmptyState, PageHeader, Skeleton, Surface,
+  Select, Button, Checkbox, Dialog, Field, SegmentedTabs, EmptyState, PageHeader, Skeleton, Surface,
   inputClass,
 } from '../components/ui'
 
@@ -52,11 +52,21 @@ const PERMISSION_ITEMS: { key: string; label: string }[] = [
   { key: 'can_view_operational_docs', label: 'مشاهده اسناد عملیاتی' },
   { key: 'can_manage_operational_docs', label: 'ثبت و ویرایش اسناد عملیاتی' },
   { key: 'is_office_manager', label: 'مدیر اداری (ثبت نهایی مرخصی و ماموریت)' },
+  { key: 'can_crm_view', label: 'CRM: مشاهده' },
+  { key: 'can_crm_edit', label: 'CRM: ایجاد و ویرایش' },
+  { key: 'can_crm_delete', label: 'CRM: حذف' },
+  { key: 'can_crm_close', label: 'CRM: بستن معامله (برد/باخت)' },
+  { key: 'can_crm_convert', label: 'CRM: تبدیل سرنخ' },
 ]
 
 const EMPTY_PERMISSIONS: Record<string, boolean> = Object.fromEntries(
   PERMISSION_ITEMS.map((item) => [item.key, false])
 )
+// Matches the User model defaults: CRM viewing is on, CRM writes are off until granted.
+const DEFAULT_PERMISSIONS: Record<string, boolean> = {
+  ...EMPTY_PERMISSIONS,
+  can_crm_view: true,
+}
 
 interface AuditLog {
   id: number
@@ -110,6 +120,16 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
   const [customRoles, setCustomRoles] = useState<Array<{ id: number; value: string; label: string; color: string }>>([])
   const [showRoleModal, setShowRoleModal] = useState(false)
   const [editingRole, setEditingRole] = useState<{ id?: number; value: string; label: string; color: string }>({ value: '', label: '', color: 'bg-nx-mist/10 text-nx-navy' })
+  const [userErrors, setUserErrors] = useState<{ username?: string; email?: string; password?: string }>({})
+  const [userAttempt, setUserAttempt] = useState(0)
+  const [roleErrors, setRoleErrors] = useState<{ value?: string; label?: string }>({})
+  const [roleAttempt, setRoleAttempt] = useState(0)
+  useEffect(() => {
+    if (showModal) setUserErrors({})
+  }, [showModal])
+  useEffect(() => {
+    if (showRoleModal) setRoleErrors({})
+  }, [showRoleModal])
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [auditLoading, setAuditLoading] = useState(true)
   const [expandedLog, setExpandedLog] = useState<number | null>(null)
@@ -131,7 +151,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
     division: null as number | null,
     team: null as number | null,
     reports_to: null as number | null,
-    permissions: { ...EMPTY_PERMISSIONS } as Record<string, boolean>,
+    permissions: { ...DEFAULT_PERMISSIONS } as Record<string, boolean>,
   })
 
   useEffect(() => {
@@ -203,7 +223,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
 
   const openCreateModal = () => {
     setEditingUser(null)
-    setForm({ username: '', email: '', first_name: '', last_name: '', role: 'sales', department: '', password: '', company: null, division: null, team: null, reports_to: null, permissions: { ...EMPTY_PERMISSIONS } })
+    setForm({ username: '', email: '', first_name: '', last_name: '', role: 'sales', department: '', password: '', company: null, division: null, team: null, reports_to: null, permissions: { ...DEFAULT_PERMISSIONS } })
     setShowModal(true)
   }
 
@@ -221,16 +241,28 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
       division: u.division,
       team: u.team,
       reports_to: u.reports_to,
-      permissions: { ...EMPTY_PERMISSIONS, ...(u.permission_flags || {}) },
+      permissions: { ...DEFAULT_PERMISSIONS, ...(u.permission_flags || {}) },
     })
     setShowModal(true)
   }
 
   const handleSubmit = async () => {
-    if (!form.username || !form.email) {
-      toast('نام کاربری و ایمیل الزامی است', 'error')
+    const nextErrors = {
+      username: form.username.trim() ? undefined : 'نام کاربری را وارد کنید.',
+      email: form.email.trim() ? undefined : 'ایمیل را وارد کنید.',
+      password: !editingUser && (!form.password || form.password.length < 8)
+        ? 'رمز عبور باید حداقل ۸ کاراکتر باشد.'
+        : editingUser && form.password && form.password.length < 8
+          ? 'رمز عبور باید حداقل ۸ کاراکتر باشد.'
+          : undefined,
+    }
+    if (nextErrors.username || nextErrors.email || nextErrors.password) {
+      setUserErrors(nextErrors)
+      setUserAttempt((n) => n + 1)
+      toast(nextErrors.username || nextErrors.email || nextErrors.password || 'اطلاعات کاربر کامل نیست.', 'error')
       return
     }
+    setUserErrors({})
 
     try {
       if (editingUser) {
@@ -252,19 +284,11 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
         }
         // Optional password reset — only sent when the admin typed one
         if (form.password) {
-          if (form.password.length < 8) {
-            toast('رمز عبور باید حداقل ۸ کاراکتر باشد', 'error')
-            return
-          }
           payload.password = form.password
         }
         await api.put(`/auth/users/${editingUser.id}/`, payload)
         toast(form.password ? 'کاربر و رمز عبور به‌روزرسانی شد' : 'کاربر به‌روزرسانی شد', 'success')
       } else {
-        if (!form.password || form.password.length < 8) {
-          toast('رمز عبور باید حداقل ۸ کاراکتر باشد', 'error')
-          return
-        }
         await api.post('/auth/users/', {
           username: form.username,
           email: form.email,
@@ -308,10 +332,17 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
   })
 
   const handleRoleSubmit = async () => {
-    if (!editingRole.value || !editingRole.label) {
+    const nextErrors = {
+      value: editingRole.value.trim() ? undefined : 'شناسهٔ نقش را وارد کنید.',
+      label: editingRole.label.trim() ? undefined : 'نام نمایشی نقش را وارد کنید.',
+    }
+    if (nextErrors.value || nextErrors.label) {
+      setRoleErrors(nextErrors)
+      setRoleAttempt((n) => n + 1)
       toast('شناسه و نام نقش الزامی است', 'error')
       return
     }
+    setRoleErrors({})
     try {
       if (editingRole.id) {
         await api.put(`/auth/roles/${editingRole.id}/`, {
@@ -509,10 +540,10 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex flex-wrap gap-1">
-                              {u.company_name && <span className="px-1.5 py-0.5 bg-nx-blue/10 text-nx-blue rounded text-[10px]">{u.company_name}</span>}
-                              {u.division_name && <span className="px-1.5 py-0.5 bg-nx-blue/10 text-nx-blue rounded text-[10px]">{u.division_name}</span>}
-                              {u.team_name && <span className="px-1.5 py-0.5 bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal rounded text-[10px]">{u.team_name}</span>}
-                              {u.reports_to_name && <span className="px-1.5 py-0.5 bg-nx-warning-50 text-nx-warning-600 rounded text-[10px]">↑ {u.reports_to_name}</span>}
+                              {u.company_name && <span className="px-1.5 py-0.5 bg-nx-blue/10 text-nx-blue rounded text-xs">{u.company_name}</span>}
+                              {u.division_name && <span className="px-1.5 py-0.5 bg-nx-blue/10 text-nx-blue rounded text-xs">{u.division_name}</span>}
+                              {u.team_name && <span className="px-1.5 py-0.5 bg-nx-teal/10 text-nx-teal-ink dark:text-nx-teal rounded text-xs">{u.team_name}</span>}
+                              {u.reports_to_name && <span className="px-1.5 py-0.5 bg-nx-warning-50 text-nx-warning-600 rounded text-xs">↑ {u.reports_to_name}</span>}
                               {!u.company_name && !u.division_name && !u.team_name && <span className="text-xs text-nx-muted dark:text-nx-mist">-</span>}
                             </div>
                           </td>
@@ -583,19 +614,19 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                       <div className="mt-3 pl-6 border-r-2 border-nx-blue/10 pr-3 space-y-2">
                         {Object.keys(log.old_value).length > 0 && (
                           <div>
-                            <span className="text-[10px] text-nx-muted dark:text-nx-mist uppercase tracking-wide">قبل:</span>
+                            <span className="text-xs text-nx-muted dark:text-nx-mist uppercase tracking-wide">قبل:</span>
                             <pre className="text-xs text-nx-danger-600 dark:text-nx-danger-400 bg-nx-danger-50 dark:bg-nx-danger-900/20 rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.old_value, null, 2)}</pre>
                           </div>
                         )}
                         {Object.keys(log.new_value).length > 0 && (
                           <div>
-                            <span className="text-[10px] text-nx-muted dark:text-nx-mist uppercase tracking-wide">بعد:</span>
+                            <span className="text-xs text-nx-muted dark:text-nx-mist uppercase tracking-wide">بعد:</span>
                             <pre className="text-xs text-nx-teal-ink dark:text-nx-teal bg-nx-teal/10 dark:bg-nx-teal/20 rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.new_value, null, 2)}</pre>
                           </div>
                         )}
                         {Object.keys(log.details).length > 0 && (
                           <div>
-                            <span className="text-[10px] text-nx-muted dark:text-nx-mist uppercase tracking-wide">جزئیات:</span>
+                            <span className="text-xs text-nx-muted dark:text-nx-mist uppercase tracking-wide">جزئیات:</span>
                             <pre className="text-xs text-nx-muted dark:text-nx-mist bg-nx-cream/40 dark:bg-nx-navy-elevated rounded-lg p-2 mt-1 overflow-x-auto">{JSON.stringify(log.details, null, 2)}</pre>
                           </div>
                         )}
@@ -632,7 +663,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                       </div>
                       <div>
                         <p className="text-sm font-medium text-nx-navy dark:text-white">{r.label}</p>
-                        <p className="text-[10px] text-nx-muted dark:text-nx-mist">{r.value}</p>
+                        <p className="text-xs text-nx-muted dark:text-nx-mist">{r.value}</p>
                       </div>
                     </div>
                   ))}
@@ -664,7 +695,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                         </div>
                         <div className="flex-1">
                           <p className="text-sm font-medium text-nx-navy dark:text-white">{r.label}</p>
-                          <p className="text-[10px] text-nx-muted dark:text-nx-mist">{r.value}</p>
+                          <p className="text-xs text-nx-muted dark:text-nx-mist">{r.value}</p>
                         </div>
                         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition">
                           <Button variant="ghost" size="sm" icon={Pencil} onClick={() => { setEditingRole(r); setShowRoleModal(true) }} title="ویرایش نقش" aria-label="ویرایش نقش" />
@@ -698,28 +729,25 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
         }
       >
             <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">شناسه نقش (انگلیسی) *</label>
+              <Field label="شناسه نقش (انگلیسی)" required error={roleErrors.value} shakeKey={roleAttempt} hint="فقط حروف انگلیسی، عدد و خط زیر">
                 <input
                   type="text"
                   value={editingRole.value}
-                  onChange={(e) => setEditingRole({ ...editingRole, value: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
+                  onChange={(e) => { setEditingRole({ ...editingRole, value: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') }); setRoleErrors((prev) => ({ ...prev, value: undefined })) }}
                   className={inputClass}
                   placeholder="مثلاً: marketing, hr, it"
                   disabled={!!editingRole.id}
                 />
-                <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-1">فقط حروف انگلیسی، عدد و خط زیر</p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام نمایشی (فارسی) *</label>
+              </Field>
+              <Field label="نام نمایشی (فارسی)" required error={roleErrors.label} shakeKey={roleAttempt}>
                 <input
                   type="text"
                   value={editingRole.label}
-                  onChange={(e) => setEditingRole({ ...editingRole, label: e.target.value })}
+                  onChange={(e) => { setEditingRole({ ...editingRole, label: e.target.value }); setRoleErrors((prev) => ({ ...prev, label: undefined })) }}
                   className={inputClass}
                   placeholder="مثلاً: بازاریابی، منابع انسانی"
                 />
-              </div>
+              </Field>
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">رنگ</label>
                 <div className="flex flex-wrap gap-2">
@@ -777,15 +805,13 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نام کاربری *</label>
-                <input type="text" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} disabled={!!editingUser} />
-              </div>
+              <Field label="نام کاربری" required error={userErrors.username} shakeKey={userAttempt}>
+                <input type="text" value={form.username} onChange={(e) => { setForm({ ...form, username: e.target.value }); setUserErrors((prev) => ({ ...prev, username: undefined })) }} className={inputClass} disabled={!!editingUser} />
+              </Field>
 
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">ایمیل *</label>
-                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
-              </div>
+              <Field label="ایمیل" required error={userErrors.email} shakeKey={userAttempt}>
+                <input type="email" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setUserErrors((prev) => ({ ...prev, email: undefined })) }} className={inputClass} />
+              </Field>
 
               <div>
                 <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">نقش *</label>
@@ -808,7 +834,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                           {selectedRole ? (
                             <>
                               <span className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-medium ${selectedRole.color}`}>{selectedRole.label}</span>
-                              <span className="text-[10px] text-nx-muted dark:text-nx-mist">({selectedRole.value})</span>
+                              <span className="text-xs text-nx-muted dark:text-nx-mist">({selectedRole.value})</span>
                             </>
                           ) : (
                             <span className="text-nx-muted dark:text-nx-mist">انتخاب نقش...</span>
@@ -819,7 +845,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                       {openRoleDropdown && (
                         <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-muted rounded-xl shadow-xl z-50 p-3 max-h-60 overflow-y-auto">
                           {/* Built-in roles section */}
-                          <p className="text-[10px] font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wider mb-2">نقش‌های پیش‌فرض</p>
+                          <p className="text-xs font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wider mb-2">نقش‌های پیش‌فرض</p>
                           <div className="grid grid-cols-2 gap-1.5 mb-3">
                             {ROLE_OPTIONS.map((r) => (
                               <Button
@@ -840,7 +866,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                           {/* Custom roles section */}
                           {customRoles.length > 0 && (
                             <>
-                              <p className="text-[10px] font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wider mb-2">نقش‌های سفارشی</p>
+                              <p className="text-xs font-bold text-nx-muted dark:text-nx-mist uppercase tracking-wider mb-2">نقش‌های سفارشی</p>
                               <div className="grid grid-cols-2 gap-1.5">
                                 {customRoles.map((cr) => (
                                   <Button
@@ -877,28 +903,28 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                 <p className="text-xs font-bold text-nx-navy dark:text-nx-mist">🏢 ساختار سازمانی</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">شرکت</label>
+                    <label className="block text-xs font-medium text-nx-muted dark:text-nx-mist mb-1">شرکت</label>
                     <Select value={form.company || ''} onChange={(e) => setForm({ ...form, company: Number(e.target.value) || null, division: null, team: null })} className="min-w-0">
                       <option value="">بدون شرکت</option>
                       {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">واحد</label>
+                    <label className="block text-xs font-medium text-nx-muted dark:text-nx-mist mb-1">واحد</label>
                     <Select value={form.division || ''} onChange={(e) => setForm({ ...form, division: Number(e.target.value) || null, team: null })} className="min-w-0" disabled={!form.company}>
                       <option value="">بدون واحد</option>
                       {filteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">تیم</label>
+                    <label className="block text-xs font-medium text-nx-muted dark:text-nx-mist mb-1">تیم</label>
                     <Select value={form.team || ''} onChange={(e) => setForm({ ...form, team: Number(e.target.value) || null })} className="min-w-0" disabled={!form.division}>
                       <option value="">بدون تیم</option>
                       {filteredTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-nx-muted dark:text-nx-mist mb-1">گزارش‌دهی به</label>
+                    <label className="block text-xs font-medium text-nx-muted dark:text-nx-mist mb-1">گزارش‌دهی به</label>
                     <Select value={form.reports_to || ''} onChange={(e) => setForm({ ...form, reports_to: Number(e.target.value) || null })} className="min-w-0">
                       <option value="">بدون مدیر</option>
                       {allUsers.filter((u) => u.id !== editingUser?.id).map((u) => (
@@ -912,7 +938,7 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
               <div className="rounded-xl border border-nx-border dark:border-nx-navy-border p-4">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-medium text-nx-navy dark:text-nx-mist">دسترسی‌های این کاربر</p>
-                  <div className="flex gap-2 text-[11px]">
+                  <div className="flex gap-2 text-xs">
                     <Button
                       type="button"
                       variant="ghost"
@@ -944,24 +970,24 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
                     </label>
                   ))}
                 </div>
-                <p className="mt-3 text-[10px] text-nx-muted dark:text-nx-mist">
+                <p className="mt-3 text-xs text-nx-muted dark:text-nx-mist">
                   نقش‌های مدیرعامل و ادمین همیشه به همهٔ بخش‌ها دسترسی دارند؛ این چک‌باکس‌ها برای بقیهٔ کاربران اعمال می‌شود.
+                </p>
+                <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">
+                  در CRM فقط «مشاهده» به‌صورت پیش‌فرض روشن است. برای اینکه کارشناس فروش بتواند سرنخ یا فرصت بسازد و ویرایش کند، چک‌باکس «CRM: ایجاد و ویرایش» را بزنید؛ حذف، بستن معامله و تبدیل سرنخ هم مجوز جداگانه دارند و پیش‌فرض خاموش‌اند.
                 </p>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-nx-navy dark:text-nx-mist mb-1">
-                  {editingUser ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور *'}
-                </label>
+              <Field label={editingUser ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور'} required={!editingUser} error={userErrors.password} shakeKey={userAttempt}>
                 <input
                   type="password"
                   value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  onChange={(e) => { setForm({ ...form, password: e.target.value }); setUserErrors((prev) => ({ ...prev, password: undefined })) }}
                   className={inputClass}
                   placeholder={editingUser ? 'برای تغییر رمز، مقدار جدید را وارد کنید' : 'حداقل ۸ کاراکتر'}
                   autoComplete="new-password"
                 />
-              </div>
+              </Field>
             </div>
 
       </Dialog>

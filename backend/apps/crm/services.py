@@ -20,6 +20,16 @@ from .models import (
 logger = logging.getLogger(__name__)
 
 
+def validate_assigned_user(company, assigned_to_id):
+    """Reject an assignee from another company (or an inactive user)."""
+    if assigned_to_id in (None, ""):
+        return None
+    from apps.accounts.models import User
+    if not User.objects.filter(pk=assigned_to_id, company=company, is_active=True).exists():
+        raise ValidationError("کاربر مسئول باید از کاربران فعال همین شرکت باشد")
+    return assigned_to_id
+
+
 # ─── Lead Service ─────────────────────────────────────────────
 
 class LeadService:
@@ -34,6 +44,7 @@ class LeadService:
         notes: str = "", assigned_to_id: int = None,
         website: str = "", address: str = "",
     ) -> Lead:
+        assigned_to_id = validate_assigned_user(company, assigned_to_id)
         lead = Lead.objects.create(
             company=company,
             name=name,
@@ -144,6 +155,13 @@ class OpportunityService:
         description: str = "",
         assigned_to_id: int = None,
     ) -> Opportunity:
+        assigned_to_id = validate_assigned_user(company, assigned_to_id)
+        if customer_id is not None:
+            from apps.finance.models import Customer
+            if not Customer.objects.filter(pk=customer_id, company=company).exists():
+                raise ValidationError("مشتری انتخاب‌شده متعلق به این شرکت نیست")
+        if lead_id is not None and not Lead.objects.filter(pk=lead_id, company=company).exists():
+            raise ValidationError("سرنخ انتخاب‌شده متعلق به این شرکت نیست")
         opp = Opportunity.objects.create(
             company=company,
             name=name,
@@ -236,6 +254,65 @@ class OpportunityService:
         )
 
     @staticmethod
+    def get_attention(company, stale_days: int = 14) -> List[Dict]:
+        """Open deals that need action: overdue close, stale, or never contacted."""
+        today = timezone.localdate()
+        now = timezone.now()
+        opps = Opportunity.objects.filter(company=company).exclude(
+            status__in=("closed_won", "closed_lost")
+        ).select_related("assigned_to", "customer")
+
+        rows: List[Dict] = []
+        for opp in opps:
+            open_activity = Activity.objects.filter(
+                company=company, opportunity=opp,
+                status__in=("planned", "in_progress"),
+            ).exists()
+            open_task = CRMTask.objects.filter(
+                company=company, opportunity=opp,
+                status__in=("todo", "in_progress"),
+            ).exists()
+            if open_activity or open_task:
+                continue
+
+            has_activity = Activity.objects.filter(company=company, opportunity=opp).exists()
+            last_status_change = CustomerTimeline.objects.filter(
+                company=company, entity_type="opportunity", entity_id=opp.id,
+                event_type__in=("status_changed", "closed_won", "closed_lost"),
+            ).order_by("-created_at").values_list("created_at", flat=True).first()
+            changed_at = last_status_change or opp.updated_at
+            days_in_status = max((now - changed_at).days, 0)
+            created_days = max((now - opp.created_at).days, 0)
+
+            reasons: List[str] = []
+            if opp.expected_close_date and opp.expected_close_date < today:
+                reasons.append("overdue_close")
+            if days_in_status >= stale_days:
+                reasons.append("stale")
+            if not has_activity and created_days >= 2:
+                reasons.append("never_contacted")
+            if not reasons:
+                continue
+
+            rows.append({
+                "id": opp.id,
+                "name": opp.name,
+                "customer_name": opp.customer.name if opp.customer else "",
+                "assigned_to": opp.assigned_to_id,
+                "assigned_to_name": (
+                    (opp.assigned_to.get_full_name() or opp.assigned_to.username)
+                    if opp.assigned_to else ""
+                ),
+                "status": opp.status,
+                "estimated_value": opp.estimated_value,
+                "expected_close_date": opp.expected_close_date.isoformat() if opp.expected_close_date else None,
+                "days_in_status": days_in_status,
+                "reasons": reasons,
+            })
+        rows.sort(key=lambda row: (-len(row["reasons"]), -row["days_in_status"]))
+        return rows
+
+    @staticmethod
     def get_pipeline(company) -> Dict:
         opps = Opportunity.objects.filter(company=company).exclude(
             status__in=("closed_won", "closed_lost")
@@ -269,6 +346,7 @@ class ActivityService:
         customer_id: int = None, due_date=None,
         assigned_to_id: int = None,
     ) -> Activity:
+        assigned_to_id = validate_assigned_user(company, assigned_to_id)
         activity = Activity.objects.create(
             company=company,
             activity_type=activity_type,
@@ -311,6 +389,7 @@ class CampaignService:
         expected_revenue: Decimal = Decimal("0"),
         assigned_to_id: int = None,
     ) -> Campaign:
+        assigned_to_id = validate_assigned_user(company, assigned_to_id)
         campaign = Campaign.objects.create(
             company=company,
             name=name,
@@ -349,6 +428,7 @@ class CRMTaskService:
         customer_id: int = None, due_date=None,
         assigned_to_id: int = None,
     ) -> CRMTask:
+        assigned_to_id = validate_assigned_user(company, assigned_to_id)
         task = CRMTask.objects.create(
             company=company,
             title=title,

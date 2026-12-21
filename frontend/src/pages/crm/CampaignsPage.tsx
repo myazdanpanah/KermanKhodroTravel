@@ -6,8 +6,10 @@ import { useState, useEffect } from 'react';
 import { Plus, Target } from 'lucide-react';
 import { crmApi, Campaign } from '../../api/crm';
 import { useToast } from '../../components/Toast';
+import { useAuthStore } from '../../store/authStore';
+import { apiErrorMessage } from '../../lib/apiError';
 import {
-  Button, EmptyState, Field, PageHeader, SearchInput, Select, Spinner, StatusPill, Surface, inputClass,
+  Button, EmptyState, ErrorState, Field, ListSkeleton, PageHeader, SearchInput, Select, StatusPill, Surface, inputClass,
 } from '../../components/ui'
 
 const TYPE_MAP: Record<string, string> = {
@@ -24,7 +26,7 @@ const STATUS_MAP: Record<string, { label: string; tone: 'neutral' | 'info' | 'su
   cancelled: { label: 'لغو شده', tone: 'danger' },
 };
 
-const TH = 'px-4 py-2.5 text-right text-[11px] font-semibold text-nx-muted dark:text-nx-mist'
+const TH = 'px-4 py-2.5 text-right text-xs font-semibold text-nx-muted dark:text-nx-mist'
 const TD = 'px-4 py-3 text-[13px] text-nx-navy dark:text-white'
 
 export default function CampaignsPage() {
@@ -35,15 +37,33 @@ export default function CampaignsPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', campaign_type: 'email', budget: 0, description: '' });
+  const [loadError, setLoadError] = useState('');
+  const [formError, setFormError] = useState('');
+  const permissions = useAuthStore(state => state.user?.permissions);
+  const canEdit = Boolean(permissions?.crm_edit);
+
+  const loadCampaigns = () => {
+    setLoading(true);
+    setLoadError('');
+    crmApi.getCampaigns()
+      .then(r => setCampaigns(r.data.data))
+      .catch(err => setLoadError(apiErrorMessage(err, 'خطا در دریافت کمپین‌ها')))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    crmApi.getCampaigns().then(r => setCampaigns(r.data.data)).catch(() => toast('خطا در دریافت کمپین‌ها', 'error')).finally(() => setLoading(false));
+    loadCampaigns();
   }, []);
 
   const filtered = campaigns.filter(c => !search || c.name.includes(search));
 
   const handleCreate = async () => {
-    if (!form.name || saving) return;
+    if (saving) return;
+    if (!form.name.trim()) {
+      setFormError('نام کمپین را وارد کنید.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     try {
       const res = await crmApi.createCampaign(form);
@@ -51,7 +71,9 @@ export default function CampaignsPage() {
       setShowForm(false);
       setForm({ name: '', campaign_type: 'email', budget: 0, description: '' });
       toast('کمپین ایجاد شد', 'success');
-    } catch { toast('خطا در ایجاد کمپین', 'error'); } finally { setSaving(false); }
+    } catch (err) {
+      toast(apiErrorMessage(err, 'خطا در ایجاد کمپین'), 'error');
+    } finally { setSaving(false); }
   };
 
   return (
@@ -60,14 +82,14 @@ export default function CampaignsPage() {
         title="کمپین‌ها"
         subtitle={`${filtered.length} کمپین`}
         icon={Target}
-        actions={<Button icon={Plus} onClick={() => setShowForm(value => !value)}>کمپین جدید</Button>}
+        actions={canEdit ? <Button icon={Plus} onClick={() => setShowForm(value => !value)}>کمپین جدید</Button> : undefined}
       />
 
       {showForm && (
         <Surface padding="md" className="space-y-3">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Field label="نام" required>
-              <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
+            <Field label="نام" required error={formError || undefined}>
+              <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); if (formError) setFormError(''); }} className={inputClass} />
             </Field>
             <Field label="نوع">
               <Select value={form.campaign_type} onChange={e => setForm({ ...form, campaign_type: e.target.value })} className="w-full">
@@ -80,7 +102,7 @@ export default function CampaignsPage() {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowForm(false)}>انصراف</Button>
-            <Button onClick={() => void handleCreate()} loading={saving} disabled={!form.name}>ایجاد</Button>
+            <Button onClick={() => void handleCreate()} loading={saving}>ایجاد</Button>
           </div>
         </Surface>
       )}
@@ -89,9 +111,11 @@ export default function CampaignsPage() {
 
       <Surface padding="none" className="overflow-x-auto">
         {loading ? (
-          <div className="flex h-40 items-center justify-center"><Spinner size="lg" /></div>
+          <ListSkeleton rows={5} />
+        ) : loadError ? (
+          <ErrorState title="دریافت کمپین‌ها انجام نشد" description={loadError} onRetry={loadCampaigns} />
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Target} title="هیچ کمپینی یافت نشد" className="border-0 bg-transparent" />
+          <EmptyState icon={Target} title="هیچ کمپینی یافت نشد" description="با ثبت کمپین جدید شروع کنید." className="border-0 bg-transparent" />
         ) : (
           <table className="w-full text-sm">
             <thead className="border-b border-nx-border dark:border-nx-navy-border">

@@ -3,7 +3,7 @@ import api from '../../api/client'
 import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import { INPUT, TD, TH, THEAD, TR, rial, toPersianDigits, type Payer } from './shared'
-import { Button, ComboBox, PageHeader, SearchInput, StatusPill, Surface, TableLoading } from '../../components/ui'
+import { Button, ComboBox, Field, PageHeader, SearchInput, StatusPill, Surface, TableLoading } from '../../components/ui'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { createPortal } from 'react-dom'
 import { Users, Plus, Pencil, Trash2, Power } from 'lucide-react'
@@ -40,6 +40,8 @@ export default function BillingPayersPage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState<{ code?: string; name?: string }>({})
+  const [attempt, setAttempt] = useState(0)
   const [deletingPayer, setDeletingPayer] = useState<Payer | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -63,10 +65,12 @@ export default function BillingPayersPage() {
   const startCreate = () => {
     setEditing(null)
     setForm(empty)
+    setErrors({})
     setOpen(true)
   }
 
   const startEdit = (payer: Payer) => {
+    setErrors({})
     setEditing(payer.code)
     setForm({
       code: payer.code,
@@ -135,10 +139,17 @@ export default function BillingPayersPage() {
   }
 
   const submit = async () => {
-    if (!form.code || !form.name) {
+    const nextErrors = {
+      code: form.code.trim() ? undefined : 'کد شرکت را وارد کنید.',
+      name: form.name.trim() ? undefined : 'نام شرکت را وارد کنید.',
+    }
+    if (nextErrors.code || nextErrors.name) {
+      setErrors(nextErrors)
+      setAttempt((n) => n + 1)
       toast('کد و نام شرکت الزامی است', 'error')
       return
     }
+    setErrors({})
     setSaving(true)
     const payload = { ...form, parent: form.parent || null }
     try {
@@ -203,13 +214,13 @@ export default function BillingPayersPage() {
         }
       >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div>
-              <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">کد شرکت</label>
-              <input value={form.code} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, code: e.target.value })} className={INPUT} placeholder="۱ تا ۵ رقم" />
-            </div>
+            <Field label="کد شرکت" required error={errors.code} shakeKey={attempt}>
+              <input value={form.code} disabled={Boolean(editing)} onChange={(e) => { setForm({ ...form, code: e.target.value }); setErrors((prev) => ({ ...prev, code: undefined })) }} className={INPUT} placeholder="۱ تا ۵ رقم" />
+            </Field>
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">نام شرکت</label>
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} />
+              <Field label="نام شرکت" required error={errors.name} shakeKey={attempt}>
+                <input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); setErrors((prev) => ({ ...prev, name: undefined })) }} className={INPUT} />
+              </Field>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">شرکت مادر</label>

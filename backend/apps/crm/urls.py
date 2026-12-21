@@ -27,6 +27,7 @@ urlpatterns = [
     path("timeline/<int:customer_id>/", views.customer_timeline, name="crm-timeline"),
 
     path("summary/", views.crm_summary, name="crm-summary"),
+    path("attention/", views.crm_attention, name="crm-attention"),
 
     # SMS gateway: settings, send, bulk send, history
     path("sms/settings/", sms_views.sms_settings_view, name="crm-sms-settings"),

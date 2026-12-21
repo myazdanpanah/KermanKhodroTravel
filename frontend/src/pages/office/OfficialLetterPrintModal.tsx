@@ -127,6 +127,8 @@ export default function OfficialLetterPrintModal({
   const [customSignerName, setCustomSignerName] = useState('');
   const [customSignerPosition, setCustomSignerPosition] = useState('');
   const [uploadedSignatureUri, setUploadedSignatureUri] = useState<string | null>(null);
+  const [signatureError, setSignatureError] = useState('');
+  const [signatureAttempt, setSignatureAttempt] = useState(0);
 
   const elementsRef = useRef<LetterDesignElement[]>([]);
   elementsRef.current = elements;
@@ -426,9 +428,12 @@ export default function OfficialLetterPrintModal({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
+      setSignatureError('حجم فایل اسکن امضا باید کمتر از ۵ مگابایت باشد.');
+      setSignatureAttempt((n) => n + 1);
       toast('حجم فایل اسکن امضا باید کمتر از ۵ مگابایت باشد', 'error');
       return;
     }
+    setSignatureError('');
     const matched = data?.signatories?.find((s) => s.key === signatoryKey);
     const reader = new FileReader();
     reader.onload = async () => {
@@ -791,11 +796,12 @@ export default function OfficialLetterPrintModal({
               </Select>
             </div>
 
-            <label className="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-nx-mist hover:text-nx-blue cursor-pointer">
+            <label key={signatureAttempt} className={`flex items-center gap-1 rounded-lg border bg-white dark:bg-nx-navy px-2.5 py-1.5 text-xs font-medium cursor-pointer ${signatureError ? 'animate-nx-shake border-nx-danger-500 text-nx-danger-600' : 'border-slate-300 dark:border-nx-navy-border text-slate-700 dark:text-nx-mist hover:text-nx-blue'}`}>
               <Upload className="h-3.5 w-3.5" />
               <span>اسکن امضا</span>
               <input ref={signatureInputRef} type="file" accept="image/*" onChange={handleSignatureUpload} className="hidden" />
             </label>
+            {signatureError ? <span className="text-[11px] text-nx-danger-600">{signatureError}</span> : null}
 
             {hasLetterheadImage && (
               <Button

@@ -29,7 +29,7 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<'unlock' | 'change'>('unlock')
   // A failing field turns red and shakes; the message sits under it.
-  const [errors, setErrors] = useState<{ password?: string; confirmPassword?: string }>({})
+  const [errors, setErrors] = useState<{ password?: string; confirmPassword?: string; currentPassword?: string }>({})
   const [attempt, setAttempt] = useState(0)
   const { busy, runOnce } = useActionLock()
 
@@ -121,13 +121,14 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
   const handleSetLock = async (e: React.FormEvent) => {
     e.preventDefault()
     const next: typeof errors = {}
+    if (!currentPassword.trim()) next.currentPassword = 'رمز فعلی را وارد کنید.'
     if (!password.trim()) next.password = 'رمز جدید را وارد کنید.'
     if (!confirmPassword.trim()) next.confirmPassword = 'تکرار رمز را وارد کنید.'
     else if (password !== confirmPassword) next.confirmPassword = 'رمز عبور و تکرار آن یکسان نیستند.'
     setErrors(next)
     setAttempt((value) => value + 1)
-    if (next.password || next.confirmPassword) {
-      toast(next.password || next.confirmPassword || '', 'error')
+    if (next.currentPassword || next.password || next.confirmPassword) {
+      toast(next.currentPassword || next.password || next.confirmPassword || '', 'error')
       return
     }
     setLoading(true)
@@ -307,11 +308,11 @@ export default function DesignLockModal({ isOpen, onClose, dashboardId }: Design
 
         {changing && (
           <form id="design-password-form" onSubmit={handleSetLock} className="space-y-3">
-            <Field label="رمز فعلی">
+            <Field label="رمز فعلی" required error={errors.currentPassword} shakeKey={attempt}>
               <input
                 type="password"
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={(e) => { setCurrentPassword(e.target.value); if (errors.currentPassword) setErrors((prev) => ({ ...prev, currentPassword: undefined })) }}
                 placeholder="رمز فعلی…"
                 className={inputClass}
               />

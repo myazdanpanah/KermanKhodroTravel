@@ -8,8 +8,15 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, TrendingUp, Target, Calendar, BarChart3,
 } from 'lucide-react';
-import { crmApi, CRMSummary } from '../../api/crm';
-import { PageHeader, Spinner, Surface } from '../../components/ui'
+import { crmApi, CRMAttentionItem, CRMSummary } from '../../api/crm';
+import { PageHeader, Spinner, StatusPill, Surface } from '../../components/ui';
+import { formatJalali } from '../../lib/jalali';
+
+const REASON_LABEL: Record<string, string> = {
+  overdue_close: 'تاریخ بستن گذشته',
+  stale: 'راکد',
+  never_contacted: 'تماس نگرفته',
+};
 
 const STAGE_LABELS: Record<string, string> = {
   lead: 'سرنخ',
@@ -23,11 +30,15 @@ const STAGE_LABELS: Record<string, string> = {
 export default function CRMPage() {
   const navigate = useNavigate();
   const [summary, setSummary] = useState<CRMSummary | null>(null);
+  const [attention, setAttention] = useState<CRMAttentionItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    crmApi.getSummary()
-      .then(res => setSummary(res.data.data))
+    Promise.all([crmApi.getSummary(), crmApi.getAttention()])
+      .then(([summaryRes, attentionRes]) => {
+        setSummary(summaryRes.data.data);
+        setAttention(attentionRes.data.data || []);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -68,6 +79,51 @@ export default function CRMPage() {
           </Surface>
         ))}
       </div>
+
+      {/* Attention queue */}
+      <Surface padding="lg">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-nx-navy dark:text-white">
+            <Target className="h-4 w-4 text-nx-warning-600" />
+            نیازمند توجه ({attention.length.toLocaleString('fa-IR')})
+          </h3>
+          {attention.length > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate('/erp/crm/opportunities')}
+              className="text-xs font-medium text-nx-blue hover:underline"
+            >
+              مشاهدهٔ فرصت‌ها
+            </button>
+          )}
+        </div>
+        {attention.length === 0 ? (
+          <p className="text-xs text-nx-muted dark:text-nx-mist">
+            معاملهٔ بی‌پیگیری یا سررسیدگذشته‌ای وجود ندارد.
+          </p>
+        ) : (
+          <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
+            {attention.slice(0, 8).map(item => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-nx-navy dark:text-white">{item.name}</p>
+                  <p className="mt-0.5 text-xs text-nx-muted dark:text-nx-mist">
+                    {item.customer_name || 'بدون مشتری'}
+                    {item.assigned_to_name ? ` · ${item.assigned_to_name}` : ''}
+                    {item.expected_close_date ? ` · بستن: ${formatJalali(item.expected_close_date)}` : ''}
+                    {` · ${item.days_in_status.toLocaleString('fa-IR')} روز در این مرحله`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {item.reasons.map(reason => (
+                    <StatusPill key={reason} tone="warning">{REASON_LABEL[reason] || reason}</StatusPill>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Surface>
 
       {/* Pipeline */}
       <Surface padding="lg">

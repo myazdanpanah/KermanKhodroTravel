@@ -1,4 +1,4 @@
-import { Button, Dialog, inputClass } from '../../components/ui'
+import { Button, Dialog, Field, inputClass } from '../../components/ui'
 import React, { useEffect, useState } from 'react';
 import {
   FileText, Sparkles, Check, Plus, Trash2, BookOpen,
@@ -52,6 +52,8 @@ export default function LetterTemplateSelector({
   const [newTitle, setNewTitle] = useState('');
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [savingNew, setSavingNew] = useState(false);
+  const [templateError, setTemplateError] = useState('');
+  const [templateAttempt, setTemplateAttempt] = useState(0);
 
   const fetchTemplates = async () => {
     setLoading(true);
@@ -91,9 +93,12 @@ export default function LetterTemplateSelector({
     if (!onSaveCurrentAsTemplate) return;
     const current = onSaveCurrentAsTemplate();
     if (!current || !current.title.trim()) {
+      setTemplateError('عنوان قالب را وارد کنید.');
+      setTemplateAttempt((n) => n + 1);
       toast('لطفاً عنوان قالب را وارد کنید', 'error');
       return;
     }
+    setTemplateError('');
     setSavingNew(true);
     try {
       const res = await officeApi.createTemplate({
@@ -298,18 +303,15 @@ export default function LetterTemplateSelector({
             <p className="text-xs text-slate-600 dark:text-nx-mist mb-3">
               با ذخیره این قالب، در آینده می‌توانید هنگام صدور نامه‌های صادره با یک کلیک این متن را بارگذاری کنید.
             </p>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-nx-mist mb-1">
-                عنوان قالب نامه:
-              </label>
+            <Field label="عنوان قالب نامه" required error={templateError} shakeKey={templateAttempt}>
               <input
                 type="text"
                 placeholder="مثلاً: نامه درخواست ترانسفر فرودگاهی"
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={(e) => { setNewTitle(e.target.value); setTemplateError(''); }}
                 className={inputClass}
               />
-            </div>
+            </Field>
       </Dialog>
     </div>
   );

@@ -132,9 +132,37 @@ export interface CRMSummary {
   };
 }
 
+export interface CRMAttentionItem {
+  id: number;
+  name: string;
+  customer_name: string;
+  assigned_to: number | null;
+  assigned_to_name: string;
+  status: string;
+  estimated_value: number;
+  expected_close_date: string | null;
+  days_in_status: number;
+  reasons: string[];
+}
+
+export interface CRMAuditEntry {
+  id: number;
+  action: string;
+  timestamp: string;
+  user_display: string;
+  description: string;
+  changed_fields: string[];
+}
+
 export const crmApi = {
   getSummary: () =>
     apiClient.get<{ data: CRMSummary }>('/crm/summary/'),
+  getAttention: () =>
+    apiClient.get<{ data: CRMAttentionItem[] }>('/crm/attention/'),
+  getOpportunityHistory: (id: number) =>
+    apiClient.get<{ results?: CRMAuditEntry[] } | CRMAuditEntry[]>('/audit/entries/', {
+      params: { content_type: 'crm.opportunity', object_id: id },
+    }),
 
   // Leads
   getLeads: (params?: Record<string, string>) =>

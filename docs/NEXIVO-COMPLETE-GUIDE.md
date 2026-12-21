@@ -244,6 +244,14 @@ cannot assign a role above their own level.
   input.
 - **SSO**: `apps/sso` implements OIDC and SAML flows with per-IP throttles and
   encrypted client secrets/certificates.
+- **CRM operational permissions**: `can_crm_view`, `can_crm_edit`,
+  `can_crm_delete`, `can_crm_close` and `can_crm_convert` on `accounts.User`
+  (migration `accounts.0019`). Existing users and new users default to
+  `can_crm_view=True` and all four write flags `False`. Only `ceo`, `admin`
+  and superusers bypass the flags. Grant write access in
+  **Settings → کاربران → edit user → دسترسی‌های این کاربر** by checking
+  «CRM: ایجاد و ویرایش» (and optionally delete/close/convert). Without
+  `can_crm_edit` the CRM pages stay view-only and write API calls return 403.
 
 ### Common failure modes
 

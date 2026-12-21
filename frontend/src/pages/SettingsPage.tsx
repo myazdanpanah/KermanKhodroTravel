@@ -373,6 +373,8 @@ function OrganizationTab() {
   const [memberTeam, setMemberTeam] = useState<{ team: Team; companyId: number } | null>(null)
   const [memberPick, setMemberPick] = useState('')
   const [memberBusy, setMemberBusy] = useState(false)
+  const [nameError, setNameError] = useState('')
+  const [nameAttempt, setNameAttempt] = useState(0)
 
   const fetchData = useCallback(async () => {
     try {
@@ -407,7 +409,8 @@ function OrganizationTab() {
   }
 
   const handleSubmit = async () => {
-    if (!form.name.trim()) { toast('نام الزامی است', 'error'); return }
+    if (!form.name.trim()) { setNameError('نام را وارد کنید.'); setNameAttempt((n) => n + 1); toast('نام الزامی است', 'error'); return }
+    setNameError('')
     try {
       const payload: Record<string, unknown> = { name: form.name, description: form.description }
       if (form.manager) payload.manager = form.manager
@@ -588,8 +591,8 @@ function OrganizationTab() {
         }
       >
             <div className="space-y-4">
-              <Field label="نام" required>
-                <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
+              <Field label="نام" required error={nameError} shakeKey={nameAttempt}>
+                <input type="text" value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); setNameError('') }} className={inputClass} />
               </Field>
               <Field label="توضیحات">
                 <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className={`${inputClass} resize-none`} />
@@ -704,6 +707,8 @@ function BrandingTab() {
   const [accent, setAccent] = useState(branding.accentColor)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string | null>(branding.logoUrl)
+  const [logoError, setLogoError] = useState('')
+  const [logoAttempt, setLogoAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   // The saved brand, kept aside so leaving the tab without a save can put it back.
@@ -731,9 +736,12 @@ function BrandingTab() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {
+      setLogoError('حجم فایل باید کمتر از ۲ مگابایت باشد.')
+      setLogoAttempt((n) => n + 1)
       toast('حجم فایل باید کمتر از ۲ مگابایت باشد', 'error')
       return
     }
+    setLogoError('')
     setLogoFile(file)
     setLogoPreview(URL.createObjectURL(file))
   }
@@ -831,6 +839,7 @@ function BrandingTab() {
                 </Button>
               )}
               <p className="text-xs text-nx-muted dark:text-nx-mist/70">PNG / SVG / JPG تا ۲ مگابایت</p>
+              {logoError ? <p key={logoAttempt} className="animate-nx-shake text-[11px] text-nx-danger-600">{logoError}</p> : null}
             </div>
           </div>
         </div>

@@ -15,7 +15,7 @@ import JalaliDateInput from '../../components/JalaliDateInput';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatJalali } from '../../lib/jalali';
 import {
-  Select, Button, Dialog, EmptyState, ErrorState, ListSkeleton, SearchInput, inputClass, Spinner,
+  Select, Button, Dialog, EmptyState, ErrorState, Field, ListSkeleton, SearchInput, inputClass, Spinner,
 } from '../../components/ui'
 
 const CARD = 'rounded-xl border border-nx-border bg-white p-4 dark:border-nx-navy-border dark:bg-nx-navy';
@@ -44,6 +44,11 @@ export default function ContractsPage() {
   const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{ title?: string; counterparty?: string }>({});
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (showForm) setErrors({});
+  }, [showForm]);
   const [uploads, setUploads] = useState<UploadRow[]>([]);
   const [rowUpload, setRowUpload] = useState<{ id: number; percent: number; name: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -86,10 +91,17 @@ export default function ContractsPage() {
   };
 
   const submit = async () => {
-    if (!form.title.trim() || !form.counterparty.trim()) {
+    const nextErrors = {
+      title: form.title.trim() ? undefined : 'عنوان قرارداد را وارد کنید.',
+      counterparty: form.counterparty.trim() ? undefined : 'طرف قرارداد را وارد کنید.',
+    };
+    if (nextErrors.title || nextErrors.counterparty) {
+      setErrors(nextErrors);
+      setAttempt((n) => n + 1);
       toast('عنوان قرارداد و طرف قرارداد الزامی است', 'error');
       return;
     }
+    setErrors({});
     setSaving(true);
     try {
       const res = await officeApi.createContract({
@@ -291,16 +303,14 @@ export default function ContractsPage() {
         }
       >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
-                عنوان قرارداد *
-                <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className={`mt-1 ${inputClass}`} />
-              </label>
-              <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
-                طرف قرارداد *
-                <input value={form.counterparty} onChange={(e) => setForm({ ...form, counterparty: e.target.value })}
-                  className={`mt-1 ${inputClass}`} />
-              </label>
+              <Field label="عنوان قرارداد" required error={errors.title} shakeKey={attempt}>
+                <input value={form.title} onChange={(e) => { setForm({ ...form, title: e.target.value }); setErrors((prev) => ({ ...prev, title: undefined })); }}
+                  className={inputClass} />
+              </Field>
+              <Field label="طرف قرارداد" required error={errors.counterparty} shakeKey={attempt}>
+                <input value={form.counterparty} onChange={(e) => { setForm({ ...form, counterparty: e.target.value }); setErrors((prev) => ({ ...prev, counterparty: undefined })); }}
+                  className={inputClass} />
+              </Field>
               <label className="block text-[11px] text-nx-muted dark:text-nx-mist">
                 شمارهٔ قرارداد
                 <input value={form.contract_number} onChange={(e) => setForm({ ...form, contract_number: e.target.value })}

@@ -110,6 +110,9 @@ export default function BankBalancesModal({
     bank_name: '',
     current_balance: '',
   });
+  const [newErrors, setNewErrors] = useState<{ name?: string; balance?: string }>({});
+  const [newAttempt, setNewAttempt] = useState(0);
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -181,10 +184,13 @@ export default function BankBalancesModal({
       return value !== undefined && parseAmount(value) !== row.current_balance;
     });
     if (changed.length === 0) return;
-    if (changed.some((row) => parseAmount(balances[row.id]) === null)) {
+    const invalidRows = changed.filter((row) => parseAmount(balances[row.id]) === null);
+    if (invalidRows.length > 0) {
+      setRowErrors(Object.fromEntries(invalidRows.map((row) => [row.id, 'عدد صحیح به ریال وارد کنید.'])));
       toast('موجودی هر حساب باید عدد صحیح به ریال باشد.', 'error');
       return;
     }
+    setRowErrors({});
     setSaving(true);
     try {
       for (const row of changed) {
@@ -203,12 +209,14 @@ export default function BankBalancesModal({
 
   const addAccount = async () => {
     const amount = parseAmount(newRow.current_balance);
-    if (!newRow.name.trim()) {
-      toast('نام حساب را وارد کنید.', 'error');
-      return;
-    }
-    if (amount === null) {
-      toast('موجودی باید عدد صحیح به ریال باشد.', 'error');
+    const nextErrors = {
+      name: newRow.name.trim() ? undefined : 'نام حساب را وارد کنید.',
+      balance: amount === null ? 'موجودی باید عدد صحیح به ریال باشد.' : undefined,
+    };
+    setNewErrors(nextErrors);
+    if (nextErrors.name || nextErrors.balance) {
+      setNewAttempt((n) => n + 1);
+      toast(nextErrors.name || nextErrors.balance || 'اطلاعات حساب کامل نیست.', 'error');
       return;
     }
     setSaving(true);
@@ -220,6 +228,7 @@ export default function BankBalancesModal({
         current_balance: amount,
       });
       toast('حساب جدید ثبت شد.', 'success');
+      setNewErrors({});
       setNewRow({ name: '', account_type: 'bank', bank_name: '', current_balance: '' });
       setAdding(false);
       await refreshAfterChange();
@@ -379,20 +388,31 @@ export default function BankBalancesModal({
                           </td>
                           <td className="py-2 px-3 align-middle text-left">
                             {canEdit ? (
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                dir="ltr"
-                                aria-label={`موجودی ${row.name}`}
-                                className={`${inputClass} min-h-9 max-w-[11rem] text-left tabular-nums`}
-                                value={balances[row.id] ?? ''}
-                                onChange={(event) =>
-                                  setBalances((prev) => ({
-                                    ...prev,
-                                    [row.id]: event.target.value,
-                                  }))
-                                }
-                              />
+                              <div>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  dir="ltr"
+                                  aria-label={`موجودی ${row.name}`}
+                                  className={`${inputClass} min-h-9 max-w-[11rem] text-left tabular-nums${rowErrors[row.id] ? ' border-nx-danger-500' : ''}`}
+                                  value={balances[row.id] ?? ''}
+                                  onChange={(event) => {
+                                    setRowErrors((prev) => {
+                                      if (!prev[row.id]) return prev;
+                                      const next = { ...prev };
+                                      delete next[row.id];
+                                      return next;
+                                    });
+                                    setBalances((prev) => ({
+                                      ...prev,
+                                      [row.id]: event.target.value,
+                                    }));
+                                  }}
+                                />
+                                {rowErrors[row.id] ? (
+                                  <p className="mt-1 text-right text-[11px] text-nx-danger-600">{rowErrors[row.id]}</p>
+                                ) : null}
+                              </div>
                             ) : (
                               <span className="font-bold tabular-nums text-nx-navy dark:text-white">
                                 {rial(row.current_balance)}
@@ -436,16 +456,17 @@ export default function BankBalancesModal({
                 {adding ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <Field label="نام حساب" required htmlFor="bank-new-name">
+                      <Field label="نام حساب" required htmlFor="bank-new-name" error={newErrors.name} shakeKey={newAttempt}>
                         <input
                           id="bank-new-name"
                           type="text"
                           className={inputClass}
                           placeholder="مثلاً حساب بانک ملت شعبه ولیعصر"
                           value={newRow.name}
-                          onChange={(event) =>
-                            setNewRow((prev) => ({ ...prev, name: event.target.value }))
-                          }
+                          onChange={(event) => {
+                            setNewRow((prev) => ({ ...prev, name: event.target.value }));
+                            setNewErrors((prev) => ({ ...prev, name: undefined }));
+                          }}
                         />
                       </Field>
                       <Field label="نوع حساب" htmlFor="bank-new-type">
@@ -474,7 +495,7 @@ export default function BankBalancesModal({
                           }
                         />
                       </Field>
-                      <Field label="موجودی (ریال)" required htmlFor="bank-new-balance">
+                      <Field label="موجودی (ریال)" required htmlFor="bank-new-balance" error={newErrors.balance} shakeKey={newAttempt}>
                         <input
                           id="bank-new-balance"
                           type="text"
@@ -483,12 +504,13 @@ export default function BankBalancesModal({
                           className={`${inputClass} text-left tabular-nums`}
                           placeholder="0"
                           value={newRow.current_balance}
-                          onChange={(event) =>
+                          onChange={(event) => {
                             setNewRow((prev) => ({
                               ...prev,
                               current_balance: event.target.value,
-                            }))
-                          }
+                            }));
+                            setNewErrors((prev) => ({ ...prev, balance: undefined }));
+                          }}
                         />
                       </Field>
                     </div>

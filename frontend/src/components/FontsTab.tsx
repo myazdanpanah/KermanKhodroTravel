@@ -23,6 +23,8 @@ export default function FontsTab() {
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState('');
+  const [fileAttempt, setFileAttempt] = useState(0);
 
   const refresh = async (force = false) => {
     const rows = await loadCompanyFonts(force);
@@ -34,9 +36,12 @@ export default function FontsTab() {
 
   const upload = async () => {
     if (!file) {
+      setFileError('ابتدا فایل فونت را انتخاب کنید.');
+      setFileAttempt((n) => n + 1);
       toast('ابتدا فایل فونت را انتخاب کنید', 'error');
       return;
     }
+    setFileError('');
     setUploading(true);
     try {
       const form = new FormData();
@@ -89,12 +94,12 @@ export default function FontsTab() {
               className={inputClass}
             />
           </Field>
-          <Field label="فایل فونت (ttf / otf / woff / woff2)">
+          <Field label="فایل فونت (ttf / otf / woff / woff2)" required error={fileError} shakeKey={fileAttempt}>
             <input
               ref={inputRef}
               type="file"
               accept=".ttf,.otf,.woff,.woff2"
-              onChange={(event) => setFile(event.target.files?.[0] || null)}
+              onChange={(event) => { setFile(event.target.files?.[0] || null); setFileError('') }}
               className={`${inputClass} file:me-2 file:rounded file:border-0 file:bg-nx-blue/10 file:px-2 file:py-1 file:text-nx-blue`}
             />
           </Field>

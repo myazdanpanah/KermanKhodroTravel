@@ -6,8 +6,12 @@ import { useState, useEffect } from 'react';
 import { Plus, Phone, Mail, Calendar, CheckCircle, Clock } from 'lucide-react';
 import { crmApi, Activity } from '../../api/crm';
 import { useToast } from '../../components/Toast';
+import { useAuthStore } from '../../store/authStore';
+import { apiErrorMessage } from '../../lib/apiError';
+import { formatJalali } from '../../lib/jalali';
+import JalaliDateInput from '../../components/JalaliDateInput';
 import {
-  Button, EmptyState, Field, PageHeader, SearchInput, Select, Spinner, StatusPill, Surface, inputClass,
+  Button, EmptyState, ErrorState, Field, ListSkeleton, PageHeader, SearchInput, Select, StatusPill, Surface, inputClass,
 } from '../../components/ui'
 
 const TYPE_MAP: Record<string, { label: string; icon: typeof Phone }> = {
@@ -26,7 +30,7 @@ const STATUS_MAP: Record<string, { label: string; tone: 'info' | 'success' | 'ne
   cancelled: { label: 'لغو شده', tone: 'neutral' },
 };
 
-const TH = 'px-4 py-2.5 text-right text-[11px] font-semibold text-nx-muted dark:text-nx-mist'
+const TH = 'px-4 py-2.5 text-right text-xs font-semibold text-nx-muted dark:text-nx-mist'
 const TD = 'px-4 py-3 text-[13px] text-nx-navy dark:text-white'
 
 export default function ActivitiesPage() {
@@ -36,24 +40,49 @@ export default function ActivitiesPage() {
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ activity_type: 'call', subject: '', description: '' });
+  const [form, setForm] = useState({ activity_type: 'call', subject: '', description: '', due_date: '' });
+  const [loadError, setLoadError] = useState('');
+  const [formError, setFormError] = useState('');
+  const permissions = useAuthStore(state => state.user?.permissions);
+  const canEdit = Boolean(permissions?.crm_edit);
+
+  const loadActivities = () => {
+    setLoading(true);
+    setLoadError('');
+    crmApi.getActivities()
+      .then(r => setActivities(r.data.data))
+      .catch(err => setLoadError(apiErrorMessage(err, 'خطا در دریافت فعالیت‌ها')))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    crmApi.getActivities().then(r => setActivities(r.data.data)).catch(() => toast('خطا در دریافت فعالیت‌ها', 'error')).finally(() => setLoading(false));
+    loadActivities();
   }, []);
 
   const filtered = activities.filter(a => !search || a.subject.includes(search));
 
   const handleCreate = async () => {
-    if (!form.subject || saving) return;
+    if (saving) return;
+    if (!form.subject.trim()) {
+      setFormError('موضوع فعالیت را وارد کنید.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     try {
-      const res = await crmApi.createActivity(form);
+      const res = await crmApi.createActivity({
+        activity_type: form.activity_type,
+        subject: form.subject,
+        description: form.description,
+        due_date: form.due_date ? `${form.due_date}T09:00:00` : null,
+      });
       setActivities(prev => [res.data.data, ...prev]);
       setShowForm(false);
-      setForm({ activity_type: 'call', subject: '', description: '' });
+      setForm({ activity_type: 'call', subject: '', description: '', due_date: '' });
       toast('فعالیت ایجاد شد', 'success');
-    } catch { toast('خطا در ایجاد فعالیت', 'error'); } finally { setSaving(false); }
+    } catch (err) {
+      toast(apiErrorMessage(err, 'خطا در ایجاد فعالیت'), 'error');
+    } finally { setSaving(false); }
   };
 
   const handleComplete = async (id: number) => {
@@ -71,9 +100,11 @@ export default function ActivitiesPage() {
         subtitle={`${filtered.length} فعالیت`}
         icon={Calendar}
         actions={
-          <Button icon={Plus} onClick={() => setShowForm(value => !value)}>
-            فعالیت جدید
-          </Button>
+          canEdit ? (
+            <Button icon={Plus} onClick={() => setShowForm(value => !value)}>
+              فعالیت جدید
+            </Button>
+          ) : undefined
         }
       />
 
@@ -85,16 +116,17 @@ export default function ActivitiesPage() {
                 {Object.entries(TYPE_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </Select>
             </Field>
-            <Field label="موضوع" required>
-              <input type="text" value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} className={inputClass} />
+            <Field label="موضوع" required error={formError || undefined}>
+              <input type="text" value={form.subject} onChange={e => { setForm({ ...form, subject: e.target.value }); if (formError) setFormError(''); }} className={inputClass} />
             </Field>
             <Field label="توضیحات">
               <input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} />
             </Field>
+            <JalaliDateInput label="سررسید (اختیاری)" value={form.due_date} onChange={iso => setForm({ ...form, due_date: iso })} />
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowForm(false)}>انصراف</Button>
-            <Button onClick={() => void handleCreate()} loading={saving} disabled={!form.subject}>ایجاد</Button>
+            <Button onClick={() => void handleCreate()} loading={saving}>ایجاد</Button>
           </div>
         </Surface>
       )}
@@ -103,7 +135,9 @@ export default function ActivitiesPage() {
 
       <Surface padding="none" className="overflow-x-auto">
         {loading ? (
-          <div className="flex h-40 items-center justify-center"><Spinner size="lg" /></div>
+          <ListSkeleton rows={5} />
+        ) : loadError ? (
+          <ErrorState title="دریافت فعالیت‌ها انجام نشد" description={loadError} onRetry={loadActivities} />
         ) : filtered.length === 0 ? (
           <EmptyState icon={Calendar} title="هیچ فعالیتی یافت نشد" description="با ثبت فعالیت، پیگیری مشتری‌ها در یک جا می‌ماند." className="border-0 bg-transparent" />
         ) : (
@@ -112,6 +146,7 @@ export default function ActivitiesPage() {
               <tr>
                 <th className={TH}>نوع</th>
                 <th className={TH}>موضوع</th>
+                <th className={TH}>سررسید</th>
                 <th className={TH}>وضعیت</th>
                 <th className={TH}>عملیات</th>
               </tr>
@@ -127,9 +162,10 @@ export default function ActivitiesPage() {
                       <StatusPill tone="info"><TypeIcon className="h-3 w-3" />{type.label}</StatusPill>
                     </td>
                     <td className={TD}>{act.subject}</td>
+                    <td className={`${TD} text-xs`}>{act.due_date ? formatJalali(act.due_date) : '—'}</td>
                     <td className={TD}><StatusPill tone={status.tone}>{status.label}</StatusPill></td>
                     <td className={TD}>
-                      {act.status !== 'completed' && (
+                      {canEdit && act.status !== 'completed' && (
                         <Button variant="ghost" size="sm" onClick={() => void handleComplete(act.id)}>تکمیل</Button>
                       )}
                     </td>

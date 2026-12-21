@@ -310,6 +310,8 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   const [memberDraft, setMemberDraft] = useState<
     Record<number, { userId: string; canRegister: boolean; isManager: boolean }>
   >({});
+  const [memberErrors, setMemberErrors] = useState<Record<number, string>>({});
+  const [memberAttempt, setMemberAttempt] = useState(0);
   const [generalTags, setGeneralTags] = useState<OfficeTag[]>([]);
   const [circularTags, setCircularTags] = useState<OfficeTag[]>([]);
   const [signatures, setSignatures] = useState<OfficeUserSignature[]>([]);
@@ -451,9 +453,12 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
   const addMember = async (secretariatId: number) => {
     const entry = memberDraft[secretariatId];
     if (!entry?.userId) {
+      setMemberErrors((prev) => ({ ...prev, [secretariatId]: 'کاربر را انتخاب کنید.' }));
+      setMemberAttempt((n) => n + 1);
       toast('کاربر را انتخاب کنید', 'error');
       return;
     }
+    setMemberErrors((prev) => { const next = { ...prev }; delete next[secretariatId]; return next });
     try {
       await officeApi.addSecretariatMember(secretariatId, {
         user_id: Number(entry.userId),
@@ -636,27 +641,32 @@ export default function SecretariatPanel({ meta, onClose, embedded = false }: Se
                   </ul>
                 )}
 
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <Select
-                    value={memberDraft[row.id]?.userId || ''}
-                    onChange={(e) => setMemberDraft((prev) => ({
-                      ...prev,
-                      [row.id]: {
-                        userId: e.target.value,
-                        canRegister: prev[row.id]?.canRegister ?? true,
-                        isManager: prev[row.id]?.isManager ?? false,
-                      },
-                    }))}
-                    className="min-w-0 flex-1 rounded-lg border border-nx-border bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm transition focus:border-nx-teal focus:outline-none focus:ring-1 focus:ring-nx-teal dark:border-nx-navy-border dark:bg-nx-navy dark:text-white">
-                    <option value="">افزودن عضو…</option>
-                    {meta.users.map((user) => (
-                      <option key={user.id} value={user.id}>
-                        {user.name}
-                        {user.division_name ? ` — ${user.division_name}` : ''}
-                        {user.role && ROLE_LABEL[user.role] ? ` (${ROLE_LABEL[user.role]})` : ''}
-                      </option>
-                    ))}
-                  </Select>
+                <div className="mt-2 flex flex-wrap items-end gap-2">
+                  <Field label="افزودن عضو" error={memberErrors[row.id]} shakeKey={memberAttempt} className="min-w-0 flex-1">
+                    <Select
+                      value={memberDraft[row.id]?.userId || ''}
+                      onChange={(e) => {
+                        setMemberDraft((prev) => ({
+                          ...prev,
+                          [row.id]: {
+                            userId: e.target.value,
+                            canRegister: prev[row.id]?.canRegister ?? true,
+                            isManager: prev[row.id]?.isManager ?? false,
+                          },
+                        }));
+                        setMemberErrors((prev) => { const next = { ...prev }; delete next[row.id]; return next });
+                      }}
+                    >
+                      <option value="">افزودن عضو…</option>
+                      {meta.users.map((user) => (
+                        <option key={user.id} value={user.id}>
+                          {user.name}
+                          {user.division_name ? ` — ${user.division_name}` : ''}
+                          {user.role && ROLE_LABEL[user.role] ? ` (${ROLE_LABEL[user.role]})` : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                     <Checkbox
                       checked={memberDraft[row.id]?.canRegister ?? true}

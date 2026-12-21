@@ -4,7 +4,7 @@ import { useToast } from '../../components/Toast'
 import { Plus, CreditCard, Trash2 } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
-import { Select, Spinner, Button, Dialog } from '../../components/ui'
+import { Select, Spinner, Button, Dialog, Field } from '../../components/ui'
 
 interface PaymentItem {
   id: number
@@ -75,11 +75,22 @@ export default function PaymentsPage() {
     }
   }
 
+  const [errors, setErrors] = useState<{ supplier?: string; bank_account?: string; amount?: string }>({})
+  const [attempt, setAttempt] = useState(0)
+
   const handleCreate = async () => {
-    if (!form.supplier || !form.bank_account || !form.amount) {
+    const nextErrors = {
+      supplier: form.supplier ? undefined : 'تأمین‌کننده را انتخاب کنید.',
+      bank_account: form.bank_account ? undefined : 'حساب بانکی را انتخاب کنید.',
+      amount: form.amount ? undefined : 'مبلغ را وارد کنید.',
+    }
+    if (nextErrors.supplier || nextErrors.bank_account || nextErrors.amount) {
+      setErrors(nextErrors)
+      setAttempt((n) => n + 1)
       toast('لطفاً فیلدهای ضروری را پر کنید', 'error')
       return
     }
+    setErrors({})
     try {
       await createPayment({
         ...form,
@@ -191,28 +202,25 @@ export default function PaymentsPage() {
                   <input type="text" value={form.date_jalali} onChange={e => setForm(f => ({ ...f, date_jalali: e.target.value }))} placeholder="۱۴۰۴/۰۴/۲۵"
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
                 </div>
-                <div>
-                  <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">مبلغ (ریال)</label>
-                  <input type="number" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+                <Field label="مبلغ (ریال)" required error={errors.amount} shakeKey={attempt}>
+                  <input type="number" value={form.amount} onChange={e => { setForm(f => ({ ...f, amount: e.target.value })); setErrors(prev => ({ ...prev, amount: undefined })) }}
                     className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal" />
-                </div>
+                </Field>
               </div>
-              <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">تأمین‌کننده</label>
-                <Select value={form.supplier} onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))}
+              <Field label="تأمین‌کننده" required error={errors.supplier} shakeKey={attempt}>
+                <Select value={form.supplier} onChange={e => { setForm(f => ({ ...f, supplier: e.target.value })); setErrors(prev => ({ ...prev, supplier: undefined })) }}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                   <option value="">انتخاب تأمین‌کننده...</option>
                   {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </Select>
-              </div>
-              <div>
-                <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">حساب بانکی</label>
-                <Select value={form.bank_account} onChange={e => setForm(f => ({ ...f, bank_account: e.target.value }))}
+              </Field>
+              <Field label="حساب بانکی" required error={errors.bank_account} shakeKey={attempt}>
+                <Select value={form.bank_account} onChange={e => { setForm(f => ({ ...f, bank_account: e.target.value })); setErrors(prev => ({ ...prev, bank_account: undefined })) }}
                   className="w-full bg-nx-navy border border-nx-navy-border rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-nx-teal">
                   <option value="">انتخاب حساب...</option>
                   {banks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </Select>
-              </div>
+              </Field>
               <div>
                 <label className="block text-sm text-nx-muted dark:text-nx-mist mb-1">روش پرداخت</label>
                 <Select value={form.payment_method} onChange={e => setForm(f => ({ ...f, payment_method: e.target.value }))}

@@ -29,7 +29,7 @@ export function useQuickActions(): QuickAction[] {
 
     const canIssue = hasFinanceModule && (privileged || Boolean(user?.permissions?.issue));
     const canPay = hasFinanceModule && (privileged || Boolean(user?.permissions?.pay));
-    const canCustomer = hasCrmModule && (privileged || user?.role === 'sales');
+    const canCustomer = hasCrmModule && (privileged || Boolean(user?.permissions?.crm_edit));
     const canLetter = hasOfficeModule;
 
     const actions: QuickAction[] = [];

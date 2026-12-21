@@ -1,4 +1,4 @@
-import { Button, Dialog, EmptyState, ErrorState, FilterTabs, ListSkeleton, inputClass } from '../../components/ui'
+import { Button, Dialog, EmptyState, ErrorState, Field, FilterTabs, ListSkeleton, inputClass } from '../../components/ui'
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BellRing, Link2, Plus, Trash2, X, Clock, CheckCircle2 } from 'lucide-react';
@@ -38,6 +38,11 @@ export default function RemindersPage() {
   const [showForm, setShowForm] = useState(false);
   const [attachModalOpen, setAttachModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{ title?: string; date?: string }>({});
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (showForm) setErrors({});
+  }, [showForm]);
 
   const [form, setForm] = useState({
     title: '',
@@ -74,14 +79,16 @@ export default function RemindersPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) {
-      toast('عنوان یادآور الزامی است', 'error');
+    if (!form.title.trim() || !form.date) {
+      setErrors({
+        title: form.title.trim() ? undefined : 'عنوان یادآور را وارد کنید.',
+        date: form.date ? undefined : 'تاریخ یادآور را انتخاب کنید.',
+      });
+      setAttempt((n) => n + 1);
+      toast(form.title.trim() ? 'انتخاب تاریخ یادآور الزامی است' : 'عنوان یادآور الزامی است', 'error');
       return;
     }
-    if (!form.date) {
-      toast('انتخاب تاریخ یادآور الزامی است', 'error');
-      return;
-    }
+    setErrors({});
     const timePart = form.time || '09:00';
     const remindAtIso = new Date(`${form.date}T${timePart}:00`).toISOString();
     const jalaliStr = `${formatJalali(form.date)} ${timePart}`;
@@ -271,22 +278,20 @@ export default function RemindersPage() {
         }
       >
         <form id="reminder-form" onSubmit={handleSubmit} className="space-y-3">
-              <label className="block text-xs text-nx-muted dark:text-nx-mist">
-                عنوان یادآور *
+              <Field label="عنوان یادآور" required error={errors.title} shakeKey={attempt}>
                 <input
                   value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className={`mt-1 ${inputClass}`}
+                  onChange={(e) => { setForm({ ...form, title: e.target.value }); setErrors((prev) => ({ ...prev, title: undefined })); }}
+                  className={inputClass}
                 />
-              </label>
+              </Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="text-xs text-nx-muted dark:text-nx-mist">
+                <Field label="تاریخ یادآور" required error={errors.date} shakeKey={attempt}>
                   <JalaliDateInput
-                    label="تاریخ یادآور *"
                     value={form.date}
-                    onChange={(iso) => setForm({ ...form, date: iso })}
+                    onChange={(iso) => { setForm({ ...form, date: iso }); setErrors((prev) => ({ ...prev, date: undefined })); }}
                   />
-                </div>
+                </Field>
                 <label className="block text-xs text-nx-muted dark:text-nx-mist">
                   ساعت یادآور *
                   <input

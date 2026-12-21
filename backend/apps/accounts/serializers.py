@@ -69,6 +69,8 @@ class UserSerializer(serializers.ModelSerializer):
             "can_edit_template", "can_manage_circulars",
             "can_view_operational_docs", "can_manage_operational_docs",
             "is_office_manager",
+            "can_crm_view", "can_crm_edit", "can_crm_delete",
+            "can_crm_close", "can_crm_convert",
         ]
         read_only_fields = ["id"]
 

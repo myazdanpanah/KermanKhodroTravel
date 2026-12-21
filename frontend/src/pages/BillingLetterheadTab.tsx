@@ -140,6 +140,8 @@ function AssetUpload({
   onUpload,
   uploading,
   imagePreview = true,
+  error,
+  shakeKey,
 }: {
   title: string
   hint: string
@@ -150,6 +152,8 @@ function AssetUpload({
   onUpload: (file: File) => void
   uploading: boolean
   imagePreview?: boolean
+  error?: string
+  shakeKey?: number
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const fileName = currentPath ? currentPath.split('/').pop() : ''
@@ -177,10 +181,11 @@ function AssetUpload({
             {fileName || 'فایلی بارگذاری نشده است'}
           </p>
           <button
+            key={shakeKey}
             type="button"
             disabled={!canEdit || uploading}
             onClick={() => inputRef.current?.click()}
-            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nx-blue/15 text-nx-blue text-xs font-medium hover:bg-nx-blue/25 transition disabled:opacity-50"
+            className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-50 ${error ? 'animate-nx-shake bg-nx-danger-500/10 text-nx-danger-600' : 'bg-nx-blue/15 text-nx-blue hover:bg-nx-blue/25'}`}
           >
             <Upload className="w-3.5 h-3.5" />
             {uploading ? 'در حال بارگذاری…' : 'انتخاب فایل'}
@@ -196,6 +201,7 @@ function AssetUpload({
               e.target.value = ''
             }}
           />
+          {error ? <p className="mt-1.5 text-[11px] text-nx-danger-600">{error}</p> : null}
         </div>
       </div>
     </div>
@@ -211,6 +217,8 @@ export default function BillingLetterheadTab() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState<string | null>(null)
+  const [assetError, setAssetError] = useState<{ type: string; message: string } | null>(null)
+  const [assetAttempt, setAssetAttempt] = useState(0)
   const [previewModalOpen, setPreviewModalOpen] = useState(false)
 
   const setCfg = (key: string, value: number) => {
@@ -259,9 +267,12 @@ export default function BillingLetterheadTab() {
 
   const uploadAsset = async (type: 'logo' | 'signature' | 'stamp' | 'letterhead', file: File) => {
     if (file.size > 5 * 1024 * 1024) {
+      setAssetError({ type, message: 'حجم فایل باید کمتر از ۵ مگابایت باشد.' })
+      setAssetAttempt((n) => n + 1)
       toast('حجم فایل باید کمتر از ۵ مگابایت باشد', 'error')
       return
     }
+    setAssetError(null)
     setUploading(type)
     try {
       const fd = new FormData()
@@ -410,6 +421,8 @@ export default function BillingLetterheadTab() {
             accept="image/png,image/jpeg,image/webp"
             canEdit={canEdit}
             uploading={uploading === 'logo'}
+            error={assetError?.type === 'logo' ? assetError.message : undefined}
+            shakeKey={assetAttempt}
             onUpload={(file) => uploadAsset('logo', file)}
           />
           <AssetUpload
@@ -420,6 +433,8 @@ export default function BillingLetterheadTab() {
             accept="image/png,image/jpeg,image/webp"
             canEdit={canEdit}
             uploading={uploading === 'signature'}
+            error={assetError?.type === 'signature' ? assetError.message : undefined}
+            shakeKey={assetAttempt}
             onUpload={(file) => uploadAsset('signature', file)}
           />
           <AssetUpload
@@ -430,6 +445,8 @@ export default function BillingLetterheadTab() {
             accept="image/png,image/jpeg,image/webp"
             canEdit={canEdit}
             uploading={uploading === 'stamp'}
+            error={assetError?.type === 'stamp' ? assetError.message : undefined}
+            shakeKey={assetAttempt}
             onUpload={(file) => uploadAsset('stamp', file)}
           />
           <AssetUpload

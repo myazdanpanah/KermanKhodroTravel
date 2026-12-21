@@ -8,6 +8,24 @@ from .models import (
 )
 
 
+def _check_assigned_to(company, value):
+    """An assignee must be an active user of the same company."""
+    if value in (None, ""):
+        return None
+    from apps.accounts.models import User
+    if company is None or not User.objects.filter(pk=value, company=company, is_active=True).exists():
+        raise serializers.ValidationError("کاربر مسئول باید از کاربران فعال همین شرکت باشد.")
+    return value
+
+
+def _check_campaign(company, value):
+    if value in (None, ""):
+        return None
+    if company is None or not Campaign.objects.filter(pk=value, company=company).exists():
+        raise serializers.ValidationError("کمپین انتخاب‌شده متعلق به این شرکت نیست.")
+    return value
+
+
 class LeadSerializer(serializers.ModelSerializer):
     campaign_name = serializers.CharField(source="campaign.name", read_only=True, default="")
 
@@ -38,6 +56,12 @@ class LeadCreateSerializer(serializers.Serializer):
     assigned_to_id = serializers.IntegerField(required=False, allow_null=True)
     campaign_id = serializers.IntegerField(required=False, allow_null=True)
 
+    def validate_assigned_to_id(self, value):
+        return _check_assigned_to(self.context.get("company"), value)
+
+    def validate_campaign_id(self, value):
+        return _check_campaign(self.context.get("company"), value)
+
 
 class OpportunitySerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source="customer.name", read_only=True, default="")
@@ -67,6 +91,26 @@ class OpportunityCreateSerializer(serializers.Serializer):
     description = serializers.CharField(required=False, default="")
     assigned_to_id = serializers.IntegerField(required=False, allow_null=True)
 
+    def validate_assigned_to_id(self, value):
+        return _check_assigned_to(self.context.get("company"), value)
+
+    def validate_customer_id(self, value):
+        if value in (None, ""):
+            return None
+        company = self.context.get("company")
+        from apps.finance.models import Customer
+        if not Customer.objects.filter(pk=value, company=company).exists():
+            raise serializers.ValidationError("مشتری انتخاب‌شده متعلق به این شرکت نیست.")
+        return value
+
+    def validate_lead_id(self, value):
+        if value in (None, ""):
+            return None
+        company = self.context.get("company")
+        if not Lead.objects.filter(pk=value, company=company).exists():
+            raise serializers.ValidationError("سرنخ انتخاب‌شده متعلق به این شرکت نیست.")
+        return value
+
 
 class ActivitySerializer(serializers.ModelSerializer):
     class Meta:
@@ -80,6 +124,11 @@ class ActivitySerializer(serializers.ModelSerializer):
             "created_at", "updated_at",
         ]
         read_only_fields = ["completed_at"]
+
+    def validate_assigned_to(self, value):
+        if value is not None:
+            _check_assigned_to(self.context.get("company"), value.pk)
+        return value
 
 
 class CampaignSerializer(serializers.ModelSerializer):
@@ -99,6 +148,11 @@ class CampaignSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["roi"]
 
+    def validate_assigned_to(self, value):
+        if value is not None:
+            _check_assigned_to(self.context.get("company"), value.pk)
+        return value
+
 
 class CRMTaskSerializer(serializers.ModelSerializer):
     class Meta:
@@ -111,6 +165,11 @@ class CRMTaskSerializer(serializers.ModelSerializer):
             "created_at", "updated_at",
         ]
         read_only_fields = ["completed_at"]
+
+    def validate_assigned_to(self, value):
+        if value is not None:
+            _check_assigned_to(self.context.get("company"), value.pk)
+        return value
 
 
 class CustomerTimelineSerializer(serializers.ModelSerializer):

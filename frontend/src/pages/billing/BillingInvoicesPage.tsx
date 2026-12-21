@@ -5,7 +5,7 @@ import { useToast } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { INPUT, TD, TH, THEAD, TFOOT, TR, rial, toPersianDigits, type Invoice } from './shared'
-import { Button, ComboBox, FilterTabs, PageHeader, Surface, TableLoading, Dialog } from '../../components/ui'
+import { Button, ComboBox, Field, FilterTabs, PageHeader, Surface, TableLoading, Dialog } from '../../components/ui'
 import { ChevronLeft, ChevronRight, Download, FileText, Filter, Trash2, Wallet, Receipt, Eye } from 'lucide-react'
 import { todayIso } from '../../lib/jalali'
 import InvoiceDetailModal from '../../components/InvoiceDetailModal'
@@ -23,6 +23,8 @@ export default function BillingInvoicesPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
   const [paying, setPaying] = useState<Invoice | null>(null)
   const [payForm, setPayForm] = useState({ amount: '', date: '', tracking: '', description: '' })
+  const [payError, setPayError] = useState('')
+  const [payAttempt, setPayAttempt] = useState(0)
   const [savingPay, setSavingPay] = useState(false)
   const [payer, setPayer] = useState('')
   const [start, setStart] = useState('')
@@ -120,6 +122,7 @@ export default function BillingInvoicesPage() {
 
   const openPayment = (invoice: Invoice) => {
     setPaying(invoice)
+    setPayError('')
     setPayForm({
       amount: String(invoice.amount || ''),
       date: todayIso(),
@@ -131,9 +134,12 @@ export default function BillingInvoicesPage() {
   const submitPayment = async () => {
     if (!paying) return
     if (!payForm.amount || Number(payForm.amount) <= 0) {
+      setPayError('مبلغ پرداخت را به ریال وارد کنید.')
+      setPayAttempt((n) => n + 1)
       toast('مبلغ پرداخت را وارد کنید', 'error')
       return
     }
+    setPayError('')
     setSavingPay(true)
     try {
       await api.post('/billing/payments/', {
@@ -386,15 +392,17 @@ export default function BillingInvoicesPage() {
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">مبلغ (ریال)</label>
+                <Field label="مبلغ (ریال)" required error={payError} shakeKey={payAttempt}>
                   <input
                     type="number"
                     value={payForm.amount}
-                    onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                    onChange={(e) => {
+                      setPayForm({ ...payForm, amount: e.target.value })
+                      setPayError('')
+                    }}
                     className={INPUT}
                   />
-                </div>
+                </Field>
                 <JalaliDateInput
                   label="تاریخ پرداخت"
                   value={payForm.date}

@@ -646,6 +646,20 @@ html:not(.dark) .text-nx-mist {
   color: #64748b;
 }
 
+/* Status text tokens that are too light as text on the canvas. */
+html:not(.dark) .text-nx-danger-500 {
+  color: #b91c1c;
+}
+html:not(.dark) .text-nx-warning-500 {
+  color: #b45309;
+}
+
+/* One visible keyboard focus ring for every interactive control. */
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--nx-blue));
+  outline-offset: 2px;
+}
+
 html:not(.dark) .dark-surface .border-nx-navy-border,
 html:not(.dark) .dark-surface.border-nx-navy-border {
   border-color: #e5e7eb;

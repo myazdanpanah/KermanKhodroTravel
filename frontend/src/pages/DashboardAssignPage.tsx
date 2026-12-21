@@ -5,7 +5,7 @@ import api from '../api/client'
 import { useToast } from '../components/Toast'
 import { ArrowRight, UserPlus, Trash2, Pencil, X, Shield, Filter, Eye, ChevronDown, ChevronUp, Users, Check } from 'lucide-react'
 import ThemeToggle from '../components/ThemeToggle'
-import { Checkbox, Select, inputClass } from '../components/ui'
+import { Checkbox, Field, Select, inputClass } from '../components/ui'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 
@@ -87,6 +87,10 @@ export default function DashboardAssignPage() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [errors, setErrors] = useState<{ dashboard?: string; assigned_to?: string }>({})
+  const [attempt, setAttempt] = useState(0)
+  const [bulkError, setBulkError] = useState('')
+  const [bulkAttempt, setBulkAttempt] = useState(0)
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null)
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [showBulkModal, setShowBulkModal] = useState(false)
@@ -173,10 +177,17 @@ export default function DashboardAssignPage() {
   }
 
   const handleSubmit = async () => {
-    if (!form.dashboard || !form.assigned_to) {
+    const nextErrors = {
+      dashboard: form.dashboard ? undefined : 'داشبورد را انتخاب کنید.',
+      assigned_to: form.assigned_to ? undefined : 'کاربر را انتخاب کنید.',
+    }
+    if (nextErrors.dashboard || nextErrors.assigned_to) {
+      setErrors(nextErrors)
+      setAttempt((n) => n + 1)
       toast('انتخاب داشبورد و کاربر الزامی است', 'error')
       return
     }
+    setErrors({})
 
     try {
       const payload = {
@@ -500,14 +511,14 @@ export default function DashboardAssignPage() {
 
             <div className="p-6 space-y-6">
               {/* Dashboard selector */}
-              <div>
-                <label className="block text-xs font-medium text-nx-navy mb-2">داشبورد *</label>
+              <Field label="داشبورد" required error={errors.dashboard} shakeKey={attempt}>
                 <Select
                   ariaLabel="داشبورد"
                   value={form.dashboard || ''}
                   onChange={(e) => {
                     const dashId = Number(e.target.value)
                     setForm((prev) => ({ ...prev, dashboard: dashId, visible_pages: [] }))
+                    setErrors((prev) => ({ ...prev, dashboard: undefined }))
                   }}
                   disabled={!!editingAssignment}
                 >
@@ -516,15 +527,14 @@ export default function DashboardAssignPage() {
                     <option key={d.id} value={d.id}>{d.name}</option>
                   ))}
                 </Select>
-              </div>
+              </Field>
 
               {/* User selector */}
-              <div>
-                <label className="block text-xs font-medium text-nx-navy mb-2">کاربر *</label>
+              <Field label="کاربر" required error={errors.assigned_to} shakeKey={attempt}>
                 <Select
                   ariaLabel="کاربر"
                   value={form.assigned_to || ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, assigned_to: Number(e.target.value) }))}
+                  onChange={(e) => { setForm((prev) => ({ ...prev, assigned_to: Number(e.target.value) })); setErrors((prev) => ({ ...prev, assigned_to: undefined })) }}
                   disabled={!!editingAssignment}
                 >
                   <option value="">انتخاب کاربر...</option>
@@ -535,7 +545,7 @@ export default function DashboardAssignPage() {
                     </option>
                   ))}
                 </Select>
-              </div>
+              </Field>
 
               {/* Page Visibility */}
               {selectedDashboard && selectedDashboard.pages && selectedDashboard.pages.length > 0 && (
@@ -684,13 +694,12 @@ export default function DashboardAssignPage() {
             </div>
             <div className="p-6 space-y-4">
               <p className="text-xs text-nx-muted">تخصیص یک داشبورد به تمام اعضای یک واحد یا تیم به‌صورت خودکار</p>
-              <div>
-                <label className="block text-xs font-medium text-nx-navy mb-1">داشبورد *</label>
-                <Select ariaLabel="داشبورد" value={bulkForm.dashboard || ''} onChange={(e) => setBulkForm({ ...bulkForm, dashboard: Number(e.target.value) })}>
+              <Field label="داشبورد" required error={bulkError} shakeKey={bulkAttempt}>
+                <Select ariaLabel="داشبورد" value={bulkForm.dashboard || ''} onChange={(e) => { setBulkForm({ ...bulkForm, dashboard: Number(e.target.value) }); setBulkError('') }}>
                   <option value="">انتخاب داشبورد...</option>
                   {dashboards.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </Select>
-              </div>
+              </Field>
               <div>
                 <label className="block text-xs font-medium text-nx-navy mb-1">نوع هدف *</label>
                 <div className="flex gap-2">
@@ -756,9 +765,12 @@ export default function DashboardAssignPage() {
               <button onClick={() => setShowBulkModal(false)} className="px-4 py-2 text-sm text-nx-muted hover:bg-nx-mist/10 rounded-xl transition">انصراف</button>
               <button
                 onClick={async () => {                    if (!bulkForm.dashboard || (bulkForm.target_type === 'company' && !bulkForm.company_id) || (bulkForm.target_type === 'team' && !bulkForm.team_id) || (bulkForm.target_type === 'division' && !bulkForm.division_id)) {
+                      setBulkError('داشبورد و محدودهٔ هدف را کامل انتخاب کنید.')
+                      setBulkAttempt((n) => n + 1)
                       toast('لطفاً تمام فیلدها را پر کنید', 'error')
                       return
                     }
+                    setBulkError('')
                     try {
                       const payload: Record<string, unknown> = {
                         dashboard: bulkForm.dashboard,

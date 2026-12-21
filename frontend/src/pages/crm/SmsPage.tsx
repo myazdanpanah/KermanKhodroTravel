@@ -14,7 +14,7 @@ import {
   Button, Field, FilterTabs, PageHeader, Select, StatusPill, Surface, TableLoading, inputClass,
 } from '../../components/ui'
 
-const TH = 'px-3 py-2.5 text-right text-[11px] font-semibold text-nx-muted dark:text-nx-mist'
+const TH = 'px-3 py-2.5 text-right text-xs font-semibold text-nx-muted dark:text-nx-mist'
 const TD = 'px-3 py-2.5 text-xs text-nx-navy dark:text-white'
 
 interface Message {
@@ -41,6 +41,9 @@ export default function SmsPage() {
   const [campaignId, setCampaignId] = useState('');
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
+  const [bodyError, setBodyError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   const loadMessages = () => {
     setRefreshing(true);
@@ -59,10 +62,17 @@ export default function SmsPage() {
   }, []);
 
   const sendSingle = async () => {
-    if (!phone.trim() || !body.trim()) {
+    const nextPhone = phone.trim() ? '' : 'شمارهٔ موبایل گیرنده را وارد کنید.';
+    const nextBody = body.trim() ? '' : 'متن پیامک را وارد کنید.';
+    if (nextPhone || nextBody) {
+      setPhoneError(nextPhone);
+      setBodyError(nextBody);
+      setAttempt((n) => n + 1);
       toast('شماره و متن پیامک را وارد کنید', 'error');
       return;
     }
+    setPhoneError('');
+    setBodyError('');
     setSending(true);
     try {
       await api.post('/crm/sms/send/', {
@@ -115,11 +125,11 @@ export default function SmsPage() {
               <Mail className="h-4 w-4 text-nx-blue" /> ارسال پیامک تکی
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="شمارهٔ موبایل گیرنده">
+              <Field label="شمارهٔ موبایل گیرنده" required error={phoneError} shakeKey={attempt}>
                 <input
                   dir="ltr"
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  onChange={(event) => { setPhone(event.target.value); setPhoneError(''); }}
                   placeholder="09123456789"
                   className={inputClass}
                 />
@@ -139,18 +149,18 @@ export default function SmsPage() {
                 </Select>
               </Field>
             </div>
-            <Field label="متن پیامک" hint={`${body.length.toLocaleString('fa-IR')} از ۱٬۰۰۰ کاراکتر`}>
+            <Field label="متن پیامک" required error={bodyError} shakeKey={attempt} hint={`${body.length.toLocaleString('fa-IR')} از ۱٬۰۰۰ کاراکتر`}>
               <textarea
                 rows={4}
                 value={body}
-                onChange={(event) => setBody(event.target.value)}
+                onChange={(event) => { setBody(event.target.value); setBodyError(''); }}
                 maxLength={1000}
                 className={`${inputClass} resize-y`}
                 placeholder="متن پیام…"
               />
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-nx-border pt-3 dark:border-nx-navy-border">
-              <p className="text-[11px] text-nx-muted dark:text-nx-mist">
+              <p className="text-xs text-nx-muted dark:text-nx-mist">
                 {settings?.enabled
                   ? `درگاه فعال: ${SMS_PROVIDERS.find((p) => p.id === settings.provider)?.label || settings.provider}`
                   : 'ارسال غیرفعال است؛ ابتدا سرویس را در تنظیمات پیامک فعال کنید.'}

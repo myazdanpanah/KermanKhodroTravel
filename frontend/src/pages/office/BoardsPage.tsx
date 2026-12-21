@@ -127,6 +127,8 @@ function BoardFormDialog({
   const [attempt, setAttempt] = useState(0)
   const [coverUrl, setCoverUrl] = useState('')
   const [coverBusy, setCoverBusy] = useState(false)
+  const [coverError, setCoverError] = useState('')
+  const [coverAttempt, setCoverAttempt] = useState(0)
   const coverInput = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState({
     name: '',
@@ -158,13 +160,18 @@ function BoardFormDialog({
   const uploadCover = async (file: File) => {
     if (!board) return
     if (!COVER_TYPES.includes(file.type)) {
+      setCoverError('فرمت تصویر مجاز نیست؛ فقط JPG، PNG، WEBP یا GIF انتخاب کنید.')
+      setCoverAttempt((n) => n + 1)
       toast('فرمت تصویر مجاز نیست؛ فقط JPG، PNG، WEBP یا GIF انتخاب کنید', 'error')
       return
     }
     if (file.size > COVER_MAX_BYTES) {
+      setCoverError('حجم تصویر باید کمتر از ۵ مگابایت باشد.')
+      setCoverAttempt((n) => n + 1)
       toast('حجم تصویر باید کمتر از ۵ مگابایت باشد', 'error')
       return
     }
+    setCoverError('')
     setCoverBusy(true)
     try {
       const res = await boardsApi.uploadCover(board.id, file)
@@ -313,7 +320,7 @@ function BoardFormDialog({
           />
         </Field>
         {board && (
-          <Field label="تصویر برد" hint="این تصویر روی کارت برد در فهرست بردها دیده می‌شود.">
+          <Field label="تصویر برد" error={coverError} shakeKey={coverAttempt} hint="این تصویر روی کارت برد در فهرست بردها دیده می‌شود.">
             <div className="flex flex-wrap items-center gap-3">
               {coverUrl ? (
                 <img
@@ -898,6 +905,8 @@ function CardDialog({
   const [saving, setSaving] = useState(false)
   const [comment, setComment] = useState('')
   const [manual, setManual] = useState({ minutes: '30', note: '' })
+  const [manualError, setManualError] = useState('')
+  const [manualAttempt, setManualAttempt] = useState(0)
   const [tick, setTick] = useState(Date.now())
   const [titleError, setTitleError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -1066,9 +1075,12 @@ function CardDialog({
     if (!card) return
     const minutes = Number(manual.minutes)
     if (!minutes || minutes <= 0) {
+      setManualError('مدت زمان را به دقیقه وارد کنید.')
+      setManualAttempt((n) => n + 1)
       toast('مدت زمان را به دقیقه وارد کنید', 'error')
       return
     }
+    setManualError('')
     try {
       const res = await boardsApi.logTime(card.id, { minutes, note: manual.note.trim() })
       setCard(res.data.data)
@@ -1271,13 +1283,13 @@ function CardDialog({
             </div>
 
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="ثبت دستی (دقیقه)" className="w-32 shrink-0">
+              <Field label="ثبت دستی (دقیقه)" error={manualError} shakeKey={manualAttempt} className="w-32 shrink-0">
                 <input
                   type="number"
                   min={1}
                   max={1440}
                   value={manual.minutes}
-                  onChange={(e) => setManual({ ...manual, minutes: e.target.value })}
+                  onChange={(e) => { setManual({ ...manual, minutes: e.target.value }); setManualError('') }}
                   className={inputClass}
                 />
               </Field>

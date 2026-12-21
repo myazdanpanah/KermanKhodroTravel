@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Upload, FileSpreadsheet } from 'lucide-react'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
-import { Select, inputClass, Spinner } from '../components/ui'
+import { Select, Field, inputClass, Spinner } from '../components/ui'
 
 const MODES = [
   { value: 'replace', label: 'جایگزینی', desc: 'جدول فعلی را خالی کرده و داده جایگزین می‌شود' },
@@ -20,6 +20,9 @@ export default function FileImportPage() {
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState<{ rows_affected: number; warnings: string[] } | null>(null)
   const [dragActive, setDragActive] = useState(false)
+  const [fileError, setFileError] = useState('')
+  const [tableError, setTableError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const { toast } = useToast()
   const navigate = useNavigate()
 
@@ -39,15 +42,22 @@ export default function FileImportPage() {
   }
 
   const handleImport = async () => {
-    if (!file || !tableName.trim()) {
+    const nextFile = file ? '' : 'ابتدا فایل داده را انتخاب کنید.'
+    const nextTable = tableName.trim() ? '' : 'نام جدول را وارد کنید.'
+    if (nextFile || nextTable) {
+      setFileError(nextFile)
+      setTableError(nextTable)
+      setAttempt((n) => n + 1)
       toast('فایل و نام جدول الزامی است', 'error')
       return
     }
+    setFileError('')
+    setTableError('')
     setImporting(true)
     setResult(null)
     try {
       const formData = new FormData()
-      formData.append('file', file)
+      formData.append('file', file as File)
       formData.append('mode', mode)
       if (mode === 'upsert' && keyColumn) {
         formData.append('key_column', keyColumn)
@@ -65,7 +75,7 @@ export default function FileImportPage() {
         if (err && typeof err === 'object' && 'response' in err && (err as { response?: { status?: number } }).response?.status === 404) {
           // Table doesn't exist — create new
           const newFormData = new FormData()
-          newFormData.append('file', file)
+          newFormData.append('file', file as File)
           newFormData.append('table_name', tableName.trim())
           newFormData.append('source', source)
           res = await api.post('/db-manager/import/new/', newFormData, {
@@ -140,20 +150,19 @@ export default function FileImportPage() {
               </div>
             )}
           </label>
+          {fileError ? <p key={attempt} className="animate-nx-shake mt-2 text-[11px] text-nx-danger-600">{fileError}</p> : null}
         </div>
 
         {/* Settings */}
         <div className="bg-white dark:bg-nx-navy border border-nx-border dark:border-nx-navy-border rounded-xl p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1.5">نام جدول</label>
+          <Field label="نام جدول" required error={tableError} shakeKey={attempt} hint="اگر جدول وجود نداشته باشد، ساخته می‌شود">
             <input
               value={tableName}
-              onChange={(e) => setTableName(e.target.value)}
+              onChange={(e) => { setTableName(e.target.value); setTableError(''); }}
               placeholder="nexivo_my_data یا نام جدول موجود"
               className={`${inputClass} font-mono`}
             />
-            <p className="text-[10px] text-nx-muted dark:text-nx-mist mt-1">اگر جدول وجود نداشته باشد، ساخته می‌شود</p>
-          </div>
+          </Field>
 
           <div>
             <label className="block text-sm font-medium text-nx-navy dark:text-nx-mist mb-1.5">منبع</label>

@@ -263,6 +263,14 @@ class User(AbstractUser):
         help_text="ثبت و تأیید نهایی مرخصی و ماموریت در اتوماسیون اداری",
     )
 
+    # CRM operational permissions (same pattern as the billing matrix).
+    # Viewing is on by default; writes stay closed until a manager grants them.
+    can_crm_view = models.BooleanField(default=True, verbose_name="مشاهدهٔ CRM")
+    can_crm_edit = models.BooleanField(default=False, verbose_name="ویرایش CRM")
+    can_crm_delete = models.BooleanField(default=False, verbose_name="حذف CRM")
+    can_crm_close = models.BooleanField(default=False, verbose_name="بستن معامله")
+    can_crm_convert = models.BooleanField(default=False, verbose_name="تبدیل سرنخ")
+
     last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name="آخرین بازدید")
 
     class Meta:

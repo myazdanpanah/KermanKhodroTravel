@@ -52,6 +52,11 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
             except (ContentType.DoesNotExist, ValueError):
                 pass
 
+        # Filter by object id (used by record history panels)
+        object_id = self.request.query_params.get("object_id")
+        if object_id:
+            qs = qs.filter(object_id=str(object_id))
+
         # Filter by user
         user_filter = self.request.query_params.get("user")
         if user_filter:

@@ -6,7 +6,7 @@ import { useAuthStore } from '../../store/authStore'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { formatJalali } from '../../lib/jalali'
 import { INPUT, TD, TH, THEAD, TFOOT, TR, rial, toPersianDigits, type Payer, type Payment } from './shared'
-import { Button, ComboBox, PageHeader, Surface, TableLoading } from '../../components/ui'
+import { Button, ComboBox, Field, PageHeader, Surface, TableLoading } from '../../components/ui'
 import { ChevronLeft, ChevronRight, CreditCard, Filter, Plus, X, Trash2 } from 'lucide-react'
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
@@ -98,15 +98,26 @@ export default function BillingPaymentsPage() {
       setOpen(false)
       return
     }
+    setErrors({})
     setIdempotencyKey(newIdempotencyKey())
     setOpen(true)
   }
 
+  const [errors, setErrors] = useState<{ payer?: string; amount?: string }>({})
+  const [attempt, setAttempt] = useState(0)
+
   const submit = async () => {
-    if (!form.payer_code || !form.amount) {
+    const nextErrors = {
+      payer: form.payer_code ? undefined : 'شرکت را انتخاب کنید.',
+      amount: form.amount ? undefined : 'مبلغ را وارد کنید.',
+    }
+    if (nextErrors.payer || nextErrors.amount) {
+      setErrors(nextErrors)
+      setAttempt((n) => n + 1)
       toast('شرکت و مبلغ الزامی است', 'error')
       return
     }
+    setErrors({})
     setSaving(true)
     try {
       await api.post(
@@ -164,26 +175,24 @@ export default function BillingPaymentsPage() {
 
       {open && (
         <Surface className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div>
-            <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">شرکت</label>
+          <Field label="شرکت" required error={errors.payer} shakeKey={attempt}>
             <ComboBox
               ariaLabel="شرکت"
               placeholder="انتخاب شرکت…"
               value={form.payer_code}
-              onChange={(payer_code) => setForm({ ...form, payer_code })}
+              onChange={(payer_code) => { setForm({ ...form, payer_code }); setErrors((prev) => ({ ...prev, payer: undefined })) }}
               items={payers.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))}
             />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">مبلغ (ریال)</label>
+          </Field>
+          <Field label="مبلغ (ریال)" required error={errors.amount} shakeKey={attempt}>
             <input
               type="number"
               value={form.amount}
-              onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              onChange={(e) => { setForm({ ...form, amount: e.target.value }); setErrors((prev) => ({ ...prev, amount: undefined })) }}
               className={INPUT}
               placeholder="۰"
             />
-          </div>
+          </Field>
           <JalaliDateInput label="تاریخ پرداخت" value={form.payment_date} onChange={(iso) => setForm({ ...form, payment_date: iso })} />
           <div>
             <label className="mb-1.5 block text-sm font-[650] text-slate-600 dark:text-nx-mist">شماره پیگیری</label>

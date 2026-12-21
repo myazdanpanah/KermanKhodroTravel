@@ -11,6 +11,7 @@ import {
 } from '../../components/ui'
 import JalaliDateInput from '../../components/JalaliDateInput'
 import { useToast } from '../../components/Toast'
+import { confirmAction } from '../../components/ConfirmDialog'
 import { apiErrorMessage } from '../../lib/apiError'
 import {
   JALALI_MONTHS, formatJalali, jalaliToIso, todayIso, todayJalali, type JalaliDate,
@@ -106,6 +107,12 @@ export default function CalendarPage() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [saving, setSaving] = useState(false)
   const [conflicts, setConflicts] = useState<CalendarConflict[]>([])
+  const [formErrors, setFormErrors] = useState<{ title?: string; startDate?: string; recurrenceUntil?: string; guest?: string }>({})
+  const [formAttempt, setFormAttempt] = useState(0)
+
+  useEffect(() => {
+    if (dialogOpen) setFormErrors({})
+  }, [dialogOpen])
 
   const [detail, setDetail] = useState<CalendarEventItem | null>(null)
   const [busy, setBusy] = useState(false)
@@ -245,24 +252,28 @@ export default function CalendarPage() {
   }
 
   const save = async (force = false) => {
-    if (!form.title.trim()) {
-      toast('عنوان رویداد الزامی است', 'error')
+    const titleMissing = !form.title.trim()
+    const startMissing = !form.startDate
+    const recurrenceMissing = form.recurrence !== 'none' && !form.recurrenceUntil
+    const invalidGuest = form.guests.findIndex((g) => !g.name.trim() || !g.email.trim())
+    if (titleMissing || startMissing || recurrenceMissing || invalidGuest >= 0) {
+      setFormErrors({
+        title: titleMissing ? 'عنوان رویداد را وارد کنید.' : undefined,
+        startDate: startMissing ? 'تاریخ شروع را انتخاب کنید.' : undefined,
+        recurrenceUntil: recurrenceMissing ? 'تاریخ پایان تکرار را انتخاب کنید.' : undefined,
+        guest: invalidGuest >= 0 ? 'نام و ایمیل مهمان بیرونی را کامل کنید.' : undefined,
+      })
+      setFormAttempt((n) => n + 1)
+      toast(
+        titleMissing ? 'عنوان رویداد الزامی است'
+          : startMissing ? 'تاریخ شروع الزامی است'
+            : recurrenceMissing ? 'برای رویداد تکرارشونده تاریخ پایان تکرار لازم است'
+              : 'برای مهمان بیرونی نام و ایمیل لازم است',
+        'error'
+      )
       return
     }
-    if (!form.startDate) {
-      toast('تاریخ شروع الزامی است', 'error')
-      return
-    }
-    if (form.recurrence !== 'none' && !form.recurrenceUntil) {
-      toast('برای رویداد تکرارشونده تاریخ پایان تکرار لازم است', 'error')
-      return
-    }
-    for (const guest of form.guests) {
-      if (!guest.name.trim() || !guest.email.trim()) {
-        toast('برای مهمان بیرونی نام و ایمیل لازم است', 'error')
-        return
-      }
-    }
+    setFormErrors({})
     setSaving(true)
     setConflicts([])
     try {
@@ -290,7 +301,12 @@ export default function CalendarPage() {
   }
 
   const removeEvent = async (item: CalendarEventItem) => {
-    if (!window.confirm('این رویداد لغو شود؟ همهٔ دعوت‌شدگان اطلاع می‌گیرند.')) return
+    const confirmed = await confirmAction({
+      title: 'لغو رویداد',
+      message: 'این رویداد لغو شود؟ همهٔ دعوت‌شدگان اطلاع می‌گیرند.',
+      confirmText: 'لغو رویداد',
+    })
+    if (!confirmed) return
     setBusy(true)
     try {
       await calendarApi.deleteEvent(item.id)
@@ -309,7 +325,12 @@ export default function CalendarPage() {
       await removeEvent(item)
       return
     }
-    if (!window.confirm('فقط همین رخداد لغو شود؟')) return
+    const confirmed = await confirmAction({
+      title: 'لغو این رخداد',
+      message: 'فقط همین رخداد لغو شود؟',
+      confirmText: 'لغو رخداد',
+    })
+    if (!confirmed) return
     setBusy(true)
     try {
       await calendarApi.cancelOccurrence(item.id, item.occurrence_date)
@@ -328,8 +349,16 @@ export default function CalendarPage() {
     try {
       await calendarApi.respond(item.id, response)
       toast('پاسخ شما ثبت شد', 'success')
-      const updated = { ...item, my_response: response }
+      const respondedAt = new Date().toISOString()
+      const updated: CalendarEventItem = {
+        ...item,
+        my_response: response,
+        attendees: item.attendees.map((a) =>
+          a.id === item.my_attendee_id ? { ...a, response, responded_at: respondedAt } : a,
+        ),
+      }
       setDetail(updated)
+      setEvents((prev) => prev.map((e) => (e.id === item.id ? { ...e, my_response: response } : e)))
       await load()
     } catch (err) {
       toast(apiErrorMessage(err, 'ثبت پاسخ انجام نشد'), 'error')
@@ -408,7 +437,7 @@ export default function CalendarPage() {
         <Surface><ListSkeleton rows={5} /></Surface>
       ) : view === 'month' ? (
         <Surface padding="sm">
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-nx-muted dark:text-nx-mist">
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-nx-muted dark:text-nx-mist">
             {WEEKDAYS.map((day) => <div key={day} className="py-1">{day}</div>)}
           </div>
           <div className="mt-1 grid grid-cols-7 gap-1">
@@ -429,7 +458,7 @@ export default function CalendarPage() {
                       : 'border-nx-border/70 hover:border-nx-blue/50 dark:border-nx-navy-border/70'
                   }`}
                 >
-                  <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+                  <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
                     isToday ? 'bg-nx-blue text-white' : 'text-nx-navy dark:text-white'
                   }`}>
                     {persianDigits(cell.day)}
@@ -438,7 +467,7 @@ export default function CalendarPage() {
                     {dayItems.slice(0, 2).map((item, idx) => (
                       <span
                         key={`${item.id}-${idx}`}
-                        className="block truncate rounded bg-nx-cream px-1 py-0.5 text-[10px] text-nx-navy dark:bg-nx-navy-elevated dark:text-nx-mist"
+                        className="block truncate rounded bg-nx-cream px-1 py-0.5 text-xs text-nx-navy dark:bg-nx-navy-elevated dark:text-nx-mist"
                       >
                         {item.title}
                       </span>
@@ -498,6 +527,8 @@ export default function CalendarPage() {
         setAttendeeToAdd={setAttendeeToAdd}
         addAttendee={addAttendee}
         conflicts={conflicts}
+        errors={formErrors}
+        attempt={formAttempt}
         saving={saving}
         onSave={() => void save(false)}
         onForce={() => void save(true)}
@@ -569,7 +600,7 @@ export default function CalendarPage() {
                       {a.name}
                       {a.is_guest && <Chip className="ms-1.5">مهمان بیرونی</Chip>}
                       {a.is_organizer && <Chip className="ms-1.5">دعوت‌کننده</Chip>}
-                      {a.email && <span className="ms-2 text-[10px] text-nx-muted">{a.email}</span>}
+                      {a.email && <span className="ms-2 text-xs text-nx-muted">{a.email}</span>}
                     </span>
                     <StatusPill tone={RESPONSE_TONE[a.response] || 'neutral'}>{RESPONSE_LABEL[a.response]}</StatusPill>
                   </div>
@@ -601,7 +632,7 @@ function EventRow({ item, onOpen }: { item: CalendarEventItem; onOpen: () => voi
     >
       <span className="min-w-0">
         <span className="block truncate text-[13px] font-semibold text-nx-navy dark:text-white">{item.title}</span>
-        <span className="mt-0.5 block text-[11px] text-nx-muted dark:text-nx-mist">
+        <span className="mt-0.5 block text-xs text-nx-muted dark:text-nx-mist">
           {formatJalali(item.occurrence_date)}
           {item.all_day ? ' · تمام‌روز' : ` · ${persianDigits(start.time)}${item.ends_at ? ` تا ${persianDigits(end.time)}` : ''}`}
           {item.location ? ` · ${item.location}` : ''}
@@ -621,7 +652,7 @@ function EventRow({ item, onOpen }: { item: CalendarEventItem; onOpen: () => voi
 
 function EventDialog({
   open, onOpenChange, editing, form, setForm, meta, userOptions, attendeeToAdd, setAttendeeToAdd,
-  addAttendee, conflicts, saving, onSave, onForce,
+  addAttendee, conflicts, errors, attempt, saving, onSave, onForce,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -634,6 +665,8 @@ function EventDialog({
   setAttendeeToAdd: (value: string) => void
   addAttendee: () => void
   conflicts: CalendarConflict[]
+  errors: { title?: string; startDate?: string; recurrenceUntil?: string; guest?: string }
+  attempt: number
   saving: boolean
   onSave: () => void
   onForce: () => void
@@ -655,7 +688,7 @@ function EventDialog({
       )}
     >
       <div className="space-y-3">
-        <Field label="عنوان" required>
+        <Field label="عنوان" required error={errors.title} shakeKey={attempt}>
           <input
             className={inputClass}
             value={form.title}
@@ -695,7 +728,7 @@ function EventDialog({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="تاریخ شروع" required>
+          <Field label="تاریخ شروع" required error={errors.startDate} shakeKey={attempt}>
             <JalaliDateInput
               value={form.startDate}
               onChange={(iso) => setForm((prev) => ({
@@ -749,7 +782,7 @@ function EventDialog({
             </Select>
           </Field>
           {form.recurrence !== 'none' && (
-            <Field label="تاریخ پایان تکرار" required>
+            <Field label="تاریخ پایان تکرار" required error={errors.recurrenceUntil} shakeKey={attempt}>
               <JalaliDateInput
                 value={form.recurrenceUntil}
                 minIso={form.startDate || undefined}
@@ -821,11 +854,14 @@ function EventDialog({
               </Button>
             </div>
             {form.guests.length === 0 ? (
-              <p className="text-[11px] text-nx-muted dark:text-nx-mist">
+              <p className="text-xs text-nx-muted dark:text-nx-mist">
                 مهمان بیرونی با نام و ایمیل دعوت می‌شود و دعوت‌نامه با ایمیل برای او ارسال می‌شود.
               </p>
             ) : (
               <div className="space-y-2">
+                {errors.guest ? (
+                  <p className="text-[11px] text-nx-danger-600" role="alert">{errors.guest}</p>
+                ) : null}
                 {form.guests.map((guest, index) => (
                   <div key={index} className="flex flex-wrap items-center gap-2">
                     <input
@@ -868,7 +904,7 @@ function EventDialog({
         </div>
 
         {conflicts.length > 0 && (
-          <div className="rounded-lg border border-nx-warning-500/40 bg-nx-warning-50/60 p-2.5 text-[11px] text-nx-warning-700 dark:bg-nx-warning-900/20 dark:text-nx-warning-300">
+          <div className="rounded-lg border border-nx-warning-500/40 bg-nx-warning-50/60 p-2.5 text-xs text-nx-warning-700 dark:bg-nx-warning-900/20 dark:text-nx-warning-300">
             <p className="font-bold">تعارض زمانی:</p>
             <ul className="mt-1 list-disc space-y-0.5 ps-4">
               {conflicts.map((c, idx) => (
