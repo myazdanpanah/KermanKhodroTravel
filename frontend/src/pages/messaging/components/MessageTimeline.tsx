@@ -18,6 +18,7 @@ import {
   Target,
   TrendingUp,
   Copy,
+  Music2,
 } from 'lucide-react'
 import { MessageItem, AttachmentItem } from '../../../api/messaging'
 import { messagingApi } from '../../../api/messaging'
@@ -50,6 +51,14 @@ const isImageAttachment = (att: AttachmentItem) => {
   if (att.mime_type && att.mime_type.startsWith('image/')) return true
   const ext = (att.original_filename || '').split('.').pop()?.toLowerCase()
   return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext || '')
+}
+
+const isAudioAttachment = (att: AttachmentItem) => {
+  const mime = (att.mime_type || '').toLowerCase()
+  if (mime.startsWith('audio/')) return true
+  if (mime.startsWith('video/') || mime.startsWith('image/')) return false
+  const ext = (att.original_filename || '').split('.').pop()?.toLowerCase()
+  return ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'opus', 'flac', 'webm'].includes(ext || '')
 }
 
 function ChatImageAttachment({
@@ -134,6 +143,71 @@ function ChatImageAttachment({
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+function ChatAudioAttachment({
+  att,
+  onDownload,
+  isMe,
+}: {
+  att: AttachmentItem
+  onDownload: (att: AttachmentItem) => void
+  isMe: boolean
+}) {
+  const [src, setSrc] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    let url = ''
+    api
+      .get(att.download_url, { responseType: 'blob' })
+      .then((res) => {
+        if (!active) return
+        url = URL.createObjectURL(new Blob([res.data], { type: att.mime_type || 'audio/webm' }))
+        setSrc(url)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [att.download_url, att.mime_type])
+
+  return (
+    <div
+      className={`my-1 flex min-w-[220px] max-w-[290px] items-center gap-2 rounded-xl border p-2 ${
+        isMe
+          ? 'border-white/20 bg-black/15 text-white'
+          : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-zinc-600 dark:bg-zinc-700/80 dark:text-white'
+      }`}
+    >
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${isMe ? 'bg-white/20' : 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal'}`}>
+        <Music2 className="h-4 w-4" aria-hidden="true" />
+      </span>
+      {loading ? (
+        <span className="flex h-9 flex-1 items-center justify-center">
+          <Spinner size="sm" aria-label="در حال بارگذاری پیام صوتی" />
+        </span>
+      ) : src ? (
+        <audio src={src} controls preload="metadata" className="h-9 min-w-0 flex-1" />
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-xs opacity-85">پیام صوتی: {att.original_filename}</span>
+      )}
+      <button
+        type="button"
+        onClick={() => onDownload(att)}
+        className={`shrink-0 rounded-lg p-1.5 transition ${isMe ? 'hover:bg-white/20' : 'hover:bg-slate-200 dark:hover:bg-zinc-600'}`}
+        title="دانلود پیام صوتی"
+        aria-label="دانلود پیام صوتی"
+      >
+        <Download className="h-3.5 w-3.5" />
+      </button>
     </div>
   )
 }
@@ -636,8 +710,18 @@ export default function MessageTimeline({ messages }: Props) {
                               />
                             ))}
 
+                            {/* Voice Notes */}
+                            {msg.attachments.filter(isAudioAttachment).map((att) => (
+                              <ChatAudioAttachment
+                                key={att.id}
+                                att={att}
+                                onDownload={handleDownloadFile}
+                                isMe={isMe}
+                              />
+                            ))}
+
                             {/* Document Files */}
-                            {msg.attachments.filter((att) => !isImageAttachment(att)).map((att) => (
+                            {msg.attachments.filter((att) => !isImageAttachment(att) && !isAudioAttachment(att)).map((att) => (
                               <div
                                 key={att.id}
                                 className={`flex items-center justify-between gap-3 rounded-xl p-2 text-xs transition-colors ${

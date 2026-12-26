@@ -185,9 +185,7 @@ export default function AppShellLayout() {
   // that made the bar look like it started off-screen).
   toolbarItems.push(
     <div key="actions" className="flex max-w-full items-center gap-1.5">
-      <span className="hidden sm:inline-flex">
-        <NotificationBell />
-      </span>
+      <NotificationBell />
       <ThemeToggle />
       <span className="hidden sm:inline-flex">
         <Button
@@ -224,7 +222,7 @@ export default function AppShellLayout() {
       {/* Persistent top bar — floats over the content, no hand-drawn blur */}
       <header
         ref={headerRef}
-        className={`sticky top-0 z-50 w-full shrink-0 border-b border-white/45 bg-white/15 px-3 pb-2.5 backdrop-blur-xl backdrop-saturate-150 sm:px-5 dark:border-white/10 dark:bg-nx-navy/30 ${
+        className={`nx-app-header sticky top-0 z-50 w-full shrink-0 border-b border-white/45 bg-white/15 px-3 pb-2.5 backdrop-blur-xl backdrop-saturate-150 sm:px-5 dark:border-white/10 dark:bg-nx-navy/30 ${
           hideHeaderOnMobileChat ? 'hidden md:block' : 'block'
         }`}
         style={{

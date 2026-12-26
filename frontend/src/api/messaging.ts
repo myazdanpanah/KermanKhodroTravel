@@ -100,6 +100,15 @@ export interface MembershipItem {
   joined_at: string
 }
 
+export interface ConversationStats {
+  message_count: number
+  image_count: number
+  document_count: number
+  video_count: number
+  audio_count: number
+  files_count: number
+}
+
 export interface ConversationItem {
   id: string
   kind: 'DIRECT' | 'GROUP' | 'DEPARTMENT' | 'PROJECT' | 'CHANNEL'
@@ -120,6 +129,7 @@ export interface ConversationItem {
   members?: MembershipItem[]
   channels?: ChannelItem[]
   typing_user_ids?: number[]
+  stats?: ConversationStats
 }
 
 export interface AnnouncementItem {

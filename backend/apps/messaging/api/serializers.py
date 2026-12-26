@@ -260,13 +260,43 @@ class ConversationListSerializer(serializers.ModelSerializer):
 class ConversationDetailSerializer(ConversationListSerializer):
     members = serializers.SerializerMethodField()
     channels = ChannelSerializer(many=True, read_only=True)
+    stats = serializers.SerializerMethodField()
 
     class Meta(ConversationListSerializer.Meta):
-        fields = ConversationListSerializer.Meta.fields + ["members", "channels"]
+        fields = ConversationListSerializer.Meta.fields + ["members", "channels", "stats"]
 
     def get_members(self, obj):
         memberships = obj.memberships.filter(state="ACTIVE").select_related("user")
         return ConversationMembershipSerializer(memberships, many=True).data
+
+    def get_stats(self, obj):
+        messages = obj.messages.filter(deleted_at__isnull=True)
+        message_count = messages.count()
+        attachments = Attachment.objects.filter(
+            conversation=obj,
+            deleted_at__isnull=True,
+            message__isnull=False,
+            message__deleted_at__isnull=True,
+        ).exclude(status__in=["REJECTED", "DELETED"])
+        counts = {"image": 0, "document": 0, "video": 0, "audio": 0}
+        for mime in attachments.values_list("mime_type", flat=True):
+            kind = (mime or "").split("/", 1)[0].lower()
+            if kind == "image":
+                counts["image"] += 1
+            elif kind == "video":
+                counts["video"] += 1
+            elif kind == "audio":
+                counts["audio"] += 1
+            else:
+                counts["document"] += 1
+        return {
+            "message_count": message_count,
+            "image_count": counts["image"],
+            "document_count": counts["document"],
+            "video_count": counts["video"],
+            "audio_count": counts["audio"],
+            "files_count": sum(counts.values()),
+        }
 
 
 class DirectConversationCreateSerializer(serializers.Serializer):
@@ -293,6 +323,17 @@ class MessageSendSerializer(serializers.Serializer):
     root_message_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     attachment_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
     metadata = serializers.JSONField(required=False, default=dict)
+
+    def validate(self, attrs):
+        meta = attrs.get("metadata") or {}
+        if meta.get("voice"):
+            try:
+                duration = float(meta.get("duration_seconds") or 0)
+            except (TypeError, ValueError):
+                duration = 0
+            if duration > 300:
+                raise serializers.ValidationError({"metadata": "حداکثر مدت پیام صوتی ۵ دقیقه است."})
+        return attrs
 
 
 class AnnouncementSerializer(serializers.ModelSerializer):

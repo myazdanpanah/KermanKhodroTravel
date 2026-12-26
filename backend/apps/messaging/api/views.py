@@ -756,7 +756,14 @@ class AttachmentDownloadView(APIView):
         response = FileResponse(attachment.file.open("rb"), content_type=attachment.mime_type)
         is_inline = (
             request.query_params.get("inline") == "1"
-            or (attachment.mime_type and (attachment.mime_type.startswith("image/") or attachment.mime_type == "application/pdf"))
+            or (
+                attachment.mime_type
+                and (
+                    attachment.mime_type.startswith("image/")
+                    or attachment.mime_type.startswith("audio/")
+                    or attachment.mime_type == "application/pdf"
+                )
+            )
         )
         disposition = "inline" if is_inline else "attachment"
         response["Content-Disposition"] = f'{disposition}; filename="{attachment.original_filename}"'

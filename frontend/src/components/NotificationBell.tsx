@@ -9,6 +9,13 @@ import { dedupeGet } from '../lib/apiCache'
 import { resolveNotificationRoute } from '../utils/notificationNavigation'
 import MorphReveal from './MorphReveal'
 import { Button } from 'glisse'
+import useMediaQuery from '../lib/useMediaQuery'
+
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+  return standalone || (navigator as Navigator & { standalone?: boolean }).standalone === true
+}
 
 interface Notification {
   id: number
@@ -28,6 +35,8 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false)
   const { toast } = useToast()
   const navigate = useNavigate()
+  const compactViewport = useMediaQuery('(max-width: 639px)')
+  const directToHistory = compactViewport || isStandalonePwa()
   const ref = useRef<HTMLDivElement>(null)
   const panelWrapRef = useRef<HTMLDivElement>(null)
   const prevUnreadRef = useRef<number | null>(null)
@@ -204,6 +213,13 @@ export default function NotificationBell() {
   }, [open])
 
   const toggle = () => {
+    // On a phone or in the installed PWA, open the full history page instead
+    // of the desktop dropdown panel.
+    if (directToHistory) {
+      setOpen(false)
+      navigate('/erp/notifications')
+      return
+    }
     const next = !open
     // Placed before the panel mounts, so it morphs from its real resting spot.
     if (next) place()
@@ -261,7 +277,7 @@ export default function NotificationBell() {
           size="md"
           aria-label={unreadCount > 0 ? `اعلان‌ها، ${unreadCount} خوانده‌نشده` : 'اعلان‌ها'}
           title="اعلان‌ها"
-          aria-expanded={open}
+          aria-expanded={directToHistory ? undefined : open}
           onClick={toggle}
           icon={<Bell aria-hidden="true" />}
         />

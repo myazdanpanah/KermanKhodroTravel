@@ -1717,3 +1717,78 @@ html.dark .nx-sidebar .lg-sidebar-menu-sub-button[data-active] {
 .lg-dialog .lg-modal-footer:empty {
   display: none;
 }
+
+/* ─── Chat viewport and header sharpness ──────────────────────────────────
+   On phones the chat is pinned to the visual viewport, so the keyboard and
+   Safari's toolbar cannot scroll the chat header away. */
+html.nx-chat-open,
+html.nx-chat-open body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.nx-orbit-chat {
+  height: 100vh;
+  height: 100dvh;
+  height: var(--nx-vvh, 100dvh);
+}
+
+@media (min-width: 768px) {
+  .nx-orbit-chat {
+    height: calc(100vh - 73px);
+  }
+}
+
+/* iOS/iPadOS WebKit composites nested backdrop filters under the status-bar
+   safe area badly: the top of the header and its controls look blurred. Use
+   an opaque-enough tint and stop backdrop sampling on the header for touch
+   WebKit, while desktop keeps the liquid-glass blur. */
+@supports (-webkit-touch-callout: none) {
+  .nx-app-header,
+  .nx-app-header .lg-glass,
+  .nx-app-header .lg-toolbar-group,
+  .nx-chat-header,
+  .nx-chat-header * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .nx-app-header {
+    background-color: rgba(248, 250, 252, 0.96) !important;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(240, 245, 251, 0.92)) !important;
+  }
+
+  html.dark .nx-app-header {
+    background-color: rgba(11, 21, 36, 0.96) !important;
+    background-image: linear-gradient(180deg, rgba(15, 27, 46, 0.96), rgba(11, 21, 36, 0.94)) !important;
+  }
+
+  .nx-chat-header {
+    background-color: #ffffff !important;
+  }
+
+  html.dark .nx-chat-header {
+    background-color: #14233c !important;
+  }
+}
+
+/* Details drawer header stays opaque above the scrolling body, including on
+   phones where the drawer sits under the notch. */
+.nx-details-header {
+  background-color: #ffffff;
+}
+
+html.dark .nx-details-header {
+  background-color: #14233c;
+}
+
+/* The pinned chat header stays a solid, sharp bar on every device. */
+.nx-chat-header {
+  background-color: #ffffff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.dark .nx-chat-header {
+  background-color: #14233c !important;
+}

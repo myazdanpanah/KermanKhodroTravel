@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { X, Pin, BellOff, LogOut, Users, Trash2, Megaphone, UserPlus, ShieldCheck, ShieldOff } from 'lucide-react'
+import { X, Pin, BellOff, LogOut, Users, Trash2, Megaphone, UserPlus, ShieldCheck, ShieldOff, Image as ImageIcon, FileText, Video, Music } from 'lucide-react'
 import { ConversationItem, UserSummary, messagingApi } from '../../../api/messaging'
 import { useMessagingStore } from '../../../store/messagingStore'
 import { useAuthStore } from '../../../store/authStore'
@@ -7,6 +7,7 @@ import { confirmAction } from '../../../components/ConfirmDialog'
 import { useActionLock } from '../../../lib/useActionLock'
 import UserAvatar from '../../../components/UserAvatar'
 import { Button, Dialog, SearchInput, Surface } from '../../../components/ui'
+import { toPersianDigits } from '../presenceUtils'
 
 interface Props {
   conversation: ConversationItem
@@ -19,6 +20,7 @@ export default function ConversationDetailsDrawer({ conversation, onClose }: Pro
     useMessagingStore()
 
   const [loadingAction, setLoadingAction] = useState(false)
+  const [stats, setStats] = useState(() => conversation.stats)
   const [addOpen, setAddOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [directory, setDirectory] = useState<UserSummary[]>([])
@@ -32,6 +34,40 @@ export default function ConversationDetailsDrawer({ conversation, onClose }: Pro
 
   const peer = conversation.other_user
   const title = isDirect ? peer?.full_name || conversation.title || 'گفتگو' : conversation.title || 'گفتگو'
+  const emptyStats = {
+    message_count: 0,
+    image_count: 0,
+    document_count: 0,
+    video_count: 0,
+    audio_count: 0,
+    files_count: 0,
+  }
+  const shownStats = stats ?? conversation.stats ?? emptyStats
+  const fileStats = [
+    { key: 'image', label: 'تصویر', value: shownStats.image_count, icon: ImageIcon, tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-300' },
+    { key: 'document', label: 'سند', value: shownStats.document_count, icon: FileText, tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-300' },
+    { key: 'video', label: 'ویدیو', value: shownStats.video_count, icon: Video, tone: 'bg-violet-500/10 text-violet-600 dark:text-violet-300' },
+    { key: 'audio', label: 'صدا', value: shownStats.audio_count, icon: Music, tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' },
+  ]
+
+  useEffect(() => {
+    if (conversation.stats) setStats(conversation.stats)
+  }, [conversation.stats])
+
+  // The detail endpoint carries the aggregate counts; refresh when the drawer
+  // opens so messages sent since the chat was selected are included.
+  useEffect(() => {
+    let active = true
+    messagingApi
+      .getConversation(conversation.id)
+      .then((fresh) => {
+        if (active && fresh.stats) setStats(fresh.stats)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [conversation.id])
 
   // People already in the conversation cannot be added again, so the picker asks
   // for them to be left out (and filters again in case the list is stale) — the
@@ -143,15 +179,15 @@ export default function ConversationDetailsDrawer({ conversation, onClose }: Pro
   }
 
   return (
-    <div className="absolute inset-0 z-30 flex h-full w-full flex-col border-s border-nx-border bg-white sm:static sm:z-auto sm:w-80 dark:border-nx-navy-border dark:bg-nx-navy">
-      <div className="flex items-center justify-between border-b border-nx-border p-4 dark:border-nx-navy-border">
+    <div className="nx-details-drawer absolute inset-0 z-50 flex h-full w-full flex-col overflow-hidden border-s border-nx-border bg-white pt-[env(safe-area-inset-top,0px)] sm:static sm:z-auto sm:w-80 sm:pt-0 dark:border-nx-navy-border dark:bg-nx-navy">
+      <div className="nx-details-header sticky top-0 z-20 flex shrink-0 items-center justify-between gap-2 border-b border-nx-border px-4 py-3 dark:border-nx-navy-border">
         <h3 className="text-sm font-bold text-nx-navy dark:text-white">
           {isChannel ? 'مشخصات کانال' : 'مشخصات گفتگو'}
         </h3>
-        <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="بستن مشخصات گفتگو" />
+        <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="بستن مشخصات گفتگو" className="shrink-0" />
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
         {/* Identity card: the same photo the chat shows, so the drawer is recognisable */}
         <Surface padding="md" className="flex flex-col items-center text-center">
           {isDirect ? (
@@ -182,6 +218,39 @@ export default function ConversationDetailsDrawer({ conversation, onClose }: Pro
           {conversation.description && (
             <p className="mt-1 text-xs text-nx-muted dark:text-nx-mist">{conversation.description}</p>
           )}
+        </Surface>
+
+        <Surface padding="sm" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-nx-navy dark:text-nx-mist">تعداد پیام‌ها</span>
+            <span className="rounded-lg bg-nx-blue/10 px-2 py-0.5 text-xs font-bold text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal">
+              {toPersianDigits(shownStats.message_count)}
+            </span>
+          </div>
+          <div className="space-y-2 border-t border-nx-border pt-2 dark:border-nx-navy-border">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-nx-navy dark:text-nx-mist">فایل‌های ارسالی</span>
+              <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 dark:bg-nx-navy-elevated dark:text-slate-200">
+                {toPersianDigits(shownStats.files_count)}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {fileStats.map(({ key, label, value, icon: Icon, tone }) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 dark:border-nx-navy-border dark:bg-nx-navy-elevated/50"
+                >
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-nx-mist">
+                    <span className={`grid h-6 w-6 place-items-center rounded-lg ${tone}`}>
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    {label}
+                  </span>
+                  <span className="text-xs font-bold text-nx-navy dark:text-slate-100">{toPersianDigits(value)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </Surface>
 
         <div className="grid grid-cols-2 gap-2">

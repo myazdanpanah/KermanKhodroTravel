@@ -127,11 +127,11 @@ export default function MessagingPage() {
       </div>
 
       {/* Main Conversation View */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-slate-50/80 dark:bg-nx-navy border-e border-slate-200 dark:border-nx-navy-border">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-50/80 dark:bg-nx-navy border-e border-slate-200 dark:border-nx-navy-border">
         {activeConversation ? (
           <>
             {/* Conversation Header — with Notch safe-area on mobile */}
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-3 sm:px-4 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated h-[calc(3.75rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] md:h-16 md:pt-0">
+            <div className="nx-chat-header sticky top-0 z-40 flex shrink-0 items-center justify-between border-b border-slate-200 px-3 sm:px-4 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated h-[calc(3.75rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] md:h-16 md:pt-0">
               {/* The chat's own summary gets the same menu as its row in the list */}
               <ContextMenuArea
                 label={`گزینه‌های ${activeConversation.title || 'گفتگو'}`}
