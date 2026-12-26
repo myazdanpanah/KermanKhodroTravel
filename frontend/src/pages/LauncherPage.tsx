@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/authStore'
 import { useToast } from '../components/Toast'
 import api from '../api/client'
 import { useThemeStore, syncThemeClass } from '../store/themeStore'
+import { useBrandingStore } from '../store/brandingStore'
 import {
   BarChart3,
   DollarSign,
@@ -247,6 +248,8 @@ export default function LauncherPage() {
 
   // Theme & Branding
   const { dark } = useThemeStore()
+  const branding = useBrandingStore((s) => s.branding)
+  const heroImageUrl = branding.heroImageUrl || '/launcher/kerman-hero.webp'
 
   useEffect(() => {
     syncThemeClass(dark)
@@ -432,7 +435,10 @@ export default function LauncherPage() {
   // Dragging needs the full grid: with a filter on, a card would jump to a
   // place the administrator cannot see.
   const canReorder =
-    isSysAdmin && !searchQuery.trim() && activeCategory === 'all' && filteredModules.length > 1
+    (isSysAdmin || branding.launcherUserReorder) &&
+    !searchQuery.trim() &&
+    activeCategory === 'all' &&
+    filteredModules.length > 1
 
   const saveOrder = async (next: string[]) => {
     const previous = order
@@ -470,19 +476,18 @@ export default function LauncherPage() {
       <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 pt-5 sm:px-6 lg:px-8">
         {/* ── Banner ───────────────────────────────────────────────────── */}
         <section className="kkt-hero" aria-labelledby="kkt-hero-title">
-          <div className="kkt-hero__art" aria-hidden="true" />
+          <div
+            className="kkt-hero__art"
+            aria-hidden="true"
+            style={{ backgroundImage: `url("${heroImageUrl}")` }}
+          />
           <div className="kkt-hero__copy">
-            <span className="text-xs font-bold text-nx-blue">سامانه برخط مدیریتی سفرهای کرمان خودرو</span>
             <h2
               id="kkt-hero-title"
-              className="mt-3 mb-2.5 text-[clamp(22px,2.6vw,34px)] font-extrabold leading-relaxed text-nx-navy"
+              className="m-0 text-[clamp(22px,2.6vw,34px)] font-extrabold leading-relaxed text-nx-navy"
             >
               {greeting}، {userFullName} عزیز
             </h2>
-            <p className="m-0 max-w-[540px] text-sm leading-8 text-nx-muted">
-              سامانه مورد نظر خود را انتخاب کنید.
-            </p>
-            <div className="kkt-hero__rule" />
           </div>
 
           {/* Search + category filters — docked inside the banner so the hero
@@ -542,7 +547,7 @@ export default function LauncherPage() {
             {canReorder && (
               <p className="col-span-full flex items-center gap-1.5 text-[11px] text-nx-muted dark:text-nx-mist">
                 <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
-                دسترسی مدیر: برای تغییر ترتیب کارت‌ها، کارت را بکشید و روی کارت دیگر رها کنید.
+                برای تغییر ترتیب کارت‌ها، کارت را بکشید و روی کارت دیگر رها کنید.
               </p>
             )}
             {filteredModules.map((mod) => {

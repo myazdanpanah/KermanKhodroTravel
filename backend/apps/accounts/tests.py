@@ -458,6 +458,83 @@ class CompanyBrandingLogoTests(TestCase):
         self.assertFalse(self.company.logo)
 
 
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="nexivo-launcher-test-"))
+class LauncherSettingsTests(TestCase):
+    """Launcher images and the user-reorder permission on the company branding."""
+
+    def setUp(self):
+        from apps.accounts.models import Company
+
+        self.client = APIClient()
+        self.company = Company.objects.create(name="Tenant Launcher")
+        self.branding_url = reverse("company-branding")
+        self.order_url = reverse("launcher-order")
+        self.admin = User.objects.create_user(
+            username="launcher_admin", password="pass12345", role="admin",
+            is_staff=True, company=self.company,
+        )
+        self.sales = User.objects.create_user(
+            username="launcher_sales", password="pass12345", role="sales",
+            company=self.company,
+        )
+
+    def test_admin_uploads_launcher_and_login_images_and_toggles_reorder(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.put(
+            self.branding_url,
+            {
+                "launcher_hero": SimpleUploadedFile("hero.png", PNG_1PX, content_type="image/png"),
+                "login_background": SimpleUploadedFile("login.png", PNG_1PX, content_type="image/png"),
+                "launcher_user_reorder": "true",
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNotNone(response.data["launcher_hero_url"])
+        self.assertTrue(response.data["launcher_hero_url"].startswith("/media/launcher/"))
+        self.assertIsNotNone(response.data["login_background_url"])
+        self.assertTrue(response.data["login_background_url"].startswith("/media/branding/"))
+        self.assertTrue(response.data["launcher_user_reorder"])
+        self.company.refresh_from_db()
+        self.assertTrue(self.company.launcher_hero)
+        self.assertTrue(self.company.login_background)
+        self.assertTrue(self.company.launcher_user_reorder)
+
+        cleared = self.client.put(
+            self.branding_url,
+            {"clear_launcher_hero": "true", "clear_login_background": "true"},
+            format="multipart",
+        )
+        self.assertEqual(cleared.status_code, status.HTTP_200_OK)
+        self.assertIsNone(cleared.data["launcher_hero_url"])
+        self.assertIsNone(cleared.data["login_background_url"])
+        self.company.refresh_from_db()
+        self.assertFalse(self.company.launcher_hero)
+        self.assertFalse(self.company.login_background)
+
+    def test_public_branding_exposes_launcher_images_and_flag(self):
+        self.company.launcher_user_reorder = True
+        self.company.save(update_fields=["launcher_user_reorder"])
+        response = self.client.get(reverse("branding-public"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("launcher_hero_url", response.data)
+        self.assertIn("login_background_url", response.data)
+        self.assertTrue(response.data["launcher_user_reorder"])
+
+    def test_user_reorder_is_forbidden_until_admin_allows_it(self):
+        self.client.force_authenticate(user=self.sales)
+        denied = self.client.put(self.order_url, {"order": ["finance", "office"]}, format="json")
+        self.assertEqual(denied.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.company.launcher_user_reorder = True
+        self.company.save(update_fields=["launcher_user_reorder"])
+        allowed = self.client.put(self.order_url, {"order": ["office", "finance"]}, format="json")
+        self.assertEqual(allowed.status_code, status.HTTP_200_OK)
+        self.assertEqual(allowed.data["order"][:2], ["office", "finance"])
+        self.company.refresh_from_db()
+        self.assertEqual(self.company.launcher_order[:2], ["office", "finance"])
+
+
 class BrandingPublicDefaultsTests(TestCase):
     """The public endpoint returns NEXIVO defaults when no company exists."""
 

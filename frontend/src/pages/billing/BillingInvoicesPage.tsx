@@ -26,6 +26,7 @@ export default function BillingInvoicesPage() {
   const [payError, setPayError] = useState('')
   const [payAttempt, setPayAttempt] = useState(0)
   const [savingPay, setSavingPay] = useState(false)
+  const [letterInvoice, setLetterInvoice] = useState<Invoice | null>(null)
   const [payer, setPayer] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -100,21 +101,21 @@ export default function BillingInvoicesPage() {
     }
   }
 
-  const downloadLetter = async (row: Invoice) => {
+  const downloadLetter = async (row: Invoice, plain = false) => {
     try {
-      const endpoint = `/billing/invoices/${row.id}/download-letter/`
+      const endpoint = `/billing/invoices/${row.id}/download-letter/${plain ? '?mode=plain' : ''}`
       const res = await api.get(endpoint, { responseType: 'blob' })
       const url = URL.createObjectURL(new Blob([res.data]))
       const link = document.createElement('a')
       link.href = url
-      link.download = `نامه_${row.invoice_type}_${row.letter_number.replace(/\//g, '-')}.docx`
+      link.download = `نامه${plain ? '_خام' : '_رسمی'}_${row.invoice_type}_${row.letter_number.replace(/\//g, '-')}.docx`
       document.body.appendChild(link)
       link.click()
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
-      toast('نامه رسمی (Word) دانلود شد', 'success')
+      toast(plain ? 'نامه خام (Word) دانلود شد' : 'نامه رسمی (Word) دانلود شد', 'success')
     } catch {
-      toast('دانلود نامه رسمی ناموفق بود', 'error')
+      toast(plain ? 'دانلود نامه خام ناموفق بود' : 'دانلود نامه رسمی ناموفق بود', 'error')
     }
   }
 
@@ -331,8 +332,8 @@ export default function BillingInvoicesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => void downloadLetter(row)}
-                      title="دانلود نامه رسمی (Word)"
+                      onClick={() => setLetterInvoice(row)}
+                      title="دریافت نامه صورت‌حساب (Word)"
                       className="border border-nx-blue/25 bg-nx-blue/10 text-nx-blue hover:bg-nx-blue/20"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -367,6 +368,45 @@ export default function BillingInvoicesPage() {
           </tfoot>
         </table>
       </Surface>
+
+      <Dialog
+        open={Boolean(letterInvoice)}
+        onOpenChange={(next) => {
+          if (!next) setLetterInvoice(null)
+        }}
+        title="دریافت نامه صورت‌حساب"
+        size="sm"
+      >
+        <p className="mb-3 text-[11px] text-slate-500 dark:text-nx-mist">
+          {letterInvoice?.payer} — صورت‌حساب {letterInvoice?.letter_number}
+        </p>
+        <div className="grid gap-2">
+          <Button
+            variant="secondary"
+            icon={Download}
+            className="justify-start"
+            onClick={() => {
+              const target = letterInvoice
+              setLetterInvoice(null)
+              if (target) void downloadLetter(target, false)
+            }}
+          >
+            نامه با سربرگ، امضا و مهر
+          </Button>
+          <Button
+            variant="secondary"
+            icon={Download}
+            className="justify-start"
+            onClick={() => {
+              const target = letterInvoice
+              setLetterInvoice(null)
+              if (target) void downloadLetter(target, true)
+            }}
+          >
+            نامه خام (بدون سربرگ، امضا و مهر)
+          </Button>
+        </div>
+      </Dialog>
 
       <Dialog
         open={Boolean(paying)}

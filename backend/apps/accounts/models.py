@@ -70,6 +70,18 @@ class Company(models.Model):
         help_text='Launcher card order, e.g. ["finance", "office"]',
     )
 
+    # Launcher appearance and permissions, edited from Settings → Launcher.
+    launcher_hero = models.ImageField(
+        upload_to="launcher/", blank=True, null=True, verbose_name="تصویر هیرو لانچر"
+    )
+    login_background = models.ImageField(
+        upload_to="branding/", blank=True, null=True, verbose_name="تصویر پس‌زمینه ورود"
+    )
+    launcher_user_reorder = models.BooleanField(
+        default=False,
+        verbose_name="اجازه جابجایی ترتیب کارت‌های لانچر به کاربران",
+    )
+
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

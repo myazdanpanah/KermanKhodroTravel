@@ -36,6 +36,9 @@ interface BillingSettings {
   word_template_path: string
   word_template_subsidiary_path: string
   word_template_credit_path: string
+  word_template_plain_path: string
+  word_template_subsidiary_plain_path: string
+  word_template_credit_plain_path: string
   letterhead_path: string
   letterhead_docx_path: string
   letterhead_config: Record<string, number | boolean | string>
@@ -65,6 +68,9 @@ const EMPTY: BillingSettings = {
   word_template_path: '',
   word_template_subsidiary_path: '',
   word_template_credit_path: '',
+  word_template_plain_path: '',
+  word_template_subsidiary_plain_path: '',
+  word_template_credit_plain_path: '',
   letterhead_path: '',
   letterhead_docx_path: '',
   letterhead_config: {
@@ -294,20 +300,31 @@ export default function BillingLetterheadTab() {
     }
   }
 
-  const uploadWordTemplate = async (kind: 'debt' | 'subsidiary' | 'credit' | 'letterhead', file: File) => {
+  const uploadWordTemplate = async (
+    kind: 'debt' | 'subsidiary' | 'credit' | 'letterhead',
+    file: File,
+    plain = false,
+  ) => {
     if (!file.name.toLowerCase().endsWith('.docx')) {
       toast('فقط فایل Word با پسوند .docx پذیرفته می‌شود', 'error')
       return
     }
-    setUploading(`word-${kind}`)
+    setUploading(`word-${kind}${plain ? '-plain' : ''}`)
     try {
       const fd = new FormData()
       fd.append('file', file)
-      const res = await api.post(`/billing/settings/upload-template/?kind=${kind}`, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      const field =
-        kind === 'debt'
+      const res = await api.post(
+        `/billing/settings/upload-template/?kind=${kind}${plain ? '&plain=1' : ''}`,
+        fd,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      )
+      const field = plain
+        ? kind === 'debt'
+          ? 'word_template_plain_path'
+          : kind === 'subsidiary'
+            ? 'word_template_subsidiary_plain_path'
+            : 'word_template_credit_plain_path'
+        : kind === 'debt'
           ? 'word_template_path'
           : kind === 'subsidiary'
             ? 'word_template_subsidiary_path'
@@ -481,6 +498,39 @@ export default function BillingLetterheadTab() {
             uploading={uploading === 'word-credit'}
             imagePreview={false}
             onUpload={(file) => uploadWordTemplate('credit', file)}
+          />
+          <AssetUpload
+            title="قالب Word بدون سربرگ — اعلامیه بدهی (اصلی)"
+            hint="نسخه خام برای دریافت نامه بدون سربرگ، امضا و مهر. همان placeholderهای قالب رسمی. اگر خالی باشد، نامه خام داخلی تولید می‌شود."
+            icon={FileText}
+            currentPath={form.word_template_plain_path}
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            canEdit={canEdit}
+            uploading={uploading === 'word-debt-plain'}
+            imagePreview={false}
+            onUpload={(file) => uploadWordTemplate('debt', file, true)}
+          />
+          <AssetUpload
+            title="قالب Word بدون سربرگ — اعلامیه بدهی (شرکت زیرمجموعه)"
+            hint="نسخه خام برای دریافت نامه بدون سربرگ، امضا و مهر. همان placeholderها به‌اضافهٔ {{ subsidiary }}."
+            icon={FileText}
+            currentPath={form.word_template_subsidiary_plain_path}
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            canEdit={canEdit}
+            uploading={uploading === 'word-subsidiary-plain'}
+            imagePreview={false}
+            onUpload={(file) => uploadWordTemplate('subsidiary', file, true)}
+          />
+          <AssetUpload
+            title="قالب Word بدون سربرگ — اعلامیه بستانکاری"
+            hint="نسخه خام برای دریافت نامه بدون سربرگ، امضا و مهر. placeholderها: {{ total_credit }}."
+            icon={FileText}
+            currentPath={form.word_template_credit_plain_path}
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            canEdit={canEdit}
+            uploading={uploading === 'word-credit-plain'}
+            imagePreview={false}
+            onUpload={(file) => uploadWordTemplate('credit', file, true)}
           />
           <AssetUpload
             title="تصویر سربرگ رسمی نامه اداری (A4)"

@@ -551,7 +551,8 @@ def launcher_order(request):
     if request.method == "GET":
         return Response({"order": (company.launcher_order if company else []) or []})
 
-    if not _is_system_admin(user):
+    allowed = _is_system_admin(user) or bool(company and company.launcher_user_reorder)
+    if not allowed:
         return Response(
             {"error": "Only System Administrator can reorder the launcher."},
             status=status.HTTP_403_FORBIDDEN,
@@ -615,6 +616,9 @@ BRAND_DEFAULTS = {
     "logo_url": None,
     "primary_color": "#3678F6",
     "accent_color": "#24C6B2",
+    "launcher_hero_url": None,
+    "login_background_url": None,
+    "launcher_user_reorder": False,
 }
 
 
@@ -658,12 +662,18 @@ def company_branding(request):
                 {"error": "Only System Administrator can change system branding"},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        # Explicit logo removal (a blank ImageField value would be rejected)
-        if str(request.data.get("clear_logo", "")).lower() in ("1", "true", "yes"):
-            if company.logo:
-                company.logo.delete(save=False)
-            company.logo = None
-            company.save(update_fields=["logo"])
+        # Explicit image removal (a blank ImageField value would be rejected)
+        for flag, field, label in (
+            ("clear_logo", "logo", "logo"),
+            ("clear_launcher_hero", "launcher_hero", "launcher_hero"),
+            ("clear_login_background", "login_background", "login_background"),
+        ):
+            if str(request.data.get(flag, "")).lower() in ("1", "true", "yes"):
+                image = getattr(company, field)
+                if image:
+                    image.delete(save=False)
+                setattr(company, field, None)
+                company.save(update_fields=[label])
 
         serializer = CompanyBrandingSerializer(
             company, data=request.data, partial=True, context={"request": request}

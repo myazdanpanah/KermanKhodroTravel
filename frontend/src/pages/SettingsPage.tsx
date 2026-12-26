@@ -8,7 +8,7 @@ import {
   Puzzle, Users, Building2, FolderTree, Settings,
   ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
   Zap, Save, RefreshCw,
-  Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2,
+  Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2, LayoutGrid,
   ArrowLeftRight, BarChart3, Boxes, BrainCircuit, Briefcase, Factory, HandCoins, ShoppingCart, Sparkles, TrendingUp, Workflow, Wrench
 } from 'lucide-react'
 import BillingLetterheadTab from './BillingLetterheadTab'
@@ -19,6 +19,7 @@ import SmsSettingsPanel from '../components/SmsSettingsPanel'
 import FontsTab from '../components/FontsTab'
 import ReportDesignerTab from './billing/ReportDesignerTab'
 import UpdatesTab from './settings/UpdatesTab'
+import LauncherSettingsTab from './LauncherSettingsTab'
 import { confirmAction } from '../components/ConfirmDialog'
 import { useActionLock } from '../lib/useActionLock'
 import {
@@ -764,6 +765,9 @@ function BrandingTab() {
         logoUrl: res.data.logo_url ?? null,
         primaryColor: res.data.primary_color,
         accentColor: res.data.accent_color,
+        heroImageUrl: res.data.launcher_hero_url ?? null,
+        loginBackgroundUrl: res.data.login_background_url ?? null,
+        launcherUserReorder: Boolean(res.data.launcher_user_reorder),
       })
       setLogoFile(null)
       toast(clearLogo ? 'لوگو حذف شد' : 'برندینگ و نام سازمان ذخیره و اعمال شد', 'success')
@@ -945,7 +949,7 @@ function SecretariatsTab() {
 // ─── Main Settings Page ───────────────────────────────────────────
 
 const SETTINGS_TAB_IDS = [
-  'modules', 'users', 'branding', 'letterhead', 'org', 'secretariats', 'sms', 'fonts', 'report-design', 'updates',
+  'modules', 'users', 'branding', 'launcher', 'letterhead', 'org', 'secretariats', 'sms', 'fonts', 'report-design', 'updates',
 ] as const
 
 type SettingsTab = (typeof SETTINGS_TAB_IDS)[number]
@@ -994,6 +998,7 @@ export default function SettingsPage() {
     { id: 'modules' as const, label: 'مدیریت ماژول‌ها', icon: Puzzle },
     { id: 'users' as const, label: 'کاربران و دسترسی', icon: Users },
     { id: 'branding' as const, label: 'برندینگ', icon: Palette },
+    { id: 'launcher' as const, label: 'تنظیمات لانچر', icon: LayoutGrid },
     { id: 'letterhead' as const, label: 'سربرگ نامه', icon: FileText },
     { id: 'org' as const, label: 'ساختار سازمانی', icon: Building2 },
     { id: 'secretariats' as const, label: 'دبیرخانه‌ها', icon: Inbox },
@@ -1041,6 +1046,7 @@ export default function SettingsPage() {
         {activeTab === 'modules' && <ModuleManagementTab />}
         {activeTab === 'users' && <AdminSettingsPage embedded />}
         {activeTab === 'branding' && <BrandingTab />}
+        {activeTab === 'launcher' && <LauncherSettingsTab />}
         {activeTab === 'letterhead' && <BillingLetterheadTab />}
         {activeTab === 'org' && <OrganizationTab />}
         {activeTab === 'secretariats' && <SecretariatsTab />}

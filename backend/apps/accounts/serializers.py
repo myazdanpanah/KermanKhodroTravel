@@ -198,14 +198,30 @@ class CompanyModulesSerializer(serializers.ModelSerializer):
 class CompanyBrandingSerializer(serializers.ModelSerializer):
     """Company logo + brand colors — the single source for system-wide branding."""
     logo_url = serializers.SerializerMethodField()
+    launcher_hero_url = serializers.SerializerMethodField()
+    login_background_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Company
-        fields = ["id", "name", "logo", "logo_url", "primary_color", "accent_color"]
-        extra_kwargs = {"logo": {"required": False}}
+        fields = [
+            "id", "name", "logo", "logo_url", "primary_color", "accent_color",
+            "launcher_hero", "launcher_hero_url", "login_background", "login_background_url",
+            "launcher_user_reorder",
+        ]
+        extra_kwargs = {
+            "logo": {"required": False},
+            "launcher_hero": {"required": False},
+            "login_background": {"required": False},
+        }
 
     def get_logo_url(self, obj):
         return obj.logo.url if obj.logo else None
+
+    def get_launcher_hero_url(self, obj):
+        return obj.launcher_hero.url if obj.launcher_hero else None
+
+    def get_login_background_url(self, obj):
+        return obj.login_background.url if obj.login_background else None
 
     def validate_primary_color(self, value):
         return self._validate_hex(value)

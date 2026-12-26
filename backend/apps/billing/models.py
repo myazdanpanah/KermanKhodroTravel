@@ -299,6 +299,27 @@ class CompanySettings(models.Model):
         default="",
         verbose_name="قالب Word اعلامیه بستانکاری",
     )
+    word_template_plain_path = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        verbose_name="قالب Word بدون سربرگ اعلامیه بدهی (اصلی)",
+        help_text="نسخه خام و بدون سربرگ، امضا و مهر برای دریافت نامه خام.",
+    )
+    word_template_subsidiary_plain_path = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        verbose_name="قالب Word بدون سربرگ اعلامیه بدهی (شرکت زیرمجموعه)",
+        help_text="نسخه خام و بدون سربرگ، امضا و مهر برای دریافت نامه خام.",
+    )
+    word_template_credit_plain_path = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        verbose_name="قالب Word بدون سربرگ اعلامیه بستانکاری",
+        help_text="نسخه خام و بدون سربرگ، امضا و مهر برای دریافت نامه خام.",
+    )
     letterhead_path = models.CharField(
         max_length=500,
         blank=True,

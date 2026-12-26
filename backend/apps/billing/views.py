@@ -534,45 +534,46 @@ def _build_invoice_pdf_response(invoice: Invoice) -> HttpResponse:
     return response
 
 
-def _build_invoice_letter_response(invoice: Invoice) -> HttpResponse:
-    final_file = FinalFile.objects.filter(
-        letter_number=invoice.letter_number, file_name__endswith=".docx"
-    ).order_by("-id").first()
-    if final_file:
-        try:
-            data = read_bytes(final_file)
-            letter_slug = invoice.letter_number.replace("/", "-")
-            file_name = f"letter_{letter_slug}.docx"
-            response = HttpResponse(
-                data,
-                content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            )
-            response["Content-Disposition"] = f'attachment; filename="{file_name}"'
-            return response
-        except FileNotFoundError:
-            pass
-
+def _build_invoice_letter_response(invoice: Invoice, plain: bool = False) -> HttpResponse:
     from .services.generation import generate_invoice_letter_bytes
     from .services.files import save_final_file
 
-    docx_bytes = generate_invoice_letter_bytes(invoice)
     letter_slug = invoice.letter_number.replace("/", "-")
-    file_name = f"letter_{letter_slug}.docx"
-
-    # Cache/restore to disk and FinalFile for the 24h retention window
-    try:
+    if not plain:
         final_file = FinalFile.objects.filter(
             letter_number=invoice.letter_number, file_name__endswith=".docx"
         ).order_by("-id").first()
-        save_final_file(
-            final_file.request if final_file else None,
-            final_file.service_type if final_file else "finance",
-            file_name,
-            docx_bytes,
-            letter_number=invoice.letter_number,
-        )
-    except Exception:
-        pass
+        if final_file:
+            try:
+                data = read_bytes(final_file)
+                file_name = f"letter_{letter_slug}.docx"
+                response = HttpResponse(
+                    data,
+                    content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+                response["Content-Disposition"] = f'attachment; filename="{file_name}"'
+                return response
+            except FileNotFoundError:
+                pass
+
+    docx_bytes = generate_invoice_letter_bytes(invoice, plain=plain)
+    file_name = f"letter_plain_{letter_slug}.docx" if plain else f"letter_{letter_slug}.docx"
+
+    # Only the official letter is cached; the raw copy is always rendered fresh.
+    if not plain:
+        try:
+            final_file = FinalFile.objects.filter(
+                letter_number=invoice.letter_number, file_name__endswith=".docx"
+            ).order_by("-id").first()
+            save_final_file(
+                final_file.request if final_file else None,
+                final_file.service_type if final_file else "finance",
+                file_name,
+                docx_bytes,
+                letter_number=invoice.letter_number,
+            )
+        except Exception:
+            pass
 
     response = HttpResponse(
         docx_bytes,
@@ -599,6 +600,13 @@ def invoice_download_pdf(request, pk: int):
         return _error(f"خطا در تولید فایل PDF صورت‌حساب: {exc}", status.HTTP_400_BAD_REQUEST)
 
 
+def _wants_plain_letter(request) -> bool:
+    """Raw letter (no letterhead, signature or stamp) requested by the client."""
+    mode = str(request.query_params.get("mode") or "").strip().lower()
+    plain = str(request.query_params.get("plain") or "").strip().lower()
+    return mode in ("plain", "raw", "خام") or plain in ("1", "true", "yes")
+
+
 @api_view(["GET"])
 @renderer_classes([DocxRenderer, BinaryPassthroughRenderer, JSONRenderer])
 @perm_required("can_view")
@@ -612,8 +620,9 @@ def invoice_download_letter(request, pk: int):
     if invoice is None:
         return _error("صورتحساب یافت نشد.", status.HTTP_404_NOT_FOUND)
 
+    plain = _wants_plain_letter(request)
     try:
-        return _build_invoice_letter_response(invoice)
+        return _build_invoice_letter_response(invoice, plain=plain)
     except Exception as exc:
         return _error(f"خطا در تولید نامه رسمی Word: {exc}", status.HTTP_400_BAD_REQUEST)
 
@@ -1097,7 +1106,7 @@ def file_by_letter(request, letter_number: str):
     invoice = Invoice.objects.filter(letter_number=letter_number).first()
     if invoice:
         if format_type in ("docx", "word", "letter"):
-            return _build_invoice_letter_response(invoice)
+            return _build_invoice_letter_response(invoice, plain=_wants_plain_letter(request))
         return _build_invoice_pdf_response(invoice)
 
     # 2. Otherwise look up pre-generated FinalFile
@@ -1336,13 +1345,22 @@ WORD_TEMPLATE_FIELDS = {
     "letterhead": "letterhead_docx_path",
 }
 
+WORD_TEMPLATE_PLAIN_FIELDS = {
+    "debt": "word_template_plain_path",
+    "subsidiary": "word_template_subsidiary_plain_path",
+    "credit": "word_template_credit_plain_path",
+}
+
 
 @api_view(["POST"])
 @perm_required("can_manage_settings")
 def company_settings_word_template(request):
-    """Upload an official .docx letter template for one of the three letters."""
+    """Upload an official .docx letter template (or its raw no-letterhead copy)."""
     kind = str(request.query_params.get("kind") or "debt")
-    field = WORD_TEMPLATE_FIELDS.get(kind)
+    plain = str(request.query_params.get("plain") or "").strip().lower() in ("1", "true", "yes")
+    if plain and kind == "letterhead":
+        return _error("قالب سربرگ نسخه بدون سربرگ ندارد.")
+    field = (WORD_TEMPLATE_PLAIN_FIELDS if plain else WORD_TEMPLATE_FIELDS).get(kind)
     if field is None:
         return _error("نوع اعلامیه نامعتبر است (debt|subsidiary|credit).")
     uploaded = request.FILES.get("file")
@@ -1353,13 +1371,14 @@ def company_settings_word_template(request):
 
     target_dir = Path(django_settings.MEDIA_ROOT) / "company_assets"
     target_dir.mkdir(parents=True, exist_ok=True)
-    relative = f"company_assets/word_template_{kind}.docx"
+    suffix = f"{kind}_plain" if plain else kind
+    relative = f"company_assets/word_template_{suffix}.docx"
     (Path(django_settings.MEDIA_ROOT) / relative).write_bytes(uploaded.read())
 
     company = CompanySettings.load()
     setattr(company, field, relative)
     company.save(update_fields=[field])
-    return Response({"ok": True, "kind": kind, "path": relative})
+    return Response({"ok": True, "kind": kind, "plain": plain, "path": relative})
 
 
 # ── misc: permissions, next letter, summary, backup ─────────────────────

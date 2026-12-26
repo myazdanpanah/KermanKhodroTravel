@@ -1,10 +1,12 @@
 import uuid
 from django.test import TestCase
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework import status
 from apps.accounts.models import Company, Division
 from apps.messaging.models import (
+    Attachment,
     Conversation,
     ConversationMembership,
     Channel,
@@ -222,3 +224,92 @@ class MessagingCoreTests(TestCase):
         # User B1 tries to read messages
         res_msg = self.client_b1.get(f"/api/v1/messaging/conversations/{conv.id}/messages/")
         self.assertEqual(res_msg.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_conversation_detail_stats_counts_messages_and_files(self):
+        """Conversation detail reports message count and sent files by category."""
+        conv, _ = get_or_create_direct_conversation(self.company_a.id, self.user_a1, self.user_a2)
+
+        msg1 = send_message(
+            company_id=self.company_a.id,
+            sender=self.user_a1,
+            conversation_id=conv.id,
+            content="Message with files",
+        )
+        msg2 = send_message(
+            company_id=self.company_a.id,
+            sender=self.user_a2,
+            conversation_id=conv.id,
+            content="Message with more files",
+        )
+        deleted_msg = send_message(
+            company_id=self.company_a.id,
+            sender=self.user_a1,
+            conversation_id=conv.id,
+            content="Deleted message",
+        )
+        delete_message(self.user_a1, deleted_msg.id)
+
+        def add_attachment(message, mime_type, filename, **extra):
+            return Attachment.objects.create(
+                company=self.company_a,
+                conversation=conv,
+                message=message,
+                uploaded_by=self.user_a1,
+                file=f"uploads/qa/{filename}",
+                original_filename=filename,
+                mime_type=mime_type,
+                file_size=100,
+                status=extra.pop("status", "AVAILABLE"),
+                **extra,
+            )
+
+        # Counted sent files: 2 images, 3 documents, 1 video, 2 audio.
+        add_attachment(msg1, "image/png", "photo.png")
+        add_attachment(msg1, "application/pdf", "letter.pdf")
+        add_attachment(msg1, "video/mp4", "clip.mp4")
+        add_attachment(msg1, "audio/webm", "voice-1.webm")
+        add_attachment(msg2, "image/jpeg", "photo.jpg")
+        add_attachment(msg2, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "doc.docx")
+        add_attachment(msg2, "audio/wav", "voice-2.wav")
+        add_attachment(msg2, "application/octet-stream", "archive.bin")
+
+        # Excluded: rejected, soft-deleted, attached to deleted message, unsent.
+        add_attachment(msg1, "image/png", "rejected.png", status="REJECTED")
+        add_attachment(msg2, "application/pdf", "deleted.pdf", deleted_at=timezone.now())
+        add_attachment(deleted_msg, "video/mp4", "deleted-msg.mp4")
+        add_attachment(None, "audio/mpeg", "unsent.mp3")
+
+        res = self.client_a1.get(f"/api/v1/messaging/conversations/{conv.id}/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            res.data["stats"],
+            {
+                "message_count": 2,
+                "image_count": 2,
+                "document_count": 3,
+                "video_count": 1,
+                "audio_count": 2,
+                "files_count": 8,
+            },
+        )
+
+    def test_voice_message_longer_than_five_minutes_is_rejected(self):
+        """Voice metadata over 300 seconds is rejected and leaves no message."""
+        conv, _ = get_or_create_direct_conversation(self.company_a.id, self.user_a1, self.user_a2)
+        url = f"/api/v1/messaging/conversations/{conv.id}/messages/"
+
+        ok = self.client_a1.post(
+            url,
+            {"content": "", "metadata": {"voice": True, "duration_seconds": 300}},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, status.HTTP_201_CREATED)
+
+        too_long = self.client_a1.post(
+            url,
+            {"content": "", "metadata": {"voice": True, "duration_seconds": 301}},
+            format="json",
+        )
+        self.assertEqual(too_long.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("metadata", too_long.data)
+        self.assertEqual(Message.objects.filter(conversation=conv, deleted_at__isnull=True).count(), 1)

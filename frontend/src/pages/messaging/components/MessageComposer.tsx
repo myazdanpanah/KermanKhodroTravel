@@ -47,6 +47,8 @@ export default function MessageComposer({ conversationId }: Props) {
   const recordStopTimerRef = useRef<number | null>(null)
   const recordSecondsRef = useRef(0)
   const discardRecordingRef = useRef(false)
+  const conversationIdRef = useRef(conversationId)
+  conversationIdRef.current = conversationId
 
   const { sendMessage, setTyping } = useMessagingStore()
   const typingTimeoutRef = useRef<any>(null)
@@ -65,6 +67,8 @@ export default function MessageComposer({ conversationId }: Props) {
     mediaRecorderRef.current = null
   }
 
+  // Switching conversations (or unmounting) discards any active recording so
+  // the audio is never sent to the previous conversation.
   useEffect(
     () => () => {
       discardRecordingRef.current = true
@@ -76,12 +80,18 @@ export default function MessageComposer({ conversationId }: Props) {
           // already stopped
         }
       }
+      recordChunksRef.current = []
       cleanupRecorder()
+      setRecording(false)
+      setRecordSeconds(0)
+      recordSecondsRef.current = 0
     },
-    []
+    [conversationId]
   )
 
   const sendVoiceNote = async (blob: Blob, mimeType: string, duration: number) => {
+    const targetConversationId = conversationId
+    if (conversationIdRef.current !== targetConversationId) return
     if (blob.size === 0) return
     if (blob.size > MAX_VOICE_BYTES) {
       toast('حجم پیام صوتی بیشتر از حد مجاز (۲۵ مگابایت) است.', 'error')
@@ -93,7 +103,8 @@ export default function MessageComposer({ conversationId }: Props) {
     const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: baseMime })
     try {
       setUploading(true)
-      const att = await messagingApi.uploadAttachment(conversationId, file)
+      const att = await messagingApi.uploadAttachment(targetConversationId, file)
+      if (conversationIdRef.current !== targetConversationId) return
       await sendMessage('', [att.id], 'TEXT', {
         voice: true,
         duration_seconds: safeDuration,
@@ -145,6 +156,7 @@ export default function MessageComposer({ conversationId }: Props) {
         if (event.data && event.data.size > 0) recordChunksRef.current.push(event.data)
       }
       recorder.onerror = () => {
+        if (mediaRecorderRef.current !== recorder) return
         discardRecordingRef.current = true
         cleanupRecorder()
         setRecording(false)
@@ -152,6 +164,9 @@ export default function MessageComposer({ conversationId }: Props) {
         toast('ضبط صدا با خطا مواجه شد.', 'error')
       }
       recorder.onstop = () => {
+        // A conversation switch clears the active recorder before this event
+        // fires; ignore it so it cannot touch the new conversation's state.
+        if (mediaRecorderRef.current !== recorder) return
         const chunks = recordChunksRef.current
         const duration = Math.min(recordSecondsRef.current, MAX_VOICE_SECONDS)
         const finalMime = recorder.mimeType || mimeType || 'audio/webm'

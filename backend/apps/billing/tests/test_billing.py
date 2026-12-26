@@ -1175,6 +1175,153 @@ class WordTemplateTests(TestCase):
         data = render_docx({"company_name": "x", "letter_number": "1"})
         self.assertTrue(data.startswith(b"PK"))  # valid docx zip
 
+    def test_plain_template_is_used_for_raw_letter_without_images(self):
+        import io as _io
+
+        from django.conf import settings as dj
+        from docx import Document
+
+        target = Path(dj.MEDIA_ROOT) / "company_assets"
+        target.mkdir(parents=True, exist_ok=True)
+        for name, marker in (
+            ("word_template_debt.docx", "OFFICIAL-LETTER"),
+            ("word_template_debt_plain.docx", "PLAIN-LETTER"),
+        ):
+            document = Document()
+            document.add_paragraph(
+                f"{marker} {{{{ company_name }}}} [{{{{ signature_data_uri }}}}]"
+            )
+            document.save(str(target / name))
+
+        company = CompanySettings.load()
+        company.word_template_path = "company_assets/word_template_debt.docx"
+        company.word_template_plain_path = "company_assets/word_template_debt_plain.docx"
+        company.company_name = "کرمان خودرو"
+        company.save()
+
+        context = {
+            "company_name": "کرمان خودرو",
+            "letter_number": "1404012",
+            "variant": "debt",
+            "signature_data_uri": "data:image/png;base64,AAAA",
+        }
+        official = Document(_io.BytesIO(render_docx(context)))
+        raw = Document(_io.BytesIO(render_docx(context, plain=True)))
+        official_text = "\n".join(p.text for p in official.paragraphs)
+        raw_text = "\n".join(p.text for p in raw.paragraphs)
+        self.assertIn("OFFICIAL-LETTER", official_text)
+        self.assertIn("data:image/png", official_text)
+        self.assertIn("PLAIN-LETTER", raw_text)
+        self.assertIn("[]", raw_text)
+        self.assertNotIn("OFFICIAL-LETTER", raw_text)
+        self.assertNotIn("data:image", raw_text)
+
+    def test_programmatic_plain_letter_has_no_logo_signature_or_stamp(self):
+        import io as _io
+
+        from docx import Document
+
+        context = {
+            "variant": "debt",
+            "payer": "شرکت نمونه",
+            "letter_number": "1404012",
+            "letter_date": "1404/01/15",
+            "company_name": "کرمان خودرو",
+            "logo_path": "company_assets/no-such-logo.png",
+            "signature_path": "company_assets/no-such-signature.png",
+            "stamp_path": "company_assets/no-such-stamp.png",
+        }
+        plain = Document(_io.BytesIO(render_docx(context, plain=True)))
+        self.assertEqual(len(plain.inline_shapes), 0)
+        text = "\n".join(p.text for p in plain.paragraphs)
+        self.assertIn("شرکت محترم شرکت نمونه", text)
+
+    def test_upload_plain_word_template_saves_its_own_field(self):
+        import io as _io
+
+        from django.conf import settings as dj
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from docx import Document
+
+        admin = User.objects.create_user(
+            username="plain_upload_admin", password="pass12345", role="admin"
+        )
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        buffer = _io.BytesIO()
+        Document().save(buffer)
+        upload = SimpleUploadedFile(
+            "plain.docx",
+            buffer.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        res = client.post(
+            "/api/v1/billing/settings/upload-template/?kind=subsidiary&plain=1",
+            {"file": upload},
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data["plain"])
+        company = CompanySettings.load()
+        self.assertTrue(
+            company.word_template_subsidiary_plain_path.endswith(
+                "word_template_subsidiary_plain.docx"
+            )
+        )
+        self.assertTrue((Path(dj.MEDIA_ROOT) / company.word_template_subsidiary_plain_path).exists())
+
+    def test_invoice_letter_download_has_official_and_plain_options(self):
+        import io as _io
+
+        from django.conf import settings as dj
+        from docx import Document
+
+        target = Path(dj.MEDIA_ROOT) / "company_assets"
+        target.mkdir(parents=True, exist_ok=True)
+        for name, marker in (
+            ("word_template_debt.docx", "OFFICIAL-INVOICE-LETTER"),
+            ("word_template_debt_plain.docx", "PLAIN-INVOICE-LETTER"),
+        ):
+            document = Document()
+            document.add_paragraph(f"{marker} {{{{ letter_number }}}}")
+            document.save(str(target / name))
+
+        company = CompanySettings.load()
+        company.word_template_path = "company_assets/word_template_debt.docx"
+        company.word_template_plain_path = "company_assets/word_template_debt_plain.docx"
+        company.save()
+
+        admin = User.objects.create_user(
+            username="plain_download_admin", password="pass12345", role="admin"
+        )
+        invoice = Invoice.objects.create(
+            letter_number="1404601",
+            payer="شرکت نمونه",
+            payer_code="6001",
+            invoice_type="پرواز",
+            amount=1000,
+            issue_date=dt.date(2025, 4, 1),
+        )
+        client = APIClient()
+        client.force_authenticate(user=admin)
+
+        official_res = client.get(f"/api/v1/billing/invoices/{invoice.id}/download-letter/")
+        self.assertEqual(official_res.status_code, status.HTTP_200_OK)
+        official_text = "\n".join(
+            p.text for p in Document(_io.BytesIO(official_res.content)).paragraphs
+        )
+        self.assertIn("OFFICIAL-INVOICE-LETTER", official_text)
+
+        plain_res = client.get(
+            f"/api/v1/billing/invoices/{invoice.id}/download-letter/?mode=plain"
+        )
+        self.assertEqual(plain_res.status_code, status.HTTP_200_OK)
+        plain_text = "\n".join(
+            p.text for p in Document(_io.BytesIO(plain_res.content)).paragraphs
+        )
+        self.assertIn("PLAIN-INVOICE-LETTER", plain_text)
+        self.assertNotIn("OFFICIAL-INVOICE-LETTER", plain_text)
+
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="kkt-letters-"))
 class OfficialLetterTests(TestCase):

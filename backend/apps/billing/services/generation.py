@@ -1092,20 +1092,31 @@ def render_invoice_pdf(
     return html_to_pdf(html, browser)
 
 
-def _template_path_for(variant: str) -> Path | None:
+def _template_path_for(variant: str, plain: bool = False) -> Path | None:
     """Uploaded .docx for this letter kind (falls back to the main debt one)."""
     company = CompanySettings.load()
-    candidates = {
-        "debt": [company.word_template_path],
-        "subsidiary": [company.word_template_subsidiary_path, company.word_template_path],
-        "credit": [company.word_template_credit_path],
-    }.get(variant, [company.word_template_path])
+    if plain:
+        candidates = {
+            "debt": [company.word_template_plain_path],
+            "subsidiary": [
+                company.word_template_subsidiary_plain_path,
+                company.word_template_plain_path,
+            ],
+            "credit": [company.word_template_credit_plain_path],
+        }.get(variant, [company.word_template_plain_path])
+        default_fallbacks: list[str] = []
+    else:
+        candidates = {
+            "debt": [company.word_template_path],
+            "subsidiary": [company.word_template_subsidiary_path, company.word_template_path],
+            "credit": [company.word_template_credit_path],
+        }.get(variant, [company.word_template_path])
 
-    default_fallbacks = {
-        "debt": ["company_assets/word_template_debt.docx", "company_assets/word_template.docx"],
-        "subsidiary": ["company_assets/word_template_subsidiary.docx", "company_assets/word_template_debt.docx"],
-        "credit": ["company_assets/word_template_credit.docx"],
-    }.get(variant, ["company_assets/word_template_debt.docx"])
+        default_fallbacks = {
+            "debt": ["company_assets/word_template_debt.docx", "company_assets/word_template.docx"],
+            "subsidiary": ["company_assets/word_template_subsidiary.docx", "company_assets/word_template_debt.docx"],
+            "credit": ["company_assets/word_template_credit.docx"],
+        }.get(variant, ["company_assets/word_template_debt.docx"])
 
     for relative in candidates + default_fallbacks:
         relative = (relative or "").strip()
@@ -1139,14 +1150,23 @@ def _reverse_slashed(val: str) -> str:
     )
 
 
-def render_docx(context: dict) -> bytes:
+def render_docx(context: dict, plain: bool = False) -> bytes:
     """
     Word letter: render the uploaded official .docx template for this letter
     kind (docxtpl placeholders), otherwise build the same letter programmatically.
+    With ``plain=True`` the raw no-letterhead template is used and logo,
+    signature and stamp are left out.
     Slash-delimited numbers (dates, letter numbers) are reversed so Word's RTL
     text engine displays them in the correct visual order.
     """
     docx_ctx = dict(context)
+    if plain:
+        for field in (
+            "logo_path", "logo_data_uri", "signature_path", "signature_data_uri",
+            "stamp_path", "stamp_data_uri",
+        ):
+            docx_ctx[field] = ""
+    docx_ctx["plain"] = plain
     for field in ("letter_date", "letter_number", "generated_on", "period_range", "description"):
         if field in docx_ctx and docx_ctx[field]:
             docx_ctx[field] = _reverse_slashed(str(docx_ctx[field]))
@@ -1163,7 +1183,7 @@ def render_docx(context: dict) -> bytes:
         docx_ctx["rows"] = adapted_rows
 
     variant = str(docx_ctx.get("variant") or "debt")
-    template_file = _template_path_for(variant)
+    template_file = _template_path_for(variant, plain=plain)
     if template_file is not None:
         try:
             from docxtpl import DocxTemplate
@@ -1176,10 +1196,10 @@ def render_docx(context: dict) -> bytes:
         except Exception:  # noqa: BLE001 - fall back to the built-in letter
             pass
 
-    return _render_programmatic_docx(docx_ctx)
+    return _render_programmatic_docx(docx_ctx, plain=plain)
 
 
-def _render_programmatic_docx(context: dict) -> bytes:
+def _render_programmatic_docx(context: dict, plain: bool = False) -> bytes:
     """Build the Word letter with python-docx (RTL, B Nazanin)."""
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -1221,7 +1241,7 @@ def _render_programmatic_docx(context: dict) -> bytes:
         return paragraph
 
     def image(path_value: str, height: int = 40):
-        if not path_value:
+        if plain or not path_value:
             return
         path = Path(path_value)
         if not path.is_absolute():
@@ -1405,8 +1425,12 @@ def generate_invoice_pdf_bytes(invoice) -> bytes:
     return _weasyprint_pdf(html)
 
 
-def generate_invoice_letter_bytes(invoice) -> bytes:
-    """Render official Letter Word (.docx) bytes directly from an Invoice model instance."""
+def generate_invoice_letter_bytes(invoice, plain: bool = False) -> bytes:
+    """Render official Letter Word (.docx) bytes directly from an Invoice model instance.
+
+    With ``plain=True`` the raw letter is rendered: no letterhead, logo,
+    signature or stamp.
+    """
     from ..models import CompanySettings, ApprovalRequest, Payer
     from .normalize import gregorian_to_persian
 
@@ -1466,9 +1490,13 @@ def generate_invoice_letter_bytes(invoice) -> bytes:
         "logo_path": company.logo_path or "",
         "signature_path": fin_sig["signature_path"],
         "stamp_path": company.stamp_path or "",
+        "logo_data_uri": _data_uri(company.logo_path),
+        "signature_data_uri": fin_sig.get("signature_data_uri", ""),
+        "stamp_data_uri": _data_uri(company.stamp_path),
+        "plain": plain,
         "rows": [],
     }
-    return render_docx(context)
+    return render_docx(context, plain=plain)
 
 
 def regenerate_file(final_file) -> bytes:

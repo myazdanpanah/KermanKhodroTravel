@@ -112,7 +112,7 @@ export default function LoginPage() {
         className="pointer-events-none absolute inset-0 -z-10"
       >
         <img
-          src="/brand/login-hero.webp"
+          src={branding.loginBackgroundUrl || '/brand/login-hero.webp'}
           alt=""
           draggable={false}
           className="h-full w-full select-none object-cover"

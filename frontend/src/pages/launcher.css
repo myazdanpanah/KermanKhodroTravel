@@ -36,23 +36,6 @@ html.dark .kkt-hero {
   box-shadow: 0 18px 40px rgba(2, 10, 28, 0.55);
 }
 
-/* Soft light bed on the copy side (right) — strong enough for the Persian text
-   to stay crisp, translucent enough that the photograph keeps its depth. */
-.kkt-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to left,
-    rgba(250, 252, 255, 0.88) 0%,
-    rgba(248, 251, 255, 0.8) 22%,
-    rgba(246, 250, 255, 0.46) 40%,
-    rgba(244, 249, 255, 0.12) 56%,
-    rgba(244, 249, 255, 0) 70%
-  );
-  pointer-events: none;
-}
-
 .kkt-hero__copy {
   position: absolute;
   inset-block: 0;
@@ -64,14 +47,6 @@ html.dark .kkt-hero {
   width: min(700px, 54%);
   padding: 30px 54px 96px;
   text-align: right;
-}
-
-.kkt-hero__rule {
-  width: 52px;
-  height: 4px;
-  margin-top: 20px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgb(var(--nx-blue)), rgb(var(--nx-teal)));
 }
 
 /* Search + category filters, docked at the foot of the banner so they belong
@@ -281,10 +256,6 @@ html.dark .kkt-accent-card:hover {
     inset: auto;
     width: 100%;
     aspect-ratio: 1600 / 600;
-  }
-
-  .kkt-hero::after {
-    display: none;
   }
 
   .kkt-hero__copy {

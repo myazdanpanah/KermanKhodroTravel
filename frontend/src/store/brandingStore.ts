@@ -16,6 +16,9 @@ export interface Branding {
   primaryColor: string
   accentColor: string
   name: string
+  heroImageUrl: string | null
+  loginBackgroundUrl: string | null
+  launcherUserReorder: boolean
 }
 
 export const BRAND_DEFAULTS: Branding = {
@@ -23,6 +26,9 @@ export const BRAND_DEFAULTS: Branding = {
   primaryColor: BRAND_COLOR.primary,
   accentColor: BRAND_COLOR.accent,
   name: 'NEXIVO',
+  heroImageUrl: null,
+  loginBackgroundUrl: null,
+  launcherUserReorder: false,
 }
 
 export const DEFAULT_MARK = '/brand/nexivo-mark.png'
@@ -55,12 +61,15 @@ function readCache(): Branding {
   return BRAND_DEFAULTS
 }
 
-function fromApi(data: any): Branding {
+export function fromApi(data: any): Branding {
   return {
     logoUrl: data?.logo_url ?? null,
     primaryColor: data?.primary_color || BRAND_DEFAULTS.primaryColor,
     accentColor: data?.accent_color || BRAND_DEFAULTS.accentColor,
     name: data?.name || BRAND_DEFAULTS.name,
+    heroImageUrl: data?.launcher_hero_url ?? null,
+    loginBackgroundUrl: data?.login_background_url ?? null,
+    launcherUserReorder: Boolean(data?.launcher_user_reorder),
   }
 }
 

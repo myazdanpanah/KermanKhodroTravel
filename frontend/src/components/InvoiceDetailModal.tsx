@@ -142,22 +142,22 @@ export default function InvoiceDetailModal({
     }
   }
 
-  const downloadLetter = async () => {
+  const downloadLetter = async (plain = false) => {
     if (!invoice?.id) return
     try {
-      const endpoint = `/billing/invoices/${invoice.id}/download-letter/`
+      const endpoint = `/billing/invoices/${invoice.id}/download-letter/${plain ? '?mode=plain' : ''}`
       const res = await api.get(endpoint, { responseType: 'blob' })
       const url = URL.createObjectURL(new Blob([res.data]))
       const link = document.createElement('a')
       link.href = url
-      link.download = `نامه_رسمی_${invoice.invoice_type || 'مالی'}_${String(invoice.letter_number).replace(/\//g, '-')}.docx`
+      link.download = `نامه_${plain ? 'خام' : 'رسمی'}_${invoice.invoice_type || 'مالی'}_${String(invoice.letter_number).replace(/\//g, '-')}.docx`
       document.body.appendChild(link)
       link.click()
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
-      toast('نامه رسمی (Word) دانلود شد', 'success')
+      toast(plain ? 'نامه خام (Word) دانلود شد' : 'نامه رسمی (Word) دانلود شد', 'success')
     } catch {
-      toast('دانلود نامه رسمی ناموفق بود', 'error')
+      toast(plain ? 'دانلود نامه خام ناموفق بود' : 'دانلود نامه رسمی ناموفق بود', 'error')
     }
   }
 
@@ -187,7 +187,12 @@ export default function InvoiceDetailModal({
               چاپ کارت
             </Button>
             <Button icon={Download} onClick={downloadPdf}>دانلود فایل PDF رسمی</Button>
-            <Button variant="secondary" icon={FileText} onClick={downloadLetter}>نامه رسمی (Word)</Button>
+            <Button variant="secondary" icon={FileText} onClick={() => void downloadLetter(false)}>
+              نامه با سربرگ و امضا و مهر
+            </Button>
+            <Button variant="secondary" icon={FileText} onClick={() => void downloadLetter(true)}>
+              نامه خام
+            </Button>
           </div>
           <Button variant="secondary" onClick={onClose}>بستن کارت</Button>
         </div>
