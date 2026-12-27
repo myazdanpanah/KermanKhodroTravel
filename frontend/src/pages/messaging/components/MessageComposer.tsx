@@ -26,6 +26,23 @@ const formatRecordTime = (seconds: number) => {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`
 }
 
+const microphoneErrorMessage = (error: unknown) => {
+  const name = (error as { name?: string } | null)?.name || ''
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return 'اجازهٔ دسترسی به میکروفون داده نشد. از تنظیمات مرورگر، اجازهٔ میکروفون را برای این سایت فعال کنید.'
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'میکروفونی در این دستگاه پیدا نشد.'
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'میکروفون در دسترس نیست. ممکن است برنامهٔ دیگری از آن استفاده کند.'
+  }
+  if (name === 'AbortError') {
+    return 'درخواست دسترسی به میکروفون لغو شد.'
+  }
+  return 'خطا در دسترسی به میکروفون. دوباره تلاش کنید.'
+}
+
 export default function MessageComposer({ conversationId }: Props) {
   const user = useAuthStore((s) => s.user)
   const isShareholder = user?.role === 'shareholder' || user?.role === 'chairman'
@@ -36,6 +53,7 @@ export default function MessageComposer({ conversationId }: Props) {
   const [selectedEntity, setSelectedEntity] = useState<EntityItem | null>(null)
   const [isEntityModalOpen, setIsEntityModalOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [requestingPermission, setRequestingPermission] = useState(false)
   const [recording, setRecording] = useState(false)
   const [recordSeconds, setRecordSeconds] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -47,6 +65,7 @@ export default function MessageComposer({ conversationId }: Props) {
   const recordStopTimerRef = useRef<number | null>(null)
   const recordSecondsRef = useRef(0)
   const discardRecordingRef = useRef(false)
+  const startingRecordingRef = useRef(false)
   const conversationIdRef = useRef(conversationId)
   conversationIdRef.current = conversationId
 
@@ -81,7 +100,9 @@ export default function MessageComposer({ conversationId }: Props) {
         }
       }
       recordChunksRef.current = []
+      startingRecordingRef.current = false
       cleanupRecorder()
+      setRequestingPermission(false)
       setRecording(false)
       setRecordSeconds(0)
       recordSecondsRef.current = 0
@@ -137,16 +158,22 @@ export default function MessageComposer({ conversationId }: Props) {
   }
 
   const startRecording = async () => {
-    if (uploading || recording) return
+    if (uploading || recording || startingRecordingRef.current) return
+    if (!window.isSecureContext) {
+      toast('برای ضبط صدا، سایت باید با HTTPS باز شود.', 'error')
+      return
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.', 'error')
       return
     }
+    startingRecordingRef.current = true
+    setRequestingPermission(true)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mediaStreamRef.current = stream
       const mimeType = VOICE_MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) || ''
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
-      mediaStreamRef.current = stream
       mediaRecorderRef.current = recorder
       recordChunksRef.current = []
       discardRecordingRef.current = false
@@ -197,9 +224,15 @@ export default function MessageComposer({ conversationId }: Props) {
         const active = mediaRecorderRef.current
         if (active && active.state !== 'inactive') active.stop()
       }, MAX_VOICE_SECONDS * 1000)
-    } catch {
+    } catch (error) {
       cleanupRecorder()
-      toast('دسترسی به میکروفون داده نشد.', 'error')
+      setRecording(false)
+      setRecordSeconds(0)
+      recordSecondsRef.current = 0
+      toast(microphoneErrorMessage(error), 'error')
+    } finally {
+      startingRecordingRef.current = false
+      setRequestingPermission(false)
     }
   }
 
@@ -423,12 +456,16 @@ export default function MessageComposer({ conversationId }: Props) {
           <button
             type="button"
             onClick={() => void startRecording()}
-            disabled={uploading}
+            disabled={uploading || requestingPermission}
             className="rounded-xl p-2.5 text-slate-400 hover:bg-slate-100 hover:text-nx-blue dark:hover:bg-nx-navy-elevated dark:hover:text-nx-teal transition-colors disabled:opacity-50"
-            title="ضبط پیام صوتی (حداکثر ۵ دقیقه)"
-            aria-label="ضبط پیام صوتی"
+            title={requestingPermission ? 'در حال درخواست دسترسی به میکروفون…' : 'ضبط پیام صوتی (حداکثر ۵ دقیقه)'}
+            aria-label={requestingPermission ? 'در حال درخواست دسترسی به میکروفون' : 'ضبط پیام صوتی'}
           >
-            <Mic className="h-5 w-5" />
+            {requestingPermission ? (
+              <Spinner size="sm" aria-label="در حال درخواست دسترسی به میکروفون" />
+            ) : (
+              <Mic className="h-5 w-5" />
+            )}
           </button>
 
           {/* Send Button */}

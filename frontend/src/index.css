@@ -1745,8 +1745,7 @@ html.nx-chat-open body {
    WebKit, while desktop keeps the liquid-glass blur. */
 @supports (-webkit-touch-callout: none) {
   .nx-app-header,
-  .nx-app-header .lg-glass,
-  .nx-app-header .lg-toolbar-group,
+  .nx-app-header *,
   .nx-chat-header,
   .nx-chat-header * {
     -webkit-backdrop-filter: none !important;
@@ -1754,21 +1753,55 @@ html.nx-chat-open body {
   }
 
   .nx-app-header {
-    background-color: rgba(248, 250, 252, 0.96) !important;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(240, 245, 251, 0.92)) !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
   }
 
   html.dark .nx-app-header {
-    background-color: rgba(11, 21, 36, 0.96) !important;
-    background-image: linear-gradient(180deg, rgba(15, 27, 46, 0.96), rgba(11, 21, 36, 0.94)) !important;
+    background-color: #14233c !important;
+    background-image: none !important;
   }
 
   .nx-chat-header {
     background-color: #ffffff !important;
+    background-image: none !important;
   }
 
   html.dark .nx-chat-header {
     background-color: #14233c !important;
+    background-image: none !important;
+  }
+}
+
+/* Touch devices can keep a blurred safe-area strip even when the filter is
+   removed from the header itself. Solid bars keep the top edge sharp. */
+@media (hover: none), (pointer: coarse) {
+  .nx-app-header,
+  .nx-app-header *,
+  .nx-chat-header,
+  .nx-chat-header * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .nx-app-header {
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
+  html.dark .nx-app-header {
+    background-color: #14233c !important;
+    background-image: none !important;
+  }
+
+  .nx-chat-header {
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
+  html.dark .nx-chat-header {
+    background-color: #14233c !important;
+    background-image: none !important;
   }
 }
 

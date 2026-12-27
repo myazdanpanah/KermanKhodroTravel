@@ -63,6 +63,7 @@ from .services import (
     register_correspondence,
     respond_correspondence_route,
     reply_to_correspondence,
+    signature_access_user_ids,
     update_draft,
     visible_correspondence,
     visible_tags,
@@ -1488,7 +1489,10 @@ def correspondence_print_data(request, pk):
     )
 
     cfg = normalize_letter_design(company_settings.letterhead_config)
-    ceo_name, org_signatories = resolve_org_signatories(letter, company_settings)
+    allowed_signature_user_ids = signature_access_user_ids(request.user, letter)
+    ceo_name, org_signatories = resolve_org_signatories(
+        letter, company_settings, allowed_signature_user_ids=allowed_signature_user_ids,
+    )
     is_debt_letter = is_debt_declaration_letter(letter)
 
     data = {
@@ -1583,7 +1587,10 @@ def correspondence_export_pdf(request, pk):
     mode = str(payload.get("mode") or request.query_params.get("mode") or "download").lower()
 
     try:
-        pdf_bytes = render_letter_pdf_bytes(letter, overrides=payload)
+        pdf_bytes = render_letter_pdf_bytes(
+            letter, overrides=payload,
+            allowed_signature_user_ids=signature_access_user_ids(request.user, letter),
+        )
     except GenerationError as exc:
         return business_rule_error(str(exc))
 
@@ -1627,7 +1634,10 @@ def correspondence_export_docx(request, pk):
 
     payload = request.data if request.method == "POST" and isinstance(request.data, dict) else {}
     try:
-        docx_bytes = render_letter_docx_bytes(letter, overrides=payload)
+        docx_bytes = render_letter_docx_bytes(
+            letter, overrides=payload,
+            allowed_signature_user_ids=signature_access_user_ids(request.user, letter),
+        )
     except Exception as exc:  # noqa: BLE001 — report a clean business error
         return business_rule_error(f"ساخت خروجی Word انجام نشد: {exc}")
 
@@ -1695,7 +1705,7 @@ def office_letterhead_design_reset(request):
 
 @api_view(["GET"])
 def office_user_signatures(request):
-    """List company users with their Office digital signature status/preview URI."""
+    """List the signatures the current user may see (own or letter-granted)."""
     gate = _gate(request)
     if gate:
         return gate
@@ -1705,29 +1715,14 @@ def office_user_signatures(request):
     fin_user, _, _, _ = resolve_finance_manager(company)
     fin_id = fin_user.id if fin_user else None
 
+    letter = None
     letter_id = request.query_params.get("letter_id")
-    allowed_ids = {request.user.id}
     if letter_id and str(letter_id).isdigit():
         letter = Correspondence.objects.filter(pk=int(letter_id), company=company).first()
-        if letter is not None and (
-            is_privileged(request.user)
-            or letter.owner_id == request.user.id
-            or letter.created_by_id == request.user.id
-            or letter.sender_user_id == request.user.id
-        ):
-            # After a signature route is accepted/completed, the signer grants
-            # access to their signature for this letter's owner/writer.
-            signer_ids = letter.routes.filter(
-                route_type="signature",
-                route_status__in=["accepted", "completed"],
-            ).values_list("to_user_id", flat=True)
-            allowed_ids.update(int(x) for x in signer_ids if x)
-    if is_privileged(request.user) and not (letter_id and str(letter_id).isdigit()):
-        users_qs = User.objects.filter(company=company, is_active=True).order_by("first_name", "last_name")
-    elif not is_privileged(request.user) and not (letter_id and str(letter_id).isdigit()):
-        users_qs = User.objects.filter(company=company, is_active=True).filter(pk=request.user.id).order_by("first_name", "last_name")
-    else:
-        users_qs = User.objects.filter(company=company, is_active=True, pk__in=allowed_ids).order_by("first_name", "last_name")
+    allowed_ids = signature_access_user_ids(request.user, letter)
+    users_qs = User.objects.filter(
+        company=company, is_active=True, pk__in=allowed_ids,
+    ).order_by("first_name", "last_name")
 
     rows = []
     for u in users_qs:

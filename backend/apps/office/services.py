@@ -30,6 +30,7 @@ from .models import (
 )
 
 PRIVILEGED_ROLES = ("admin", "ceo")
+SIGNATURE_GRANT_STATUSES = ("accepted", "completed")
 ALL_TAGS_AND_CIRCULARS_ROLES = (
     "admin",
     "ceo",
@@ -63,6 +64,32 @@ def can_manage_all_correspondence(user):
         getattr(user, "role", "") in ("admin", "ceo")
         or getattr(user, "is_office_manager", False)
     )
+
+
+def signature_access_user_ids(user, letter=None):
+    """User IDs whose Office signatures ``user`` may see for ``letter``.
+
+    A user always sees their own signature. When they wrote the letter
+    (owner, creator or sender), they also see the signature of every user who
+    accepted or completed a signature route on that same letter. No access
+    comes from other letters, pending routes, or privileged status alone.
+    """
+    if user is None or not getattr(user, "id", None):
+        return set()
+    allowed = {user.id}
+    if letter is None or getattr(letter, "company_id", None) != getattr(user, "company_id", None):
+        return allowed
+    if user.id not in {letter.owner_id, letter.created_by_id, letter.sender_user_id}:
+        return allowed
+    allowed.update(
+        user_id
+        for user_id in letter.routes.filter(
+            route_type="signature",
+            route_status__in=SIGNATURE_GRANT_STATUSES,
+        ).values_list("to_user_id", flat=True)
+        if user_id
+    )
+    return allowed
 
 
 def can_view_all_tags_and_circulars(user):
@@ -803,8 +830,7 @@ def respond_correspondence_route(letter, route_id, user, action):
     if route is None:
         raise OfficeError("ارجاع یافت نشد", 404)
     if not route.to_user_id or route.to_user_id != user.id:
-        if not is_privileged(user):
-            raise OfficeError("فقط مخاطب این ارجاع می‌تواند آن را تایید یا تکمیل کند", 403)
+        raise OfficeError("فقط مخاطب این ارجاع می‌تواند آن را تایید یا تکمیل کند", 403)
     if route.route_status == "cancelled":
         raise OfficeError("این ارجاع لغو شده است", 409)
     if action == "accept":

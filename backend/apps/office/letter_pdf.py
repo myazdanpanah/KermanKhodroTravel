@@ -351,8 +351,26 @@ def is_debt_declaration_letter(letter) -> bool:
     return any(kw in subj for kw in debt_keywords) or ("واریز بدهی" in body and "صورت‌حساب" in body)
 
 
-def resolve_org_signatories(letter, company_settings: CompanySettings) -> tuple[str, list[dict[str, Any]]]:
-    """Build dynamic signatories list from organizational Users, CustomRoles, Divisions & Teams."""
+def resolve_org_signatories(
+    letter,
+    company_settings: CompanySettings,
+    allowed_signature_user_ids: set[int] | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Build dynamic signatories list from organizational Users, CustomRoles, Divisions & Teams.
+
+    When ``allowed_signature_user_ids`` is given, only those users' signature
+    images are attached; other signatories keep their name and position only.
+    """
+    allowed_ids = (
+        None if allowed_signature_user_ids is None else set(allowed_signature_user_ids)
+    )
+
+    def signature_for(user: User | None) -> str:
+        if user is None:
+            return ""
+        if allowed_ids is not None and user.id not in allowed_ids:
+            return ""
+        return _user_signature_data_uri(user)
     role_fa_labels = {
         "ceo": "مدیرعامل",
         "chairman": "رئیس هیئت مدیره",
@@ -402,7 +420,7 @@ def resolve_org_signatories(letter, company_settings: CompanySettings) -> tuple[
     )
     if ceo_user:
         seen_user_ids.add(ceo_user.id)
-    ceo_sig_uri = _user_signature_data_uri(ceo_user) or _data_uri(company_settings.signature_path)
+    ceo_sig_uri = signature_for(ceo_user) or _data_uri(company_settings.signature_path)
     org_signatories.append({
         "key": "ceo",
         "title": "مدیرعامل",
@@ -428,7 +446,7 @@ def resolve_org_signatories(letter, company_settings: CompanySettings) -> tuple[
         "name": chairman_name,
         "position": chairman_pos,
         "user_id": chairman_user.id if chairman_user else None,
-        "signature_data_uri": _user_signature_data_uri(chairman_user),
+        "signature_data_uri": signature_for(chairman_user),
         "is_finance_manager": False,
     })
 
@@ -448,7 +466,7 @@ def resolve_org_signatories(letter, company_settings: CompanySettings) -> tuple[
             "name": deputy_name,
             "position": deputy_pos,
             "user_id": deputy_user.id,
-            "signature_data_uri": _user_signature_data_uri(deputy_user),
+            "signature_data_uri": signature_for(deputy_user),
             "is_finance_manager": False,
         })
 
@@ -486,7 +504,7 @@ def resolve_org_signatories(letter, company_settings: CompanySettings) -> tuple[
             "name": full_n,
             "position": effective_pos,
             "user_id": u.id,
-            "signature_data_uri": _user_signature_data_uri(u),
+            "signature_data_uri": signature_for(u),
             "is_finance_manager": is_fin_mgr,
         })
 
@@ -700,7 +718,11 @@ def build_hotel_reservation_html(
 """.strip()
 
 
-def build_letter_html(letter, overrides: dict[str, Any] | None = None) -> str:
+def build_letter_html(
+    letter,
+    overrides: dict[str, Any] | None = None,
+    allowed_signature_user_ids: set[int] | None = None,
+) -> str:
     """Build exact A4 portrait HTML matching the visual letterhead canvas."""
     overrides = overrides or {}
     company_settings = CompanySettings.load()
@@ -728,7 +750,9 @@ def build_letter_html(letter, overrides: dict[str, Any] | None = None) -> str:
     att_count = letter.attachments.count()
     att_text = f"{to_persian_digits(att_count)} برگ" if att_count else "ندارد"
 
-    _, org_signatories = resolve_org_signatories(letter, company_settings)
+    _, org_signatories = resolve_org_signatories(
+        letter, company_settings, allowed_signature_user_ids=allowed_signature_user_ids,
+    )
     is_debt_letter = is_debt_declaration_letter(letter)
     default_fin_sig = next((s for s in org_signatories if s.get("is_finance_manager")), None)
     sig_key = str(overrides.get("signatory_key") or (default_fin_sig["key"] if (is_debt_letter and default_fin_sig) else "ceo"))
@@ -981,7 +1005,14 @@ html, body {{
 </html>"""
 
 
-def render_letter_pdf_bytes(letter, overrides: dict[str, Any] | None = None) -> bytes:
+def render_letter_pdf_bytes(
+    letter,
+    overrides: dict[str, Any] | None = None,
+    allowed_signature_user_ids: set[int] | None = None,
+) -> bytes:
     """Render an official letter on letterhead as A4 PDF bytes."""
-    html = build_letter_html(letter, overrides=overrides)
+    html = build_letter_html(
+        letter, overrides=overrides,
+        allowed_signature_user_ids=allowed_signature_user_ids,
+    )
     return html_to_pdf(html)

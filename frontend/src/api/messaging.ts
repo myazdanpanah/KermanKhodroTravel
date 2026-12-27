@@ -69,6 +69,7 @@ export interface MessageItem {
   reactions: ReactionItem[]
   edited_at?: string | null
   deleted_at?: string | null
+  is_locked?: boolean
   created_at: string
   // Optimistic tracking in UI
   isOptimistic?: boolean

@@ -10,6 +10,8 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
 from apps.accounts.models import Company
+from apps.messaging.models import Attachment, Message
+from apps.messaging.services.conversation_service import get_or_create_direct_conversation
 from apps.office.models import (
     Correspondence,
     Secretariat,
@@ -28,11 +30,12 @@ USERS = (
 
 
 class Command(BaseCommand):
-    help = "Create or reset the company, users and secretariat used by the Office browser E2E test"
+    help = "Create or reset the company, users and modules used by the browser E2E tests"
 
     def handle(self, *args, **options):
         company, _ = Company.objects.get_or_create(name=COMPANY_NAME)
         company.enable_module("office")
+        company.enable_module("orbit")
         company.save()
 
         secretariat, _ = Secretariat.objects.get_or_create(
@@ -65,6 +68,19 @@ class Command(BaseCommand):
         SecretariatMember.objects.create(
             secretariat=secretariat, user=users["e2e_secretary"], can_register=True,
         )
+
+        # Reset the Orbit direct conversation so the voice-note browser test
+        # starts from a clean timeline and old recordings are removed.
+        conversation, _ = get_or_create_direct_conversation(
+            company.id, users["e2e_secretary"], users["e2e_outsider"],
+        )
+        for attachment in Attachment.objects.filter(conversation=conversation):
+            attachment.file.delete(save=False)
+        Attachment.objects.filter(conversation=conversation).delete()
+        Message.objects.filter(conversation=conversation).delete()
+        conversation.last_message_at = None
+        conversation.last_message_preview = ""
+        conversation.save(update_fields=["last_message_at", "last_message_preview", "updated_at"])
 
         self.stdout.write(self.style.SUCCESS(
             f"E2E fixture ready: company={COMPANY_NAME} users={[u for u, _, _ in USERS]} secretariat=E2E",

@@ -97,7 +97,11 @@ def _add_image(paragraph, uri: str, width_mm: float, height_mm: float) -> bool:
         return False
 
 
-def render_letter_docx_bytes(letter, overrides: dict[str, Any] | None = None) -> bytes:
+def render_letter_docx_bytes(
+    letter,
+    overrides: dict[str, Any] | None = None,
+    allowed_signature_user_ids: set[int] | None = None,
+) -> bytes:
     """Render the letter into an editable .docx document."""
     overrides = overrides or {}
     company_settings = CompanySettings.load()
@@ -120,7 +124,9 @@ def render_letter_docx_bytes(letter, overrides: dict[str, Any] | None = None) ->
     att_count = letter.attachments.count()
     att_text = f"{to_persian_digits(att_count)} برگ" if att_count else "ندارد"
 
-    _, org_signatories = resolve_org_signatories(letter, company_settings)
+    _, org_signatories = resolve_org_signatories(
+        letter, company_settings, allowed_signature_user_ids=allowed_signature_user_ids,
+    )
     is_debt_letter = is_debt_declaration_letter(letter)
     default_fin_sig = next((s for s in org_signatories if s.get("is_finance_manager")), None)
     sig_key = str(overrides.get("signatory_key") or (default_fin_sig["key"] if (is_debt_letter and default_fin_sig) else "ceo"))

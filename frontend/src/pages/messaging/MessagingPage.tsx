@@ -23,6 +23,7 @@ import AnnouncementModal from './components/AnnouncementModal'
 import UserAvatar from '../../components/UserAvatar'
 import { Button, ContextMenuArea } from '../../components/ui'
 import AccountMenu from '../../components/AccountMenu'
+import NotificationBell from '../../components/NotificationBell'
 import { useLogout } from '../../hooks/useLogout'
 import { useToast } from '../../components/Toast'
 
@@ -257,6 +258,10 @@ export default function MessagingPage() {
                     <span className="hidden sm:inline">اطلاعیه رسمی</span>
                   </Button>
                 )}
+
+                <span className="md:hidden">
+                  <NotificationBell />
+                </span>
 
                 <Button
                   variant={detailsDrawerOpen ? 'primary' : 'ghost'}

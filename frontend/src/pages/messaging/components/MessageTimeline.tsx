@@ -18,7 +18,9 @@ import {
   Target,
   TrendingUp,
   Copy,
-  Music2,
+  Play,
+  Pause,
+  Lock,
 } from 'lucide-react'
 import { MessageItem, AttachmentItem } from '../../../api/messaging'
 import { messagingApi } from '../../../api/messaging'
@@ -59,6 +61,73 @@ const isAudioAttachment = (att: AttachmentItem) => {
   if (mime.startsWith('video/') || mime.startsWith('image/')) return false
   const ext = (att.original_filename || '').split('.').pop()?.toLowerCase()
   return ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'opus', 'flac', 'webm'].includes(ext || '')
+}
+
+const MESSAGE_LOCK_MINUTES = 15
+const MESSAGE_LOCK_MS = MESSAGE_LOCK_MINUTES * 60 * 1000
+const WAVEFORM_BARS = 36
+
+const isMessageLocked = (msg: MessageItem, now = Date.now()) => {
+  if (msg.is_locked === true) return true
+  const created = new Date(msg.created_at).getTime()
+  return Number.isFinite(created) && now - created > MESSAGE_LOCK_MS
+}
+
+const formatAudioTime = (seconds: number) => {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`
+}
+
+const buildFallbackWaveform = (seed: string) => {
+  let hash = 2166136261
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return Array.from({ length: WAVEFORM_BARS }, (_, index) => {
+    hash = Math.imul(hash ^ (hash >>> 15), 2246822507)
+    hash = Math.imul(hash ^ (hash >>> 13), 3266489909)
+    hash ^= hash >>> 16
+    const value = (hash >>> 0) / 4294967295
+    const envelope = 0.55 + 0.45 * Math.sin(((index + 0.5) / WAVEFORM_BARS) * Math.PI)
+    return Math.max(0.18, Math.min(1, (0.22 + value * 0.78) * envelope))
+  })
+}
+
+async function extractWaveform(blob: Blob, bars: number): Promise<number[] | null> {
+  const AudioCtor =
+    window.AudioContext ||
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AudioCtor) return null
+  let context: AudioContext | null = null
+  try {
+    context = new AudioCtor()
+    const audioBuffer = await context.decodeAudioData((await blob.arrayBuffer()).slice(0))
+    const channel = audioBuffer.getChannelData(0)
+    if (!channel.length) return null
+    const blockSize = Math.max(1, Math.floor(channel.length / bars))
+    const peaks: number[] = []
+    for (let bar = 0; bar < bars; bar++) {
+      const start = bar * blockSize
+      const end = Math.min(channel.length, start + blockSize)
+      let peak = 0
+      for (let i = start; i < end; i++) {
+        const sample = Math.abs(channel[i])
+        if (sample > peak) peak = sample
+      }
+      peaks.push(peak)
+    }
+    const maxPeak = Math.max(...peaks, 0.0001)
+    return peaks.map((peak) => Math.max(0.14, Math.min(1, peak / maxPeak)))
+  } catch {
+    return null
+  } finally {
+    try {
+      await context?.close()
+    } catch {
+      // AudioContext may already be closed or suspended.
+    }
+  }
 }
 
 function ChatImageAttachment({
@@ -151,24 +220,44 @@ function ChatAudioAttachment({
   att,
   onDownload,
   isMe,
+  durationSeconds,
 }: {
   att: AttachmentItem
   onDownload: (att: AttachmentItem) => void
   isMe: boolean
+  durationSeconds?: number
 }) {
   const [src, setSrc] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [playing, setPlaying] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(() => {
+    const initial = Number(durationSeconds) || 0
+    return initial > 0 ? initial : 0
+  })
+  const [waveform, setWaveform] = useState<number[]>(() => buildFallbackWaveform(att.id))
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   useEffect(() => {
     let active = true
     let url = ''
+    setLoading(true)
+    setPlaying(false)
+    setCurrentTime(0)
+    setWaveform(buildFallbackWaveform(att.id))
+    const initialDuration = Number(durationSeconds) || 0
+    setDuration(initialDuration > 0 ? initialDuration : 0)
+
     api
       .get(att.download_url, { responseType: 'blob' })
-      .then((res) => {
+      .then(async (res) => {
         if (!active) return
-        url = URL.createObjectURL(new Blob([res.data], { type: att.mime_type || 'audio/webm' }))
+        const blob = new Blob([res.data], { type: att.mime_type || 'audio/webm' })
+        url = URL.createObjectURL(blob)
         setSrc(url)
         setLoading(false)
+        const peaks = await extractWaveform(blob, WAVEFORM_BARS)
+        if (active && peaks) setWaveform(peaks)
       })
       .catch(() => {
         if (active) setLoading(false)
@@ -177,28 +266,101 @@ function ChatAudioAttachment({
       active = false
       if (url) URL.revokeObjectURL(url)
     }
-  }, [att.download_url, att.mime_type])
+  }, [att.download_url, att.id, att.mime_type, durationSeconds])
+
+  const togglePlay = async () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (audio.paused) {
+      try {
+        await audio.play()
+      } catch {
+        // The browser may block playback until the audio is ready.
+      }
+    } else {
+      audio.pause()
+    }
+  }
+
+  const seekTo = (value: number) => {
+    const next = Math.max(0, Math.min(value, duration || 0))
+    setCurrentTime(next)
+    if (audioRef.current) audioRef.current.currentTime = next
+  }
+
+  const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0
+  const displayTime = playing || currentTime > 0 ? currentTime : duration
 
   return (
     <div
-      className={`my-1 flex min-w-[220px] max-w-[290px] items-center gap-2 rounded-xl border p-2 ${
+      dir="ltr"
+      className={`my-1 flex w-full min-w-[240px] max-w-[330px] items-center gap-2 rounded-2xl border p-2 ${
         isMe
           ? 'border-white/20 bg-black/15 text-white'
           : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-zinc-600 dark:bg-zinc-700/80 dark:text-white'
       }`}
     >
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${isMe ? 'bg-white/20' : 'bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20 dark:text-nx-teal'}`}>
-        <Music2 className="h-4 w-4" aria-hidden="true" />
-      </span>
-      {loading ? (
-        <span className="flex h-9 flex-1 items-center justify-center">
+      <button
+        type="button"
+        onClick={() => void togglePlay()}
+        disabled={!src}
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition disabled:opacity-60 ${
+          isMe ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-nx-blue text-white hover:bg-nx-blue/90'
+        }`}
+        title={playing ? 'توقف پخش' : 'پخش پیام صوتی'}
+        aria-label={playing ? 'توقف پخش پیام صوتی' : 'پخش پیام صوتی'}
+      >
+        {loading ? (
           <Spinner size="sm" aria-label="در حال بارگذاری پیام صوتی" />
-        </span>
-      ) : src ? (
-        <audio src={src} controls preload="metadata" className="h-9 min-w-0 flex-1" />
-      ) : (
-        <span className="min-w-0 flex-1 truncate text-xs opacity-85">پیام صوتی: {att.original_filename}</span>
-      )}
+        ) : playing ? (
+          <Pause className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Play className="h-4 w-4 translate-x-[1px]" aria-hidden="true" />
+        )}
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <div className="relative flex h-8 items-center">
+          <div className="flex h-full w-full items-center justify-between gap-[2px]" aria-hidden="true">
+            {waveform.map((peak, index) => {
+              const active = progress > 0 && (index + 0.5) / waveform.length <= progress
+              return (
+                <span
+                  key={`${att.id}-${index}`}
+                  className={`min-w-[1.5px] flex-1 rounded-full transition-colors duration-150 ${
+                    isMe
+                      ? active
+                        ? 'bg-white'
+                        : 'bg-white/35'
+                      : active
+                        ? 'bg-nx-blue dark:bg-nx-teal'
+                        : 'bg-slate-300 dark:bg-zinc-500'
+                  }`}
+                  style={{ height: `${Math.max(4, Math.round(peak * 28))}px` }}
+                />
+              )
+            })}
+          </div>
+          {src && (
+            <input
+              type="range"
+              min={0}
+              max={duration || 1}
+              step={0.05}
+              value={Math.min(currentTime, duration || 1)}
+              onChange={(event) => seekTo(Number(event.target.value))}
+              aria-label="جای پخش پیام صوتی"
+              dir="ltr"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          )}
+        </div>
+        <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] tabular-nums opacity-85">
+          <span>{toPersianDigits(formatAudioTime(displayTime))}</span>
+          {playing && <span className="sr-only">در حال پخش</span>}
+        </div>
+      </div>
+
       <button
         type="button"
         onClick={() => onDownload(att)}
@@ -208,6 +370,24 @@ function ChatAudioAttachment({
       >
         <Download className="h-3.5 w-3.5" />
       </button>
+
+      <audio
+        ref={audioRef}
+        src={src || undefined}
+        preload="metadata"
+        className="hidden"
+        onLoadedMetadata={(event) => {
+          const value = event.currentTarget.duration
+          if (Number.isFinite(value) && value > 0) setDuration(value)
+        }}
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false)
+          setCurrentTime(0)
+        }}
+      />
     </div>
   )
 }
@@ -218,6 +398,7 @@ export default function MessageTimeline({ messages }: Props) {
   const { editMessage, deleteMessage, addReaction, removeReaction } = useMessagingStore()
   const bottomRef = useRef<HTMLDivElement>(null)
 
+  const [clockNow, setClockNow] = useState(() => Date.now())
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editContent, setEditContent] = useState('')
   const [activeEmojiMsgId, setActiveEmojiMsgId] = useState<string | null>(null)
@@ -232,6 +413,12 @@ export default function MessageTimeline({ messages }: Props) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages.length])
 
+  // The 15-minute edit/delete lock can expire while the chat stays open.
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -244,14 +431,20 @@ export default function MessageTimeline({ messages }: Props) {
   }
 
   const handleStartEdit = (msg: MessageItem) => {
+    if (isMessageLocked(msg)) return
     setEditingId(msg.id)
     setEditContent(msg.content)
   }
 
   const handleSaveEdit = async (msgId: string) => {
     if (!editContent.trim()) return
-    await editMessage(msgId, editContent.trim())
-    setEditingId(null)
+    try {
+      await editMessage(msgId, editContent.trim())
+    } catch (err: any) {
+      alert(err?.response?.data?.detail || 'امکان ویرایش این پیام وجود ندارد.')
+    } finally {
+      setEditingId(null)
+    }
   }
 
   const handleReactionClick = (msg: MessageItem, emoji: string) => {
@@ -362,6 +555,12 @@ export default function MessageTimeline({ messages }: Props) {
             const isEntityLink = msg.message_type === 'ENTITY_LINK' || !!msg.metadata?.entity_type
             const entity = msg.metadata
             const isEditing = editingId === msg.id
+            const isLocked = isMessageLocked(msg, clockNow)
+            const canEditMessage = isMe && !isDeleted && !isEntityLink && !isLocked && Boolean(msg.content.trim())
+            const canDeleteMessage =
+              (isMe || currentUser?.role === 'admin' || currentUser?.role === 'ceo') &&
+              !isDeleted &&
+              !isLocked
 
             const currentDateDivider = getMessageDateDivider(msg.created_at)
             const showDateDivider = currentDateDivider && currentDateDivider !== lastDateDivider
@@ -420,7 +619,7 @@ export default function MessageTimeline({ messages }: Props) {
                           void navigator.clipboard?.writeText(msg.content).catch(() => undefined)
                         },
                       },
-                      ...(isMe && !isDeleted && !isEntityLink
+                      ...(canEditMessage
                         ? [
                             {
                               label: 'ویرایش پیام',
@@ -429,7 +628,7 @@ export default function MessageTimeline({ messages }: Props) {
                             },
                           ]
                         : []),
-                      ...((isMe || currentUser?.role === 'admin' || currentUser?.role === 'ceo') && !isDeleted
+                      ...(canDeleteMessage
                         ? [
                             {
                               label: 'حذف پیام',
@@ -717,6 +916,11 @@ export default function MessageTimeline({ messages }: Props) {
                                 att={att}
                                 onDownload={handleDownloadFile}
                                 isMe={isMe}
+                                durationSeconds={
+                                  typeof msg.metadata?.duration_seconds === 'number'
+                                    ? msg.metadata.duration_seconds
+                                    : undefined
+                                }
                               />
                             ))}
 
@@ -773,6 +977,14 @@ export default function MessageTimeline({ messages }: Props) {
                           >
                             {formatMessageTime(msg.created_at)}
                           </span>
+                          {isLocked && !isDeleted && (
+                            <span
+                              title={`پیام بعد از ${MESSAGE_LOCK_MINUTES} دقیقه قابل ویرایش یا حذف نیست`}
+                              aria-label="پیام قفل شده است"
+                            >
+                              <Lock className="h-3 w-3" />
+                            </span>
+                          )}
                           {isMe && (
                             msg.isOptimistic ? (
                               <Clock className="h-3 w-3 animate-pulse" />
@@ -832,7 +1044,7 @@ export default function MessageTimeline({ messages }: Props) {
                             title="افزودن واکنش"
                             aria-label="افزودن واکنش"
                           />
-                          {isMe && (
+                          {canEditMessage && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -843,7 +1055,7 @@ export default function MessageTimeline({ messages }: Props) {
                               aria-label="ویرایش پیام"
                             />
                           )}
-                          {(isMe || currentUser?.role === 'admin' || currentUser?.role === 'ceo') && (
+                          {canDeleteMessage && (
                             <Button
                               variant="ghost"
                               size="sm"

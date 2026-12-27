@@ -109,6 +109,12 @@ class MessageSerializer(serializers.ModelSerializer):
     sender = UserMinimalSerializer(read_only=True)
     attachments = AttachmentSerializer(many=True, read_only=True)
     reactions = ReactionSerializer(many=True, read_only=True)
+    is_locked = serializers.SerializerMethodField()
+
+    def get_is_locked(self, obj):
+        from apps.messaging.services.message_service import message_is_locked
+
+        return message_is_locked(obj)
 
     class Meta:
         model = Message
@@ -129,6 +135,7 @@ class MessageSerializer(serializers.ModelSerializer):
             "reactions",
             "edited_at",
             "deleted_at",
+            "is_locked",
             "created_at",
         ]
 

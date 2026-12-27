@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -151,6 +152,41 @@ class MessagingCoreTests(TestCase):
         deleted = delete_message(self.user_a1, msg.id)
         self.assertIsNotNone(deleted.deleted_at)
         self.assertEqual(deleted.content, "این پیام حذف شده است.")
+
+    def test_message_is_locked_for_edit_and_delete_after_fifteen_minutes(self):
+        """After 15 minutes neither edit nor delete is allowed for the sender."""
+        conv, _ = get_or_create_direct_conversation(self.company_a.id, self.user_a1, self.user_a2)
+        msg = send_message(
+            company_id=self.company_a.id,
+            sender=self.user_a1,
+            conversation_id=conv.id,
+            content="Locked message",
+        )
+        Message.objects.filter(pk=msg.pk).update(
+            created_at=timezone.now() - timedelta(minutes=16)
+        )
+        msg.refresh_from_db()
+
+        with self.assertRaisesMessage(ValueError, "cannot be edited"):
+            edit_message(self.user_a1, msg.id, "Changed")
+        with self.assertRaisesMessage(ValueError, "cannot be deleted"):
+            delete_message(self.user_a1, msg.id)
+        msg.refresh_from_db()
+        self.assertEqual(msg.content, "Locked message")
+        self.assertIsNone(msg.deleted_at)
+
+        edit_response = self.client_a1.patch(
+            f"/api/v1/messaging/messages/{msg.id}/",
+            {"content": "Changed"},
+            format="json",
+        )
+        self.assertEqual(edit_response.status_code, status.HTTP_400_BAD_REQUEST)
+        delete_response = self.client_a1.delete(f"/api/v1/messaging/messages/{msg.id}/")
+        self.assertEqual(delete_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        listed = self.client_a1.get(f"/api/v1/messaging/conversations/{conv.id}/messages/")
+        self.assertEqual(listed.status_code, status.HTTP_200_OK)
+        self.assertTrue(listed.data[0]["is_locked"])
 
     def test_group_creation_and_membership_management(self):
         """Creator is owner; members can be added and removed."""

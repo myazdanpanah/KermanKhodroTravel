@@ -23,6 +23,19 @@ except ImportError:
     async_to_sync = lambda f: f
 
 
+MESSAGE_LOCK_WINDOW_MINUTES = 15
+
+
+def message_lock_window_minutes() -> int:
+    return int(getattr(settings, "NEXIVO_MESSAGING_EDIT_WINDOW_MINUTES", MESSAGE_LOCK_WINDOW_MINUTES))
+
+
+def message_is_locked(msg: Message, now=None) -> bool:
+    """Messages are locked for edit and delete after the configured window."""
+    now = now or timezone.now()
+    return (now - msg.created_at).total_seconds() > message_lock_window_minutes() * 60
+
+
 def broadcast_event(group_name: str, event_type: str, payload: dict):
     """Safely dispatch WebSocket event across all workers via Redis channel layer."""
     channel_layer = get_channel_layer()
@@ -222,11 +235,10 @@ def edit_message(user, message_id: uuid.UUID, new_content: str) -> Message:
     if msg.deleted_at:
         raise ValueError("Cannot edit a deleted message.")
 
-    # Check edit window
-    window_minutes = getattr(settings, "NEXIVO_MESSAGING_EDIT_WINDOW_MINUTES", 15)
-    elapsed = (timezone.now() - msg.created_at).total_seconds() / 60
-    if elapsed > window_minutes:
-        raise ValueError(f"Message can only be edited within {window_minutes} minutes.")
+    # Messages lock for editing and deleting after the same window.
+    window_minutes = message_lock_window_minutes()
+    if message_is_locked(msg):
+        raise ValueError(f"Message is locked after {window_minutes} minutes and cannot be edited.")
 
     with transaction.atomic():
         # Store revision
@@ -260,6 +272,13 @@ def edit_message(user, message_id: uuid.UUID, new_content: str) -> Message:
 def delete_message(user, message_id: uuid.UUID) -> Message:
     """Soft-delete message with tombstone per spec §4.15."""
     msg = Message.objects.select_related("conversation").get(id=message_id)
+
+    if msg.deleted_at:
+        raise ValueError("Message is already deleted.")
+
+    window_minutes = message_lock_window_minutes()
+    if message_is_locked(msg):
+        raise ValueError(f"Message is locked after {window_minutes} minutes and cannot be deleted.")
 
     can_delete = False
     if msg.sender_id == user.id:
