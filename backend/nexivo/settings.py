@@ -158,8 +158,12 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # Office attachments are private: stored outside MEDIA_ROOT and streamed only
-# through an authenticated, permission-checked endpoint.
-OFFICE_ATTACHMENT_ROOT = BASE_DIR / "private_media" / "office"
+# through an authenticated, permission-checked endpoint. Configurable via env
+# so production can point it at a persistent volume (OFFICE_ATTACHMENT_ROOT).
+OFFICE_ATTACHMENT_ROOT = Path(config(
+    "OFFICE_ATTACHMENT_ROOT",
+    default=str(BASE_DIR / "private_media" / "office"),
+))
 
 # Backups written by the update page. It is a volume in production so the files
 # survive a rebuild of the web image.

@@ -861,7 +861,45 @@ def approval_list(request):
     payload["requester_name"] = payload.get("requester_name") or request.user.username
     serializer = ApprovalRequestSerializer(data=payload)
     serializer.is_valid(raise_exception=True)
-    approval = serializer.save(requester=request.user)
+
+    # Lock the letter numbers at submission time: once a request is sent for
+    # approval its number is reserved, so the next request for the same company
+    # cannot receive the same code. Previously numbers were only reserved on
+    # approval, which let two pending requests share one previewed number.
+    payer_code = serializer.validated_data.get("payer_code") or ""
+    year_val = serializer.validated_data.get("year")
+    year_two = str(int(year_val) % 100).zfill(2) if year_val else ""
+    if not year_two:
+        import jdatetime as _jd
+        year_two = f"{_jd.date.today().year % 100:02d}"
+
+    block_keys = [
+        key
+        for key, rows in (
+            ("flight", serializer.validated_data.get("flight_data") or []),
+            ("hotel", serializer.validated_data.get("hotel_data") or []),
+            ("service", serializer.validated_data.get("service_data") or []),
+        )
+        if rows
+    ]
+    count = max(1, len(block_keys))
+
+    with transaction.atomic():
+        numbers = reserve_numbers(payer_code, year_two, count) if (payer_code and year_two) else []
+        service_letters = {
+            key: full_letter_number(year_two, number, payer_code)
+            for key, number in zip(block_keys, numbers)
+        }
+        letter_number = (
+            service_letters.get("flight") or next(iter(service_letters.values()), "")
+            or (serializer.validated_data.get("letter_number") or "")
+        )
+        approval = serializer.save(
+            requester=request.user,
+            reserved_numbers=numbers,
+            service_letters=service_letters,
+            letter_number=letter_number,
+        )
     _notify_approvers(approval)
     return Response(ApprovalRequestSerializer(approval).data, status=status.HTTP_201_CREATED)
 
@@ -901,8 +939,10 @@ def approval_detail(request, pk: int):
 
     with transaction.atomic():
         numbers = [int(n) for n in (approval.reserved_numbers or []) if str(n).isdigit()]
-        # A pending request never reserved a number, so only an approved one releases.
-        if approval.status == ApprovalRequest.STATUS_APPROVED and numbers:
+        # A request that was sent for approval has its numbers reserved; releasing
+        # them on delete (pending or approved) keeps the pool consistent. Old
+        # pending rows created before this change carry no reserved numbers.
+        if numbers:
             year_two = f"{approval.year % 100:02d}" if approval.year else ""
             if not year_two:
                 letters = list((approval.service_letters or {}).values()) or [approval.letter_number]
@@ -998,12 +1038,28 @@ def approval_approve(request, pk: int):
     count = max(1, len(block_keys))
 
     with transaction.atomic():
-        year_two = str(approval.year % 100).zfill(2)
-        numbers = reserve_numbers(approval.payer_code, year_two, count)
-        service_letters = {
-            key: full_letter_number(year_two, number, approval.payer_code)
-            for key, number in zip(block_keys, numbers)
-        }
+        existing = [int(n) for n in (approval.reserved_numbers or []) if str(n).isdigit()]
+        if existing:
+            numbers = existing
+            year_two = str(approval.year % 100).zfill(2) if approval.year else ""
+            if not year_two:
+                letters = list((approval.service_letters or {}).values()) or [approval.letter_number]
+                parts = (letters[0] or "").split("/")
+                year_two = parts[0][-2:] if len(parts) == 3 and parts[0].isdigit() else ""
+            service_letters = approval.service_letters or {
+                key: full_letter_number(year_two, number, approval.payer_code)
+                for key, number in zip(block_keys, numbers)
+            }
+        else:
+            year_two = str(approval.year % 100).zfill(2) if approval.year else ""
+            if not year_two:
+                import jdatetime as _jd
+                year_two = f"{_jd.date.today().year % 100:02d}"
+            numbers = reserve_numbers(approval.payer_code, year_two, count)
+            service_letters = {
+                key: full_letter_number(year_two, number, approval.payer_code)
+                for key, number in zip(block_keys, numbers)
+            }
         approval.letter_number = (
             service_letters.get("flight") or next(iter(service_letters.values()), "")
             or full_letter_number(year_two, numbers[0], approval.payer_code)
@@ -1042,9 +1098,20 @@ def approval_reject(request, pk: int):
         return _error("این درخواست قبلاً بررسی شده است.")
 
     reason = str(request.data.get("reason") or "").strip()
-    approval.status = ApprovalRequest.STATUS_REJECTED
-    approval.rejection_reason = reason[:500]
-    approval.save(update_fields=["status", "rejection_reason"])
+    with transaction.atomic():
+        numbers = [int(n) for n in (approval.reserved_numbers or []) if str(n).isdigit()]
+        if numbers:
+            year_two = f"{approval.year % 100:02d}" if approval.year else ""
+            if not year_two:
+                letters = list((approval.service_letters or {}).values()) or [approval.letter_number]
+                parts = (letters[0] or "").split("/")
+                year_two = parts[0][-2:] if len(parts) == 3 and parts[0].isdigit() else ""
+            if year_two:
+                release_numbers(approval.payer_code, year_two, numbers)
+        approval.status = ApprovalRequest.STATUS_REJECTED
+        approval.rejection_reason = reason[:500]
+        approval.reserved_numbers = []
+        approval.save(update_fields=["status", "rejection_reason", "reserved_numbers"])
     _notify_approval_outcome(approval, approved=False, reason=approval.rejection_reason)
     return Response(ApprovalRequestSerializer(approval).data)
 

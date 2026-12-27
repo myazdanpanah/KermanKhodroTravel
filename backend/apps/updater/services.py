@@ -65,11 +65,16 @@ def create_database_backup() -> BackupRecord:
 
 
 def create_media_backup() -> BackupRecord:
-    """Archive uploaded files. They are not in the database."""
+    """Archive uploaded files (media + private office attachments)."""
     filename = f"media_{_stamp()}.tar.gz"
     target = backup_root() / filename
+    media_root = Path(settings.MEDIA_ROOT)
+    private_root = Path(settings.OFFICE_ATTACHMENT_ROOT).parent
     with tarfile.open(target, "w:gz") as archive:
-        archive.add(settings.MEDIA_ROOT, arcname=".")
+        if media_root.exists():
+            archive.add(media_root, arcname="media")
+        if private_root.exists():
+            archive.add(private_root, arcname="private_media")
     return BackupRecord.objects.create(
         filename=filename, kind="media", size_bytes=target.stat().st_size,
     )
@@ -123,11 +128,18 @@ def restore_media_backup(record: BackupRecord) -> int:
     if not path.exists():
         raise RuntimeError("فایل بکاپ روی سرور پیدا نشد.")
 
-    root = Path(settings.MEDIA_ROOT).resolve()
+    with tarfile.open(path, "r:gz") as archive:
+        members = archive.getmembers()
+    legacy = not any(
+        (m.name or "").split("/")[0] in ("media", "private_media")
+        for m in members if m.name
+    )
+    root = Path(settings.MEDIA_ROOT).resolve() if legacy else Path(settings.BASE_DIR).resolve()
     root.mkdir(parents=True, exist_ok=True)
     count = 0
     with tarfile.open(path, "r:gz") as archive:
-        for member in archive.getmembers():
+        members = archive.getmembers()
+        for member in members:
             # A crafted archive could carry "../../etc/passwd"; refuse those.
             target = (root / member.name).resolve()
             if target != root and root not in target.parents:
@@ -142,9 +154,24 @@ def restore_media_backup(record: BackupRecord) -> int:
 
 
 def check_remote(config: UpdateSettings) -> dict:
-    """Compare the running commit with the tracked branch on GitHub."""
+    """Compare the running commit with the tracked branch on GitHub.
+
+    Cached for 24 hours to stay under GitHub rate limits; a private repo can
+    be reached with the configured token.
+    """
+    from datetime import timedelta
+
     local = os.environ.get("APP_VERSION", "").strip()
     branch = config.track_branch or "main"
+    now = timezone.now()
+    # Serve the cached result if it is less than a day old.
+    if config.last_check_at and config.last_check_result and (now - config.last_check_at) < timedelta(hours=24):
+        cached = dict(config.last_check_result)
+        cached["checked_at"] = config.last_check_at.isoformat()
+        if not cached.get("local_version"):
+            cached["local_version"] = local
+        return cached
+
     result = {
         "repository": config.repository,
         "branch": branch,
@@ -152,29 +179,35 @@ def check_remote(config: UpdateSettings) -> dict:
         "remote_version": "",
         "behind_by": None,
         "commits": [],
-        "checked_at": timezone.now().isoformat(),
+        "checked_at": now.isoformat(),
         "error": "",
     }
     if not local or local == "unknown":
         result["error"] = "نسخهٔ نصب‌شده مشخص نیست؛ APP_VERSION در .env تنظیم شود."
+        _cache_check(config, result, now)
         return result
 
     url = f"{GITHUB_API}/repos/{config.repository}/compare/{local}...{branch}"
+    headers = {"Accept": "application/vnd.github+json"}
+    token = getattr(config, "github_token", "")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     try:
-        response = requests.get(
-            url, timeout=15, headers={"Accept": "application/vnd.github+json"},
-        )
+        response = requests.get(url, timeout=15, headers=headers)
         if response.status_code == 404:
             result["error"] = "ریپازیتوری یا نسخه پیدا نشد."
+            _cache_check(config, result, now)
             return result
         if response.status_code == 403:
             result["error"] = "محدودیت درخواست گیت‌هاب؛ چند دقیقه بعد دوباره تلاش کنید."
+            _cache_check(config, result, now)
             return result
         response.raise_for_status()
         data = response.json()
     except requests.RequestException as exc:
         logger.warning("update check failed: %s", exc)
         result["error"] = "ارتباط با گیت‌هاب برقرار نشد."
+        _cache_check(config, result, now)
         return result
 
     result["behind_by"] = data.get("behind_by", 0)
@@ -187,7 +220,17 @@ def check_remote(config: UpdateSettings) -> dict:
         }
         for item in (data.get("commits") or [])
     ]
+    _cache_check(config, result, now)
     return result
+
+
+def _cache_check(config, result, now):
+    try:
+        config.last_check_at = now
+        config.last_check_result = {k: v for k, v in result.items() if k != "checked_at"}
+        config.save(update_fields=["last_check_at", "last_check_result"])
+    except Exception:  # noqa: BLE001
+        logger.warning("could not cache github check result")
 
 
 def _connect_ftp(config: UpdateSettings) -> ftplib.FTP:

@@ -28,6 +28,11 @@ class UpdateSettings(models.Model):
         help_text="GitHub owner/repo used for the version check.",
     )
     track_branch = models.CharField(max_length=100, default="main")
+    github_token_encrypted = models.TextField(blank=True, default="")
+    # Cache the last GitHub version check so we never hit the API more than
+    # once a day (avoids rate limits on private repos).
+    last_check_at = models.DateTimeField(null=True, blank=True)
+    last_check_result = models.JSONField(default=dict, blank=True)
 
     # ── FTP target for off-server backups ───────────────────────────
     ftp_host = models.CharField(max_length=255, blank=True, default="")
@@ -72,6 +77,20 @@ class UpdateSettings(models.Model):
     @property
     def ftp_configured(self) -> bool:
         return bool(self.ftp_host and self.ftp_username)
+
+    @property
+    def github_token(self) -> str:
+        from apps.db_manager.encryption import decrypt_value
+        return decrypt_value(self.github_token_encrypted) if self.github_token_encrypted else ""
+
+    @github_token.setter
+    def github_token(self, value: str) -> None:
+        from apps.db_manager.encryption import encrypt_value
+        self.github_token_encrypted = encrypt_value(value) if value else ""
+
+    @property
+    def github_configured(self) -> bool:
+        return bool(self.github_token)
 
 
 class BackupRecord(models.Model):

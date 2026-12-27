@@ -61,6 +61,7 @@ from .services import (
     mark_read,
     refer_correspondence,
     register_correspondence,
+    respond_correspondence_route,
     reply_to_correspondence,
     update_draft,
     visible_correspondence,
@@ -206,7 +207,7 @@ def correspondence_list(request):
     if gate:
         return gate
     if request.method == "GET":
-        qs = _base_queryset(request.user)
+        qs = _base_queryset(request.user).filter(parent_correspondence__isnull=True)
         params = request.query_params
         if params.get("type"):
             qs = qs.filter(correspondence_type=params["type"])
@@ -338,6 +339,21 @@ def correspondence_refer(request, pk):
     except OfficeError as exc:
         return _fail(exc)
     return success_response(data=CorrespondenceDetailSerializer(letter, context={"request": request}).data, message="نامه ارجاع شد")
+
+
+@api_view(["POST"])
+def correspondence_route_respond(request, pk, route_id):
+    gate = _gate(request)
+    if gate:
+        return gate
+    letter, error = _letter(request, pk)
+    if error:
+        return error
+    try:
+        respond_correspondence_route(letter, route_id, request.user, request.data.get("action", ""))
+    except OfficeError as exc:
+        return _fail(exc)
+    return success_response(data=CorrespondenceDetailSerializer(letter, context={"request": request}).data, message="وضعیت ارجاع به‌روزرسانی شد")
 
 
 @api_view(["POST"])
@@ -1689,9 +1705,29 @@ def office_user_signatures(request):
     fin_user, _, _, _ = resolve_finance_manager(company)
     fin_id = fin_user.id if fin_user else None
 
-    users_qs = User.objects.filter(company=company, is_active=True).order_by("first_name", "last_name")
-    if not is_privileged(request.user):
-        users_qs = users_qs.filter(pk=request.user.id)
+    letter_id = request.query_params.get("letter_id")
+    allowed_ids = {request.user.id}
+    if letter_id and str(letter_id).isdigit():
+        letter = Correspondence.objects.filter(pk=int(letter_id), company=company).first()
+        if letter is not None and (
+            is_privileged(request.user)
+            or letter.owner_id == request.user.id
+            or letter.created_by_id == request.user.id
+            or letter.sender_user_id == request.user.id
+        ):
+            # After a signature route is accepted/completed, the signer grants
+            # access to their signature for this letter's owner/writer.
+            signer_ids = letter.routes.filter(
+                route_type="signature",
+                route_status__in=["accepted", "completed"],
+            ).values_list("to_user_id", flat=True)
+            allowed_ids.update(int(x) for x in signer_ids if x)
+    if is_privileged(request.user) and not (letter_id and str(letter_id).isdigit()):
+        users_qs = User.objects.filter(company=company, is_active=True).order_by("first_name", "last_name")
+    elif not is_privileged(request.user) and not (letter_id and str(letter_id).isdigit()):
+        users_qs = User.objects.filter(company=company, is_active=True).filter(pk=request.user.id).order_by("first_name", "last_name")
+    else:
+        users_qs = User.objects.filter(company=company, is_active=True, pk__in=allowed_ids).order_by("first_name", "last_name")
 
     rows = []
     for u in users_qs:

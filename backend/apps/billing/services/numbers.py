@@ -22,6 +22,7 @@ from ..models import AvailableLetterNumber, Invoice, LetterSequence
 
 _LAST_INT_RE = re.compile(r"(\d+)(?!.*\d)")
 _FIRST_YEAR_RE = re.compile(r"(\d{4})")
+_CANONICAL_LETTER_NUMBER_RE = re.compile(r"^(\d{4})/([^/]+)/(\d+)$")
 
 
 class NumberingError(RuntimeError):
@@ -64,6 +65,66 @@ def peek(payer_code: str, year: str) -> int:
     return 1
 
 
+def sync_sequence(
+    payer_code: str,
+    year: str,
+    *,
+    sequence: LetterSequence | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Deterministically align a counter and recycled pool with existing invoices.
+
+    Only invoices whose parsed year equals ``year`` are counted. Canonical
+    numbers (YYYY/CODE/NNNNN) use the embedded year; legacy shapes fall back to
+    ``year_from_invoice`` + ``number_from_letter``. Errors are not swallowed.
+    """
+    year = str(year).zfill(2)
+    if sequence is None:
+        if dry_run:
+            sequence = LetterSequence.objects.filter(payer_code=payer_code, year=year).first()
+        else:
+            sequence = _locked_sequence(payer_code, year)
+
+    top = 0
+    used: set[int] = set()
+    for invoice in Invoice.objects.filter(payer_code=payer_code).only("letter_number", "issue_date"):
+        invoice_year, number = invoice_year_number(invoice)
+        if number is None or invoice_year != year:
+            continue
+        used.add(number)
+        if number > top:
+            top = number
+
+    previous = sequence.last_number if sequence is not None else 0
+    new_last = max(previous, top)
+    recycled_removed = 0
+    if used:
+        recycled_removed = AvailableLetterNumber.objects.filter(
+            payer_code=payer_code, year=year, number__in=used
+        ).count()
+
+    if not dry_run:
+        if sequence is None:
+            sequence = _locked_sequence(payer_code, year)
+        if top > sequence.last_number:
+            sequence.last_number = top
+            sequence.save(update_fields=["last_number"])
+        if used:
+            AvailableLetterNumber.objects.filter(
+                payer_code=payer_code, year=year, number__in=used
+            ).delete()
+        new_last = sequence.last_number
+
+    return {
+        "payer_code": payer_code,
+        "year": year,
+        "previous_last_number": previous,
+        "last_number": new_last,
+        "top": top,
+        "recycled_removed": recycled_removed,
+    }
+
+
 @transaction.atomic
 def reserve_numbers(payer_code: str, year: str, count: int = 1) -> list[int]:
     """
@@ -76,6 +137,9 @@ def reserve_numbers(payer_code: str, year: str, count: int = 1) -> list[int]:
         return []
 
     sequence = _locked_sequence(payer_code, year)
+    # Deterministically align the counter and recycled pool with invoices that
+    # already exist, so a drifted counter can never hand out a printed number.
+    sync_sequence(payer_code, year, sequence=sequence)
     reserved: list[int] = []
 
     for _ in range(count):
@@ -138,6 +202,32 @@ def year_from_invoice(invoice: Invoice) -> str:
         return match.group(1)[-2:]
 
     return f"{jdatetime.date.today().year % 100:02d}"
+
+
+def parse_letter_number(letter_number: str) -> tuple[str | None, int | None]:
+    """Parse a letter number into (two-digit year, sequence number).
+
+    Canonical YYYY/CODE/NNNNN returns the embedded year. Legacy shapes return
+    ``None`` for the year and the sequence from ``number_from_letter``.
+    """
+    raw = (letter_number or "").strip()
+    match = _CANONICAL_LETTER_NUMBER_RE.match(raw)
+    if match:
+        return match.group(1)[-2:], int(match.group(3))
+    number = number_from_letter(raw)
+    if number is None:
+        return None, None
+    return None, number
+
+
+def invoice_year_number(invoice: Invoice) -> tuple[str, int | None]:
+    """Deterministic (year, sequence) for an invoice's letter number."""
+    year_two, number = parse_letter_number(invoice.letter_number)
+    if number is None:
+        return year_from_invoice(invoice), None
+    if year_two is None:
+        year_two = year_from_invoice(invoice)
+    return year_two, number
 
 
 def number_from_letter(letter_number: str) -> int | None:

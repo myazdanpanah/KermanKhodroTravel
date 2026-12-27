@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 import { Button, SearchInput, inputClass } from '../../components/ui';
-import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent, HotelReservationData } from '../../api/office';
+import { officeApi, Attachment, Letter, OfficeMeta, BusinessLink, TimelineEvent, HotelReservationData, OfficeUserSignature } from '../../api/office';
 import { useToast } from '../../components/Toast';
 import DocumentPreviewModal from '../../components/document-preview/DocumentPreviewModal';
 import type { PreviewSource } from '../../components/document-preview/types';
@@ -30,6 +30,8 @@ import type { EntityItem } from '../../api/messaging';
 import { confirmAction } from '../../components/ConfirmDialog'
 import { useActionLock } from '../../lib/useActionLock'
 import { Select, TagPicker } from '../../components/ui'
+import { useAuthStore } from '../../store/authStore'
+
 
 const TYPE_LABEL: Record<string, string> = {
   incoming: 'وارده',
@@ -100,11 +102,14 @@ export default function CorrespondenceDetailPage() {
   const letterId = Number(id);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const [letter, setLetter] = useState<Letter | null>(null);
+  const [letterSignatures, setLetterSignatures] = useState<OfficeUserSignature[]>([]);
   const [meta, setMeta] = useState<OfficeMeta | null>(null);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [links, setLinks] = useState<BusinessLink[]>([]);
   const [replyBody, setReplyBody] = useState('');
+  const [workflowOpen, setWorkflowOpen] = useState(false);
   const [comment, setComment] = useState('');
   const [referOpen, setReferOpen] = useState(false);
   const [referForm, setReferForm] = useState({ user_id: '', route_type: 'action', instruction: '' });
@@ -146,13 +151,15 @@ export default function CorrespondenceDetailPage() {
 
   const load = useCallback(async () => {
     try {
-      const [res, events] = await Promise.all([
+      const [res, events, sigs] = await Promise.all([
         officeApi.getLetter(letterId),
         officeApi.getTimeline(letterId),
+        officeApi.getUserSignatures(letterId),
       ]);
       setLetter(res.data.data);
       setLinks(res.data.data.business_links || []);
       setTimeline(events.data.data);
+      setLetterSignatures((sigs.data.data || []).filter((s) => s.has_signature && s.signature_data_uri));
     } catch {
       toast('نامه یافت نشد', 'error');
       navigate('/erp/office');
@@ -743,6 +750,61 @@ export default function CorrespondenceDetailPage() {
             )}
           </div>
 
+          {letterSignatures.length > 0 && (
+            <div className={CARD}>
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+                <BadgeCheck className="h-4 w-4 text-nx-blue" /> امضای نامه
+              </h2>
+              <div className="flex flex-wrap gap-3">
+                {letterSignatures.map((sig) => (
+                  <div key={sig.user_id} className="rounded-lg border border-nx-border p-2 text-center dark:border-nx-navy-border">
+                    <img src={sig.signature_data_uri} alt={`امضای ${sig.name}`}
+                      className="mx-auto h-14 w-28 rounded bg-white object-contain p-1" />
+                    <p className="mt-1 text-xs text-nx-navy dark:text-white">{sig.name}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(letter.routes || []).length > 0 && (
+            <div className={CARD}>
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+                <Send className="h-4 w-4 text-nx-blue" /> ارجاعات
+              </h2>
+              <ul className="space-y-2">
+                {(letter.routes || []).map((route) => (
+                  <li key={route.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-nx-border p-2 text-xs dark:border-nx-navy-border">
+                    <div className="min-w-0">
+                      <p className="font-medium text-nx-navy dark:text-white">
+                        {route.to_user_name || '—'} · {route.route_type}
+                      </p>
+                      <p className="text-[10px] text-nx-muted dark:text-nx-mist">
+                        {route.route_status}{route.instruction ? ` · ${route.instruction}` : ''}
+                      </p>
+                    </div>
+                    {route.to_user === currentUserId && route.route_status !== 'cancelled' && (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {route.route_status === 'pending' && (
+                          <Button size="sm" variant="secondary" disabled={busy}
+                            onClick={() => act(() => officeApi.respondRoute(letter.id, route.id, 'accept'), 'ارجاع تایید شد')}>
+                            تایید
+                          </Button>
+                        )}
+                        {(route.route_status === 'pending' || route.route_status === 'accepted') && (
+                          <Button size="sm" disabled={busy}
+                            onClick={() => act(() => officeApi.respondRoute(letter.id, route.id, 'complete'), 'ارجاع تکمیل شد')}>
+                            تکمیل
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className={CARD}>
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
               <Paperclip className="h-4 w-4 text-nx-blue" /> پیوست‌ها ({(letter.attachments || []).length})
@@ -832,10 +894,14 @@ export default function CorrespondenceDetailPage() {
           </div>
 
           <div className={CARD}>
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-nx-navy dark:text-white">
-              <MessageSquare className="h-4 w-4 text-nx-blue" /> گردش نامه
-            </h2>
-            {timeline.length === 0 ? (
+            <button type="button" onClick={() => setWorkflowOpen((v) => !v)}
+              className="mb-3 flex w-full items-center justify-between gap-2 text-sm font-semibold text-nx-navy dark:text-white">
+              <span className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-nx-blue" /> گردش نامه
+              </span>
+              <span className="text-xs text-nx-muted dark:text-nx-mist">{workflowOpen ? 'جمع‌کردن' : 'باز کردن'}</span>
+            </button>
+            {workflowOpen && (timeline.length === 0 ? (
               <p className="text-xs text-nx-muted dark:text-nx-mist">رویدادی ثبت نشده است.</p>
             ) : (
               <ol className="space-y-3 border-r border-nx-border pr-4 dark:border-nx-navy-border">
@@ -890,8 +956,8 @@ export default function CorrespondenceDetailPage() {
                     </li>
                   );
                 })}
-              </ol>
-            )}
+                            </ol>
+            ))}
             <div className="mt-4 flex gap-2">
               <input value={comment} onChange={(e) => setComment(e.target.value)}
                 placeholder="یادداشت داخلی…"
@@ -910,10 +976,29 @@ export default function CorrespondenceDetailPage() {
               className={inputClass} />
             <Button className="mt-2" disabled={!replyBody.trim() || busy}
               onClick={() => act(() => officeApi.replyLetter(letter.id, { body: replyBody }), 'پاسخ ثبت شد').then(() => setReplyBody(''))}>
-              ثبت پاسخ
+                            ثبت پاسخ
             </Button>
           </div>
+
+          {(letter.replies || []).length > 0 && (
+            <div className={CARD}>
+              <h2 className="mb-3 text-sm font-semibold text-nx-navy dark:text-white">پاسخ‌ها</h2>
+              <ul className="space-y-3">
+                {(letter.replies || []).map((reply) => (
+                  <li key={reply.id} className="rounded-lg border border-nx-border p-3 dark:border-nx-navy-border">
+                    <div className="flex items-center justify-between text-xs text-nx-muted dark:text-nx-mist">
+                      <span className="font-medium text-nx-navy dark:text-white">{reply.sender_display || '—'}</span>
+                      <span>{formatJalali(reply.created_at)}</span>
+                    </div>
+                    {reply.subject && <p className="mt-1 text-sm font-medium text-nx-navy dark:text-white">{reply.subject}</p>}
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-nx-navy dark:text-white">{reply.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
+
 
         <aside className="space-y-5">
           <div className={CARD}>

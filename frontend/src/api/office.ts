@@ -307,14 +307,16 @@ export interface Letter {
   registered_by_name?: string;
   parent_correspondence?: number | null;
   parent_subject?: string;
+  replies?: { id: number; subject: string; body: string; sender_display: string; created_at: string; correspondence_type: string }[];
   recipients?: {
     id: number; recipient_type: string; recipient_user: number | null; user_name: string;
     recipient_team: number | null; team_name: string; recipient_division: number | null;
     division_name: string; external_name: string; delivery_type: string; delivery_status: string;
   }[];
   routes?: {
-    id: number; from_user_name: string; to_user_name: string; route_type: string;
+    id: number; from_user_name: string; to_user_name: string; to_user?: number | null; route_type: string;
     instruction: string; assigned_at: string; due_at: string | null; route_status: string;
+    accepted_at?: string | null; completed_at?: string | null;
   }[];
   comments?: { id: number; author_name: string; body: string; created_at: string }[];
   actions?: { id: number; actor_name: string; action: string; note: string; created_at: string }[];
@@ -496,6 +498,8 @@ export const officeApi = {
     apiClient.post<{ data: Letter }>(`/office/correspondence/${id}/refer/`, payload),
   replyLetter: (id: number, payload: { body: string; subject?: string }) =>
     apiClient.post<{ data: Letter }>(`/office/correspondence/${id}/reply/`, payload),
+  respondRoute: (id: number, routeId: number, action: 'accept' | 'complete') =>
+    apiClient.post<{ data: Letter }>(`/office/correspondence/${id}/routes/${routeId}/respond/`, { action }),
   archiveLetter: (id: number) =>
     apiClient.post<{ data: Letter }>(`/office/correspondence/${id}/archive/`, {}),
   uploadAttachment: (id: number, form: FormData, onProgress?: (percent: number) => void) =>
@@ -562,7 +566,10 @@ export const officeApi = {
     apiClient.patch(`/office/secretariats/${id}/members/`, payload),
   removeSecretariatMember: (id: number, memberId: number) =>
     apiClient.delete(`/office/secretariats/${id}/members/`, { data: { member_id: memberId } }),
-  getUserSignatures: () => apiClient.get<{ data: OfficeUserSignature[] }>('/office/signatures/'),
+  getUserSignatures: (letterId?: number) =>
+    apiClient.get<{ data: OfficeUserSignature[] }>('/office/signatures/', {
+      params: letterId ? { letter_id: letterId } : undefined,
+    }),
   uploadUserSignature: (userId: number, file: File) => {
     const form = new FormData();
     form.append('file', file);

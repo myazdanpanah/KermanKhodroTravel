@@ -42,6 +42,7 @@ def _settings_payload(config: UpdateSettings) -> dict:
         "ftp_use_tls": config.ftp_use_tls,
         "ftp_configured": config.ftp_configured,
         "ftp_password_set": bool(config.ftp_password_encrypted),
+        "github_token_set": bool(config.github_token_encrypted),
         "schedule_enabled": config.schedule_enabled,
         "schedule_weekday": config.schedule_weekday,
         "schedule_time": config.schedule_time.strftime("%H:%M") if config.schedule_time else "02:00",
@@ -124,6 +125,10 @@ def save_settings(request):
         config.ftp_password = str(data["ftp_password"])
     elif data.get("clear_ftp_password"):
         config.ftp_password = ""
+    if data.get("github_token"):
+        config.github_token = str(data["github_token"])
+    elif data.get("clear_github_token"):
+        config.github_token = ""
     config.save()
     return Response({"settings": _settings_payload(config)})
 

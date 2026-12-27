@@ -21,6 +21,7 @@ interface UpdateSettings {
   ftp_use_tls: boolean
   ftp_configured: boolean
   ftp_password_set: boolean
+  github_token_set: boolean
   schedule_enabled: boolean
   schedule_weekday: number
   schedule_time: string
@@ -116,6 +117,7 @@ export default function UpdatesTab() {
   const [busy, setBusy] = useState<string | null>(null)
   const [form, setForm] = useState<UpdateSettings | null>(null)
   const [ftpPassword, setFtpPassword] = useState('')
+  const [githubToken, setGithubToken] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -256,9 +258,11 @@ export default function UpdatesTab() {
         ...extra,
       }
       if (ftpPassword) payload.ftp_password = ftpPassword
+      if (githubToken) payload.github_token = githubToken
       const res = await api.put('/updates/settings/', payload)
       setForm(res.data.settings)
       setFtpPassword('')
+      setGithubToken('')
       setOverview((prev) => (prev ? { ...prev, settings: res.data.settings } : prev))
       toast('تنظیمات ذخیره شد', 'success')
     } catch {
@@ -453,6 +457,52 @@ export default function UpdatesTab() {
             )}
           </div>
         )}
+      </Surface>
+
+      {/* ── GitHub ──────────────────────────────────────────── */}
+      <Surface padding="lg">
+        <SurfaceHeader
+          icon={RefreshCw}
+          title="گیت‌هاب (نسخهٔ تازه)"
+          subtitle="برای ریپازیتوری خصوصی، توکن با دسترسی خواندن بگذارید. بررسی نسخه روزی یک بار انجام می‌شود."
+        />
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="ریپازیتوری" hint="owner/repo">
+            <input
+              className={inputClass}
+              value={form.repository}
+              onChange={(e) => setForm({ ...form, repository: e.target.value })}
+              dir="ltr"
+            />
+          </Field>
+          <Field label="شاخه">
+            <input
+              className={inputClass}
+              value={form.track_branch}
+              onChange={(e) => setForm({ ...form, track_branch: e.target.value })}
+              dir="ltr"
+            />
+          </Field>
+          <Field
+            label="توکن گیت‌هاب"
+            hint={form.github_token_set ? 'توکن ذخیره شده است. برای تغییر، توکن تازه را بنویسید.' : 'بدون توکن فقط برای ریپازیتوری عمومی کار می‌کند.'}
+          >
+            <input
+              className={inputClass}
+              type="password"
+              value={githubToken}
+              onChange={(e) => setGithubToken(e.target.value)}
+              placeholder={form.github_token_set ? '••••••••' : ''}
+              autoComplete="new-password"
+              dir="ltr"
+            />
+          </Field>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button icon={CheckCircle2} onClick={() => saveSettings()} loading={busy === 'save'}>
+            ذخیره تنظیمات گیت‌هاب
+          </Button>
+        </div>
       </Surface>
 
       {/* ── Backups ─────────────────────────────────────────── */}

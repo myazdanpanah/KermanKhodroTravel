@@ -797,6 +797,37 @@ def refer_correspondence(letter, user, data):
     return route
 
 
+def respond_correspondence_route(letter, route_id, user, action):
+    """Accept or complete a route. A signature route grants signature access on accept/complete."""
+    route = letter.routes.filter(pk=route_id).first()
+    if route is None:
+        raise OfficeError("ارجاع یافت نشد", 404)
+    if not route.to_user_id or route.to_user_id != user.id:
+        if not is_privileged(user):
+            raise OfficeError("فقط مخاطب این ارجاع می‌تواند آن را تایید یا تکمیل کند", 403)
+    if route.route_status == "cancelled":
+        raise OfficeError("این ارجاع لغو شده است", 409)
+    if action == "accept":
+        if route.route_status in ("accepted", "completed"):
+            raise OfficeError("این ارجاع قبلاً پذیرفته شده است", 409)
+        route.route_status = "accepted"
+        route.accepted_at = timezone.now()
+        route.save(update_fields=["route_status", "accepted_at"])
+        log_action(letter, user, "route_accepted", metadata={"route_id": route.id, "route_type": route.route_type})
+    elif action == "complete":
+        if route.route_status == "completed":
+            raise OfficeError("این ارجاع قبلاً تکمیل شده است", 409)
+        route.route_status = "completed"
+        if not route.accepted_at:
+            route.accepted_at = timezone.now()
+        route.completed_at = timezone.now()
+        route.save(update_fields=["route_status", "accepted_at", "completed_at"])
+        log_action(letter, user, "route_completed", metadata={"route_id": route.id, "route_type": route.route_type})
+    else:
+        raise OfficeError("عملیات ارجاع نامعتبر است", 400)
+    return route
+
+
 @transaction.atomic
 def reply_to_correspondence(letter, user, body, subject=""):
     """Create a reply letter linked to the original and mark the thread answered."""

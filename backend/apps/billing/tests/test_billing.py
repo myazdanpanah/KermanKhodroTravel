@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework import status
@@ -62,9 +63,11 @@ from apps.billing.services.normalize import (
 from apps.billing.services.numbers import (
     full_letter_number,
     number_from_letter,
+    parse_letter_number,
     peek,
     release_numbers,
     reserve_numbers,
+    sync_sequence,
     year_from_invoice,
 )
 
@@ -202,6 +205,48 @@ class LetterNumberingTests(TestCase):
             invoice_type="پرواز", amount=1000, issue_date=dt.date(2025, 4, 4),
         )
         self.assertEqual(year_from_invoice(invoice), "04")
+
+    def test_parse_letter_number_is_deterministic(self):
+        self.assertEqual(parse_letter_number("1404/5001/00012"), ("04", 12))
+        self.assertEqual(parse_letter_number("1404012"), (None, 12))
+        self.assertEqual(parse_letter_number("no-digits"), (None, None))
+
+    def test_reserve_heals_counter_and_recycled_pool_from_invoices(self):
+        Invoice.objects.create(
+            letter_number="1404/1001/00007", payer="x", payer_code="1001",
+            invoice_type="پرواز", amount=1000, issue_date=dt.date(2025, 4, 4),
+        )
+        # An invoice from a different year must not affect the 04 counter.
+        Invoice.objects.create(
+            letter_number="1403/1001/00099", payer="x", payer_code="1001",
+            invoice_type="پرواز", amount=1000, issue_date=dt.date(2024, 4, 4),
+        )
+        release_numbers("1001", "04", [5, 7])
+        self.assertEqual(reserve_numbers("1001", "04", 2), [5, 8])
+        self.assertFalse(
+            AvailableLetterNumber.objects.filter(payer_code="1001", year="04", number=7).exists()
+        )
+
+    def test_sync_sequence_dry_run_does_not_write(self):
+        Invoice.objects.create(
+            letter_number="1404/1001/00009", payer="x", payer_code="1001",
+            invoice_type="پرواز", amount=1000, issue_date=dt.date(2025, 4, 4),
+        )
+        result = sync_sequence("1001", "04", dry_run=True)
+        self.assertEqual(result["last_number"], 9)
+        self.assertFalse(LetterSequence.objects.filter(payer_code="1001", year="04").exists())
+
+    def test_resync_letter_counters_command(self):
+        Invoice.objects.create(
+            letter_number="1404/1001/00009", payer="x", payer_code="1001",
+            invoice_type="پرواز", amount=1000, issue_date=dt.date(2025, 4, 4),
+        )
+        out = io.StringIO()
+        call_command(
+            "resync_letter_counters", "--payer-code", "1001", "--year", "04", stdout=out,
+        )
+        self.assertEqual(LetterSequence.objects.get(payer_code="1001", year="04").last_number, 9)
+        self.assertIn("1001/04", out.getvalue())
 
 
 class BalanceTests(TestCase):
@@ -438,10 +483,10 @@ class BillingApiTests(TestCase):
         self.assertFalse(ApprovalRequest.objects.filter(pk=approval.id).exists())
         self.assertFalse(Notification.objects.filter(pk=unread.pk).exists())
         self.assertTrue(Notification.objects.filter(pk=read.pk).exists())
-        # A pending request never reserved a number, so nothing is released for it.
-        self.assertFalse(AvailableLetterNumber.objects.filter(payer_code="2001", number=5).exists())
-        # And the number is still the next one handed out.
-        self.assertEqual(reserve_numbers("2001", "04", 1), [1])
+        # A pending request carried a reserved number, so deleting it releases it.
+        self.assertTrue(AvailableLetterNumber.objects.filter(payer_code="2001", number=5).exists())
+        # And the released number is the next one handed out.
+        self.assertEqual(reserve_numbers("2001", "04", 1), [5])
 
     def test_invoice_delete_removes_items_files_and_request_and_frees_number(self):
         reserved = reserve_numbers("2001", "04", 1)

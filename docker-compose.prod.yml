@@ -91,12 +91,14 @@ services:
       # Backups written from the update page, and the token the host agent
       # uses to pick up a scheduled update.
       - BACKUP_ROOT=/app/backups
+      - OFFICE_ATTACHMENT_ROOT=/app/private_media/office
       - UPDATE_AGENT_TOKEN=${UPDATE_AGENT_TOKEN:-}
       # This is the only service that changes the schema.
       - RUN_MIGRATIONS=1
     volumes:
       - static_volume:/app/static
       - media_volume:/app/media
+      - private_media_volume:/app/private_media
       - backup_volume:/app/backups
     depends_on:
       postgres:
@@ -198,4 +200,5 @@ volumes:
   postgres_data:
   static_volume:
   media_volume:
+  private_media_volume:
   backup_volume:

@@ -184,12 +184,26 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
         return obj.sender_organization or obj.sender_name
 
 
+class CorrespondenceReplySerializer(serializers.ModelSerializer):
+    sender_display = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Correspondence
+        fields = ["id", "subject", "body", "sender_display", "created_at", "correspondence_type"]
+
+    def get_sender_display(self, obj):
+        if obj.sender_type == "internal" and obj.sender_user_id:
+            return obj.sender_user.get_full_name() or obj.sender_user.username
+        return obj.sender_organization or obj.sender_name
+
+
 class CorrespondenceDetailSerializer(CorrespondenceListSerializer):
     recipients = RecipientSerializer(many=True, read_only=True)
     routes = RouteSerializer(many=True, read_only=True)
     comments = CommentSerializer(many=True, read_only=True)
     actions = ActionSerializer(many=True, read_only=True)
     attachments = AttachmentSerializer(many=True, read_only=True)
+    replies = CorrespondenceReplySerializer(many=True, read_only=True)
     registered_by_name = serializers.SerializerMethodField()
     parent_subject = serializers.CharField(source="parent_correspondence.subject", read_only=True, default="")
 
@@ -198,7 +212,7 @@ class CorrespondenceDetailSerializer(CorrespondenceListSerializer):
             "body", "extra_data", "sender_type", "sender_user", "sender_name", "sender_organization", "sender_email",
             "letter_date", "received_at", "registered_at", "registered_by", "registered_by_name",
             "registration_year", "registration_sequence", "parent_correspondence", "parent_subject",
-            "recipients", "routes", "comments", "actions", "attachments",
+            "recipients", "routes", "comments", "actions", "attachments", "replies",
         ]
 
     def get_registered_by_name(self, obj):
