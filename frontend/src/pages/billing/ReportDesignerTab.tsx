@@ -902,7 +902,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
                       const rows = payload.sample.rows.slice(0, element.rows_per_page || 8)
                       const fontSize = (element.size || 10) * 0.3528 * zoom * 1.35
                       return (
-                        <div key={element.id} {...common} style={{ ...common.style, overflow: 'hidden' }}>
+                        <div key={element.id} {...common} style={{ ...common.style, overflow: 'visible' }}>
                           <table className="w-full table-fixed border-collapse" style={{ fontSize }}>
                             <colgroup>
                               {columns.map((column) => (

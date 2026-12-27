@@ -183,8 +183,14 @@ def render_letter_docx_bytes(
 
     logo_uri = _data_uri_for_path(company_settings.logo_path)
     stamp_uri = _data_uri_for_path(company_settings.stamp_path)
-    sig_uri = str(overrides.get("signature_data_uri") or "") or str(matched_sig.get("signature_data_uri") or "")
-    if not sig_uri and sig_key == "ceo":
+    # Client-supplied signature images are ignored: only a signature the user may
+    # see on this letter (own or granted through a signature route) is printed.
+    sig_uri = str(matched_sig.get("signature_data_uri") or "")
+    ceo_signature_allowed = allowed_signature_user_ids is None or (
+        matched_sig.get("user_id") is not None
+        and matched_sig.get("user_id") in allowed_signature_user_ids
+    )
+    if not sig_uri and sig_key == "ceo" and ceo_signature_allowed:
         sig_uri = _data_uri_for_path(company_settings.signature_path)
 
     wrote_bg = False

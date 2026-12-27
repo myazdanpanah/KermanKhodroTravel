@@ -1494,6 +1494,10 @@ def correspondence_print_data(request, pk):
         letter, company_settings, allowed_signature_user_ids=allowed_signature_user_ids,
     )
     is_debt_letter = is_debt_declaration_letter(letter)
+    # The company signature is the CEO's signature; only expose it when the CEO
+    # signature is visible to this user on this letter.
+    ceo_signatory = next((s for s in org_signatories if s.get("key") == "ceo"), None)
+    visible_company_signature = (ceo_signatory or {}).get("signature_data_uri", "")
 
     data = {
         "letter": {
@@ -1532,7 +1536,7 @@ def correspondence_print_data(request, pk):
             "manager_name": ceo_name,
             "manager_position": company_settings.manager_position or "مدیرعامل",
             "logo_data_uri": _data_uri(company_settings.logo_path),
-            "signature_data_uri": _data_uri(company_settings.signature_path),
+            "signature_data_uri": visible_company_signature,
             "stamp_data_uri": _data_uri(company_settings.stamp_path),
             "reservation_stamp_data_uri": get_reservation_stamp_data_uri(),
             "letterhead_data_uri": _data_uri(company_settings.letterhead_path),

@@ -565,7 +565,7 @@ body {{ font-family: '{font_name}', 'KKT Vazirmatn', 'B Nazanin', Tahoma, sans-s
 .page:last-child {{ page-break-after: avoid; }}
 .el {{ position: absolute; box-sizing: border-box; }}
 .el-text {{ white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }}
-.el-table {{ overflow: hidden; }}
+.el-table {{ overflow: visible; }}
 .el-table table {{ width: 100%; border-collapse: collapse; table-layout: fixed; box-sizing: border-box; }}
 .el-table th, .el-table td {{ border: 0.4mm solid {design['accent_color']}; padding: 1mm 1.2mm; text-align: center; overflow-wrap: anywhere; word-break: break-word; font-size: inherit; }}
 .el-table th {{ background: {design['header_bg']}; font-weight: bold; }}

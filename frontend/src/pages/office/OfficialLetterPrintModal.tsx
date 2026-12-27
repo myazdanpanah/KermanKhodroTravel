@@ -126,7 +126,6 @@ export default function OfficialLetterPrintModal({
   const [signatoryKey, setSignatoryKey] = useState<string>('ceo');
   const [customSignerName, setCustomSignerName] = useState('');
   const [customSignerPosition, setCustomSignerPosition] = useState('');
-  const [uploadedSignatureUri, setUploadedSignatureUri] = useState<string | null>(null);
   const [signatureError, setSignatureError] = useState('');
   const [signatureAttempt, setSignatureAttempt] = useState(0);
 
@@ -183,13 +182,14 @@ export default function OfficialLetterPrintModal({
     const list: SignatoryOption[] = [];
     if (data?.signatories && data.signatories.length > 0) {
       for (const s of data.signatories) {
-        const savedSig = s.signature_data_uri || (s.key === 'ceo' ? company?.signature_data_uri : '');
+        // The backend sends a signature image only for the user's own signature
+        // or after a signature route on this letter was accepted.
         list.push({
           key: s.key,
           title: s.title,
           name: s.name,
           position: s.position,
-          signatureUri: (s.key === signatoryKey ? (uploadedSignatureUri || savedSig) : savedSig) || undefined,
+          signatureUri: s.signature_data_uri || undefined,
         });
       }
     } else {
@@ -199,14 +199,14 @@ export default function OfficialLetterPrintModal({
           title: 'مدیرعامل',
           name: company?.manager_name || 'مدیرعامل',
           position: company?.manager_position || 'مدیرعامل و عضو هیئت مدیره',
-          signatureUri: uploadedSignatureUri || company?.signature_data_uri,
+          signatureUri: company?.signature_data_uri || undefined,
         },
         {
           key: 'chairman',
           title: 'رئیس هیئت مدیره',
           name: 'رئیس هیئت مدیره',
           position: 'رئیس هیئت مدیره',
-          signatureUri: uploadedSignatureUri || undefined,
+          signatureUri: undefined,
         }
       );
     }
@@ -215,10 +215,10 @@ export default function OfficialLetterPrintModal({
       title: 'صاحب امضای انتخابی (سفارشی)',
       name: customSignerName || 'صاحب امضا',
       position: customSignerPosition || 'مقام مجاز',
-      signatureUri: uploadedSignatureUri || undefined,
+      signatureUri: undefined,
     });
     return list;
-  }, [data?.signatories, company?.manager_name, company?.manager_position, company?.signature_data_uri, uploadedSignatureUri, customSignerName, customSignerPosition]);
+  }, [data?.signatories, company?.manager_name, company?.manager_position, company?.signature_data_uri, customSignerName, customSignerPosition]);
 
   const activeSignatory = dynamicSignatories.find((s) => s.key === signatoryKey) || dynamicSignatories[0];
 
@@ -424,7 +424,7 @@ export default function OfficialLetterPrintModal({
     }
   });
 
-  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSignatureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
@@ -435,33 +435,40 @@ export default function OfficialLetterPrintModal({
     }
     setSignatureError('');
     const matched = data?.signatories?.find((s) => s.key === signatoryKey);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      setUploadedSignatureUri(dataUrl);
-      if (matched?.user_id) {
-        try {
-          const res = await officeApi.uploadUserSignature(matched.user_id, file);
-          const persistedUri = res.data?.data?.signature_data_uri || dataUrl;
-          setData((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  signatories: prev.signatories?.map((s) =>
-                    s.key === signatoryKey ? { ...s, signature_data_uri: persistedUri } : s,
-                  ),
-                }
-              : prev,
-          );
-          toast(`امضای «${matched.name}» در سامانه ذخیره و اعمال شد`, 'success');
-          return;
-        } catch {
-          // If user cannot persist to someone else's profile, still apply for current print session
-        }
+    if (!matched?.user_id) {
+      const message = 'برای این عنوان کاربری ثبت نشده است؛ امضا باید در پروفایل شخص در سامانه ذخیره شود.';
+      setSignatureError(message);
+      setSignatureAttempt((n) => n + 1);
+      toast(message, 'error');
+      return;
+    }
+    try {
+      const res = await officeApi.uploadUserSignature(matched.user_id, file);
+      const persistedUri = res.data?.data?.signature_data_uri || '';
+      if (!persistedUri) {
+        throw new Error('empty-signature');
       }
-      toast('اسکن امضا اعمال شد', 'success');
-    };
-    reader.readAsDataURL(file);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              signatories: prev.signatories?.map((s) =>
+                s.key === signatoryKey ? { ...s, signature_data_uri: persistedUri } : s,
+              ),
+            }
+          : prev,
+      );
+      toast(`امضای «${matched.name}» در سامانه ذخیره و اعمال شد`, 'success');
+    } catch (error) {
+      const apiError = (error as { response?: { data?: { error?: string; message?: string } } })?.response?.data;
+      const message =
+        apiError?.error ||
+        apiError?.message ||
+        'شما اجازه ثبت امضا برای این شخص را ندارید. امضای هر شخص فقط با ثبت خودش یا مجوز مدیر سیستم در دسترس است.';
+      setSignatureError(message);
+      setSignatureAttempt((n) => n + 1);
+      toast(message, 'error');
+    }
   };
 
   const handleLetterheadUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -481,7 +488,6 @@ export default function OfficialLetterPrintModal({
     signatory_key: activeSignatory.key,
     signatory_name: activeSignatory.name,
     signatory_position: activeSignatory.position,
-    signature_data_uri: activeSignatory.signatureUri || '',
     letterhead_data_uri: customLetterheadUri || '',
     use_letterhead_bg: showLetterheadGraphic,
     font_family: selectedFont,
@@ -784,7 +790,7 @@ export default function OfficialLetterPrintModal({
                 value={signatoryKey}
                 onChange={(e) => {
                   setSignatoryKey(e.target.value);
-                  setUploadedSignatureUri(null);
+                  setSignatureError('');
                 }}
                 className="min-w-0"
               >

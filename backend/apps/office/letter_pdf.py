@@ -420,7 +420,14 @@ def resolve_org_signatories(
     )
     if ceo_user:
         seen_user_ids.add(ceo_user.id)
-    ceo_sig_uri = signature_for(ceo_user) or _data_uri(company_settings.signature_path)
+    ceo_sig_uri = signature_for(ceo_user)
+    # The company signature file counts as the CEO's signature, so it is shown
+    # only when the viewer is allowed to see the CEO's signature on this letter.
+    ceo_signature_allowed = allowed_ids is None or (
+        ceo_user is not None and ceo_user.id in allowed_ids
+    )
+    if not ceo_sig_uri and ceo_signature_allowed:
+        ceo_sig_uri = _data_uri(company_settings.signature_path)
     org_signatories.append({
         "key": "ceo",
         "title": "مدیرعامل",
@@ -771,8 +778,14 @@ def build_letter_html(
 
     logo_uri = _data_uri(company_settings.logo_path)
     stamp_uri = _data_uri(company_settings.stamp_path)
-    sig_uri = str(overrides.get("signature_data_uri") or "") or str(matched_sig.get("signature_data_uri") or "")
-    if not sig_uri and sig_key == "ceo":
+    # Client-supplied signature images are ignored: only a signature the user may
+    # see on this letter (own or granted through a signature route) is printed.
+    sig_uri = str(matched_sig.get("signature_data_uri") or "")
+    ceo_signature_allowed = allowed_signature_user_ids is None or (
+        matched_sig.get("user_id") is not None
+        and matched_sig.get("user_id") in allowed_signature_user_ids
+    )
+    if not sig_uri and sig_key == "ceo" and ceo_signature_allowed:
         sig_uri = _data_uri(company_settings.signature_path)
 
     extra_data = overrides.get("extra_data")

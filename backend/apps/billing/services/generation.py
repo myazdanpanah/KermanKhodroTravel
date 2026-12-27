@@ -576,12 +576,29 @@ def _subreport_lines(source: str, request_obj, values: dict) -> list[str]:
     ]
 
 
-def _page_elements(design: dict, values: dict, rows: list[dict], request_obj) -> list[dict]:
-    """Render the design blocks for one page (text placeholders resolved)."""
+GRAND_TOTAL_TOKENS = ("{grand_debt}", "{grand_credit}", "{grand_balance}")
+
+
+def _page_elements(
+    design: dict,
+    values: dict,
+    rows: list[dict],
+    request_obj,
+    include_grand_totals: bool = True,
+) -> list[dict]:
+    """Render the design blocks for one page (text placeholders resolved).
+
+    Grand-total blocks (the «totals» block or any text with {grand_*} fields)
+    belong to the last page only, so other pages leave them out.
+    """
     elements = []
     for element in design["elements"]:
         if not element.get("show", True):
             continue
+        if not include_grand_totals and element.get("type") == "text":
+            text = str(element.get("text") or "")
+            if element.get("id") == "totals" or any(tok in text for tok in GRAND_TOTAL_TOKENS):
+                continue
         item = dict(element)
         if element["type"] == "text":
             plain = render_text(element["text"], values)
@@ -624,9 +641,10 @@ def build_invoice_context(
 
     table = table_element(design)
     is_landscape = design.get("page_orientation") == "landscape"
-    user_rows = int(table.get("rows_per_page") or (6 if is_landscape else 9))
-    max_safe_rows = 6 if is_landscape else 9
-    chunk_size = max(1, min(user_rows, max_safe_rows))
+    # The report designer owns the rows-per-page value (1..20). Do not cap it
+    # lower for one orientation, or the table stays stuck on fewer rows.
+    user_rows = int(table.get("rows_per_page") or (8 if is_landscape else 9))
+    chunk_size = max(1, min(user_rows, 20))
 
     grand_debt = sum(row["debt"] for row in invoice_rows)
     grand_credit = sum(row["credit"] for row in invoice_rows)
@@ -668,6 +686,7 @@ def build_invoice_context(
             "page_credit": _amount(page_credit),
             "page_balance": _signed_amount(page_balance),
         }
+        is_last = index + chunk_size >= len(invoice_rows)
         pages.append(
             {
                 "page_num": len(pages) + 1,
@@ -675,8 +694,10 @@ def build_invoice_context(
                 "total_debt_display": page_values["page_debt"],
                 "total_credit_display": page_values["page_credit"],
                 "total_balance_display": page_values["page_balance"],
-                "is_last": index + chunk_size >= len(invoice_rows),
-                "elements": _page_elements(design, page_values, chunk, request_obj),
+                "is_last": is_last,
+                "elements": _page_elements(
+                    design, page_values, chunk, request_obj, include_grand_totals=is_last
+                ),
             }
         )
 
