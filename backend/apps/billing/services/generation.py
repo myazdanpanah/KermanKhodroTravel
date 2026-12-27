@@ -17,6 +17,7 @@ import html
 import datetime as dt
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -51,6 +52,8 @@ from ..models import (
 )
 from .files import save_final_file
 from .normalize import gregorian_to_persian, persian_date_to_gregorian, to_persian_digits
+
+logger = logging.getLogger(__name__)
 from .report_design import design_css, normalize_design, render_text, table_element, visible_columns
 
 try:  # Jinja2 ships with WeasyPrint but is imported eagerly for the HTML path
@@ -1130,6 +1133,38 @@ def _template_path_for(variant: str, plain: bool = False) -> Path | None:
     return None
 
 
+def word_template_is_newer_than(created_at) -> bool:
+    """True when an uploaded official Word template changed after ``created_at``.
+
+    A stored generated letter must then be rebuilt so the new template is used
+    instead of the old cached copy.
+    """
+    if created_at is None:
+        return True
+    company = CompanySettings.load()
+    configured = [
+        company.word_template_path,
+        company.word_template_subsidiary_path,
+        company.word_template_credit_path,
+        company.word_template_plain_path,
+        company.word_template_subsidiary_plain_path,
+        company.word_template_credit_plain_path,
+    ]
+    media_root = Path(django_settings.MEDIA_ROOT)
+    paths = {media_root / value for value in configured if (value or "").strip()}
+    assets_dir = media_root / "company_assets"
+    if assets_dir.exists():
+        paths |= set(assets_dir.glob("word_template_*.docx"))
+    newest = 0.0
+    for path in paths:
+        try:
+            if path.exists():
+                newest = max(newest, path.stat().st_mtime)
+        except OSError:
+            continue
+    return newest > created_at.timestamp()
+
+
 def _reverse_slashed(val: str) -> str:
     """
     Reverse slash-separated segments (e.g. 1405/013/00002 -> 00002/013/1405,
@@ -1193,8 +1228,14 @@ def render_docx(context: dict, plain: bool = False) -> bytes:
             buffer = io.BytesIO()
             document.save(buffer)
             return buffer.getvalue()
-        except Exception:  # noqa: BLE001 - fall back to the built-in letter
-            pass
+        except Exception as exc:  # noqa: BLE001 - fall back to the built-in letter
+            logger.warning(
+                "Uploaded Word template %s could not be rendered for variant %r; "
+                "the built-in letter is used instead: %s",
+                template_file,
+                variant,
+                exc,
+            )
 
     return _render_programmatic_docx(docx_ctx, plain=plain)
 

@@ -94,6 +94,7 @@ from .services.generation import (
     regenerate_file,
     html_to_pdf,
     render_html,
+    word_template_is_newer_than,
 )
 from .services.normalize import gregorian_to_persian, persian_date_to_gregorian, to_english_digits
 from .services.numbers import (
@@ -543,6 +544,9 @@ def _build_invoice_letter_response(invoice: Invoice, plain: bool = False) -> Htt
         final_file = FinalFile.objects.filter(
             letter_number=invoice.letter_number, file_name__endswith=".docx"
         ).order_by("-id").first()
+        if final_file and word_template_is_newer_than(final_file.created_at):
+            # A new official template was uploaded after this copy was made.
+            final_file = None
         if final_file:
             try:
                 data = read_bytes(final_file)
@@ -1140,10 +1144,11 @@ def file_download(request, pk: int):
     # Keep storage bounded: anything past the retention window is released.
     purge_expired_files()
 
-    try:
-        data = read_bytes(final_file)
-    except FileNotFoundError:
-        # The payload was purged; reproduce it from the stored request.
+    data = None
+    if final_file.file_name.lower().endswith(".docx") and word_template_is_newer_than(
+        final_file.created_at
+    ):
+        # The uploaded Word template changed after this letter was generated.
         try:
             data = regenerate_file(final_file)
             final_file = save_final_file(
@@ -1152,9 +1157,25 @@ def file_download(request, pk: int):
                 final_file.file_name,
                 data,
                 letter_number=final_file.letter_number,
-            )
-        except Exception as exc:  # noqa: BLE001 - surface a Persian message
-            return _error(f"تولید دوبارهٔ فایل ناموفق بود: {exc}", status.HTTP_400_BAD_REQUEST)
+            ) or final_file
+        except Exception:  # noqa: BLE001 - keep the stored copy when regeneration fails
+            data = None
+    if data is None:
+        try:
+            data = read_bytes(final_file)
+        except FileNotFoundError:
+            # The payload was purged; reproduce it from the stored request.
+            try:
+                data = regenerate_file(final_file)
+                final_file = save_final_file(
+                    final_file.request,
+                    final_file.service_type,
+                    final_file.file_name,
+                    data,
+                    letter_number=final_file.letter_number,
+                )
+            except Exception as exc:  # noqa: BLE001 - surface a Persian message
+                return _error(f"تولید دوبارهٔ فایل ناموفق بود: {exc}", status.HTTP_400_BAD_REQUEST)
     content_type = (
         "application/pdf" if final_file.file_name.endswith(".pdf") else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
@@ -1436,11 +1457,27 @@ def company_settings_word_template(request):
     if not uploaded.name.lower().endswith(".docx"):
         return _error("فقط فایل Word با پسوند .docx پذیرفته می‌شود.")
 
+    raw = uploaded.read()
+    if not raw:
+        return _error("فایل ارسال‌شده خالی است.")
+    # Reject a broken template here, because a template that cannot be rendered
+    # would otherwise be replaced by the built-in letter at generation time.
+    try:
+        from docxtpl import DocxTemplate
+
+        DocxTemplate(io.BytesIO(raw)).get_undeclared_template_variables()
+    except Exception as exc:  # noqa: BLE001 - show the reason to the admin
+        return _error(
+            "فایل Word قابل استفاده به‌عنوان قالب نیست. "
+            "placeholderها باید با نام انگلیسی و بدون فاصله و مثل {{ letter_date }} باشند. "
+            f"جزئیات خطا: {exc}"
+        )
+
     target_dir = Path(django_settings.MEDIA_ROOT) / "company_assets"
     target_dir.mkdir(parents=True, exist_ok=True)
     suffix = f"{kind}_plain" if plain else kind
     relative = f"company_assets/word_template_{suffix}.docx"
-    (Path(django_settings.MEDIA_ROOT) / relative).write_bytes(uploaded.read())
+    (Path(django_settings.MEDIA_ROOT) / relative).write_bytes(raw)
 
     company = CompanySettings.load()
     setattr(company, field, relative)
