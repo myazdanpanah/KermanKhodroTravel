@@ -994,48 +994,53 @@ export default function BillingIssuePage() {
             </span>
           }
           footer={
-            previewApproval.status === 'pending' && (canApprove || previewApproval.requester === user?.id) ? (
-              <div className="flex items-center justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    const id = previewApproval.id
-                    setPreviewApproval(null)
-                    void removeApproval(id)
-                  }}
-                  className="text-nx-danger-600 dark:text-nx-danger-300"
-                >
-                  <Trash2 className="h-4 w-4" /> حذف درخواست
-                </Button>
-                {canApprove && (
-                  <>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        const id = previewApproval.id
-                        setPreviewApproval(null)
-                        void act(id, 'reject')
-                      }}
-                      className="border-nx-danger-500 text-nx-danger-600 hover:bg-nx-danger-100 dark:border-nx-danger-500/40 dark:text-nx-danger-300 dark:hover:bg-nx-danger-900/40"
-                    >
-                      <XCircle className="h-4 w-4" /> رد درخواست
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        const id = previewApproval.id
-                        setPreviewApproval(null)
-                        void act(id, 'approve')
-                      }}
-                    >
-                      <CheckCircle2 className="h-4 w-4" /> تأیید و صدور صورت‌حساب
-                    </Button>
-                  </>
-                )}
-              </div>
-            ) : undefined
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {previewApproval.status === 'pending' && (canApprove || previewApproval.requester === user?.id) && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      const id = previewApproval.id
+                      setPreviewApproval(null)
+                      void removeApproval(id)
+                    }}
+                    className="text-nx-danger-600 dark:text-nx-danger-300"
+                  >
+                    <Trash2 className="h-4 w-4" /> حذف درخواست
+                  </Button>
+                  {canApprove && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          const id = previewApproval.id
+                          setPreviewApproval(null)
+                          void act(id, 'reject')
+                        }}
+                        className="border-nx-danger-500 text-nx-danger-600 hover:bg-nx-danger-100 dark:border-nx-danger-500/40 dark:text-nx-danger-300 dark:hover:bg-nx-danger-900/40"
+                      >
+                        <XCircle className="h-4 w-4" /> رد درخواست
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          const id = previewApproval.id
+                          setPreviewApproval(null)
+                          void act(id, 'approve')
+                        }}
+                      >
+                        <CheckCircle2 className="h-4 w-4" /> تأیید و صدور صورت‌حساب
+                      </Button>
+                    </>
+                  )}
+                </>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => setPreviewApproval(null)}>
+                بستن
+              </Button>
+            </div>
           }
         >
             <div className="space-y-4">

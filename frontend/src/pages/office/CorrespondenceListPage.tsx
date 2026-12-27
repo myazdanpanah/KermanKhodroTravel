@@ -85,7 +85,6 @@ export default function CorrespondenceListPage({
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedOrg, setSelectedOrg] = useState('');
-  const [selectedTag, setSelectedTag] = useState('');
   const [showForm, setShowForm] = useState(params.get('new') === '1');
   const [subjectError, setSubjectError] = useState('');
   const [subjectAttempt, setSubjectAttempt] = useState(0);
@@ -152,7 +151,6 @@ export default function CorrespondenceListPage({
         setLoadError(false);
         const query: Record<string, string> = { type: mode };
         if (term) query.q = term;
-        if (selectedTag) query.tag = selectedTag;
         if (selectedOrg) query.organization = selectedOrg;
         officeApi.getLetters(query)
           .then((res) => setLetters(res.data.data))
@@ -165,7 +163,7 @@ export default function CorrespondenceListPage({
       return () => window.clearTimeout(timer);
     }
 
-    if (!term && !selectedTag) {
+    if (!term) {
       load(bucket, selectedOrg);
       return;
     }
@@ -174,7 +172,6 @@ export default function CorrespondenceListPage({
       setLoadError(false);
       const query: Record<string, string> = {};
       if (term) query.q = term;
-      if (selectedTag) query.tag = selectedTag;
       if (selectedOrg) query.organization = selectedOrg;
       if (bucket === 'archived') query.archived = 'true';
       officeApi.getLetters(query)
@@ -186,7 +183,7 @@ export default function CorrespondenceListPage({
         .finally(() => setLoading(false));
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [search, bucket, selectedTag, selectedOrg, mode]);
+  }, [search, bucket, selectedOrg, mode]);
 
   const filtered = letters;
 
@@ -344,13 +341,11 @@ export default function CorrespondenceListPage({
     return all.filter((t) => t.category === 'general');
   }, [meta?.tags, mode]);
 
-  const selectTagValue = (tagName: string) => setSelectedTag(tagName);
-
   const pageTitle =
     mode === 'circular' ? 'بخش‌نامه‌ها' : mode === 'operational_doc' ? 'اسناد عملیاتی' : 'نامه‌ها';
   const pageSubtitle =
     mode === 'circular'
-      ? 'فهرست، دسته‌بندی بر اساس برچسب و ثبت بخش‌نامه‌ها (مرتب‌شده بر اساس آخرین تاریخ ثبتی)'
+      ? 'فهرست و جستجوی بخش‌نامه‌ها (مرتب‌شده بر اساس آخرین تاریخ ثبتی)'
       : mode === 'operational_doc'
         ? 'نگهداری اسناد پایه، مجوزها و مستندات رسمی برای افراد دارای مجوز'
         : 'فهرست نامه‌های وارده، صادره و داخلی به تفکیک سبد کارتابل';
@@ -374,11 +369,8 @@ export default function CorrespondenceListPage({
           <FilterTabs
             label="صندوق نامه‌ها"
             className="min-w-0"
-            value={selectedTag ? null : bucket}
-            onChange={(next) => {
-              setSelectedTag('');
-              setBucket(next);
-            }}
+            value={bucket}
+            onChange={(next) => setBucket(next)}
             items={BUCKETS.map(({ key, label }) => ({
               value: key,
               searchLabel: `${label} (${counts[key] ?? 0})`,
@@ -392,35 +384,6 @@ export default function CorrespondenceListPage({
               ),
             }))}
           />
-        </FilterBar>
-      )}
-
-      {(mode === 'circular' || availableTags.length > 0) && (
-        <FilterBar label="برچسب‌ها">
-          {availableTags.length > 0 && (
-            <FilterTabs
-              label="برچسب‌ها"
-              className="min-w-0"
-              value={selectedTag}
-              onChange={(next) => selectTagValue(next)}
-              items={[
-                { value: '', label: 'همه' },
-                ...availableTags.map((t) => ({
-                  value: t.name,
-                  searchLabel: t.name,
-                  label: (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: t.color || CHART_SERIES.blue }}
-                      />
-                      {t.name}
-                    </span>
-                  ),
-                })),
-              ]}
-            />
-          )}
         </FilterBar>
       )}
 
@@ -491,15 +454,11 @@ export default function CorrespondenceListPage({
                     </span>
                   )}
                   {letter.tags && letter.tags.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex flex-wrap items-center gap-1">
                       {letter.tags.map((tag) => (
                         <span
                           key={tag.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            selectTagValue(tag.name);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-full border border-nx-border bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:border-nx-blue dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-200"
+                          className="inline-flex items-center gap-1 rounded-full border border-nx-border bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:border-nx-navy-border dark:bg-nx-navy-elevated dark:text-slate-200"
                         >
                           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tag.color || CHART_SERIES.blue }} />
                           {tag.name}
