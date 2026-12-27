@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 import jdatetime
 
@@ -357,16 +357,71 @@ def build_hierarchical_office_users(company, viewer):
     return flat_users, user_groups
 
 
-def _restricted_access_q(user):
-    """Whitelist for restricted letters: creator, owner, sender, direct users, whitelist ids."""
+def _recipient_exists(user):
+    return Exists(
+        CorrespondenceRecipient.objects.filter(
+            correspondence_id=OuterRef("pk"), recipient_user=user,
+        )
+    )
+
+
+def _route_exists(user):
+    return Exists(
+        CorrespondenceRoute.objects.filter(
+            correspondence_id=OuterRef("pk"), to_user=user,
+        )
+    )
+
+
+def _explicit_access_q(user):
+    """Creator, owner, sender, direct user recipient/route, or whitelist id.
+
+    Uses EXISTS subqueries so filtering a list never multiplies rows through
+    the recipient and route joins (no DISTINCT over a large join).
+    """
     return (
         Q(created_by=user)
         | Q(owner=user)
         | Q(sender_user=user)
-        | Q(recipients__recipient_user=user)
-        | Q(routes__to_user=user)
         | Q(extra_data__allowed_user_ids__contains=[user.id])
+        | _recipient_exists(user)
+        | _route_exists(user)
     )
+
+
+def _participation_access_q(user):
+    """Explicit access plus the user's team/division recipients and routes."""
+    recipient_filter = Q(recipient_user=user)
+    route_filter = Q(to_user=user)
+    if getattr(user, "team_id", None):
+        recipient_filter |= Q(recipient_team_id=user.team_id)
+        route_filter |= Q(to_team_id=user.team_id)
+    if getattr(user, "division_id", None):
+        recipient_filter |= Q(recipient_division_id=user.division_id)
+        route_filter |= Q(to_division_id=user.division_id)
+    recipient_exists = Exists(
+        CorrespondenceRecipient.objects.filter(
+            correspondence_id=OuterRef("pk"),
+        ).filter(recipient_filter)
+    )
+    route_exists = Exists(
+        CorrespondenceRoute.objects.filter(
+            correspondence_id=OuterRef("pk"),
+        ).filter(route_filter)
+    )
+    return (
+        Q(created_by=user)
+        | Q(owner=user)
+        | Q(sender_user=user)
+        | Q(extra_data__allowed_user_ids__contains=[user.id])
+        | recipient_exists
+        | route_exists
+    )
+
+
+def _restricted_access_q(user):
+    """Whitelist for restricted letters: creator, owner, sender, direct users, whitelist ids."""
+    return _explicit_access_q(user)
 
 
 def _restricted_whitelist_ids(letter):
@@ -386,35 +441,12 @@ def visible_correspondence(user):
     qs = Correspondence.objects.filter(company=user.company)
     if can_manage_all_correspondence(user):
         # Managers oversee every letter except restricted ones, which follow the whitelist.
-        return qs.filter(~Q(confidentiality="restricted") | _restricted_access_q(user)).distinct()
+        return qs.filter(~Q(confidentiality="restricted") | _explicit_access_q(user))
 
-    participation = (
-        Q(created_by=user)
-        | Q(owner=user)
-        | Q(sender_user=user)
-        | Q(recipients__recipient_user=user)
-        | Q(routes__to_user=user)
-        | Q(extra_data__allowed_user_ids__contains=[user.id])
-    )
-
-    # Only add team/division clauses when the user belongs to one: a NULL
-    # team would otherwise match every letter whose recipient has no team.
-    if user.team_id:
-        participation |= Q(recipients__recipient_team_id=user.team_id) | Q(routes__to_team_id=user.team_id)
-    if user.division_id:
-        participation |= (
-            Q(recipients__recipient_division_id=user.division_id)
-            | Q(routes__to_division_id=user.division_id)
-        )
+    participation = _participation_access_q(user)
     return qs.filter(participation).filter(
-        Q(confidentiality__in=["normal", "confidential"])
-        | Q(created_by=user)
-        | Q(owner=user)
-        | Q(sender_user=user)
-        | Q(recipients__recipient_user=user)
-        | Q(routes__to_user=user)
-        | Q(extra_data__allowed_user_ids__contains=[user.id])
-    ).distinct()
+        Q(confidentiality__in=["normal", "confidential"]) | _explicit_access_q(user)
+    )
 
 
 def can_open(user, letter):

@@ -278,7 +278,7 @@ class ApprovalRequestSerializer(serializers.ModelSerializer):
         fields = [
             "id", "requester", "requester_username", "requester_name", "payer_code", "payer_name",
             "service_type", "letter_number", "letter_date", "start_day", "end_day", "month", "year",
-            "period_range", "service_data", "flight_data", "hotel_data", "reserved_numbers",
+            "period_range", "service_data", "flight_data", "train_data", "hotel_data", "reserved_numbers",
             "service_letters", "service_category",
             "status", "status_display", "rejection_reason", "approved_by", "approved_at",
             "generation_completed_at", "generation_error", "payment_reminder_at", "created_at", "files",
@@ -303,7 +303,12 @@ class ApprovalRequestSerializer(serializers.ModelSerializer):
         end = attrs.get("end_day")
         if start is not None and end is not None and start > end:
             raise serializers.ValidationError({"start_day": "روز شروع نمی‌تواند بعد از روز پایان باشد."})
-        blocks = [attrs.get("service_data"), attrs.get("flight_data"), attrs.get("hotel_data")]
+        blocks = [
+            attrs.get("service_data"),
+            attrs.get("flight_data"),
+            attrs.get("train_data"),
+            attrs.get("hotel_data"),
+        ]
         if not any(blocks):
             raise serializers.ValidationError({"service_data": "هیچ ردیفی برای صدور وجود ندارد."})
         return attrs

@@ -167,13 +167,16 @@ class CorrespondenceListSerializer(serializers.ModelSerializer):
 
     def get_tags(self, obj):
         request = self.context.get("request")
-        qs = obj.tags.all()
+        tags = list(obj.tags.all())
         if request and getattr(request, "user", None) and request.user.is_authenticated:
-            from .services import visible_tags
+            allowed_ids = self.context.get("office_allowed_tag_ids")
+            if allowed_ids is None:
+                from .services import visible_tags
 
-            allowed_ids = set(visible_tags(request.user).values_list("id", flat=True))
-            qs = [t for t in qs if t.id in allowed_ids]
-        return OfficeTagSerializer(qs, many=True).data
+                allowed_ids = set(visible_tags(request.user).values_list("id", flat=True))
+                self.context["office_allowed_tag_ids"] = allowed_ids
+            tags = [t for t in tags if t.id in allowed_ids]
+        return OfficeTagSerializer(tags, many=True).data
 
     def get_owner_name(self, obj):
         return obj.owner.get_full_name() or obj.owner.username if obj.owner_id else ""

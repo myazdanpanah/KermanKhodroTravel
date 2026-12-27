@@ -31,10 +31,11 @@ import {
   PencilLine, Save, Eye,
 } from 'lucide-react'
 
-type ServiceKey = 'flight' | 'hotel' | 'service'
+type ServiceKey = 'flight' | 'train' | 'hotel' | 'service'
 
-const SERVICES: { key: ServiceKey; label: string; field: 'flight_data' | 'hotel_data' | 'service_data' }[] = [
+const SERVICES: { key: ServiceKey; label: string; field: 'flight_data' | 'train_data' | 'hotel_data' | 'service_data' }[] = [
   { key: 'flight', label: 'پرواز', field: 'flight_data' },
+  { key: 'train', label: 'قطار', field: 'train_data' },
   { key: 'hotel', label: 'هتل', field: 'hotel_data' },
   { key: 'service', label: 'خدمات', field: 'service_data' },
 ]
@@ -57,6 +58,15 @@ const MANUAL_FIELDS: Record<ServiceKey, ManualField[]> = {
     { key: 'مسیر', label: 'مسیر', type: 'text' },
     { key: 'شماره بلیط', label: 'شماره بلیط', type: 'text' },
     { key: 'تاریخ پرواز', label: 'تاریخ پرواز', type: 'date' },
+    { key: 'بدهکار', label: 'بدهکار', type: 'money' },
+    { key: 'بستانکار', label: 'بستانکار', type: 'money' },
+  ],
+  train: [
+    { key: 'قرارداد', label: 'شماره قرارداد', type: 'text' },
+    { key: 'نام مسافر', label: 'نام مسافر', type: 'passenger', required: true },
+    { key: 'مسیر', label: 'مسیر', type: 'text' },
+    { key: 'شماره بلیط', label: 'شماره بلیط', type: 'text' },
+    { key: 'تاریخ قطار', label: 'تاریخ قطار', type: 'date' },
     { key: 'بدهکار', label: 'بدهکار', type: 'money' },
     { key: 'بستانکار', label: 'بستانکار', type: 'money' },
   ],
@@ -84,7 +94,7 @@ const MANUAL_FIELDS: Record<ServiceKey, ManualField[]> = {
 
 type Block = { columns: string[]; rows: Record<string, unknown>[]; totals: Record<string, number> }
 const EMPTY_BLOCK: Block = { columns: [], rows: [], totals: {} }
-const EMPTY_BLOCKS: Record<ServiceKey, Block> = { flight: EMPTY_BLOCK, hotel: EMPTY_BLOCK, service: EMPTY_BLOCK }
+const EMPTY_BLOCKS: Record<ServiceKey, Block> = { flight: EMPTY_BLOCK, train: EMPTY_BLOCK, hotel: EMPTY_BLOCK, service: EMPTY_BLOCK }
 
 /** Service names are matched loosely: Arabic yeh/kaf, ZWNJ and spacing all differ. */
 const normalizeServiceName = (value: string): string =>
@@ -117,6 +127,7 @@ interface Approval {
   period_range: string
   service_data?: Record<string, any>[]
   flight_data?: Record<string, any>[]
+  train_data?: Record<string, any>[]
   hotel_data?: Record<string, any>[]
   payment_reminder_at?: string | null
   created_at?: string
@@ -213,7 +224,7 @@ export default function BillingIssuePage() {
     if (!previewApproval) return 0
     let totalDebt = 0
     let totalCredit = 0
-    for (const blockKey of ['flight_data', 'hotel_data', 'service_data'] as const) {
+    for (const blockKey of ['flight_data', 'train_data', 'hotel_data', 'service_data'] as const) {
       const rows = (previewApproval[blockKey] as Record<string, any>[]) || []
       for (const r of rows) {
         const parseNum = (v: any) => {
@@ -305,7 +316,15 @@ export default function BillingIssuePage() {
   const uploadedLabels = SERVICES.filter((service) => blocks[service.key].rows.length > 0).map((service) => {
     if (service.key !== 'service') return service.label
     const category = categories.find((item) => String(item.id) === serviceCategoryId)
-    return category?.name || service.label
+    if (category?.name) return category.name
+    const rowNames = Array.from(
+      new Set(
+        blocks.service.rows
+          .map((row) => String(row['شرح خدمات'] || '').trim())
+          .filter(Boolean)
+      )
+    )
+    return rowNames.length ? rowNames.slice(0, 3).join('، ') : service.label
   })
   const serviceType = uploadedLabels.join('، ')
 
@@ -316,6 +335,7 @@ export default function BillingIssuePage() {
     setUploading(activeService)
     const merged: Record<ServiceKey, { columns: string[]; rows: Record<string, unknown>[] }> = {
       flight: { columns: [], rows: [] },
+      train: { columns: [], rows: [] },
       hotel: { columns: [], rows: [] },
       service: { columns: [], rows: [] },
     }
@@ -525,6 +545,7 @@ export default function BillingIssuePage() {
         year: startJalali?.year || 0,
         period_range: periodRange,
         flight_data: blocks.flight.rows,
+        train_data: blocks.train.rows,
         hotel_data: blocks.hotel.rows,
         service_data: blocks.service.rows,
         payment_reminder_at: reminderDate ? new Date(`${reminderDate}T${reminderTime || '09:00'}:00`).toISOString() : null,
@@ -535,7 +556,7 @@ export default function BillingIssuePage() {
         await api.post(`/billing/approvals/${res.data.id}/approve/`, {})
         toast('تأیید شد و فایل‌ها تولید شدند', 'success')
       }
-      setBlocks({ flight: { ...EMPTY_BLOCK }, hotel: { ...EMPTY_BLOCK }, service: { ...EMPTY_BLOCK } })
+      setBlocks({ flight: { ...EMPTY_BLOCK }, train: { ...EMPTY_BLOCK }, hotel: { ...EMPTY_BLOCK }, service: { ...EMPTY_BLOCK } })
       setServiceCategoryId('')
       setReminderDate('')
       void load()
@@ -1077,10 +1098,17 @@ export default function BillingIssuePage() {
                 </div>
               </div>
 
-              {(['flight_data', 'hotel_data', 'service_data'] as const).map((blockKey) => {
+              {(['flight_data', 'train_data', 'hotel_data', 'service_data'] as const).map((blockKey) => {
                 const rows = previewApproval[blockKey] || []
                 if (!rows.length) return null
-                const blockTitle = blockKey === 'flight_data' ? 'ردیف‌های پرواز' : blockKey === 'hotel_data' ? 'ردیف‌های هتل' : 'ردیف‌های خدمات'
+                const blockTitle =
+                  blockKey === 'flight_data'
+                    ? 'ردیف‌های پرواز'
+                    : blockKey === 'train_data'
+                      ? 'ردیف‌های قطار'
+                      : blockKey === 'hotel_data'
+                        ? 'ردیف‌های هتل'
+                        : 'ردیف‌های خدمات'
                 const cols = Array.from(new Set(rows.flatMap((r) => Object.keys(r))))
                 return (
                   <div key={blockKey} className="overflow-hidden rounded-xl border border-nx-border dark:border-nx-navy-border">
@@ -1122,6 +1150,7 @@ export default function BillingIssuePage() {
 function defaultColumns(service: ServiceKey): string[] {
   return {
     flight: ['ردیف', 'قرارداد', 'نام مسافر', 'مسیر', 'شماره بلیت', 'تاریخ پرواز', 'بدهکار', 'بستانکار', 'مانده'],
+    train: ['ردیف', 'قرارداد', 'نام مسافر', 'مسیر', 'شماره بلیت', 'تاریخ قطار', 'بدهکار', 'بستانکار', 'مانده'],
     hotel: ['ردیف', 'قرارداد', 'نام مسافر', 'هتل', 'نوع اتاق', 'تعداد نفرات', 'تاریخ ورود و خروج', 'بدهکار', 'بستانکار', 'مانده'],
     service: ['ردیف', 'قرارداد', 'نام مسافر', 'شرح خدمات', 'تاریخ', 'توضیحات', 'بدهکار', 'بستانکار', 'مانده'],
   }[service]

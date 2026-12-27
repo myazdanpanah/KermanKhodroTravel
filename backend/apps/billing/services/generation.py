@@ -63,9 +63,45 @@ except Exception:  # pragma: no cover - dependency always installed via requirem
 
 SERVICE_KEYS = [
     ("flight", "flight_data", "پرواز"),
+    ("train", "train_data", "قطار"),
     ("hotel", "hotel_data", "هتل"),
     ("service", "service_data", "خدمات"),
 ]
+
+GENERIC_SERVICE_LABELS = {"خدمات", "خدمات مسافرتی", "عمومی", "خدمات (عمومی)"}
+
+
+def service_label_for(request_obj, service_key: str, rows: list[dict] | None = None) -> str:
+    """The Persian service name used in letters and invoices.
+
+    Flight, train and hotel have their own fixed names. For the generic
+    services block, use the selected category (e.g. ویزا / تور), otherwise the
+    service name written in the rows (شرح خدمات), and only fall back to
+    «خدمات» when nothing more specific is known.
+    """
+    if service_key == "flight":
+        return "پرواز"
+    if service_key == "train":
+        return "قطار"
+    if service_key == "hotel":
+        return "هتل"
+
+    category = str(getattr(request_obj, "service_category", "") or "").strip()
+    if category and category not in GENERIC_SERVICE_LABELS:
+        return category
+    if rows is None:
+        rows = list(getattr(request_obj, "service_data", None) or [])
+    names: list[str] = []
+    for row in rows or []:
+        name = str(row.get("شرح خدمات") or "").strip()
+        if name and name not in names:
+            names.append(name)
+    if names:
+        return "، ".join(names[:3])
+    inv_type = str(getattr(request_obj, "invoice_type", "") or "").strip()
+    if inv_type and inv_type not in GENERIC_SERVICE_LABELS:
+        return inv_type
+    return "خدمات"
 
 LEGAL_NOTE = (
     "**** برابر قانون و با توجه به ماهیت کار آژانس (ارائه خدمات واسطه‌ای) برای هریک از خدمات "
@@ -485,9 +521,11 @@ def _format_row_date(raw_date: Any) -> str:
 
 def _invoice_row(row: dict, service_key: str) -> dict:
     """Map one stored data row onto the invoice table columns."""
-    if service_key == "flight":
-        description = str(row.get("مسیر") or "")
-        date = _format_row_date(row.get("تاریخ پرواز") or row.get("تاریخ") or row.get("item_date"))
+    if service_key in ("flight", "train"):
+        description = str(row.get("مسیر") or row.get("شرح خدمات") or "")
+        date = _format_row_date(
+            row.get("تاریخ قطار") or row.get("تاریخ پرواز") or row.get("تاریخ") or row.get("item_date")
+        )
         notes = f"بلیط: {row.get('شماره بلیط')}" if row.get("شماره بلیط") else ""
     elif service_key == "hotel":
         description = " — ".join(
@@ -649,10 +687,7 @@ def build_invoice_context(
     grand_debt = sum(row["debt"] for row in invoice_rows)
     grand_credit = sum(row["credit"] for row in invoice_rows)
     grand_balance = sum(row["balance"] for row in invoice_rows)
-    label = dict((key, title) for key, _attr, title in SERVICE_KEYS).get(service_key, service_key)
-    service_cat = (getattr(request_obj, "service_category", "") or getattr(request_obj, "invoice_type", "") or "").strip()
-    if service_key == "service" and service_cat:
-        label = service_cat
+    label = service_label_for(request_obj, service_key, rows)
 
     from .normalize import gregorian_to_persian
     buyer_name = getattr(request_obj, "payer_name", None) or getattr(request_obj, "payer", "")
@@ -1383,7 +1418,7 @@ def _context_for(request_obj: ApprovalRequest, service_key: str) -> dict:
     if not rows:
         raise GenerationError(f"ردیفی برای {label} ثبت نشده است.")
     context = build_context(request_obj, rows, _columns_for(service_key))
-    context["service_type"] = f"{request_obj.service_type} — {label}"
+    context["service_type"] = service_label_for(request_obj, service_key, rows)
     context["letter_number"] = (request_obj.service_letters or {}).get(service_key) or request_obj.letter_number
     return context
 
@@ -1398,6 +1433,8 @@ def generate_invoice_pdf_bytes(invoice) -> bytes:
     inv_type = (invoice.invoice_type or "").strip()
     if "پرواز" in inv_type or inv_type.lower() == "flight":
         service_key = "flight"
+    elif "قطار" in inv_type or inv_type.lower() in ("train", "rail"):
+        service_key = "train"
     elif "هتل" in inv_type or inv_type.lower() == "hotel":
         service_key = "hotel"
     else:
@@ -1421,10 +1458,11 @@ def generate_invoice_pdf_bytes(invoice) -> bytes:
                     "بدهکار": it.debt_amount or (invoice.amount if len(items) == 1 else 0),
                     "بستانکار": it.credit_amount or 0,
                 }
-                if service_key == "flight":
+                if service_key in ("flight", "train"):
                     row["مسیر"] = it.destination or inv_type
                     row["شماره بلیط"] = it.ticket_number or "—"
                     row["تاریخ پرواز"] = it.item_date or jalali_date
+                    row["تاریخ قطار"] = it.item_date or jalali_date
                 elif service_key == "hotel":
                     row["هتل"] = it.hotel_name or invoice.description or "هتل"
                     row["نوع اتاق"] = it.room_type or ""
@@ -1522,6 +1560,16 @@ def generate_invoice_letter_bytes(invoice, plain: bool = False) -> bytes:
     amount_num = int(invoice.amount or 0)
     formatted_amount = f"{amount_num:,}"
 
+    service_label = (invoice.invoice_type or "").strip()
+    if not service_label or service_label in GENERIC_SERVICE_LABELS:
+        item_names = []
+        for item in invoice.items.all():
+            name = str(item.description or "").strip()
+            if name and name not in item_names:
+                item_names.append(name)
+        if item_names:
+            service_label = "، ".join(item_names[:3])
+
     fin_sig = _finance_signatory_for_billing(company)
     context = {
         "letter_date": jalali_issue_date,
@@ -1529,7 +1577,7 @@ def generate_invoice_letter_bytes(invoice, plain: bool = False) -> bytes:
         "payer": recipient,
         "payer_code": invoice.payer_code or "",
         "period_range": period_range,
-        "service_type": invoice.invoice_type or "خدمات مسافرتی",
+        "service_type": service_label or "خدمات مسافرتی",
         "subsidiary": subsidiary_name,
         "variant": variant,
         "legal_note": company.legal_note or LEGAL_NOTE,
@@ -1683,9 +1731,7 @@ def generate_request(request_obj: ApprovalRequest) -> list[FinalFile]:
             if context["variant"] == "credit" or amount <= 0:
                 # Credit notes are not invoices; nothing to add to the invoice ledger.
                 continue
-            invoice_type = label
-            if service_key == "service":
-                invoice_type = (request_obj.service_category or "").strip() or label
+            invoice_type = service_label_for(request_obj, service_key, rows)
 
             period_range = request_obj.period_range or ""
             start_date = None
@@ -1783,7 +1829,9 @@ def generate_request(request_obj: ApprovalRequest) -> list[FinalFile]:
                         g_cnt = int(r.get("تعداد نفرات") or r.get("guests") or 1)
                     except (ValueError, TypeError):
                         g_cnt = 1
-                    i_date = str(r.get("تاریخ پرواز") or r.get("تاریخ ورود و خروج") or r.get("تاریخ") or "").strip()
+                    i_date = str(
+                        r.get("تاریخ قطار") or r.get("تاریخ پرواز") or r.get("تاریخ ورود و خروج") or r.get("تاریخ") or ""
+                    ).strip()
                     desc = str(r.get("شرح خدمات") or r.get("توضیحات") or "").strip()
                     try:
                         debt_val = int(r.get("بدهکار") or 0)

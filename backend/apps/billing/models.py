@@ -408,6 +408,7 @@ class ApprovalRequest(models.Model):
     period_range = models.CharField(max_length=100, verbose_name="بازه")
     service_data = models.JSONField(default=list, blank=True, verbose_name="داده خدمات")
     flight_data = models.JSONField(default=list, blank=True, verbose_name="داده پرواز")
+    train_data = models.JSONField(default=list, blank=True, verbose_name="داده قطار")
     hotel_data = models.JSONField(default=list, blank=True, verbose_name="داده هتل")
     reserved_numbers = models.JSONField(default=list, blank=True, verbose_name="شماره‌های رزرو")
     service_letters = models.JSONField(
@@ -459,7 +460,12 @@ class ApprovalRequest(models.Model):
         return sum(int(r.get("بستانکار") or 0) for r in self._rows())
 
     def _rows(self):
-        return list(self.flight_data or []) + list(self.hotel_data or []) + list(self.service_data or [])
+        return (
+            list(self.flight_data or [])
+            + list(self.train_data or [])
+            + list(self.hotel_data or [])
+            + list(self.service_data or [])
+        )
 
 
 class FinalFile(models.Model):

@@ -14,10 +14,12 @@ from typing import Any
 from .normalize import persian_to_english_number, to_english_digits
 
 FLIGHT = "flight"
+TRAIN = "train"
 HOTEL = "hotel"
 SERVICE = "service"
 
 FLIGHT_COLUMNS = ["ردیف", "قرارداد", "نام مسافر", "مسیر", "شماره بلیط", "تاریخ پرواز", "بدهکار", "بستانکار", "مانده"]
+TRAIN_COLUMNS = ["ردیف", "قرارداد", "نام مسافر", "مسیر", "شماره بلیط", "تاریخ قطار", "بدهکار", "بستانکار", "مانده"]
 HOTEL_COLUMNS = ["ردیف", "قرارداد", "نام مسافر", "هتل", "نوع اتاق", "تعداد نفرات", "تاریخ ورود و خروج", "بدهکار", "بستانکار", "مانده"]
 SERVICE_COLUMNS = ["ردیف", "قرارداد", "نام مسافر", "شرح خدمات", "تاریخ", "توضیحات", "بدهکار", "بستانکار", "مانده"]
 
@@ -52,9 +54,11 @@ def _strip_trailing_comma(text: str) -> str:
 
 
 def detect_file_type(columns: list[str]) -> str:
-    """Spec §4.2."""
+    """Spec §4.2, plus train workbooks (a date column that mentions قطار)."""
     if "هتل" in columns:
         return HOTEL
+    if any("قطار" in str(column) for column in columns):
+        return TRAIN
     if "مسیر" in columns:
         return FLIGHT
     return SERVICE
@@ -135,11 +139,11 @@ def _with_aliases(columns: list[str], rows: list[dict]) -> tuple[list[str], list
 
 
 def _flight_date(row: dict) -> str:
-    for candidate in ("تاریخ پرواز", "مسیر", "توضیحات"):
+    for candidate in ("تاریخ قطار", "تاریخ پرواز", "مسیر", "توضیحات"):
         match = _FLIGHT_DATE_RE.search(to_english_digits(_clean(row.get(candidate))))
         if match:
             return match.group(1).replace(" ", "")
-    raw = to_english_digits(_clean(row.get("تاریخ پرواز")))
+    raw = to_english_digits(_clean(row.get("تاریخ قطار") or row.get("تاریخ پرواز")))
     return raw if _FLIGHT_DATE_RE.match(f"تاریخ حرکت: {raw}") else ""
 
 
@@ -163,6 +167,34 @@ def process_flight(columns: list[str], rows: list[dict]) -> list[dict]:
                 "مسیر": _clean(_lookup(row, "مسیر")),
                 "شماره بلیط": _clean(_lookup(row, "شماره بلیط")),
                 "تاریخ پرواز": _flight_date(row),
+                "بدهکار": debit,
+                "بستانکار": credit,
+                "مانده": debit - credit,
+            }
+        )
+    return out
+
+
+def process_train(columns: list[str], rows: list[dict]) -> list[dict]:
+    """Train ticket workbook: same ticket layout as a flight, dated by تاریخ قطار."""
+    _require(
+        rows,
+        columns,
+        ["نام مسافر", "شماره قرارداد", "مسیر", "شماره بلیط", "بدهکار", "بستانکار"],
+        "قطار",
+    )
+    out = []
+    for index, row in enumerate(rows, start=1):
+        debit = persian_to_english_number(_lookup(row, "بدهکار"))
+        credit = persian_to_english_number(_lookup(row, "بستانکار"))
+        out.append(
+            {
+                "ردیف": index,
+                "قرارداد": _clean(_lookup(row, "شماره قرارداد")),
+                "نام مسافر": _strip_trailing_comma(_clean(_lookup(row, "نام مسافر"))),
+                "مسیر": _clean(_lookup(row, "مسیر")),
+                "شماره بلیط": _clean(_lookup(row, "شماره بلیط")),
+                "تاریخ قطار": _flight_date(row),
                 "بدهکار": debit,
                 "بستانکار": credit,
                 "مانده": debit - credit,
@@ -252,8 +284,18 @@ def process_service(columns: list[str], rows: list[dict]) -> list[dict]:
     return out
 
 
-PROCESSORS = {FLIGHT: process_flight, HOTEL: process_hotel, SERVICE: process_service}
-COLUMNS = {FLIGHT: FLIGHT_COLUMNS, HOTEL: HOTEL_COLUMNS, SERVICE: SERVICE_COLUMNS}
+PROCESSORS = {
+    FLIGHT: process_flight,
+    TRAIN: process_train,
+    HOTEL: process_hotel,
+    SERVICE: process_service,
+}
+COLUMNS = {
+    FLIGHT: FLIGHT_COLUMNS,
+    TRAIN: TRAIN_COLUMNS,
+    HOTEL: HOTEL_COLUMNS,
+    SERVICE: SERVICE_COLUMNS,
+}
 
 
 def process(file_type: str, columns: list[str], rows: list[dict]) -> list[dict]:

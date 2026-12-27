@@ -1,6 +1,6 @@
 """Nexivo Office — correspondence, workbench and business-link APIs."""
 
-from django.db.models import F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.http import FileResponse
 from django.utils import timezone
 from rest_framework.decorators import api_view
@@ -18,7 +18,7 @@ from apps.core.responses import (
 
 from . import business
 from .models import (
-    Contract, Correspondence, CorrespondenceRecipient, LetterTemplate,
+    Contract, Correspondence, CorrespondenceRecipient, CorrespondenceRoute, LetterTemplate,
     OfficeReminder, OfficeTag, Secretariat, SecretariatMember,
 )
 from .serializers import (
@@ -97,28 +97,65 @@ def _letter(request, pk):
 
 
 def _base_queryset(user):
-    qs = visible_correspondence(user).select_related("secretariat", "owner", "sender_user")
-    if not can_manage_all_correspondence(user):
-        qs = qs.filter(
-            Q(confidentiality__in=["normal", "confidential"])
-            | Q(created_by=user)
-            | Q(owner=user)
-            | Q(sender_user=user)
-            | Q(recipients__recipient_user=user)
-            | Q(routes__to_user=user)
-            | Q(extra_data__allowed_user_ids__contains=[user.id])
+    # visible_correspondence already applies the user's access and confidentiality
+    # rules with EXISTS subqueries, so no extra joins or DISTINCT are needed.
+    return visible_correspondence(user).select_related("secretariat", "owner", "sender_user")
+
+
+def _action_required_q(user):
+    return Exists(
+        CorrespondenceRecipient.objects.filter(
+            correspondence_id=OuterRef("pk"),
+            recipient_user=user,
+            delivery_type="action_required",
         )
-    else:
-        qs = qs.filter(
-            ~Q(confidentiality="restricted")
-            | Q(created_by=user)
-            | Q(owner=user)
-            | Q(sender_user=user)
-            | Q(recipients__recipient_user=user)
-            | Q(routes__to_user=user)
-            | Q(extra_data__allowed_user_ids__contains=[user.id])
+    ) | Exists(
+        CorrespondenceRoute.objects.filter(
+            correspondence_id=OuterRef("pk"),
+            to_user=user,
+            route_status="pending",
         )
-    return qs.distinct()
+    )
+
+
+def _approval_route_q(user):
+    return Exists(
+        CorrespondenceRoute.objects.filter(
+            correspondence_id=OuterRef("pk"),
+            to_user=user,
+            route_type__in=["review", "signature"],
+            route_status="pending",
+        )
+    )
+
+
+def _cc_recipient_q(user):
+    return Exists(
+        CorrespondenceRecipient.objects.filter(
+            correspondence_id=OuterRef("pk"),
+            recipient_user=user,
+            delivery_type__in=["cc", "information", "bcc"],
+        )
+    )
+
+
+def _unread_recipient_q(user):
+    return Exists(
+        CorrespondenceRecipient.objects.filter(
+            correspondence_id=OuterRef("pk"),
+            recipient_user=user,
+            delivery_status__in=["pending", "delivered"],
+        )
+    )
+
+
+def _referred_route_q(user):
+    return Exists(
+        CorrespondenceRoute.objects.filter(
+            correspondence_id=OuterRef("pk"),
+            from_user=user,
+        )
+    )
 
 
 def _bucket(user, bucket):
@@ -131,23 +168,32 @@ def _bucket(user, bucket):
     if bucket in ("inbox", "all"):
         return qs
     if bucket == "action":
-        return qs.filter(
-            Q(recipients__recipient_user=user, recipients__delivery_type="action_required")
-            | Q(routes__to_user=user, routes__route_status="pending")
-        )
+        return qs.filter(_action_required_q(user))
     if bucket == "approvals":
-        return qs.filter(routes__to_user=user, routes__route_type__in=["review", "signature"],
-                         routes__route_status="pending")
+        return qs.filter(_approval_route_q(user))
     if bucket == "sent":
         return qs.filter(Q(created_by=user) | Q(sender_user=user))
     if bucket == "cc":
-        return qs.filter(recipients__recipient_user=user,
-                         recipients__delivery_type__in=["cc", "information", "bcc"])
+        return qs.filter(_cc_recipient_q(user))
     if bucket == "overdue":
         return qs.filter(due_at__lt=timezone.now()).exclude(current_status__in=["closed", "answered"])
     if bucket == "referred":
-        return qs.filter(routes__from_user=user)
+        return qs.filter(_referred_route_q(user))
     return qs.none()
+
+
+def _organization_q(organization: str) -> Q:
+    org = organization.strip()
+    o_latin = org.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
+    o_persian = o_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+    condition = Q()
+    for ov in dict.fromkeys([org, o_latin, o_persian]):
+        condition |= Q(sender_organization__icontains=ov) | Exists(
+            CorrespondenceRecipient.objects.filter(
+                correspondence_id=OuterRef("pk"), external_name__icontains=ov,
+            )
+        )
+    return condition
 
 
 @api_view(["GET"])
@@ -155,30 +201,47 @@ def workbench(request):
     gate = _gate(request)
     if gate:
         return gate
-    buckets = {}
-    for bucket in ("inbox", "action", "approvals", "sent", "cc", "overdue", "drafts", "archived"):
-        buckets[bucket] = _bucket(request.user, bucket).distinct().count()
 
-    # The dashboard also reports the letter books and what still awaits the user.
-    active = _base_queryset(request.user).filter(archived_at__isnull=True)
-    types = {
-        key: active.filter(correspondence_type=key).distinct().count()
-        for key in ("incoming", "outgoing", "internal")
-    }
-    unread = (
-        active.filter(
-            recipients__recipient_user=request.user,
-            recipients__delivery_status__in=["pending", "delivered"],
-        )
-        .distinct()
-        .count()
+    # One aggregate query computes every counter. Each condition is an indexed
+    # EXISTS subquery, so no counter joins recipients/routes or needs DISTINCT.
+    base = _base_queryset(request.user)
+    active = base.filter(archived_at__isnull=True)
+    now = timezone.now()
+    counts = active.aggregate(
+        total=Count("id"),
+        action=Count("id", filter=_action_required_q(request.user)),
+        approvals=Count("id", filter=_approval_route_q(request.user)),
+        sent=Count("id", filter=Q(created_by=request.user) | Q(sender_user=request.user)),
+        cc=Count("id", filter=_cc_recipient_q(request.user)),
+        overdue=Count("id", filter=Q(due_at__lt=now) & ~Q(current_status__in=["closed", "answered"])),
+        drafts=Count("id", filter=Q(registration_status="draft")),
+        incoming=Count("id", filter=Q(correspondence_type="incoming")),
+        outgoing=Count("id", filter=Q(correspondence_type="outgoing")),
+        internal=Count("id", filter=Q(correspondence_type="internal")),
+        unread=Count("id", filter=_unread_recipient_q(request.user)),
     )
+    archived = base.filter(archived_at__isnull=False).count()
+    total = counts["total"]
+    buckets = {
+        "inbox": total,
+        "action": counts["action"],
+        "approvals": counts["approvals"],
+        "sent": counts["sent"],
+        "cc": counts["cc"],
+        "overdue": counts["overdue"],
+        "drafts": counts["drafts"],
+        "archived": archived,
+    }
     return success_response(data={
         "buckets": buckets,
-        "types": types,
-        "unread": unread,
-        "total": active.distinct().count(),
-        "generated_at": timezone.now().isoformat(),
+        "types": {
+            "incoming": counts["incoming"],
+            "outgoing": counts["outgoing"],
+            "internal": counts["internal"],
+        },
+        "unread": counts["unread"],
+        "total": total,
+        "generated_at": now.isoformat(),
     })
 
 
@@ -188,15 +251,10 @@ def workbench_list(request):
     if gate:
         return gate
     bucket = request.query_params.get("bucket", "inbox")
-    qs = _bucket(request.user, bucket)
+    qs = _bucket(request.user, bucket).prefetch_related("tags")
     org = (request.query_params.get("organization") or "").strip()
     if org:
-        o_latin = org.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
-        o_persian = o_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
-        o_cond = Q()
-        for ov in dict.fromkeys([org, o_latin, o_persian]):
-            o_cond |= Q(sender_organization__icontains=ov) | Q(recipients__external_name__icontains=ov)
-        qs = qs.filter(o_cond).distinct()
+        qs = qs.filter(_organization_q(org))
     qs = qs.order_by("-created_at")[:200]
     return success_response(data=CorrespondenceListSerializer(qs, many=True, context={"request": request}).data,
                             meta={"bucket": bucket})
@@ -208,7 +266,9 @@ def correspondence_list(request):
     if gate:
         return gate
     if request.method == "GET":
-        qs = _base_queryset(request.user).filter(parent_correspondence__isnull=True)
+        qs = _base_queryset(request.user).filter(
+            parent_correspondence__isnull=True
+        ).prefetch_related("tags")
         params = request.query_params
         if params.get("type"):
             qs = qs.filter(correspondence_type=params["type"])
@@ -233,13 +293,7 @@ def correspondence_list(request):
         if params.get("archived") != "true":
             qs = qs.filter(archived_at__isnull=True)
         if params.get("organization"):
-            org_val = params["organization"].strip()
-            o_latin = org_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))
-            o_persian = o_latin.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
-            o_cond = Q()
-            for ov in dict.fromkeys([org_val, o_latin, o_persian]):
-                o_cond |= Q(sender_organization__icontains=ov) | Q(recipients__external_name__icontains=ov)
-            qs = qs.filter(o_cond)
+            qs = qs.filter(_organization_q(params["organization"]))
         if params.get("q"):
             q_val = params["q"].strip()
             q_latin = q_val.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک"))

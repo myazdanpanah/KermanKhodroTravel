@@ -881,6 +881,7 @@ def approval_list(request):
         key
         for key, rows in (
             ("flight", serializer.validated_data.get("flight_data") or []),
+            ("train", serializer.validated_data.get("train_data") or []),
             ("hotel", serializer.validated_data.get("hotel_data") or []),
             ("service", serializer.validated_data.get("service_data") or []),
         )
@@ -1034,6 +1035,7 @@ def approval_approve(request, pk: int):
         key
         for key, rows in (
             ("flight", approval.flight_data),
+            ("train", approval.train_data),
             ("hotel", approval.hotel_data),
             ("service", approval.service_data),
         )
@@ -1695,9 +1697,14 @@ def passenger_suggestions(request):
     """Distinct passenger names from previous requests, for the manual editor."""
     names: dict[str, None] = {}
     for request_obj in ApprovalRequest.objects.only(
-        "flight_data", "hotel_data", "service_data"
+        "flight_data", "train_data", "hotel_data", "service_data"
     ).iterator():
-        for block in (request_obj.flight_data, request_obj.hotel_data, request_obj.service_data):
+        for block in (
+            request_obj.flight_data,
+            request_obj.train_data,
+            request_obj.hotel_data,
+            request_obj.service_data,
+        ):
             for row in block or []:
                 name = str(row.get("نام مسافر") or "").strip()
                 if name:
@@ -1716,7 +1723,7 @@ def invoice_types(request):
     types = list(
         Invoice.objects.order_by().values_list("invoice_type", flat=True).distinct()
     )
-    for label in ("پرواز", "هتل"):
+    for label in ("پرواز", "قطار", "هتل"):
         if label not in types:
             types.append(label)
     for name in ServiceCategory.objects.filter(is_active=True).values_list("name", flat=True):
