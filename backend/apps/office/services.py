@@ -59,9 +59,21 @@ def is_privileged(user):
 
 
 def can_manage_all_correspondence(user):
-    """CEO, office manager (is_office_manager) and system admin oversee all letters."""
+    """Only the system admin (role='admin' or superuser) sees the full cartable."""
+    if user is None:
+        return False
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    return bool(getattr(user, "is_superuser", False) or role_val == "admin")
+
+
+def can_oversee_calendar(user):
+    """CEO, office manager and system admin keep the office-wide calendar view."""
+    if user is None:
+        return False
+    role_val = (getattr(user, "role", "") or "").strip().lower()
     return bool(
-        getattr(user, "role", "") in ("admin", "ceo")
+        getattr(user, "is_superuser", False)
+        or role_val in ("admin", "ceo")
         or getattr(user, "is_office_manager", False)
     )
 
@@ -382,7 +394,6 @@ def visible_correspondence(user):
         | Q(sender_user=user)
         | Q(recipients__recipient_user=user)
         | Q(routes__to_user=user)
-        | Q(secretariat__members__user=user)
         | Q(extra_data__allowed_user_ids__contains=[user.id])
     )
 

@@ -901,7 +901,7 @@ def build_letter_html(
             else:
                 body_txt = html_lib.escape(_format_body(letter.body)).replace("\n", "<br>")
                 blocks_html.append(
-                    f'<div style="{base_style}text-indent:10mm;overflow:hidden;">{body_txt}</div>'
+                    f'<div style="{base_style}text-indent:0;overflow:hidden;">{body_txt}</div>'
                 )
         elif etype == "signatory":
             if has_hotel_res and not overrides.get("show_signatory_with_hotel"):

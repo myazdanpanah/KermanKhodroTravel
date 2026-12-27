@@ -38,6 +38,15 @@ class LetterDocxExportTests(OfficeTestBase):
         self.assertIn("صورت‌جلسه هماهنگی", xml)
         self.assertIn("متن نامه برای خروجی ورد", xml)
 
+    def test_letter_print_body_first_line_has_no_left_shift(self):
+        from .letter_pdf import build_letter_html
+
+        letter = self.draft(body="خط اول نامه\nخط دوم نامه")
+        html = build_letter_html(letter)
+        self.assertNotIn("text-indent:10mm", html)
+        self.assertIn("text-indent:0", html)
+        self.assertIn("خط اول نامه<br>خط دوم نامه", html)
+
     def test_user_without_access_cannot_export_docx(self):
         letter = self.draft(user=self.sales)
         response = APIClient().get(f"/api/v1/office/correspondence/{letter.id}/docx/")

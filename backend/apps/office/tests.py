@@ -126,24 +126,41 @@ class CorrespondenceTests(OfficeTestBase):
         self.assertEqual(letter.registration_number, "1404/OUT/O/000001")
 
     def test_tenant_and_participant_access(self):
-        letter = self.draft(user=self.sales)
+        letter = self.draft(user=self.sales, recipients=[{
+            "recipient_type": "user", "recipient_user_id": self.finance.id,
+        }])
         admin = create_test_user(username="office_admin_reader", company=self.company, role="admin")
         office_manager = create_test_user(
             username="office_ops_manager", company=self.company, role="sales", is_office_manager=True,
         )
-        self.assertTrue(can_open(self.ceo, letter))  # CEO oversees all letters
-        self.assertTrue(can_open(office_manager, letter))  # office manager oversees all letters
+        self.assertFalse(can_open(self.ceo, letter))  # CEO no longer sees all letters
+        self.assertFalse(can_open(office_manager, letter))  # office manager no longer sees all letters
         self.assertTrue(can_open(admin, letter))  # system admin reads all
-        self.assertTrue(can_open(self.sales, letter))  # sender + owner
-        self.assertFalse(can_open(self.finance, letter))  # not attached
+        self.assertTrue(can_open(self.sales, letter))  # author + owner
+        self.assertTrue(can_open(self.finance, letter))  # recipient
         self.assertFalse(can_open(self.other_user, letter))
         self.assertEqual(visible_correspondence(self.other_user).count(), 0)
-        self.assertEqual(visible_correspondence(self.finance).count(), 0)
-        self.assertEqual(visible_correspondence(self.ceo).count(), 1)
-        self.assertEqual(visible_correspondence(office_manager).count(), 1)
+        self.assertEqual(visible_correspondence(self.ceo).count(), 0)
+        self.assertEqual(visible_correspondence(office_manager).count(), 0)
         self.assertEqual(visible_correspondence(admin).count(), 1)
+        self.assertEqual(visible_correspondence(self.sales).count(), 1)
+        self.assertEqual(visible_correspondence(self.finance).count(), 1)
 
-    def test_office_manager_can_archive_a_letter_they_are_not_recipient_of(self):
+    def test_secretariat_manager_cannot_see_letters_of_other_authors(self):
+        from .models import SecretariatMember
+
+        letter = self.draft(user=self.sales)
+        manager = create_test_user(
+            username="office_secretariat_manager_reader", company=self.company,
+            role="sales", is_office_manager=True,
+        )
+        SecretariatMember.objects.create(
+            secretariat=self.secretariat, user=manager, is_manager=True, can_register=True,
+        )
+        self.assertFalse(can_open(manager, letter))
+        self.assertNotIn(letter, visible_correspondence(manager))
+
+    def test_office_manager_cannot_archive_a_letter_they_are_not_recipient_of(self):
         letter = self.draft(user=self.sales)
         register_correspondence(letter, self.ceo)
         manager = create_test_user(
@@ -152,9 +169,9 @@ class CorrespondenceTests(OfficeTestBase):
         self.client = APIClient()
         self.client.force_authenticate(manager)
         response = self.client.post(f"/api/v1/office/correspondence/{letter.id}/archive/", {}, format="json")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 404)
         letter.refresh_from_db()
-        self.assertIsNotNone(letter.archived_at)
+        self.assertIsNone(letter.archived_at)
 
     def test_staff_flag_alone_does_not_grant_read_access(self):
         letter = self.draft(user=self.sales)
@@ -172,9 +189,10 @@ class CorrespondenceTests(OfficeTestBase):
         outsider = create_test_user(username="office_sales2", company=self.company, role="sales")
         self.assertFalse(can_open(outsider, letter))
         self.assertFalse(can_open(self.finance, letter))
+        self.assertFalse(can_open(self.ceo, letter))
         self.assertNotIn(letter, visible_correspondence(outsider))
         self.assertNotIn(letter, visible_correspondence(self.finance))
-        self.assertIn(letter, visible_correspondence(self.ceo))
+        self.assertNotIn(letter, visible_correspondence(self.ceo))
         self.assertIn(letter, visible_correspondence(admin))
 
     def test_operational_doc_hidden_without_participation(self):
@@ -438,7 +456,9 @@ class DeleteLetterTests(OfficeTestBase):
         )
 
     def test_manager_deletes_and_number_is_reused(self):
-        letter = self.draft()
+        letter = self.draft(recipients=[{
+            "recipient_type": "user", "recipient_user_id": self.member.id,
+        }])
         register_correspondence(letter, self.member)
         letter.refresh_from_db()
         number = letter.registration_number
@@ -465,15 +485,15 @@ class DeleteLetterTests(OfficeTestBase):
         register_correspondence(letter, self.member)
         letter.refresh_from_db()
 
-        # Regular registrar (is_manager=False) cannot delete registered letter
+        # Regular registrar is not a participant, so the letter is hidden.
         self.client.force_authenticate(self.registrar_only)
         res_reg = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
-        self.assertEqual(res_reg.status_code, 403)
+        self.assertEqual(res_reg.status_code, 404)
 
-        # CEO oversees the letter but is not admin or secretariat manager: no delete
+        # CEO no longer sees every letter, so a non-participant CEO gets 404.
         self.client.force_authenticate(self.ceo)
         res_ceo = self.client.delete(f"/api/v1/office/correspondence/{letter.id}/delete/")
-        self.assertEqual(res_ceo.status_code, 403)
+        self.assertEqual(res_ceo.status_code, 404)
 
         # Admin CAN delete registered letter
         admin_user = create_test_user(username="office_admin_deleter", company=self.company, role="admin")
@@ -547,7 +567,7 @@ class UnitScopedTagsAndCircularsTests(OfficeTestBase):
         self.assertIn("بخشنامه تیم الف", subjects_a)
         self.assertNotIn("بخشنامه تیم ب", subjects_a)
 
-        for outsider in (self.finance_mgr, self.deputy):
+        for outsider in (self.ceo, self.finance_mgr, self.deputy):
             self.client.force_authenticate(outsider)
             res = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
             subjects = [c["subject"] for c in res.data["data"]]
@@ -555,9 +575,8 @@ class UnitScopedTagsAndCircularsTests(OfficeTestBase):
             self.assertNotIn("بخشنامه تیم ب", subjects)
 
         admin = create_test_user(username="circular_admin", company=self.company, role="admin")
-        for overseer in (self.ceo, admin):
-            self.client.force_authenticate(overseer)
-            res = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
-            subjects = [c["subject"] for c in res.data["data"]]
-            self.assertIn("بخشنامه تیم الف", subjects)
-            self.assertIn("بخشنامه تیم ب", subjects)
+        self.client.force_authenticate(admin)
+        res = self.client.get("/api/v1/office/correspondence/", {"type": "circular"})
+        subjects = [c["subject"] for c in res.data["data"]]
+        self.assertIn("بخشنامه تیم الف", subjects)
+        self.assertIn("بخشنامه تیم ب", subjects)

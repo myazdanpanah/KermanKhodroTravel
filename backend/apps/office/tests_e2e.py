@@ -61,7 +61,13 @@ class OfficeE2EBase(TestCase):
 
 class SecretariatJourneyTests(OfficeE2EBase):
     def test_full_secretariat_journey(self):
-        letter_id = self.create_draft(self.sales)
+        letter_id = self.create_draft(self.sales, recipients=[
+            {
+                "recipient_type": "user", "recipient_user_id": self.finance.id,
+                "delivery_type": "action_required",
+            },
+            {"recipient_type": "user", "recipient_user_id": self.secretary.id},
+        ])
 
         # The drafter is not a secretariat member: registration is refused.
         response = self.as_user(self.sales).post(f"/api/v1/office/correspondence/{letter_id}/register/", {}, format="json")
@@ -92,7 +98,7 @@ class SecretariatJourneyTests(OfficeE2EBase):
         self.assertEqual(response.data["data"]["buckets"]["inbox"], 1)
         response = self.as_user(self.finance).get(f"/api/v1/office/correspondence/{letter_id}/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data["data"]["recipients"]), 1)
+        self.assertEqual(len(response.data["data"]["recipients"]), 2)
 
         # Timeline: created, registered, referral.
         response = self.as_user(self.finance).get(f"/api/v1/office/correspondence/{letter_id}/timeline/")
@@ -105,9 +111,9 @@ class SecretariatJourneyTests(OfficeE2EBase):
             f"/api/v1/office/correspondence/{letter_id}/reply/", {"body": "بررسی شد"}, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         reply_id = response.data["data"]["id"]
-        # CEO oversees every company letter even when not a recipient.
+        # CEO is not a participant and no longer sees every company letter.
         response = self.as_user(self.ceo).get(f"/api/v1/office/correspondence/{letter_id}/")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 404)
         # The drafter (creator and attached to the letter) archives it; the number stays.
         response = self.as_user(self.sales).post(
             f"/api/v1/office/correspondence/{letter_id}/archive/", {}, format="json")

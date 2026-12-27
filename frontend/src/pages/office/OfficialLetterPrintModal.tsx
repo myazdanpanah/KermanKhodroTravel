@@ -659,7 +659,7 @@ export default function OfficialLetterPrintModal({
         }
         return (
           <div
-            style={{ ...baseStyle, textIndent: `${10 * zoom}px` }}
+            style={{ ...baseStyle, textIndent: 0 }}
             className="w-full h-full overflow-hidden whitespace-pre-wrap"
           >
             {formatLetterBody(letter?.body)}

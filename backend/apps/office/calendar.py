@@ -44,7 +44,7 @@ from .models import (
     TaskBoard,
 )
 from .orbit import send_orbit_message
-from .services import can_manage_all_correspondence, notify
+from .services import can_oversee_calendar, notify
 
 _OFFICE_PERM = RequireModule.for_module("office")()
 logger = logging.getLogger(__name__)
@@ -149,7 +149,7 @@ def _occurrences(event: CalendarEvent, range_start: dt.datetime, range_end: dt.d
 
 def _visible_events_qs(user):
     qs = CalendarEvent.objects.filter(company=user.company, is_deleted=False)
-    if can_manage_all_correspondence(user):
+    if can_oversee_calendar(user):
         return qs
     return qs.filter(Q(created_by=user) | Q(attendees__user=user)).distinct()
 
@@ -157,7 +157,7 @@ def _visible_events_qs(user):
 def _can_manage_event(user, event) -> bool:
     return bool(
         event.company_id == getattr(user.company, "id", None)
-        and (event.created_by_id == user.id or can_manage_all_correspondence(user))
+        and (event.created_by_id == user.id or can_oversee_calendar(user))
     )
 
 
@@ -611,7 +611,7 @@ def calendar_event_detail(request, pk):
         return not_found_response("رویداد یافت نشد.")
     allowed = event.created_by_id == user.id or bool(
         event.attendees.filter(user=user).exists()
-    ) or can_manage_all_correspondence(user)
+    ) or can_oversee_calendar(user)
     if not allowed:
         return not_found_response("رویداد یافت نشد.")
 
@@ -822,7 +822,7 @@ def _meeting_event(user, event_id):
         return None, not_found_response("جلسه یافت نشد.")
     allowed = event.created_by_id == user.id or bool(
         event.attendees.filter(user=user).exists()
-    ) or can_manage_all_correspondence(user)
+    ) or can_oversee_calendar(user)
     if not allowed:
         return None, not_found_response("جلسه یافت نشد.")
     if event.event_type != "meeting":
@@ -916,7 +916,7 @@ def meeting_decision_detail(request, pk):
     event = decision.minutes.event
     allowed = event.created_by_id == user.id or bool(
         event.attendees.filter(user=user).exists()
-    ) or can_manage_all_correspondence(user)
+    ) or can_oversee_calendar(user)
     if not allowed:
         return not_found_response("مصوبه یافت نشد.")
     if not _can_manage_event(user, event):
@@ -968,7 +968,7 @@ def meeting_decision_to_task(request, pk):
     event = decision.minutes.event
     allowed = event.created_by_id == user.id or bool(
         event.attendees.filter(user=user).exists()
-    ) or can_manage_all_correspondence(user)
+    ) or can_oversee_calendar(user)
     if not allowed:
         return not_found_response("مصوبه یافت نشد.")
     if not _can_manage_event(user, event):
