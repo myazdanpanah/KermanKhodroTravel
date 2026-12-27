@@ -209,6 +209,22 @@ class Correspondence(BaseModel):
             models.Index(fields=["company", "correspondence_type"]),
             models.Index(fields=["company", "registration_number"]),
             models.Index(fields=["company", "due_at"]),
+            models.Index(
+                fields=["company", "archived_at", "-created_at"],
+                name="office_corr_comp_arch_created",
+            ),
+            models.Index(
+                fields=["company", "archived_at", "-registered_at"],
+                name="office_corr_comp_arch_reg",
+            ),
+            models.Index(
+                fields=["company", "registration_status", "archived_at"],
+                name="office_corr_comp_regstatus",
+            ),
+            models.Index(
+                fields=["company", "confidentiality", "archived_at"],
+                name="office_corr_comp_conf_arch",
+            ),
         ]
         constraints = [
             models.UniqueConstraint(
@@ -301,6 +317,13 @@ class CorrespondenceRecipient(models.Model):
 
     class Meta:
         ordering = ["id"]
+        indexes = [
+            models.Index(fields=["recipient_user", "correspondence"], name="office_rcpt_user_corr"),
+            models.Index(fields=["recipient_user", "delivery_type"], name="office_rcpt_user_dtype"),
+            models.Index(fields=["recipient_user", "delivery_status"], name="office_rcpt_user_dstatus"),
+            models.Index(fields=["recipient_team", "correspondence"], name="office_rcpt_team_corr"),
+            models.Index(fields=["recipient_division", "correspondence"], name="office_rcpt_div_corr"),
+        ]
 
     def __str__(self):
         return f"{self.correspondence_id} → {self.recipient_user or self.external_name or self.recipient_team}"
@@ -346,6 +369,12 @@ class CorrespondenceRoute(models.Model):
 
     class Meta:
         ordering = ["-assigned_at"]
+        indexes = [
+            models.Index(fields=["to_user", "route_status", "route_type"], name="office_route_user_status_type"),
+            models.Index(fields=["from_user", "correspondence"], name="office_route_from_corr"),
+            models.Index(fields=["to_team", "correspondence"], name="office_route_team_corr"),
+            models.Index(fields=["to_division", "correspondence"], name="office_route_div_corr"),
+        ]
 
     def __str__(self):
         return f"{self.correspondence_id} → {self.to_user or self.to_team or self.to_division}"
