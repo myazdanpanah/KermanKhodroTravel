@@ -141,6 +141,13 @@ services:
       redis:
         condition: service_healthy
     command: celery -A nexivo worker --loglevel=info
+    volumes:
+      # The worker generates letters/PDFs, so it must see the same uploads
+      # (Word letterhead templates, logo, signature, stamp) as the backend.
+      # Without this, letters fall back to the built-in template and files
+      # are written to a different disk than the one nginx serves.
+      - media_volume:/app/media
+      - private_media_volume:/app/private_media
     cap_drop:
       - ALL
     security_opt:
@@ -166,6 +173,9 @@ services:
       redis:
         condition: service_healthy
     command: celery -A nexivo beat --loglevel=info
+    volumes:
+      # purge_expired_files deletes old generated files under MEDIA_ROOT.
+      - media_volume:/app/media
     cap_drop:
       - ALL
     security_opt:

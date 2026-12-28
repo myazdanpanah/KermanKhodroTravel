@@ -1751,6 +1751,21 @@ class DockerImageTests(TestCase):
         self.assertNotIn("libpq-dev", runtime)
         self.assertIn("chromium", runtime)
 
+    def test_celery_worker_mounts_media_volume(self):
+        import yaml
+
+        root = Path(__file__).resolve().parents[4]
+        compose = yaml.safe_load((root / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+        services = compose["services"]
+        # The Celery worker renders letters and reads uploaded Word templates,
+        # logo, signature and stamp from /app/media. Without the shared volume
+        # it silently falls back to the built-in letter and writes generated
+        # files to a disk that nginx (frontend) and the backend never see.
+        self.assertIn("media_volume:/app/media", services["celery"]["volumes"])
+        self.assertIn("private_media_volume:/app/private_media", services["celery"]["volumes"])
+        self.assertIn("media_volume:/app/media", services["celery-beat"]["volumes"])
+        self.assertIn("media_volume:/app/media", services["backend"]["volumes"])
+
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="kkt-backup-"))
 class BackupRestoreTests(TestCase):
