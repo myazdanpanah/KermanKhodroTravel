@@ -722,6 +722,7 @@ sudo deploy/install.sh --https-only
 ```
 
 - **بررسی اعتبارنامه‌ها در `deploy.sh`:** تابع `check_default_credentials` پیش از استقرار، `DJANGO_SECRET_KEY`، `REDIS_PASSWORD` و `POSTGRES_PASSWORD` ضعیف یا پیش‌فرض را با مقدار تصادفی جایگزین می‌کند (رمز دیتابیس در کانتینر در حال اجرا هم عوض می‌شود) و دربارهٔ `ALLOWED_HOSTS=*`، `COOKIE_SECURE=0` و `UPDATE_AGENT_TOKEN` ضعیف هشدار می‌دهد.
+- **قالب Word در نامه‌ها:** سرویس `celery` در `docker-compose.prod.yml` حالا حجم مدیا را می‌بیند و از قالب Word آپلودشده استفاده می‌کند. بعد از استقرار، قالب Word را یک بار دوباره آپلود کنید تا نامه‌های قدیمی هم با قالب درست ساخته شوند.
 - **اعمال تغییرات امنیتی روی سرور:** بعد از `git pull`، فایل `deploy/host-nginx.conf` روی سرور باید به‌روز شود (هدرهای امنیتی و مسیر امن فایل‌ها)، `USE_X_ACCEL_REDIRECT=1` در `.env` باشد و مهاجرت‌های `accounts.0021` تا `accounts.0023` با `migrate` اعمال شوند.
 
 - **بکاپ، آپدیت و برگشت:** [`docs/PRODUCTION-UPDATE.md`](docs/PRODUCTION-UPDATE.md)
