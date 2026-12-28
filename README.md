@@ -56,7 +56,7 @@
                                      ▼                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                               API GATEWAY & SECURITY LAYER                             │
-│  - Strict JWT Authentication (PyJWT - 24h Expiration, Zero SimpleJWT Dependency)       │
+│  - Strict JWT (PyJWT - 6h Access + 14d Refresh, 2FA TOTP, Zero SimpleJWT Dependency)   │
 │  - SystemAdminRoute & OrbitRoute Route Guards on Client Layer                          │
 │  - Fine-Grained Permission Decorators (@perm_required) & Role-Based Checks             │
 │  - Granular Throttling & DDoS/Brute-Force Protection                                   │
@@ -110,9 +110,32 @@
 امنیت سیستم در چندین لایهٔ مستقل بدون وابستگی به داده‌های ارسالی کلاینت پیاده‌سازی شده است:
 
 ### ۱. مکانیزم احراز هویت (JWT)
-- فرآیند لاگین از طریق `POST /api/v1/auth/login/` انجام و توکن رمزنگاری‌شده برمی‌گرداند.
+- فرآیند لاگین از طریق `POST /api/v1/auth/login/` انجام و یک توکن دسترسی و یک توکن تازه‌سازی برمی‌گرداند.
 - کلاس اعتبارسنجی `apps.accounts.authentication.JWTAuthentication` کلیه درخواست‌ها را از روی هدر `Authorization: Bearer <token>` بررسی می‌کند.
-- انقضای توکن به صورت پیش‌فرض **۲۴ ساعت** است و کلید امضا با `JWT_SECRET` (یا `SECRET_KEY`) محافظت می‌شود.
+- **توکن دسترسی ۶ ساعته** است (`JWT_EXPIRATION_HOURS`، پیش‌فرض ۶) و کلید امضا با `JWT_SECRET` (یا `SECRET_KEY`) محافظت می‌شود.
+- **توکن تازه‌سازی ۱۴ روزه** است (`JWT_REFRESH_DAYS`، پیش‌فرض ۱۴) و با `POST /api/v1/auth/refresh/` می‌توان توکن دسترسی تازه گرفت. فرانت‌اند (`api/client.ts`) هنگام پاسخ ۴۰۱ خودکار توکن را تازه می‌کند.
+- هر توکن ادعای `type` (`access` یا `refresh`) و `tv` (نسخهٔ توکن کاربر) دارد. با تغییر رمز، بازنشانی رمز توسط مدیر یا غیرفعال‌شدن کاربر، `token_version` زیاد می‌شود و همهٔ توکن‌های قبلی باطل می‌شوند.
+
+#### ۱.۱ ورود دو مرحله‌ای (2FA با Google Authenticator)
+- روی مدل کاربر فیلدهای `totp_enabled`، `totp_secret`، `totp_pending_secret`، `totp_confirmed_at` و `totp_last_used_step` وجود دارد (مهاجرت‌های `accounts.0021` تا `accounts.0023`).
+- **اندپوینت‌ها:**
+  - `POST /api/v1/auth/2fa/setup/` — ساخت کد QR (برای تغییر دستگاه، ابتدا کد دستگاه فعلی لازم است).
+  - `POST /api/v1/auth/2fa/enable/` — تأیید کد ۶ رقمی و فعال‌سازی.
+  - `POST /api/v1/auth/2fa/disable/` — غیرفعال‌سازی با رمز عبور و کد ۶ رقمی.
+  - `GET /api/v1/auth/2fa/app-links/` — لینک و QR دانلود Google Authenticator برای iOS و Android.
+- اگر 2FA فعال باشد، پاسخ ورود `mfa_required` است و کد `totp_code` در درخواست بعدی فرستاده می‌شود. هر کد فقط یک بار پذیرفته می‌شود.
+- کاربران مجبور به فعال‌سازی در اولین ورود نیستند؛ یک نوار اعلان بالای صفحه آن‌ها را به بخش «تنظیمات کاربری» راهنمایی می‌کند. مدیریت 2FA (فعال‌سازی، تغییر دستگاه، غیرفعال‌سازی) و QR دانلود برنامه در `UserSettingsPage` و صفحهٔ `/setup-2fa` در دسترس است.
+
+#### ۱.۲ بسته‌بودن ثبت‌نام عمومی و محدودیت ورود
+- `POST /api/v1/auth/register/` همیشه با وضعیت **۴۰۳** پاسخ می‌دهد؛ حساب‌ها را مدیر از «تنظیمات ← کاربران» می‌سازد.
+- `LoginRateThrottle` تعداد درخواست‌های ورود هر IP را محدود می‌کند (پیش‌فرض **۱۲۰ در دقیقه**، قابل تنظیم با `LOGIN_THROTTLE_RATE`). چون کاربران شرکت معمولاً پشت یک IP مشترک هستند، این سقف سخاوتمندانه است.
+- برای جلوگیری از حدس رمز، هر نام کاربری پس از **۱۰ تلاش ناموفق در ۱۵ دقیقه** موقتاً قفل می‌شود و پاسخ **۴۲۹** می‌گیرد (کلید کش `nx:login-fail:<username>`).
+
+#### ۱.۳ مسیر امن فایل‌ها (Signed Media URLs)
+- در محیط تولید، مسیر `/media/` در nginx فقط `internal` است و از بیرون باز نیست. فایل‌ها فقط از `GET /api/v1/files/?t=<token>` در دسترس‌اند.
+- توکن با `django.core.signing` امضا می‌شود و مسیر فایل و زمان انقضا را دارد (پیش‌فرض ۱۲ ساعت برای آپلودهای خصوصی و ۳۰ روز برای تصاویر برندینگ). لینک‌ها با `signed_media_url` و `file_field_url` در `apps/core/media.py` ساخته می‌شوند.
+- در تولید (`docker-compose.prod.yml`) متغیر `USE_X_ACCEL_REDIRECT=1` روشن است تا خود nginx فایل را با `X-Accel-Redirect` بفرستد. ویو `apps/core/media_views.py` از خروج از `MEDIA_ROOT` جلوگیری می‌کند، فایل‌های HTML/SVG/JS را به‌صورت دانلود امن می‌فرستد و هدر `Content-Security-Policy: default-src 'none'; sandbox` می‌گذارد.
+- **هدرهای امنیتی:** `Content-Security-Policy`، `X-Frame-Options`، `X-Content-Type-Options`، `Referrer-Policy` و `Permissions-Policy` در `frontend/nginx.conf`، `deploy/host-nginx.conf` و تنظیمات جنگو اعمال شده‌اند.
 
 ### ۲. انزوای کامل بخش‌های سیستمی (System Admin Isolation)
 بر اساس قوانین کلان امنیتی، سه بخش زیر **صرفاً و منحصراً برای مدیر اصلی سیستم (`role == 'admin'` یا `is_superuser == True`)** مجاز هستند و حتی کاربر با نقش مدیرعامل (`ceo`) نیز مجاز به مشاهده یا دستکاری آن‌ها نیست:
@@ -582,7 +605,10 @@ cd frontend ; npm run dev -- --host 0.0.0.0
 | `DB_PORT` | `5544` | پورت اتصال به پایگاه داده |
 | `REDIS_URL` | `redis://localhost:6379/0` | آدرس کش و بروکر وب‌سوکت‌ها |
 | `PDF_BROWSER_PATH` | *اختیاری* | مسیر اجرایی دلخواه Chromium/Chrome/Edge برای رندر PDF |
-| `JWT_EXPIRATION_HOURS`| `24` | مدت زمان اعتبار توکن‌های احراز هویت |
+| `JWT_EXPIRATION_HOURS`| `6` | مدت زمان اعتبار توکن دسترسی (ساعت) |
+| `JWT_REFRESH_DAYS` | `14` | مدت زمان اعتبار توکن تازه‌سازی (روز) |
+| `LOGIN_THROTTLE_RATE` | `120/minute` | سقف درخواست ورود برای هر IP |
+| `USE_X_ACCEL_REDIRECT` | `0` (تولید: `1`) | تحویل فایل‌های `/api/v1/files/` به nginx با `X-Accel-Redirect` |
 
 ---
 
@@ -691,6 +717,9 @@ sudo deploy/install.sh --https-only
 ```bash
 ./deploy.sh
 ```
+
+- **بررسی اعتبارنامه‌ها در `deploy.sh`:** تابع `check_default_credentials` پیش از استقرار، `DJANGO_SECRET_KEY`، `REDIS_PASSWORD` و `POSTGRES_PASSWORD` ضعیف یا پیش‌فرض را با مقدار تصادفی جایگزین می‌کند (رمز دیتابیس در کانتینر در حال اجرا هم عوض می‌شود) و دربارهٔ `ALLOWED_HOSTS=*`، `COOKIE_SECURE=0` و `UPDATE_AGENT_TOKEN` ضعیف هشدار می‌دهد.
+- **اعمال تغییرات امنیتی روی سرور:** بعد از `git pull`، فایل `deploy/host-nginx.conf` روی سرور باید به‌روز شود (هدرهای امنیتی و مسیر امن فایل‌ها)، `USE_X_ACCEL_REDIRECT=1` در `.env` باشد و مهاجرت‌های `accounts.0021` تا `accounts.0023` با `migrate` اعمال شوند.
 
 - **بکاپ، آپدیت و برگشت:** [`docs/PRODUCTION-UPDATE.md`](docs/PRODUCTION-UPDATE.md)
 - **پورت‌ها، فایروال و TLS:** [`docs/PRODUCTION-HARDENING.md`](docs/PRODUCTION-HARDENING.md)

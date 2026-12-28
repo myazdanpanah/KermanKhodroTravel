@@ -182,7 +182,7 @@ export function getFilteredNavSections(user: any): NavSection[] {
 
   const canAccessCrm =
     hasCrmModule &&
-    (isSysAdmin || isCeo || isSalesRole || Boolean(user.permissions?.crm))
+    (isSysAdmin || isCeo || isSalesRole || Boolean(user.permissions?.crm_view || user.permissions?.crm))
   const canAccessOffice = hasOfficeModule
   const canAccessSales = hasSalesModule
   const canAccessHr = hasHrModule

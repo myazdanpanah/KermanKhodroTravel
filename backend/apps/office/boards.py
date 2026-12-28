@@ -233,6 +233,12 @@ def _column_payload(column, user, ctx) -> dict:
     }
 
 
+def _signed_cover_url(board):
+    from apps.core.media import file_field_url
+
+    return file_field_url(board.cover_image) or ""
+
+
 def _board_payload(board, user, ctx=None, *, with_columns=True) -> dict:
     ctx = ctx or _access_ctx(user)
     members = list(board.members.select_related("user"))
@@ -240,7 +246,7 @@ def _board_payload(board, user, ctx=None, *, with_columns=True) -> dict:
         "id": board.id,
         "name": board.name,
         "description": board.description,
-        "cover_image": board.cover_image.url if board.cover_image else "",
+        "cover_image": _signed_cover_url(board),
         "visibility": board.visibility,
         "visibility_display": board.get_visibility_display(),
         "division": board.division_id,

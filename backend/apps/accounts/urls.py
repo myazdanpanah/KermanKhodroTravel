@@ -3,6 +3,11 @@ from . import views
 
 urlpatterns = [
     path("login/", views.login_view, name="login"),
+    path("refresh/", views.refresh_view, name="token-refresh"),
+    path("2fa/setup/", views.totp_setup_view, name="totp-setup"),
+    path("2fa/app-links/", views.totp_app_links_view, name="totp-app-links"),
+    path("2fa/enable/", views.totp_enable_view, name="totp-enable"),
+    path("2fa/disable/", views.totp_disable_view, name="totp-disable"),
     path("register/", views.register_view, name="register"),
     path("profile/", views.profile_view, name="profile"),
     path("profile/update/", views.profile_update_view, name="profile-update"),

@@ -171,6 +171,57 @@ class ExcelProcessorTests(TestCase):
         processed = excel_service.process("flight", columns, rows)
         self.assertEqual(processed[0]["بدهکار"], 1000)
 
+    def _xlsx_bytes(self, rows: list[list[object]]) -> bytes:
+        from openpyxl import Workbook
+
+        wb = Workbook()
+        ws = wb.active
+        for row in rows:
+            ws.append(row)
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        return buffer.getvalue()
+
+    def test_read_workbook_finds_header_below_title_rows(self):
+        data = self._xlsx_bytes([
+            ["شرکت کرمان خودرو — لیست پرواز"],
+            [None],
+            ["نام مسافر", "شماره قرارداد", "مسیر", "شماره بلیت", "تاریخ پرواز", "بدهکار", "بستانکار"],
+            ["علی", "1201", "KER-MHD", "999", "", "1000", "0"],
+            [None, None, None, None, None, None, None],
+            ["سارا", "1202", "MHD-KER", "1000", "", "2500", "500"],
+        ])
+        columns, rows = excel_service.read_workbook(data)
+        self.assertIn("نام مسافر", columns)
+        self.assertEqual(len(rows), 2)
+        processed = excel_service.process("flight", columns, rows)
+        self.assertEqual([row["نام مسافر"] for row in processed], ["علی", "سارا"])
+        self.assertEqual(processed[1]["مانده"], 2000)
+
+    def test_read_workbook_normalizes_arabic_letters_in_headers(self):
+        data = self._xlsx_bytes([
+            ["نام مسافر", "شماره قرارداد", "مسير", "شماره بليط", "تاريخ پرواز", "بدهكار", "بستانكار"],
+            ["علی", "1201", "KER-MHD", "999", "", "1000", "0"],
+        ])
+        columns, rows = excel_service.read_workbook(data)
+        self.assertIn("مسیر", columns)
+        processed = excel_service.process("flight", columns, rows)
+        self.assertEqual(processed[0]["بدهکار"], 1000)
+        self.assertEqual(processed[0]["مسیر"], "KER-MHD")
+
+    def test_read_workbook_accepts_html_table_saved_as_xls(self):
+        html = (
+            "<html><body><table>"
+            "<tr><td>نام مسافر</td><td>شماره قرارداد</td><td>مسیر</td>"
+            "<td>شماره بلیط</td><td>تاریخ پرواز</td><td>بدهکار</td><td>بستانکار</td></tr>"
+            "<tr><td>علی</td><td>1201</td><td>KER-MHD</td><td>999</td><td></td><td>1000</td><td>0</td></tr>"
+            "</table></body></html>"
+        ).encode("utf-8")
+        columns, rows = excel_service.read_workbook(html)
+        processed = excel_service.process("flight", columns, rows)
+        self.assertEqual(processed[0]["نام مسافر"], "علی")
+        self.assertEqual(processed[0]["مانده"], 1000)
+
 
 class LetterNumberingTests(TestCase):
     def setUp(self):

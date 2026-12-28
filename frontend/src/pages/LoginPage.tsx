@@ -16,6 +16,8 @@ interface SSOProviderInfo {
 export default function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [mfaRequired, setMfaRequired] = useState(false)
+  const [totpCode, setTotpCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [ssoProviders, setSsoProviders] = useState<SSOProviderInfo[]>([])
@@ -47,8 +49,17 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const res = await api.post('/auth/login/', { username, password })
-      setAuth(res.data.token, { ...res.data.user, isStaff: res.data.user.is_staff })
+      const payload: Record<string, string> = { username, password }
+      if (mfaRequired) payload.totp_code = totpCode
+      const res = await api.post('/auth/login/', payload)
+      if (res.data.mfa_required) {
+        // Password is correct; ask for the 6-digit code from the app.
+        setMfaRequired(true)
+        return
+      }
+      setAuth(res.data.token, { ...res.data.user, isStaff: res.data.user.is_staff }, res.data.refresh)
+      // First sign-in without 2FA: let the user into the app. A banner in the
+      // shell asks them to enable it from user settings when convenient.
       // The launcher's hero is the same photograph as this backdrop: a view
       // transition carries it across, so the two pages read as one place and
       // the app settles in behind glass (see the arrival veil in AppShell).
@@ -177,6 +188,27 @@ export default function LoginPage() {
             />
           </div>
 
+          {mfaRequired && (
+            <div>
+              <label htmlFor="totp-code" className="mb-2 block text-sm font-medium text-nx-navy">
+                کد ۶ رقمی Google Authenticator
+              </label>
+              <Input
+                id="totp-code"
+                name="totp-code"
+                type="text"
+                size="lg"
+                value={totpCode}
+                onValueChange={(v: string) => setTotpCode(v.replace(/[^0-9]/g, '').slice(0, 6))}
+                placeholder="------"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                dir="ltr"
+                required
+              />
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl border border-nx-danger-200 bg-nx-danger-50 p-3 text-sm text-nx-danger-700">
               {error}
@@ -185,7 +217,7 @@ export default function LoginPage() {
 
           <div className="flex justify-center pt-1">
             <Button type="submit" variant="filled" size="md" loading={loading}>
-              {loading ? 'در حال ورود...' : 'ورود'}
+              {loading ? 'در حال ورود...' : mfaRequired ? 'تأیید کد' : 'ورود'}
             </Button>
           </div>
         </form>

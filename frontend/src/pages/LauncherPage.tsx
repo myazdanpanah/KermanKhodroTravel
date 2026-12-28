@@ -317,7 +317,12 @@ export default function LauncherPage() {
       delivered = delivered.filter((m) => m.id !== 'finance' && m.id !== 'billing')
     }
 
-    const canAccessCrm = isSysAdmin || user?.role === 'ceo' || user?.role === 'sales' || user?.department === 'sales' || Boolean(user?.permissions?.crm)
+    const canAccessCrm =
+      isSysAdmin ||
+      user?.role === 'ceo' ||
+      user?.role === 'sales' ||
+      user?.department === 'sales' ||
+      Boolean(user?.permissions?.crm_view || user?.permissions?.crm)
     if (!canAccessCrm) {
       delivered = delivered.filter((m) => m.id !== 'crm')
     }

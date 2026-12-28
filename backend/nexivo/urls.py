@@ -5,10 +5,13 @@ from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.core.health import health_view
+from apps.core.media_views import serve_media
 
 urlpatterns = [
     # Unauthenticated readiness probe for compose and the deploy script.
     path("health/", health_view, name="health"),
+    # Uploaded files behind a signed, expiring URL (no public /media/).
+    path("api/v1/files/", serve_media, name="signed-media"),
     path("admin/", admin.site.urls),
     # API
     path("api/v1/auth/", include("apps.accounts.urls")),

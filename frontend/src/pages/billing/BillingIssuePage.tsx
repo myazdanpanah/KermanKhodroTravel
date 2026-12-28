@@ -271,6 +271,9 @@ export default function BillingIssuePage() {
   const [manualOpen, setManualOpen] = useState(false)
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const [draftRows, setDraftRows] = useState<Record<string, string>[]>([])
+  // Inline editing of an uploaded or manually added row (same table, no new panel).
+  const [editingRow, setEditingRow] = useState<number | null>(null)
+  const [editDraft, setEditDraft] = useState<Record<string, string>>({})
 
   const startJalali = useMemo(() => isoToJalali(startDate), [startDate])
 
@@ -410,6 +413,70 @@ export default function BillingIssuePage() {
   const removeDraftRow = (index: number) =>
     setDraftRows((rows) => rows.filter((_, i) => i !== index))
 
+  // Convert between a stored row (canonical Excel columns) and the friendly
+  // draft fields of the editor, so an uploaded row edits exactly like a manual one.
+  const draftFromRow = (service: ServiceKey, row: Record<string, unknown>): Record<string, string> => {
+    const draft: Record<string, string> = {}
+    for (const field of MANUAL_FIELDS[service]) {
+      draft[field.key] = row[field.key] == null ? '' : String(row[field.key])
+    }
+    if (service === 'hotel') {
+      const range = String(row['تاریخ ورود و خروج'] || '')
+      const checkIn = range.match(/ورود:\s*([^\s]+)/)
+      const checkOut = range.match(/خروج:\s*([^\s]+)/)
+      if (checkIn && checkIn[1] !== '—') draft['تاریخ ورود'] = checkIn[1]
+      if (checkOut && checkOut[1] !== '—') draft['تاریخ خروج'] = checkOut[1]
+    }
+    return draft
+  }
+
+  const rowFromDraft = (service: ServiceKey, draft: Record<string, string>): Record<string, unknown> => {
+    const row: Record<string, unknown> = {}
+    for (const field of MANUAL_FIELDS[service]) {
+      const raw = String(draft[field.key] || '').trim()
+      if (field.type === 'money' || field.type === 'number') {
+        row[field.key] = Number(raw.replace(/[,٬\s]/g, '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))) || 0
+      } else {
+        row[field.key] = raw
+      }
+    }
+    if (service === 'hotel') {
+      row['تاریخ ورود و خروج'] = `ورود: ${row['تاریخ ورود'] || '—'}  خروج: ${row['تاریخ خروج'] || '—'}`
+      delete row['تاریخ ورود']
+      delete row['تاریخ خروج']
+      row['تعداد نفرات'] = Number(row['تعداد نفرات'] || 1)
+    }
+    row['مانده'] = Number(row['بدهکار'] || 0) - Number(row['بستانکار'] || 0)
+    return row
+  }
+
+  const startEditRow = (index: number) => {
+    setEditingRow(index)
+    setEditDraft(draftFromRow(activeService, blocks[activeService].rows[index] as Record<string, unknown>))
+  }
+
+  const saveEditRow = () => {
+    if (editingRow === null) return
+    const missing = MANUAL_FIELDS[activeService].find(
+      (field) => field.required && !String(editDraft[field.key] || '').trim()
+    )
+    if (missing) {
+      toast(`${missing.label} را وارد کنید`, 'error')
+      return
+    }
+    const updated = rowFromDraft(activeService, editDraft)
+    const target = editingRow
+    setBlocks((prev) => {
+      const rows = prev[activeService].rows.map((row, i) =>
+        i === target ? ({ ...updated, ردیف: i + 1 } as Record<string, unknown>) : row
+      )
+      return { ...prev, [activeService]: { ...prev[activeService], rows, totals: {} } }
+    })
+    setEditingRow(null)
+    setEditDraft({})
+    toast('ردیف ویرایش شد', 'success')
+  }
+
   const commitDrafts = async () => {
     const fields = MANUAL_FIELDS[activeService]
     const filled = draftRows.filter((row) => Object.values(row).some((value) => String(value || '').trim()))
@@ -466,25 +533,7 @@ export default function BillingIssuePage() {
           }
         : draft
     )
-    const newRows = resolved.map((draft) => {
-      const row: Record<string, unknown> = {}
-      for (const field of fields) {
-        const raw = String(draft[field.key] || '').trim()
-        if (field.type === 'money' || field.type === 'number') {
-          row[field.key] = Number(raw.replace(/[,٬\s]/g, '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))) || 0
-        } else {
-          row[field.key] = raw
-        }
-      }
-      if (activeService === 'hotel') {
-        row['تاریخ ورود و خروج'] = `ورود: ${row['تاریخ ورود'] || '—'}  خروج: ${row['تاریخ خروج'] || '—'}`
-        delete row['تاریخ ورود']
-        delete row['تاریخ خروج']
-        row['تعداد نفرات'] = Number(row['تعداد نفرات'] || 1)
-      }
-      row['مانده'] = Number(row['بدهکار'] || 0) - Number(row['بستانکار'] || 0)
-      return row as Record<string, unknown>
-    })
+    const newRows = resolved.map((draft) => rowFromDraft(activeService, draft))
 
     setBlocks((prev) => {
       const current = prev[activeService]
@@ -613,6 +662,7 @@ export default function BillingIssuePage() {
   }
 
   const active = blocks[activeService]
+  const displayColumns = active.columns.length ? active.columns : defaultColumns(activeService)
   const totals = blockTotals(activeService)
 
   if (!canIssue && !canApprove) {
@@ -697,7 +747,11 @@ export default function BillingIssuePage() {
           <FilterTabs
             label="نوع خدمت"
             value={activeService}
-            onChange={(value) => setActiveService(value as ServiceKey)}
+            onChange={(value) => {
+              setActiveService(value as ServiceKey)
+              setEditingRow(null)
+              setEditDraft({})
+            }}
             items={SERVICES.map((service) => ({
               value: service.key,
               label:
@@ -756,33 +810,99 @@ export default function BillingIssuePage() {
             <table className="w-full min-w-[720px] text-xs">
               <thead className={THEAD}>
                 <tr>
-                  {(active.columns.length ? active.columns : defaultColumns(activeService)).map((column) => (
+                  {displayColumns.map((column) => (
                     <th key={column} className="whitespace-nowrap px-3 py-2 text-right font-medium">{column}</th>
                   ))}
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
               <tbody>
-                {active.rows.slice(0, 100).map((row, index) => (
-                  <tr key={index} className={TR}>
-                    {(active.columns.length ? active.columns : defaultColumns(activeService)).map((column) => (
-                      <td key={column} className="whitespace-nowrap px-3 py-2 text-nx-navy dark:text-nx-mist">
-                        {formatTableCell(column, row[column])}
+                {active.rows.slice(0, 100).map((row, index) =>
+                  editingRow === index ? (
+                    <tr key={index} className={`${TR} bg-white/60 dark:bg-white/5`}>
+                      <td colSpan={displayColumns.length} className="px-3 py-3">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+                          {MANUAL_FIELDS[activeService].map((field) => (
+                            <div key={field.key} className="min-w-0">
+                              <label className="mb-1 block text-[11px] font-medium text-nx-muted dark:text-nx-mist">
+                                {field.label}{field.required ? ' *' : ''}
+                              </label>
+                              {field.type === 'passenger' || field.key === 'شرح خدمات' ? (
+                                <ComboBox
+                                  ariaLabel={field.label}
+                                  placeholder={field.label}
+                                  value={editDraft[field.key] || ''}
+                                  onChange={(value) => setEditDraft((prev) => ({ ...prev, [field.key]: value }))}
+                                  onInputChange={(text) => setEditDraft((prev) => ({ ...prev, [field.key]: text }))}
+                                  allowCustom
+                                  className="w-full"
+                                  items={(field.type === 'passenger' ? passengers : serviceCatalog).map((name) => ({ value: name, label: name }))}
+                                />
+                              ) : (
+                                <input
+                                  type={field.type === 'money' || field.type === 'number' ? 'number' : 'text'}
+                                  value={editDraft[field.key] || ''}
+                                  onChange={(e) => setEditDraft((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                                  placeholder={field.type === 'date' ? '1404/03/02' : undefined}
+                                  className={`${INPUT} w-full min-w-0`}
+                                  dir={field.type === 'money' || field.type === 'number' || field.type === 'date' ? 'ltr' : 'rtl'}
+                                />
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </td>
-                    ))}
-                    <td className="px-3 py-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeManualRow(activeService, index)}
-                        aria-label="حذف ردیف"
-                        className="text-nx-danger-600 dark:text-nx-danger-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="whitespace-nowrap px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          <Button size="sm" icon={Save} onClick={saveEditRow}>
+                            ثبت
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setEditingRow(null)
+                              setEditDraft({})
+                            }}
+                          >
+                            انصراف
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={index} className={TR}>
+                      {displayColumns.map((column) => (
+                        <td key={column} className="whitespace-nowrap px-3 py-2 text-nx-navy dark:text-nx-mist">
+                          {formatTableCell(column, row[column])}
+                        </td>
+                      ))}
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEditRow(index)}
+                            aria-label="ویرایش ردیف"
+                            title="ویرایش ردیف"
+                            className="text-nx-blue"
+                          >
+                            <PencilLine className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeManualRow(activeService, index)}
+                            aria-label="حذف ردیف"
+                            className="text-nx-danger-600 dark:text-nx-danger-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
               </tbody>
             </table>
           </div>
@@ -910,28 +1030,29 @@ export default function BillingIssuePage() {
         onOpenChange={setManualOpen}
         title={`افزودن دستی خدمت — ${SERVICES.find((s) => s.key === activeService)?.label}`}
         size="lg"
+        className="nx-dialog-studio"
       >
-            <p className="mb-3 text-[11px] text-nx-muted dark:text-nx-mist">ردیف‌ها مثل ردیف‌های اکسل به همان جدول اضافه و با ثبت درخواست در دیتابیس ذخیره می‌شوند. در فهرست‌های کشویی می‌توانید نام تازه را دستی تایپ کنید و همان نام ذخیره می‌شود.</p>
+            <p className="mb-4 text-sm leading-6 text-nx-navy/80 dark:text-nx-mist">ردیف‌ها مثل ردیف‌های اکسل به همان جدول اضافه و با ثبت درخواست در دیتابیس ذخیره می‌شوند. در فهرست‌های کشویی می‌توانید نام تازه را دستی تایپ کنید و همان نام ذخیره می‌شود.</p>
 
             <div className="overflow-x-auto rounded-xl border border-nx-border dark:border-nx-navy-border">
-              <table className="w-full min-w-[720px] text-xs">
+              <table className="w-full min-w-[980px] text-sm">
                 <thead className={THEAD}>
                   <tr>
-                    <th className="px-2 py-2 text-right font-medium">#</th>
+                    <th className="px-3 py-3 text-right font-medium">#</th>
                     {MANUAL_FIELDS[activeService].map((field) => (
-                      <th key={field.key} className="px-2 py-2 text-right font-medium whitespace-nowrap">
+                      <th key={field.key} className="px-3 py-3 text-right text-sm font-semibold whitespace-nowrap">
                         {field.label}{field.required ? ' *' : ''}
                       </th>
                     ))}
-                    <th className="px-2 py-2" />
+                    <th className="px-3 py-3" />
                   </tr>
                 </thead>
                 <tbody>
                   {draftRows.map((draft, index) => (
                     <tr key={index} className={TR}>
-                      <td className="px-2 py-1.5 text-nx-muted dark:text-nx-mist">{index + 1}</td>
+                      <td className="px-3 py-2.5 text-sm text-nx-muted dark:text-nx-mist">{index + 1}</td>
                       {MANUAL_FIELDS[activeService].map((field) => (
-                        <td key={field.key} className="px-1.5 py-1.5">
+                        <td key={field.key} className="px-2 py-2.5">
                           {field.type === 'passenger' || field.key === 'شرح خدمات' ? (
                             <ComboBox
                               ariaLabel={field.label}
@@ -940,7 +1061,7 @@ export default function BillingIssuePage() {
                               onChange={(value) => setDraftCell(index, field.key, value)}
                               onInputChange={(text) => setDraftCell(index, field.key, text)}
                               allowCustom
-                              className="min-w-[120px]"
+                              className="min-w-[150px] text-sm"
                               items={(field.type === 'passenger' ? passengers : serviceCatalog).map((name) => ({
                                 value: name,
                                 label: name,
@@ -952,13 +1073,13 @@ export default function BillingIssuePage() {
                               value={draft[field.key] || ''}
                               onChange={(e) => setDraftCell(index, field.key, e.target.value)}
                               placeholder={field.type === 'date' ? '1404/03/02' : undefined}
-                              className={`${INPUT} min-w-[90px]`}
+                              className={`${INPUT} min-w-[120px] text-sm py-2.5`}
                               dir={field.type === 'money' || field.type === 'number' || field.type === 'date' ? 'ltr' : 'rtl'}
                             />
                           )}
                         </td>
                       ))}
-                      <td className="px-1.5 py-1.5">
+                      <td className="px-2 py-2.5">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -976,17 +1097,17 @@ export default function BillingIssuePage() {
             </div>
 
             {activeService === 'service' && (
-              <p className="mt-2 text-[11px] text-nx-muted dark:text-nx-mist">
+              <p className="mt-3 text-xs leading-6 text-nx-muted dark:text-nx-mist">
                 «شرح خدمات» را از فهرست خدمات انتخاب کنید؛ اگر نام تازه‌ای بنویسید، هنگام ثبت به فهرست خدمات سامانه اضافه می‌شود و دفعهٔ بعد پیشنهاد داده می‌شود. دستهٔ انتخابی صفحه به‌عنوان نوع صورت‌حساب استفاده می‌شود.
               </p>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" size="sm" onClick={addDraftRow} icon={Plus}>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="secondary" onClick={addDraftRow} icon={Plus}>
                   ردیف جدید
                 </Button>
-                <p className="text-[11px] text-nx-muted dark:text-nx-mist">هر تعداد مسافر را می‌توانید در یک نشست وارد کنید؛ مانده خودکار محاسبه می‌شود.</p>
+                <p className="text-xs text-nx-muted dark:text-nx-mist">هر تعداد مسافر را می‌توانید در یک نشست وارد کنید؛ مانده خودکار محاسبه می‌شود.</p>
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" onClick={() => setManualOpen(false)}>بستن</Button>

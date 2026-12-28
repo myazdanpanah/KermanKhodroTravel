@@ -7,6 +7,7 @@ import { getDefaultERPPath } from './lib/erpNavigation'
 
 // ── Eagerly loaded shell pages ─────────────────────────────────
 import LoginPage from './pages/LoginPage'
+import TwoFactorSetupPage from './pages/TwoFactorSetupPage'
 import AppShellLayout from './components/AppShellLayout'
 import LauncherPage from './pages/LauncherPage'
 import ERPLayout from './pages/ERPLayout'
@@ -228,7 +229,7 @@ function CRMRoute({ children }: { children: React.ReactNode }) {
       user?.role === 'ceo' ||
       user?.role === 'sales' ||
       user?.department === 'sales' ||
-      Boolean(user?.permissions?.crm))
+      Boolean(user?.permissions?.crm_view || user?.permissions?.crm))
   return canAccessCrm ? <>{children}</> : <Navigate to="/launcher" replace />
 }
 
@@ -302,6 +303,7 @@ export default function App() {
       <SessionLockScreen />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/setup-2fa" element={<PrivateRoute><TwoFactorSetupPage /></PrivateRoute>} />
 
         {/* ═══ Persistent App Shell (Header never remounts on module switch) ═══ */}
         <Route element={<PrivateRoute><AppShellLayout /></PrivateRoute>}>

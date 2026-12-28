@@ -108,14 +108,13 @@ class LoginViewTests(TestCase):
 
 
 class RegisterViewTests(TestCase):
-    """Tests for the register endpoint."""
+    """Public self-registration is closed; admins create users."""
 
     def setUp(self):
         self.client = APIClient()
         self.url = reverse("register")
 
-    def test_register_success(self):
-        """Valid registration returns token and user data."""
+    def test_public_register_is_closed(self):
         response = self.client.post(
             self.url,
             {
@@ -127,49 +126,9 @@ class RegisterViewTests(TestCase):
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn("token", response.data)
-        self.assertIn("user", response.data)
-        self.assertEqual(response.data["user"]["username"], "newuser")
-        self.assertTrue(User.objects.filter(username="newuser").exists())
-
-    def test_register_duplicate_username(self):
-        """Duplicate username returns 400."""
-        User.objects.create_user(
-            username="existing", password="pass12345", role="sales"
-        )
-        response = self.client.post(
-            self.url,
-            {
-                "username": "existing",
-                "email": "new@example.com",
-                "password": "securepass123",
-                "role": "sales",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_register_short_password(self):
-        """Password shorter than 8 chars returns 400."""
-        response = self.client.post(
-            self.url,
-            {
-                "username": "newuser",
-                "email": "new@example.com",
-                "password": "short",
-                "role": "sales",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_register_missing_fields(self):
-        """Missing required fields returns 400."""
-        response = self.client.post(
-            self.url, {"username": "newuser"}, format="json"
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertNotIn("token", response.data)
+        self.assertFalse(User.objects.filter(username="newuser").exists())
 
 
 class JWTAuthenticationTests(TestCase):
@@ -421,7 +380,7 @@ class CompanyBrandingLogoTests(TestCase):
         response = self._upload()
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsNotNone(response.data["logo_url"])
-        self.assertTrue(response.data["logo_url"].startswith("/media/companies/"))
+        self.assertTrue(response.data["logo_url"].startswith("/api/v1/files/?t="))
 
         self.company.refresh_from_db()
         self.assertTrue(self.company.logo)
@@ -491,9 +450,9 @@ class LauncherSettingsTests(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsNotNone(response.data["launcher_hero_url"])
-        self.assertTrue(response.data["launcher_hero_url"].startswith("/media/launcher/"))
+        self.assertTrue(response.data["launcher_hero_url"].startswith("/api/v1/files/?t="))
         self.assertIsNotNone(response.data["login_background_url"])
-        self.assertTrue(response.data["login_background_url"].startswith("/media/branding/"))
+        self.assertTrue(response.data["login_background_url"].startswith("/api/v1/files/?t="))
         self.assertTrue(response.data["launcher_user_reorder"])
         self.company.refresh_from_db()
         self.assertTrue(self.company.launcher_hero)

@@ -46,6 +46,10 @@ interface BillingSettings {
   manager_name: string
   manager_position: string
   approved_output_path: string
+  logo_url?: string
+  signature_url?: string
+  stamp_url?: string
+  letterhead_url?: string
 }
 
 const EMPTY: BillingSettings = {
@@ -141,6 +145,7 @@ function AssetUpload({
   hint,
   icon: Icon,
   currentPath,
+  currentUrl,
   accept,
   canEdit,
   onUpload,
@@ -153,6 +158,7 @@ function AssetUpload({
   hint: string
   icon: React.ElementType
   currentPath: string
+  currentUrl?: string
   accept: string
   canEdit: boolean
   onUpload: (file: File) => void
@@ -176,7 +182,7 @@ function AssetUpload({
       <div className="flex items-center gap-3">
         <div className="w-20 h-16 rounded-lg border border-dashed border-slate-300 dark:border-nx-navy-border bg-white dark:bg-nx-navy-elevated flex items-center justify-center overflow-hidden shrink-0">
           {isImage ? (
-            <img src={`/media/${currentPath}`} alt={title} className="max-w-full max-h-full object-contain" />
+            <img src={currentUrl || `/media/${currentPath}`} alt={title} className="max-w-full max-h-full object-contain" />
           ) : (
             <Icon className="w-6 h-6 text-slate-400 dark:text-nx-mist/50" />
           )}
@@ -286,7 +292,11 @@ export default function BillingLetterheadTab() {
       const res = await api.post(`/billing/settings/upload-asset/?type=${type}`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      setForm((prev) => ({ ...prev, [`${type}_path`]: res.data.path }))
+      setForm((prev) => ({
+        ...prev,
+        [`${type}_path`]: res.data.path,
+        ...(res.data.url ? { [`${type}_url`]: res.data.url } : {}),
+      }))
       if (type === 'logo') {
         // The letterhead logo is the system logo: splash, sidebar and favicon.
         await useBrandingStore.getState().load()
@@ -435,6 +445,7 @@ export default function BillingLetterheadTab() {
             hint="PNG یا JPG با پس‌زمینهٔ شفاف پیشنهاد می‌شود (حداکثر ۳ مگابایت)."
             icon={ImageIcon}
             currentPath={form.logo_path}
+            currentUrl={form.logo_url}
             accept="image/png,image/jpeg,image/webp"
             canEdit={canEdit}
             uploading={uploading === 'logo'}
@@ -537,6 +548,7 @@ export default function BillingLetterheadTab() {
             hint="تصویر سربرگ رسمی آژانس کرمان خودرو با رزولوشن بالا (PNG یا JPG تا ۵ مگابایت). متن، تاریخ و شماره نامه روی این سربرگ چاپ می‌شوند."
             icon={FileText}
             currentPath={form.letterhead_path}
+            currentUrl={form.letterhead_url}
             accept="image/png,image/jpeg,image/webp"
             canEdit={canEdit}
             uploading={uploading === 'letterhead'}
@@ -761,7 +773,7 @@ export default function BillingLetterheadTab() {
                   <div
                     className="absolute inset-0 pointer-events-none z-0"
                     style={{
-                      backgroundImage: `url(/media/${form.letterhead_path})`,
+                      backgroundImage: `url(${form.letterhead_url || `/media/${form.letterhead_path}`})`,
                       backgroundSize: '100% 100%',
                       backgroundPosition: 'center',
                       backgroundRepeat: 'no-repeat',
@@ -783,7 +795,7 @@ export default function BillingLetterheadTab() {
                       <div className="flex items-center gap-3">
                         {form.logo_path && (
                           <img
-                            src={`/media/${form.logo_path}`}
+                            src={form.logo_url || `/media/${form.logo_path}`}
                             alt="لوگو"
                             className="h-14 w-auto max-w-[120px] object-contain"
                           />

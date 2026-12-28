@@ -2,6 +2,36 @@
 
 All notable changes to the Nexivo platform are documented here.
 
+## [0.17.0] — December 28, 2026
+
+### 🔐 ورود دو مرحله‌ای (2FA) با Google Authenticator
+- **TOTP روی حساب کاربر:** پنج فیلد تازه روی مدل کاربر (`totp_enabled`، `totp_secret`، `totp_pending_secret`، `totp_confirmed_at`، `totp_last_used_step`) با مهاجرت‌های `accounts.0021` تا `accounts.0023`. کد ۶ رقمی با `pyotp` بررسی می‌شود و هر کد فقط یک بار پذیرفته می‌شود (محافظت در برابر تکرار).
+- **اندپوینت‌ها:** `POST /api/v1/auth/2fa/setup/` (ساخت کد QR)، `POST /api/v1/auth/2fa/enable/` (تأیید و فعال‌سازی)، `POST /api/v1/auth/2fa/disable/` (غیرفعال‌سازی با رمز و کد) و `GET /api/v1/auth/2fa/app-links/` (لینک و QR دانلود برنامه برای iOS و Android).
+- **ورود:** اگر 2FA فعال باشد، پاسخ ورود `mfa_required` است و کد `totp_code` در درخواست بعدی خواسته می‌شود. اگر فعال نباشد، کاربر بی‌اجبار وارد می‌شود و یک نوار اعلان بالای صفحه او را به فعال‌سازی از «تنظیمات کاربری» راهنمایی می‌کند.
+- **مدیریت در تنظیمات کاربری:** بخش «ورود دو مرحله‌ای» در `UserSettingsPage` وضعیت فعال/غیرفعال، فعال‌سازی با QR و کد دستی، تغییر دستگاه (ابتدا کد دستگاه قبلی، سپس QR جدید) و غیرفعال‌سازی را دارد. QR دانلود Google Authenticator برای iOS و Android هم در همین بخش و صفحهٔ راه‌اندازی نمایش داده می‌شود.
+
+### 🎫 توکن ۶ ساعته و توکن تازه‌سازی (Refresh Token)
+- **توکن دسترسی ۶ ساعته:** `JWT_EXPIRATION_HOURS` پیش‌فرض از ۲۴ به ۶ تغییر کرد. توکن‌ها ادعای `type` (`access`/`refresh`) و `tv` (نسخهٔ توکن کاربر) دارند.
+- **توکن تازه‌سازی ۱۴ روزه:** `POST /api/v1/auth/refresh/` با توکن `refresh` یک توکن دسترسی تازه می‌دهد (`JWT_REFRESH_DAYS` پیش‌فرض ۱۴). فرانت‌اند در `api/client.ts` هنگام پاسخ ۴۰۱ خودکار توکن را تازه می‌کند.
+- **ابطال توکن‌ها:** با تغییر رمز، بازنشانی رمز توسط مدیر یا غیرفعال‌کردن کاربر، `token_version` زیاد می‌شود و توکن‌های قبلی باطل می‌شوند. `is_active` از طریق پروفایل برای خود کاربر قابل تغییر نیست.
+
+### 🚫 بسته‌شدن ثبت‌نام عمومی
+- **اندپوینت ثبت‌نام:** `POST /api/v1/auth/register/` همیشه با وضعیت ۴۰۳ و پیام «ثبت‌نام عمومی بسته است» پاسخ می‌دهد. ساخت حساب فقط از «تنظیمات ← کاربران» توسط مدیر انجام می‌شود.
+
+### 🛡 محدودیت ورود و قفل حساب
+- **محدودیت هر IP:** `LoginRateThrottle` با پیش‌فرض ۱۲۰ درخواست در دقیقه (`LOGIN_THROTTLE_RATE`)، چون کاربران شرکت پشت یک IP مشترک وارد می‌شوند.
+- **قفل هر حساب:** پس از ۱۰ تلاش ناموفق در ۱۵ دقیقه، ورود همان نام کاربری با وضعیت ۴۲۹ موقتاً قفل می‌شود (کلید کش `nx:login-fail:<username>`).
+
+### 📁 مسیر امن فایل‌ها (Signed Media URLs)
+- **بستن `/media/` عمومی:** در nginx تولیدی (`frontend/nginx.conf`) مسیر `/media/` فقط `internal` است و از بیرون قابل دسترسی نیست.
+- **لینک امضاشده:** فایل‌ها فقط از `GET /api/v1/files/?t=<token>` قابل دریافت‌اند. توکن با `django.core.signing` امضا می‌شود و مسیر فایل و زمان انقضا را دارد (پیش‌فرض ۱۲ ساعت، برندینگ ۳۰ روز). `signed_media_url` و `file_field_url` در `apps/core/media.py` این لینک‌ها را می‌سازند.
+- **تحویل با X-Accel-Redirect:** در `docker-compose.prod.yml` متغیر `USE_X_ACCEL_REDIRECT=1` فعال است تا فایل توسط nginx ارسال شود. بررسی خروج از `MEDIA_ROOT`، تبدیل فایل‌های HTML/SVG/JS به دانلود امن (`application/octet-stream`) و هدر `Content-Security-Policy: default-src 'none'; sandbox` در `apps/core/media_views.py` انجام می‌شود.
+
+### 🧰 هدرهای امنیتی و بررسی اعتبارنامه‌ها در استقرار
+- **هدرهای امنیتی:** `Content-Security-Policy`، `X-Frame-Options: SAMEORIGIN`، `X-Content-Type-Options: nosniff`، `Referrer-Policy` و `Permissions-Policy` در هر دو فایل nginx (فرانت و میزبان) و تنظیمات جنگو اضافه شدند.
+- **`deploy.sh`:** تابع `check_default_credentials` پیش از استقرار، مقادیر پیش‌فرض یا ضعیف `DJANGO_SECRET_KEY`، `REDIS_PASSWORD` و `POSTGRES_PASSWORD` را با مقدار تصادفی جایگزین می‌کند (رمز دیتابیس در کانتینر در حال اجرا هم عوض می‌شود) و دربارهٔ `ALLOWED_HOSTS=*`، `COOKIE_SECURE=0` و توکن ضعیف عامل آپدیت هشدار می‌دهد.
+- **تست‌ها:** `backend/apps/accounts/tests_security.py` (توکن تازه‌سازی، ۲FA، قفل ورود، ثبت‌نام بسته، مسیر فایل امضاشده) و تست‌های جدید 2FA و دسترسی CRM. همهٔ تست‌های `apps.accounts` و build فرانت‌اند موفق.
+
 ## [Unreleased] — December 27, 2026
 
 ### 🗂 ایندکس‌های دیتابیس برای کارتابل اتوماسیون

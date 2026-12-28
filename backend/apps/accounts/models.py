@@ -285,6 +285,20 @@ class User(AbstractUser):
 
     last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name="آخرین بازدید")
 
+    # Two-factor sign-in with Google Authenticator (TOTP).
+    totp_secret = models.CharField(max_length=64, blank=True, default="")
+    # New device secret waiting for a valid code; the old secret stays active
+    # until the new app confirms it.
+    totp_pending_secret = models.CharField(max_length=64, blank=True, default="")
+    # Time step (30s counter) of the last accepted TOTP code; a code at or
+    # below it is a replay and is refused.
+    totp_last_used_step = models.BigIntegerField(default=0)
+    totp_enabled = models.BooleanField(default=False, verbose_name="ورود دو مرحله‌ای فعال")
+    # Bumped on password change and on deactivation. Tokens carry the value
+    # they were made with; a mismatch invalidates access and refresh tokens.
+    token_version = models.PositiveIntegerField(default=0)
+    totp_confirmed_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان فعال‌سازی ورود دو مرحله‌ای")
+
     class Meta:
         verbose_name = "user"
         verbose_name_plural = "users"

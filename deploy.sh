@@ -157,6 +157,79 @@ manual_rollback() {
   rollback "$(cat "$version")" "$dump" "$media"
 }
 
+# ── Default credentials ─────────────────────────────────────────
+
+gen_secret() {
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -hex 24
+  else
+    tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48
+  fi
+}
+
+set_env_value() {
+  local key="$1" value="$2"
+  if grep -q "^${key}=" .env; then
+    sed -i "s|^${key}=.*|${key}=${value}|" .env
+  else
+    printf '\n%s=%s\n' "$key" "$value" >> .env
+  fi
+}
+
+is_weak_value() {
+  local value="$1"
+  [ -z "$value" ] && return 0
+  case "$value" in
+    *change-me*|*changeme*|*django-insecure*|nexivo_pass|postgres|password|admin|123456*|*example*) return 0 ;;
+  esac
+  [ "${#value}" -lt 12 ] && return 0
+  return 1
+}
+
+# Warn about default or weak credentials and replace them in .env with random
+# values. The PostgreSQL password is also changed in the running database.
+check_default_credentials() {
+  [ -f .env ] || die ".env is missing; copy .env.prod.example to .env first"
+  local new
+
+  if is_weak_value "${DJANGO_SECRET_KEY:-}"; then
+    new="$(gen_secret)"
+    log "WARNING: DJANGO_SECRET_KEY is missing or a default value; replacing it with a random key"
+    set_env_value DJANGO_SECRET_KEY "$new"
+    DJANGO_SECRET_KEY="$new"
+  fi
+
+  if is_weak_value "${REDIS_PASSWORD:-}"; then
+    new="$(gen_secret)"
+    log "WARNING: REDIS_PASSWORD is missing or weak; replacing it with a random password"
+    set_env_value REDIS_PASSWORD "$new"
+    REDIS_PASSWORD="$new"
+  fi
+
+  if is_weak_value "${POSTGRES_PASSWORD:-}"; then
+    new="$(gen_secret)"
+    log "WARNING: POSTGRES_PASSWORD is missing or weak; replacing it with a random password"
+    set_env_value POSTGRES_PASSWORD "$new"
+    if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx nexivo_postgres; then
+      log "changing the password of the existing database user"
+      docker exec nexivo_postgres psql -U nexivo_user -d nexivo -v ON_ERROR_STOP=1 \
+        -c "ALTER USER nexivo_user WITH PASSWORD '${new}';" >/dev/null \
+        || die "could not change the database password; set POSTGRES_PASSWORD in .env by hand"
+    fi
+    POSTGRES_PASSWORD="$new"
+  fi
+
+  if [ -n "${UPDATE_AGENT_TOKEN:-}" ] && is_weak_value "$UPDATE_AGENT_TOKEN"; then
+    log "WARNING: UPDATE_AGENT_TOKEN looks weak; put a random value in .env"
+  fi
+  if [ "${ALLOWED_HOSTS:-}" = "*" ] || [ -z "${ALLOWED_HOSTS:-}" ]; then
+    log "WARNING: ALLOWED_HOSTS is open to every host; set your real domain in .env"
+  fi
+  if [ "${COOKIE_SECURE:-0}" != "1" ]; then
+    log "WARNING: COOKIE_SECURE is 0; set it to 1 because the site runs on HTTPS"
+  fi
+}
+
 main() {
   local skip_backup=0
   for arg in "$@"; do
@@ -170,6 +243,7 @@ main() {
 
   mkdir -p "$BACKUP_DIR"
   "${COMPOSE[@]}" ps >/dev/null || die "docker compose is not usable here"
+  check_default_credentials
 
   if [ "$skip_backup" = "0" ]; then
     backup_database

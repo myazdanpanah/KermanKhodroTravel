@@ -19,12 +19,15 @@ interface User {
   /** Billing permission flags (spec §6.1); drives UI visibility. */
   permissions?: Record<string, boolean>
   avatar_url?: string | null
+  totp_enabled?: boolean
 }
 
 interface AuthState {
   token: string | null
+  refreshToken: string | null
   user: User | null
-  setAuth: (token: string, user: User) => void
+  setAuth: (token: string, user: User, refreshToken?: string | null) => void
+  setAccessToken: (token: string) => void
   updateUser: (patch: Partial<User>) => void
   logout: () => void
 }
@@ -33,11 +36,18 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: null,
+      refreshToken: null,
       user: null,
-      setAuth: (token, user) => set({ token, user }),
+      setAuth: (token, user, refreshToken) =>
+        set((state) => ({
+          token,
+          user,
+          refreshToken: refreshToken === undefined ? state.refreshToken : refreshToken,
+        })),
+      setAccessToken: (token) => set({ token }),
       updateUser: (patch) =>
         set((state) => ({ user: state.user ? { ...state.user, ...patch } : state.user })),
-      logout: () => set({ token: null, user: null }),
+      logout: () => set({ token: null, refreshToken: null, user: null }),
     }),
     {
       name: 'nexivo-auth',

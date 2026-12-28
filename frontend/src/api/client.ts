@@ -31,6 +31,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const isPublicAuth =
     reqUrl.startsWith('/auth/branding/public') ||
     reqUrl.startsWith('/auth/login') ||
+    reqUrl.startsWith('/auth/refresh') ||
     reqUrl.startsWith('/auth/register')
   const token = useAuthStore.getState().token
   if (token && !isPublicAuth) {
@@ -52,6 +53,28 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
+// A 6-hour access token is renewed with the refresh token. Only one refresh
+// call runs at a time, so parallel 401s share the same new token.
+let refreshPromise: Promise<string | null> | null = null
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = useAuthStore.getState().refreshToken
+  if (!refreshToken) return null
+  try {
+    const res = await axios.post('/api/v1/auth/refresh/', { refresh: refreshToken })
+    const data = res.data || {}
+    const newToken = data.token || data.access || null
+    if (!newToken) return null
+    const store = useAuthStore.getState()
+    store.setAccessToken(newToken)
+    if (data.user) store.updateUser({ ...data.user, isStaff: data.user.is_staff })
+    if (data.refresh) store.setAuth(newToken, store.user || data.user, data.refresh)
+    return newToken
+  } catch {
+    return null
+  }
+}
+
 // Handle 401 responses and caching
 api.interceptors.response.use(
   (response) => {
@@ -63,7 +86,7 @@ api.interceptors.response.use(
     }
     return response
   },
-  (error) => {
+  async (error) => {
     const status = error.response?.status
     const detail = String(error.response?.data?.detail || '')
     const isAuthFailure =
@@ -71,8 +94,24 @@ api.interceptors.response.use(
       (status === 403 && /token has expired|invalid token|user not found|disabled/i.test(detail))
     // A failed sign-in (the login screen, or the lock screen's password check)
     // is a credentials error to show, not an expired session to wipe.
-    const isLoginCall = String(error.config?.url || '').startsWith('/auth/login')
+    const reqUrl = String(error.config?.url || '')
+    const isLoginCall = reqUrl.startsWith('/auth/login') || reqUrl.startsWith('/auth/refresh')
     if (isAuthFailure && !isLoginCall) {
+      const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
+      if (original && !original._retry) {
+        original._retry = true
+        if (!refreshPromise) {
+          refreshPromise = refreshAccessToken().finally(() => {
+            refreshPromise = null
+          })
+        }
+        const newToken = await refreshPromise
+        if (newToken) {
+          original.headers = original.headers || {}
+          original.headers.Authorization = `Bearer ${newToken}`
+          return api(original)
+        }
+      }
       clearApiCache()
       useAuthStore.getState().logout()
       if (window.location.pathname !== '/login') {

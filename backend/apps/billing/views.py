@@ -1425,7 +1425,9 @@ def company_settings_asset(request):
                 save=True,
             )
 
-    return Response({"ok": True, "path": relative})
+    from apps.core.media import signed_media_url
+
+    return Response({"ok": True, "path": relative, "url": signed_media_url(relative)})
 
 
 WORD_TEMPLATE_FIELDS = {

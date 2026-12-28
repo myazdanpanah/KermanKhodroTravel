@@ -92,6 +92,9 @@ services:
       # uses to pick up a scheduled update.
       - BACKUP_ROOT=/app/backups
       - OFFICE_ATTACHMENT_ROOT=/app/private_media/office
+      # Signed /api/v1/files/ responses hand the file to frontend nginx
+      # (internal /media/ location) instead of streaming it through Django.
+      - USE_X_ACCEL_REDIRECT=1
       - UPDATE_AGENT_TOKEN=${UPDATE_AGENT_TOKEN:-}
       # This is the only service that changes the schema.
       - RUN_MIGRATIONS=1

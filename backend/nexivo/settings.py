@@ -26,6 +26,9 @@ ALLOWED_HOSTS = sorted(set(ALLOWED_HOSTS) | {"127.0.0.1", "localhost", "[::1]", 
 COOKIE_SECURE = config("COOKIE_SECURE", default=0, cast=bool)
 SESSION_COOKIE_SECURE = COOKIE_SECURE
 CSRF_COOKIE_SECURE = COOKIE_SECURE
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
 # nginx terminates TLS and forwards the original scheme in this header.
 if config("TRUST_PROXY", default=1, cast=bool):
@@ -156,6 +159,9 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "static"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Uploaded files are served only through signed URLs (/api/v1/files/). nginx
+# serves the internal /media/ location via X-Accel-Redirect in production.
+USE_X_ACCEL_REDIRECT = config("USE_X_ACCEL_REDIRECT", default=0, cast=bool)
 
 # Office attachments are private: stored outside MEDIA_ROOT and streamed only
 # through an authenticated, permission-checked endpoint. Configurable via env
@@ -183,6 +189,8 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    # One reverse proxy (nginx) sits in front of Django in production.
+    "NUM_PROXIES": config("NUM_PROXIES", default=1, cast=int),
     # Throttling
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
@@ -194,6 +202,9 @@ REST_FRAMEWORK = {
         "llm_chat": "60/minute",
         "nl_query": "60/minute",
         "alert": "120/minute",
+        # Shared office IP with 8-10 users signing in together. Per-account
+        # lockout in login_view stops password guessing.
+        "login": config("LOGIN_THROTTLE_RATE", default="120/minute"),
     },
 }
 
@@ -218,7 +229,8 @@ CSRF_TRUSTED_ORIGINS = [
 # JWT Settings
 JWT_SECRET = config("SECRET_KEY", default=SECRET_KEY)
 JWT_ALGORITHM = "HS256"
-JWT_EXPIRATION_HOURS = 24
+JWT_EXPIRATION_HOURS = config("JWT_EXPIRATION_HOURS", default=6, cast=int)
+JWT_REFRESH_DAYS = config("JWT_REFRESH_DAYS", default=14, cast=int)
 
 # Superset Integration
 SUPERSET_API_URL = config("SUPERSET_API_URL", default="http://superset:8088/api/v1")
@@ -289,7 +301,7 @@ except Exception:
 SPECTACULAR_SETTINGS = {
     "TITLE": "Nexivo ERP API",
     "DESCRIPTION": "Nexivo ERP — OpenAPI documentation for all modules:\n\n- **Finance** — Invoices, receipts, payments, cheques, chart of accounts\n- **Inventory** — Warehouses, stock movements, reservations\n- **Purchasing** — Purchase orders, requests, goods receipts\n- **Sales** — Quotations, orders, invoices, returns\n- **Manufacturing** — BOMs, routings, work centers, production orders, QC\n- **Trading** — Import/export orders, containers, shipments\n- **Service Sales** — Bookings, tickets, tours, hotels, passengers\n- **Service Management** — Requests, work orders, technicians, contracts, SLA\n- **CRM** — Leads, opportunities, activities, campaigns\n- **HR** — Employees, attendance, departments, payroll, evaluations\n- **Reporting** — Report templates, dashboards, KPIs, scheduled reports\n- **AI Insights** — Anomaly detection, forecasting, NL queries\n- **SSO & Identity** — SAML/OIDC provider management, JIT provisioning\n- **Rate Limiting** — Per-module throttling\n- **Multi-Tenant** — Tenant provisioning and management",
-    "VERSION": "0.16.0",
+    "VERSION": "0.17.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "TAGS": [
         {"name": "Auth", "description": "JWT authentication and user management"},

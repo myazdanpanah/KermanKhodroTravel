@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, Lock, Search } from 'lucide-react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { BarChart3, Lock, Search, ShieldAlert, X } from 'lucide-react'
+import { useAuthStore } from '../store/authStore'
 import { useBrandLogo, useBrandingStore } from '../store/brandingStore'
 import { useMessagingStore } from '../store/messagingStore'
 import { useLogout } from '../hooks/useLogout'
@@ -52,6 +53,11 @@ export default function AppShellLayout() {
   const branding = useBrandingStore((s) => s.branding)
   const handleLogout = useLogout()
   const activeConversationId = useMessagingStore((s) => s.activeConversationId)
+  const user = useAuthStore((s) => s.user)
+  const [twoFaNoticeDismissed, setTwoFaNoticeDismissed] = useState(false)
+  const showTwoFaNotice = Boolean(
+    user && user.totp_enabled === false && !twoFaNoticeDismissed && pathname !== '/erp/profile'
+  )
 
   const activeModule: AppModuleId = useMemo(() => {
     if (pathname.startsWith('/erp')) return 'erp'
@@ -231,6 +237,36 @@ export default function AppShellLayout() {
       >
         <Toolbar aria-label="نوار برنامه" className="mx-auto w-full" items={toolbarItems} />
       </header>
+
+      {showTwoFaNotice && (
+        <div
+          role="status"
+          dir="rtl"
+          className="mx-auto mt-3 flex w-[calc(100%-1.5rem)] max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 shadow-sm dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <p className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ورود دو مرحله‌ای فعال نیست. برای امنیت حساب، از «تنظیمات کاربری» آن را فعال کنید.
+          </p>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/erp/profile"
+              onClick={() => setTwoFaNoticeDismissed(true)}
+              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+            >
+              رفتن به تنظیمات کاربری
+            </Link>
+            <button
+              type="button"
+              aria-label="بستن اعلان"
+              onClick={() => setTwoFaNoticeDismissed(true)}
+              className="rounded-lg p-1 hover:bg-amber-100 dark:hover:bg-white/10"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Lower Module Content Area — only this region loads/transitions.
           Marked as the backdrop so glass above it (bars, cards, sheets) bends

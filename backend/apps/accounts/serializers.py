@@ -17,6 +17,9 @@ class UserSerializer(serializers.ModelSerializer):
     # Raw stored flags (not role-expanded) for the per-user permission editor.
     permission_flags = serializers.SerializerMethodField()
     role = serializers.CharField(max_length=50, required=False)
+    totp_enabled = serializers.BooleanField(read_only=True)
+    # Only an admin (user_detail_view) may deactivate an account.
+    is_active = serializers.BooleanField(read_only=True)
 
     def validate_phone(self, value):
         """Store one canonical Iranian number instead of any 20-char string."""
@@ -53,7 +56,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "username", "email", "first_name", "last_name", "phone",
-            "role", "department", "is_staff", "is_superuser", "avatar", "avatar_url",
+            "role", "department", "is_active", "is_staff", "is_superuser", "avatar", "avatar_url",
             "company", "company_name",
             "division", "division_name",
             "team", "team_name",
@@ -71,16 +74,14 @@ class UserSerializer(serializers.ModelSerializer):
             "is_office_manager",
             "can_crm_view", "can_crm_edit", "can_crm_delete",
             "can_crm_close", "can_crm_convert",
+            "totp_enabled",
         ]
         read_only_fields = ["id"]
 
     def get_avatar_url(self, obj):
-        if not obj.avatar:
-            return None
-        try:
-            return obj.avatar.url
-        except ValueError:
-            return None
+        from apps.core.media import file_field_url
+
+        return file_field_url(obj.avatar)
 
     def get_reports_to_name(self, obj):
         if obj.reports_to:
@@ -140,7 +141,7 @@ class UserSerializer(serializers.ModelSerializer):
                 if obj.role == "finance" or getattr(obj, "can_view", False):
                     filtered.append(m)
             elif m == "crm":
-                if obj.role == "sales" or getattr(obj, "department", "") == "sales" or getattr(obj, "can_view_crm", False):
+                if obj.role == "sales" or getattr(obj, "department", "") == "sales" or getattr(obj, "can_crm_view", False):
                     filtered.append(m)
             elif m in ("bi_dashboard", "bi"):
                 # BI is accessible to management, finance, sales, or users with view permission
@@ -173,7 +174,9 @@ class CompanySerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "created_at"]
 
     def get_logo_url(self, obj):
-        return obj.logo.url if obj.logo else None
+        from apps.core.media import PUBLIC_MEDIA_URL_MAX_AGE, file_field_url
+
+        return file_field_url(obj.logo, max_age=PUBLIC_MEDIA_URL_MAX_AGE)
 
     def get_division_count(self, obj):
         return obj.divisions.count()
@@ -215,13 +218,19 @@ class CompanyBrandingSerializer(serializers.ModelSerializer):
         }
 
     def get_logo_url(self, obj):
-        return obj.logo.url if obj.logo else None
+        from apps.core.media import PUBLIC_MEDIA_URL_MAX_AGE, file_field_url
+
+        return file_field_url(obj.logo, max_age=PUBLIC_MEDIA_URL_MAX_AGE)
 
     def get_launcher_hero_url(self, obj):
-        return obj.launcher_hero.url if obj.launcher_hero else None
+        from apps.core.media import PUBLIC_MEDIA_URL_MAX_AGE, file_field_url
+
+        return file_field_url(obj.launcher_hero, max_age=PUBLIC_MEDIA_URL_MAX_AGE)
 
     def get_login_background_url(self, obj):
-        return obj.login_background.url if obj.login_background else None
+        from apps.core.media import PUBLIC_MEDIA_URL_MAX_AGE, file_field_url
+
+        return file_field_url(obj.login_background, max_age=PUBLIC_MEDIA_URL_MAX_AGE)
 
     def validate_primary_color(self, value):
         return self._validate_hex(value)

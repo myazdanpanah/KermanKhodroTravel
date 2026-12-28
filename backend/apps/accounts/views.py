@@ -8,6 +8,7 @@ from django.contrib.auth import authenticate, get_user_model
 from django.db import models
 from django.utils import timezone
 from .authentication import JWTAuthentication
+from .throttling import LoginRateThrottle
 from .serializers import (
     LoginSerializer, RegisterSerializer, UserSerializer,
     CompanySerializer, CompanyModulesSerializer, CompanyBrandingSerializer,
@@ -31,29 +32,158 @@ def _is_system_admin(user):
     return user.role == "admin" or getattr(user, "is_superuser", False)
 
 
+LOGIN_MAX_FAILURES = 10
+LOGIN_FAILURE_WINDOW = 15 * 60
+
+
+def _login_fail_key(username):
+    return f"nx:login-fail:{str(username or '').strip().lower()}"
+
+
+def _too_many_failures(username):
+    from django.core.cache import cache
+
+    try:
+        return int(cache.get(_login_fail_key(username)) or 0) >= LOGIN_MAX_FAILURES
+    except Exception:
+        return False
+
+
+def _record_login_failure(username):
+    from django.core.cache import cache
+
+    key = _login_fail_key(username)
+    try:
+        cache.set(key, int(cache.get(key) or 0) + 1, LOGIN_FAILURE_WINDOW)
+    except Exception:
+        pass
+
+
+def _clear_login_failures(username):
+    from django.core.cache import cache
+
+    try:
+        cache.delete(_login_fail_key(username))
+    except Exception:
+        pass
+
+
+def _match_totp_counter(secret, code):
+    """Return the 30-second step that *code* belongs to, or None."""
+    import time
+
+    import pyotp
+
+    digits = "".join(ch for ch in str(code or "") if ch.isdigit())
+    if not secret or len(digits) != 6:
+        return None
+    totp = pyotp.TOTP(secret)
+    step = totp.interval or 30
+    current = int(time.time()) // step
+    for counter in (current - 1, current, current + 1):
+        if totp.at(counter * step) == digits:
+            return counter
+    return None
+
+
+def _verify_totp(user, code):
+    """Verify a TOTP code against the active secret and burn it once used."""
+    counter = _match_totp_counter(getattr(user, "totp_secret", ""), code)
+    if counter is None:
+        return False
+    if counter <= int(getattr(user, "totp_last_used_step", 0) or 0):
+        # Same code (or an older window) used again: replay.
+        return False
+    user.totp_last_used_step = counter
+    user.save(update_fields=["totp_last_used_step"])
+    return True
+
+
+def _auth_response(user):
+    token = JWTAuthentication.generate_token(user)
+    return {
+        "token": token,
+        "access": token,
+        "refresh": JWTAuthentication.generate_refresh_token(user),
+        "expires_in": settings.JWT_EXPIRATION_HOURS * 3600,
+        "user": UserSerializer(user).data,
+    }
+
+
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([])
+@throttle_classes([LoginRateThrottle])
 def login_view(request):
-    """Authenticate user and return JWT token."""
+    """Authenticate user and return a 6-hour access token plus a refresh token."""
     serializer = LoginSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
+    username = serializer.validated_data["username"]
+    password = serializer.validated_data["password"]
 
-    user = authenticate(
-        username=serializer.validated_data["username"],
-        password=serializer.validated_data["password"],
-    )
+    # Lock the account for a while after repeated failures, regardless of IP.
+    if _too_many_failures(username):
+        return Response(
+            {"error": "تعداد تلاش‌های ناموفق زیاد است. ۱۵ دقیقه دیگر دوباره تلاش کنید."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    user = authenticate(username=username, password=password)
 
     if user is None:
+        _record_login_failure(username)
         return Response(
             {"error": "Invalid credentials"},
             status=status.HTTP_401_UNAUTHORIZED,
         )
 
-    token = JWTAuthentication.generate_token(user)
+    # Two-factor sign-in: the password is correct, now ask for the app code.
+    if user.totp_enabled:
+        code = str(request.data.get("totp_code") or "").strip()
+        if not code:
+            return Response({"mfa_required": True})
+        if not _verify_totp(user, code):
+            _record_login_failure(username)
+            return Response(
+                {"mfa_required": True, "error": "کد تأیید دو مرحله‌ای نادرست است."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
+    _clear_login_failures(username)
+    return Response(_auth_response(user))
+
+
+@api_view(["POST"])
+@permission_classes([permissions.AllowAny])
+@throttle_classes([LoginRateThrottle])
+def refresh_view(request):
+    """Exchange a valid refresh token for a new 6-hour access token."""
+    import jwt as pyjwt
+
+    raw = request.data.get("refresh") or request.data.get("refresh_token") or ""
+    if not raw:
+        return Response({"error": "Refresh token is required."}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        payload = pyjwt.decode(raw, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+    except pyjwt.ExpiredSignatureError:
+        return Response({"error": "Refresh token has expired."}, status=status.HTTP_401_UNAUTHORIZED)
+    except pyjwt.InvalidTokenError:
+        return Response({"error": "Invalid refresh token."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    if payload.get("type") != "refresh":
+        return Response({"error": "Invalid refresh token."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    user = User.objects.filter(id=payload.get("user_id"), is_active=True).first()
+    if user is None:
+        return Response({"error": "User not found."}, status=status.HTTP_401_UNAUTHORIZED)
+    if int(payload.get("tv", 0)) != int(getattr(user, "token_version", 0) or 0):
+        return Response({"error": "Refresh token has been revoked."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    token = JWTAuthentication.generate_token(user)
     return Response({
         "token": token,
+        "access": token,
+        "refresh": raw,
+        "expires_in": settings.JWT_EXPIRATION_HOURS * 3600,
         "user": UserSerializer(user).data,
     })
 
@@ -61,16 +191,119 @@ def login_view(request):
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def register_view(request):
-    """Register a new user."""
-    serializer = RegisterSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    user = serializer.save()
-    token = JWTAuthentication.generate_token(user)
+    """Public self-registration is closed. Administrators create accounts."""
+    return Response(
+        {"error": "ثبت‌نام عمومی بسته است. حساب کاربری را مدیر سامانه ایجاد می‌کند."},
+        status=status.HTTP_403_FORBIDDEN,
+    )
 
-    return Response({
-        "token": token,
-        "user": UserSerializer(user).data,
-    }, status=status.HTTP_201_CREATED)
+
+# ---- Two-factor sign-in (Google Authenticator / TOTP) ----
+
+@api_view(["POST"])
+def totp_setup_view(request):
+    """Create a new TOTP secret and return the QR image for the authenticator app.
+
+    When 2FA is already on (changing the phone/app), the current code is
+    required. The old secret stays active until the new code is confirmed.
+    """
+    import pyotp
+
+    if request.user.totp_enabled:
+        current_code = str(request.data.get("code") or "").strip()
+        if not _verify_totp(request.user, current_code):
+            return Response(
+                {"error": "ابتدا کد ۶ رقمی دستگاه فعلی را درست وارد کنید."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    secret = pyotp.random_base32()
+    request.user.totp_pending_secret = secret
+    request.user.save(update_fields=["totp_pending_secret"])
+
+    uri = pyotp.TOTP(secret).provisioning_uri(name=request.user.username, issuer_name="KermanKhodroTravel")
+    return Response({"secret": secret, "otpauth_url": uri, "qr_data_url": _qr_data_url(uri)})
+
+
+_AUTHENTICATOR_IOS_URL = "https://apps.apple.com/app/google-authenticator/id388497605"
+_AUTHENTICATOR_ANDROID_URL = "https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+
+
+def _qr_data_url(text: str) -> str:
+    """Return a PNG QR code for text as a data URL."""
+    import base64
+    import io
+
+    import qrcode
+
+    buf = io.BytesIO()
+    qrcode.make(text).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def totp_app_links_view(request):
+    """Download links and QR codes for the Google Authenticator app."""
+    return Response(
+        {
+            "ios": {
+                "label": "App Store",
+                "url": _AUTHENTICATOR_IOS_URL,
+                "qr_data_url": _qr_data_url(_AUTHENTICATOR_IOS_URL),
+            },
+            "android": {
+                "label": "Google Play",
+                "url": _AUTHENTICATOR_ANDROID_URL,
+                "qr_data_url": _qr_data_url(_AUTHENTICATOR_ANDROID_URL),
+            },
+        }
+    )
+
+
+@api_view(["POST"])
+def totp_enable_view(request):
+    """Confirm a 6-digit code from the app and turn on (or move) two-factor sign-in."""
+    pending = request.user.totp_pending_secret or ""
+    if not pending:
+        return Response(
+            {"error": "ابتدا درخواست راه‌اندازی را بفرستید."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    counter = _match_totp_counter(pending, request.data.get("code"))
+    if counter is None:
+        return Response({"error": "کد تأیید نادرست است."}, status=status.HTTP_400_BAD_REQUEST)
+    request.user.totp_secret = pending
+    request.user.totp_pending_secret = ""
+    request.user.totp_last_used_step = counter
+    request.user.totp_enabled = True
+    request.user.totp_confirmed_at = timezone.now()
+    request.user.save(
+        update_fields=[
+            "totp_secret", "totp_pending_secret", "totp_last_used_step",
+            "totp_enabled", "totp_confirmed_at",
+        ]
+    )
+    return Response({"ok": True, "user": UserSerializer(request.user).data})
+
+
+@api_view(["POST"])
+def totp_disable_view(request):
+    """Turn off two-factor sign-in after checking the password and a code."""
+    password = str(request.data.get("password") or "")
+    code = str(request.data.get("code") or "").strip()
+    if not request.user.check_password(password):
+        return Response({"error": "رمز عبور نادرست است."}, status=status.HTTP_400_BAD_REQUEST)
+    if not _verify_totp(request.user, code):
+        return Response({"error": "کد تأیید نادرست است."}, status=status.HTTP_400_BAD_REQUEST)
+    request.user.totp_enabled = False
+    request.user.totp_secret = ""
+    request.user.totp_pending_secret = ""
+    request.user.totp_confirmed_at = None
+    request.user.save(
+        update_fields=["totp_enabled", "totp_secret", "totp_pending_secret", "totp_confirmed_at"]
+    )
+    return Response({"ok": True, "user": UserSerializer(request.user).data})
 
 
 @api_view(["GET"])
@@ -102,7 +335,9 @@ def profile_update_view(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         user.set_password(password)
-        user.save(update_fields=["password"])
+        # Changing the password kills every access and refresh token made before it.
+        user.token_version = (user.token_version or 0) + 1
+        user.save(update_fields=["password", "token_version"])
 
     return Response(UserSerializer(user).data)
 
@@ -182,6 +417,7 @@ def user_detail_view(request, pk):
 
         old_division = user.division_id
         old_team = user.team_id
+        was_active = user.is_active
 
         # Extract only mutable fields (skip read-only computed fields)
         from apps.billing.permissions import PERMISSION_FLAGS
@@ -194,6 +430,14 @@ def user_detail_view(request, pk):
             if field in serializer.validated_data:
                 setattr(user, field, serializer.validated_data[field])
 
+        # is_active is read-only in the serializer, so an admin toggles it here.
+        if "is_active" in request.data:
+            raw_active = request.data.get("is_active")
+            if isinstance(raw_active, str):
+                user.is_active = raw_active.strip().lower() in ("1", "true", "yes", "on")
+            else:
+                user.is_active = bool(raw_active)
+
         # Optional password reset by an admin/CEO. UserSerializer has no password
         # field, so handle it explicitly instead of silently ignoring it.
         new_password = request.data.get("password")
@@ -204,6 +448,11 @@ def user_detail_view(request, pk):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             user.set_password(str(new_password))
+            user.token_version = (user.token_version or 0) + 1
+
+        # Deactivating an account also revokes tokens it made before.
+        if was_active and not user.is_active:
+            user.token_version = (user.token_version or 0) + 1
 
         # Nested `permissions: {flag: bool}` from the user editor.
         nested = request.data.get("permissions")
@@ -719,10 +968,12 @@ def company_fonts(request):
     if company is None:
         return Response({"detail": "کاربر به شرکتی متصل نیست."}, status=status.HTTP_400_BAD_REQUEST)
 
+    from apps.core.media import signed_media_url
+
     if request.method == "GET":
         rows = CompanyFont.objects.filter(company=company)
         return Response([
-            {"id": row.id, "name": row.name, "url": row.file.url, "created_at": row.created_at}
+            {"id": row.id, "name": row.name, "url": signed_media_url(row.file.name), "created_at": row.created_at}
             for row in rows
         ])
 
@@ -745,7 +996,7 @@ def company_fonts(request):
         company=company, name=name, file=upload, uploaded_by=request.user,
     )
     return Response(
-        {"id": font.id, "name": font.name, "url": font.file.url, "created_at": font.created_at},
+        {"id": font.id, "name": font.name, "url": signed_media_url(font.file.name), "created_at": font.created_at},
         status=status.HTTP_201_CREATED,
     )
 

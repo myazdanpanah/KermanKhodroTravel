@@ -58,12 +58,9 @@ class UserMinimalSerializer(serializers.ModelSerializer):
         return obj.get_full_name() or obj.username
 
     def get_avatar_url(self, obj):
-        if getattr(obj, "avatar", None):
-            try:
-                return obj.avatar.url
-            except Exception:
-                return ""
-        return ""
+        from apps.core.media import file_field_url
+
+        return file_field_url(getattr(obj, "avatar", None)) or ""
 
     def get_role_display(self, obj):
         role = (obj.role or "").strip().lower()

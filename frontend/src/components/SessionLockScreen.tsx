@@ -38,6 +38,8 @@ export default function SessionLockScreen() {
   const unlock = useSessionLockStore((s) => s.unlock)
 
   const [password, setPassword] = useState('')
+  const [mfaRequired, setMfaRequired] = useState(false)
+  const [totpCode, setTotpCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const lastActivity = useRef(Date.now())
@@ -79,6 +81,8 @@ export default function SessionLockScreen() {
   useEffect(() => {
     if (locked) {
       setPassword('')
+      setTotpCode('')
+      setMfaRequired(false)
       setError('')
     }
   }, [locked])
@@ -98,11 +102,19 @@ export default function SessionLockScreen() {
       setBusy(true)
       setError('')
       try {
-        const res = await api.post('/auth/login/', { username: user.username, password })
-        setAuth(res.data.token, { ...res.data.user, isStaff: res.data.user.is_staff })
+        const payload: Record<string, string> = { username: user.username, password }
+        if (mfaRequired) payload.totp_code = totpCode
+        const res = await api.post('/auth/login/', payload)
+        if (res.data.mfa_required) {
+          setMfaRequired(true)
+          return
+        }
+        setAuth(res.data.token, { ...res.data.user, isStaff: res.data.user.is_staff }, res.data.refresh)
         lastActivity.current = Date.now()
         unlock()
         setPassword('')
+        setTotpCode('')
+        setMfaRequired(false)
       } catch (err: unknown) {
         const response = (err as { response?: { status?: number; data?: { error?: string; detail?: string } } })?.response
         // The API answers in English; the lock is a Persian screen, so a bad
@@ -112,7 +124,7 @@ export default function SessionLockScreen() {
         setBusy(false)
       }
     },
-    [password, setAuth, unlock, user?.username]
+    [password, mfaRequired, totpCode, setAuth, unlock, user?.username]
   )
 
   const signOut = useCallback(() => {
@@ -193,6 +205,27 @@ export default function SessionLockScreen() {
             />
           </div>
 
+          {mfaRequired && (
+            <div>
+              <label htmlFor="lock-totp" className="mb-2 block text-sm font-medium text-nx-navy">
+                کد ۶ رقمی Google Authenticator
+              </label>
+              <Input
+                id="lock-totp"
+                type="text"
+                size="lg"
+                value={totpCode}
+                onValueChange={(v: string) => setTotpCode(v.replace(/[^0-9]/g, '').slice(0, 6))}
+                placeholder="------"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                dir="ltr"
+                autoFocus
+                required
+              />
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl border border-nx-danger-200 bg-nx-danger-50 p-3 text-sm text-nx-danger-700">
               {error}
@@ -200,8 +233,8 @@ export default function SessionLockScreen() {
           )}
 
           <div className="flex justify-center pt-1">
-            <Button type="submit" variant="filled" size="md" loading={busy} disabled={!password}>
-              {busy ? 'در حال بررسی...' : 'باز کردن قفل'}
+            <Button type="submit" variant="filled" size="md" loading={busy} disabled={!password || (mfaRequired && totpCode.length !== 6)}>
+              {busy ? 'در حال بررسی...' : mfaRequired ? 'تأیید کد' : 'باز کردن قفل'}
             </Button>
           </div>
         </form>

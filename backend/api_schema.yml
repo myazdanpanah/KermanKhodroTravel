@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Nexivo API
-  version: 0.1.0
+  version: 0.17.0
   description: Nexivo BI Platform API
 paths:
   /api/v1/auth/companies/:

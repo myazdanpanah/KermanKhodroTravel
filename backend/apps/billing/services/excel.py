@@ -41,6 +41,20 @@ def _clean(value: Any) -> str:
     return "" if text.lower() == "nan" else text
 
 
+def _normalize_text(value: Any) -> str:
+    """Normalize a header/column name: Arabic yeh/kaf, ZWNJ and extra spaces."""
+    text = _clean(value)
+    return (
+        text.replace("\u064a", "\u06cc")
+        .replace("\u0643", "\u06a9")
+        .replace("\u200c", " ")
+        .replace("\u00a0", " ")
+        .strip()
+        .rstrip(":：")
+        .strip()
+    )
+
+
 def _lookup(row: dict, *names: str) -> Any:
     for name in names:
         if name in row:
@@ -64,21 +78,109 @@ def detect_file_type(columns: list[str]) -> str:
     return SERVICE
 
 
+def _known_header_names() -> set[str]:
+    names = {
+        "ردیف", "قرارداد", "شماره قرارداد", "نام مسافر", "مسیر", "شماره بلیط",
+        "شماره بلیت", "تاریخ پرواز", "تاریخ قطار", "بدهکار", "بستانکار", "مانده",
+        "هتل", "نوع اتاق", "اتاق", "تعداد نفرات", "تاریخ ورود", "تاریخ خروج",
+        "تاریخ ورود و خروج", "شرح خدمات", "تاریخ", "توضیحات",
+    }
+    for canonical, aliases in COLUMN_ALIASES.items():
+        names.add(canonical)
+        names.update(aliases)
+    names.update(STAY_RANGE_NAMES)
+    return {_normalize_text(name) for name in names}
+
+
+def _decode_markup(data: bytes) -> str:
+    """Decode an HTML/SpreadsheetML export; old Windows tools use cp1256."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", errors="replace")
+    for encoding in ("utf-8-sig", "windows-1256"):
+        try:
+            text = data.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        text = data.decode("utf-8", errors="replace")
+    if "<" not in text:
+        raise ValueError("Not a markup file")
+    return text
+
+
+def _pick_header_row(frame) -> int:
+    """Find the header row; Windows tools often add title rows above it."""
+    known = _known_header_names()
+    best_index = 0
+    best_score = -1
+    for index in range(min(len(frame), 30)):
+        values = [_normalize_text(value) for value in frame.iloc[index].tolist()]
+        score = sum(1 for value in values if value in known)
+        if score > best_score:
+            best_index, best_score = index, score
+    return best_index if best_score >= 2 else 0
+
+
+def _promote_header(frame, header_index: int):
+    header = [frame.iloc[header_index, col] for col in range(frame.shape[1])]
+    body = frame.iloc[header_index + 1 :].reset_index(drop=True)
+    body.columns = header
+    return body
+
+
 def read_workbook(data: bytes, sheet_name: str | None = None) -> tuple[list[str], list[dict]]:
-    """Read the first (or named) sheet of an .xlsx/.xls file into rows."""
+    """Read the first (or named) sheet of an .xlsx/.xls file into rows.
+
+    Handles header rows that are not on line 1 (old Windows exports often add
+    a title or a blank line first), Arabic yeh/kaf/ZWNJ in column names, and
+    HTML tables saved with an .xls extension.
+    """
     import pandas as pd
 
+    excel = None
+    sheet = None
+    header_frame = None
     try:
         excel = pd.ExcelFile(io.BytesIO(data))
-    except Exception as exc:  # noqa: BLE001 - surface a Persian message
-        raise ExcelError("فایل اکسل قابل خواندن نیست.") from exc
+        sheet = sheet_name or excel.sheet_names[0]
+        header_frame = excel.parse(sheet, header=None)
+    except Exception:  # noqa: BLE001 - try the HTML table fallback next
+        excel = None
+        try:
+            text = _decode_markup(data)
+            tables = pd.read_html(io.StringIO(text), header=None)
+        except Exception as exc:  # noqa: BLE001 - surface a Persian message
+            raise ExcelError("فایل اکسل قابل خواندن نیست.") from exc
+        if not tables:
+            raise ExcelError("فایل اکسل قابل خواندن نیست.")
+        header_frame = tables[0]
 
-    sheet = sheet_name or excel.sheet_names[0]
-    frame = excel.parse(sheet)
-    frame.columns = [_clean(c) for c in frame.columns]
-    rows = frame.to_dict(orient="records")
-    rows = [{_clean(k): v for k, v in row.items()} for row in rows]
-    return list(frame.columns), rows
+    if header_frame is None or header_frame.empty:
+        return [], []
+
+    header_index = _pick_header_row(header_frame)
+    if excel is not None:
+        frame = excel.parse(sheet, header=header_index)
+    else:
+        frame = _promote_header(header_frame, header_index)
+
+    columns = [_normalize_text(column) for column in frame.columns]
+    frame.columns = columns
+    keep = [
+        index
+        for index, column in enumerate(columns)
+        if column and not column.lower().startswith("unnamed")
+    ]
+    frame = frame.iloc[:, keep]
+    columns = list(frame.columns)
+
+    rows: list[dict] = []
+    for record in frame.to_dict(orient="records"):
+        row = {_normalize_text(key): value for key, value in record.items()}
+        if any(_clean(value) != "" for value in row.values()):
+            rows.append(row)
+    return columns, rows
 
 
 def _require(rows: list[dict], columns: list[str], required: list[str], label: str) -> None:
@@ -116,24 +218,29 @@ STAY_RANGE_NAMES = ("تاریخ ورود و خروج", "تاریخ اقامت", 
 
 def _with_aliases(columns: list[str], rows: list[dict]) -> tuple[list[str], list[dict]]:
     """Promote known column aliases to their canonical names."""
+    normalized = [_normalize_text(column) for column in columns]
     rename: dict[str, str] = {}
     for canonical, aliases in COLUMN_ALIASES.items():
-        if canonical in columns:
+        canonical_n = _normalize_text(canonical)
+        if canonical_n in normalized:
             continue
         for alias in aliases:
-            if alias in columns:
-                rename[alias] = canonical
+            alias_n = _normalize_text(alias)
+            if alias_n in normalized:
+                original = columns[normalized.index(alias_n)]
+                rename[original] = canonical
                 break
     if not rename:
         return columns, rows
 
     new_columns = [rename.get(column, column) for column in columns]
+    rename_norm = {_normalize_text(alias): canonical for alias, canonical in rename.items()}
     new_rows = []
     for row in rows:
         mapped = dict(row)
-        for alias, canonical in rename.items():
-            if canonical not in mapped and alias in mapped:
-                mapped[canonical] = mapped[alias]
+        for alias_n, canonical in rename_norm.items():
+            if canonical not in mapped and alias_n in mapped:
+                mapped[canonical] = mapped[alias_n]
         new_rows.append(mapped)
     return new_columns, new_rows
 

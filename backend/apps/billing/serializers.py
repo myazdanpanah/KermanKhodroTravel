@@ -339,6 +339,14 @@ class CompanySettingsSerializer(serializers.ModelSerializer):
         model = CompanySettings
         exclude = ["id"]
 
+    def to_representation(self, instance):
+        from apps.core.media import signed_media_url
+
+        data = super().to_representation(instance)
+        for field in ("logo", "signature", "stamp", "letterhead"):
+            data[f"{field}_url"] = signed_media_url(getattr(instance, f"{field}_path", ""))
+        return data
+
 
 class InvoiceTemplateSerializer(serializers.ModelSerializer):
     class Meta:
