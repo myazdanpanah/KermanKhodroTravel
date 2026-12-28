@@ -854,7 +854,31 @@ def online_user_count(request):
     else:
         active = active.filter(pk=user.pk)
 
-    return Response({"count": active.count()})
+    payload = {"count": active.count()}
+
+    # The list of online users is only for the CEO and the system admin.
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    can_see_list = bool(
+        getattr(user, "is_superuser", False) or role_val in ("ceo", "admin")
+    )
+    if can_see_list:
+        online = active.select_related("division", "team").order_by(
+            "first_name", "last_name", "username",
+        )
+        payload["users"] = [
+            {
+                "id": item.id,
+                "name": item.get_full_name() or item.username,
+                "username": item.username,
+                "role": item.role,
+                "division": item.division.name if item.division_id else "",
+                "team": item.team.name if item.team_id else "",
+                "last_seen_at": item.last_seen_at.isoformat() if item.last_seen_at else None,
+            }
+            for item in online
+        ]
+
+    return Response(payload)
 
 
 # ---- System-wide branding (logo + brand colors) ----

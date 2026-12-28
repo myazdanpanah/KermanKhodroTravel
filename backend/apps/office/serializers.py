@@ -2,6 +2,8 @@
 
 from rest_framework import serializers
 
+from .services import can_view_letter_views
+
 from .models import (
     Contract,
     Correspondence,
@@ -204,7 +206,7 @@ class CorrespondenceDetailSerializer(CorrespondenceListSerializer):
     recipients = RecipientSerializer(many=True, read_only=True)
     routes = RouteSerializer(many=True, read_only=True)
     comments = CommentSerializer(many=True, read_only=True)
-    actions = ActionSerializer(many=True, read_only=True)
+    actions = serializers.SerializerMethodField()
     attachments = AttachmentSerializer(many=True, read_only=True)
     replies = CorrespondenceReplySerializer(many=True, read_only=True)
     registered_by_name = serializers.SerializerMethodField()
@@ -220,6 +222,14 @@ class CorrespondenceDetailSerializer(CorrespondenceListSerializer):
 
     def get_registered_by_name(self, obj):
         return obj.registered_by.get_full_name() if obj.registered_by_id else ""
+
+    def get_actions(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None) if request else None
+        qs = obj.actions.select_related("actor")
+        if not can_view_letter_views(user):
+            qs = qs.exclude(action="viewed")
+        return ActionSerializer(qs, many=True).data
 
 
 class DraftUpdateSerializer(serializers.Serializer):

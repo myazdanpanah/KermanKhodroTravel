@@ -49,6 +49,7 @@ from .services import (
     can_manage_attachments,
     can_open,
     can_manage_all_correspondence,
+    can_view_letter_views,
     can_view_all_tags_and_circulars,
     create_contract,
     create_correspondence,
@@ -475,9 +476,14 @@ def correspondence_timeline(request, pk):
         return error
     events = []
     seen_downloads = set()
+    can_see_views = can_view_letter_views(request.user)
     for action in letter.actions.select_related("actor"):
         # A referral is already represented by its route; do not show it twice.
         if action.action == "referred":
+            continue
+        # First-view records are only for managers, the office manager, the
+        # deputy, the CEO and the system admin.
+        if action.action == "viewed" and not can_see_views:
             continue
         if action.action == "attachment_downloaded":
             att_id = (action.metadata or {}).get("attachment_id")

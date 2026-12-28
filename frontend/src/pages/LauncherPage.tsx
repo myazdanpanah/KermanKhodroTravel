@@ -33,13 +33,34 @@ import {
   Server,
   Clock,
 } from 'lucide-react'
-import { Button, Chip, EmptyState, Skeleton, StatusPill, Surface, SegmentedTabs, inputClass } from '../components/ui'
+import { Button, Chip, Dialog, EmptyState, Skeleton, StatusPill, Surface, SegmentedTabs, inputClass } from '../components/ui'
+import { formatJalaliDateTime } from '../lib/jalali'
 import { MODULE_ACCENT } from '../lib/moduleAccents'
 import './launcher.css'
 
 interface ModuleInfo {
   id: string
   label: string
+}
+
+interface OnlineUserInfo {
+  id: number
+  name: string
+  username: string
+  role: string
+  division: string
+  team: string
+  last_seen_at: string | null
+}
+
+const ROLE_LABEL: Record<string, string> = {
+  finance: 'مالی',
+  sales: 'فروش',
+  deputy: 'قائم‌مقام',
+  ceo: 'مدیرعامل',
+  admin: 'ادمین سیستم',
+  shareholder: 'سهام‌دار',
+  chairman: 'رئیس هیئت مدیره',
 }
 
 type CategoryType = 'all' | 'finance' | 'bi' | 'office' | 'system'
@@ -241,6 +262,11 @@ export default function LauncherPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<CategoryType>('all')
   const [onlineUsers, setOnlineUsers] = useState<number | null>(null)
+  const [onlineList, setOnlineList] = useState<OnlineUserInfo[]>([])
+  const [onlineOpen, setOnlineOpen] = useState(false)
+  const [onlineLoading, setOnlineLoading] = useState(false)
+  const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
+  const canSeeOnlineList = isSysAdmin || user?.role === 'ceo'
   // Card order chosen by the system administrator and saved for the company.
   const [order, setOrder] = useState<string[]>([])
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -279,6 +305,7 @@ export default function LauncherPage() {
         const res = await api.get('/auth/online-users/')
         if (!cancelled) {
           setOnlineUsers(typeof res.data?.count === 'number' ? res.data.count : null)
+          if (Array.isArray(res.data?.users)) setOnlineList(res.data.users)
         }
       } catch {
         if (!cancelled) setOnlineUsers(null)
@@ -295,7 +322,6 @@ export default function LauncherPage() {
 
   const processAndSetModules = (rawModules: ModuleInfo[]) => {
     let delivered = (rawModules || []).filter((m: ModuleInfo) => DELIVERED_MODULES.has(m.id))
-    const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
 
     // Settings is EXCLUSIVELY for main system admin
     if (isSysAdmin && !delivered.some((m: ModuleInfo) => m.id === 'settings')) {
@@ -372,7 +398,6 @@ export default function LauncherPage() {
   const userFullName =
     [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim() || user?.username || 'کاربر گرامی'
 
-  const isSysAdmin = user?.role === 'admin' || user?.is_superuser === true
   const canIssue = isSysAdmin || user?.role === 'ceo' || Boolean(user?.permissions?.issue)
   const canAccessManagement =
     isSysAdmin || user?.role === 'ceo' || Boolean(user?.permissions?.view_management)
@@ -699,13 +724,32 @@ export default function LauncherPage() {
             </div>
 
             <div className="flex items-center gap-2 px-4 first:ps-0 last:pe-0">
-              <Users className="h-4 w-4 text-nx-blue" aria-hidden="true" />
-              <div>
-                <span className="block text-[11px] font-bold text-nx-navy dark:text-white">کاربران آنلاین</span>
-                <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">
-                  {onlineUsers === null ? '—' : `${faDigits(onlineUsers)} نفر`}
-                </span>
-              </div>
+              {canSeeOnlineList ? (
+                <button
+                  type="button"
+                  onClick={() => setOnlineOpen(true)}
+                  className="flex items-center gap-2 rounded-lg text-start transition-colors hover:bg-nx-blue/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-nx-blue/40"
+                  title="مشاهده لیست کاربران آنلاین"
+                >
+                  <Users className="h-4 w-4 text-nx-blue" aria-hidden="true" />
+                  <div>
+                    <span className="block text-[11px] font-bold text-nx-navy dark:text-white">کاربران آنلاین</span>
+                    <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">
+                      {onlineUsers === null ? '—' : `${faDigits(onlineUsers)} نفر`}
+                    </span>
+                  </div>
+                </button>
+              ) : (
+                <>
+                  <Users className="h-4 w-4 text-nx-blue" aria-hidden="true" />
+                  <div>
+                    <span className="block text-[11px] font-bold text-nx-navy dark:text-white">کاربران آنلاین</span>
+                    <span className="mt-0.5 block text-[10px] text-nx-muted dark:text-nx-mist">
+                      {onlineUsers === null ? '—' : `${faDigits(onlineUsers)} نفر`}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-2 px-4 first:ps-0 last:pe-0">
@@ -720,6 +764,53 @@ export default function LauncherPage() {
           <p className="text-sm font-medium text-nx-muted dark:text-nx-mist">با نکسیوو، هوشمندانه تصمیم بگیرید</p>
         </Surface>
       </div>
+
+      {canSeeOnlineList && (
+        <Dialog
+          open={onlineOpen}
+          onOpenChange={(open) => {
+            setOnlineOpen(open)
+            if (open) {
+              setOnlineLoading(true)
+              api.get('/auth/online-users/')
+                .then((res) => {
+                  setOnlineUsers(typeof res.data?.count === 'number' ? res.data.count : null)
+                  setOnlineList(Array.isArray(res.data?.users) ? res.data.users : [])
+                })
+                .catch(() => setOnlineList([]))
+                .finally(() => setOnlineLoading(false))
+            }
+          }}
+          title="کاربران آنلاین سامانه"
+          size="md"
+          footer={<Button variant="secondary" onClick={() => setOnlineOpen(false)}>بستن</Button>}
+        >
+          {onlineLoading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : onlineList.length === 0 ? (
+            <EmptyState icon={Users} title="کاربر آنلاینی وجود ندارد" />
+          ) : (
+            <ul className="divide-y divide-nx-border dark:divide-nx-navy-border">
+              {onlineList.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-nx-navy dark:text-white">{item.name}</p>
+                    <p className="mt-0.5 text-[11px] text-nx-muted dark:text-nx-mist">
+                      {[ROLE_LABEL[item.role] || item.role, item.division, item.team].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-nx-muted dark:text-nx-mist">
+                    {item.last_seen_at ? formatJalaliDateTime(item.last_seen_at) : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialog>
+      )}
     </div>
   )
 }

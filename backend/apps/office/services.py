@@ -78,6 +78,33 @@ def can_oversee_calendar(user):
     )
 
 
+LETTER_VIEW_AUDIT_ROLES = (
+    "admin",
+    "ceo",
+    "deputy",
+    "vice_ceo",
+    "deputy_ceo",
+    "ghaem_magham",
+)
+
+
+def can_view_letter_views(user):
+    """Who may see when each tagged person first opened a letter."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    role_val = (getattr(user, "role", "") or "").strip().lower()
+    if getattr(user, "is_superuser", False) or role_val in LETTER_VIEW_AUDIT_ROLES:
+        return True
+    if getattr(user, "is_office_manager", False):
+        return True
+    from apps.accounts.models import Division, Team
+
+    return (
+        Division.objects.filter(manager=user).exists()
+        or Team.objects.filter(manager=user).exists()
+    )
+
+
 def signature_access_user_ids(user, letter=None):
     """User IDs whose Office signatures ``user`` may see for ``letter``.
 
@@ -954,11 +981,44 @@ def add_comment(letter, user, body, is_internal=True):
     )
 
 
+def is_tagged_in_letter(letter, user):
+    """A user tagged on the letter: direct, team or division recipient/route, or whitelist."""
+    if letter.recipients.filter(recipient_user=user).exists():
+        return True
+    if letter.routes.filter(to_user=user).exists():
+        return True
+    team_id = getattr(user, "team_id", None)
+    if team_id and (
+        letter.recipients.filter(recipient_team_id=team_id).exists()
+        or letter.routes.filter(to_team_id=team_id).exists()
+    ):
+        return True
+    division_id = getattr(user, "division_id", None)
+    if division_id and (
+        letter.recipients.filter(recipient_division_id=division_id).exists()
+        or letter.routes.filter(to_division_id=division_id).exists()
+    ):
+        return True
+    return user.id in _restricted_whitelist_ids(letter)
+
+
 def mark_read(letter, user):
-    """Reading is tracked separately from acting on a letter."""
-    updated = letter.recipients.filter(recipient_user=user).update(
-        delivery_status="read", read_at=timezone.now(),
-    )
+    """Reading is tracked separately from acting on a letter.
+
+    The first opening by a tagged user is kept (read_at is never overwritten)
+    and logged once in the workflow timeline.
+    """
+    now = timezone.now()
+    updated = letter.recipients.filter(
+        recipient_user=user, read_at__isnull=True,
+    ).update(delivery_status="read", read_at=now)
+    letter.recipients.filter(
+        recipient_user=user, delivery_status__in=["pending", "delivered"],
+    ).update(delivery_status="read")
+    if is_tagged_in_letter(letter, user) and not letter.actions.filter(
+        actor=user, action="viewed",
+    ).exists():
+        log_action(letter, user, "viewed", metadata={"user_id": user.id})
     return updated > 0
 
 

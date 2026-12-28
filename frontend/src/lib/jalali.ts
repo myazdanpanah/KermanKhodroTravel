@@ -76,6 +76,16 @@ export function parseDateToIso(value: string): string {
   }
 }
 
+/** ISO -> 'YYYY/MM/DD HH:mm' Jalali date and time for display ('' when empty). */
+export function formatJalaliDateTime(iso?: string | null): string {
+  const date = iso ? formatJalali(iso) : ''
+  if (!date) return ''
+  const parsed = new Date(iso as string)
+  if (Number.isNaN(parsed.getTime())) return date
+  const time = parsed.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+  return `${date} ${time}`
+}
+
 /** ISO -> 'YYYY/MM/DD' Jalali string for display ('' when empty). */
 export function formatJalali(iso?: string | null): string {
   const jalali = isoToJalali(iso)

@@ -15,7 +15,7 @@ import { useToast } from '../../components/Toast';
 import DocumentPreviewModal from '../../components/document-preview/DocumentPreviewModal';
 import type { PreviewSource } from '../../components/document-preview/types';
 import JalaliDateInput from '../../components/JalaliDateInput';
-import { formatJalali } from '../../lib/jalali';
+import { formatJalali, formatJalaliDateTime } from '../../lib/jalali';
 import OfficialLetterPrintModal from './OfficialLetterPrintModal';
 import LetterTemplateSelector from './LetterTemplateSelector';
 import HierarchicalUserSelect from './HierarchicalUserSelect';
@@ -58,6 +58,7 @@ const ACTION_LABEL: Record<string, string> = {
   replied: 'پاسخ', archived: 'بایگانی', read: 'خوانده‌شده', updated: 'ویرایش پیش‌نویس',
   attachment_added: 'افزودن پیوست', attachment_deleted: 'حذف پیوست',
   attachment_downloaded: 'دانلود پیوست',
+  viewed: 'مشاهده نامه',
 };
 const RELATION_LABEL: Record<string, string> = {
   about: 'درباره', concerns: 'مربوط به', invoice_for: 'صورت‌حساب مربوط', payment_for: 'پرداخت مربوط',
@@ -949,7 +950,7 @@ export default function CorrespondenceDetailPage() {
                             {ACTION_LABEL[event.action] || event.action}
                           </p>
                           <p className="mt-0.5 text-slate-500 dark:text-nx-mist">
-                            {event.actor} · {formatJalali(event.at)}{event.note ? ` · ${event.note}` : ''}
+                            {event.actor} · {event.action === 'viewed' ? formatJalaliDateTime(event.at) : formatJalali(event.at)}{event.note ? ` · ${event.note}` : ''}
                           </p>
                         </div>
                       )}
