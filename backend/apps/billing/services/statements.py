@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -61,6 +62,7 @@ def _debit_rows(payer_code: str | None = None) -> list[dict]:
                 "payer_name": invoice.payer,
                 "description": description,
                 "reference": invoice.letter_number,
+                "tracking": "",
                 "debit": int(invoice.amount or 0),
                 "credit": 0,
                 "approved_by": approver,
@@ -83,6 +85,7 @@ def _debit_rows(payer_code: str | None = None) -> list[dict]:
                 "payer_name": "",
                 "description": desc,
                 "reference": debt.notes or "ثبت دستی",
+                "tracking": "",
                 "debit": int(debt.amount or 0),
                 "credit": 0,
                 "approved_by": "",
@@ -113,6 +116,7 @@ def _credit_rows(payer_code: str | None = None) -> list[dict]:
                 "payer_name": payment.payer_name,
                 "description": payment.description or "دریافت از شرکت / واریز وجه",
                 "reference": ref,
+                "tracking": (payment.tracking_number or "").strip(),
                 "debit": 0,
                 "credit": int(payment.amount or 0),
                 "approved_by": "",
@@ -132,6 +136,7 @@ def _credit_rows(payer_code: str | None = None) -> list[dict]:
                 "payer_name": "",
                 "description": credit.description or "اعلامیه بستانکاری",
                 "reference": credit.invoice_number or "سند بستانکاری",
+                "tracking": "",
                 "debit": 0,
                 "credit": int(credit.amount or 0),
                 "approved_by": "",
@@ -150,6 +155,57 @@ def statement_rows(payer_code: str) -> list[dict]:
         running += entry["debit"] - entry["credit"]
         entry["balance"] = running
     return entries
+
+
+def _letter_sort_key(value: str):
+    parts = re.split(r"(\d+)", str(value or ""))
+    return tuple((0, int(part)) if part.isdigit() else (1, part) for part in parts)
+
+
+def grouped_statement_rows(payer_code: str) -> list[dict]:
+    """Ledger rows grouped per invoice letter for the Excel export.
+
+    Each invoice is followed directly by the payments and credits settled
+    against it, ordered by letter number. The balance column keeps the
+    chronological running balance, so the totals stay the same.
+    """
+    rows = statement_rows(payer_code)
+    invoice_letters = {
+        str(row.get("reference") or "").strip()
+        for row in rows
+        if row["kind"] == "صورتحساب" and row.get("reference")
+    }
+    groups: dict[str, dict] = {}
+    unlinked: list[dict] = []
+    for row in rows:
+        letter = ""
+        if row["kind"] == "صورتحساب":
+            letter = str(row.get("reference") or "").strip()
+        elif row["kind"] == "پرداخت":
+            tracking = str(row.get("tracking") or "").strip()
+            if tracking in invoice_letters:
+                letter = tracking
+        elif row["kind"] == "بستانکاری":
+            candidate = str(row.get("reference") or "").strip()
+            if candidate in invoice_letters:
+                letter = candidate
+        if not letter:
+            unlinked.append(row)
+            continue
+        group = groups.setdefault(letter, {"invoices": [], "settlements": []})
+        if row["kind"] == "صورتحساب":
+            group["invoices"].append(row)
+        else:
+            group["settlements"].append(row)
+
+    result: list[dict] = []
+    for letter in sorted(groups, key=_letter_sort_key):
+        group = groups[letter]
+        result.extend(group["invoices"])
+        for row in sorted(group["settlements"], key=lambda item: (item["date"], item["kind"])):
+            result.append({**row, "reference": letter})
+    result.extend(unlinked)
+    return result
 
 
 def statement_totals(rows: list[dict]) -> dict:
@@ -250,7 +306,7 @@ def _add_summary_sheet(workbook: Workbook, payers: list[Payer]) -> None:
 
 
 def _add_payer_sheet(workbook: Workbook, payer: Payer, is_first: bool = False) -> None:
-    rows = statement_rows(payer.code)
+    rows = grouped_statement_rows(payer.code)
     sums = payer_breakdown(payer.code)
     sheet_title = _safe_title(f"{payer.code} - {payer.name}")
     if is_first and len(workbook.worksheets) == 1 and workbook.active.title == "Sheet":
