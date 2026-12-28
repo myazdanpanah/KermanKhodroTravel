@@ -58,6 +58,10 @@ export default function SmsPage() {
     crmApi.getCampaigns()
       .then((response) => setCampaigns(response.data.data || []))
       .catch(() => undefined);
+    // The bulk tab has no settings panel of its own, so load the gateway state here.
+    api.get('/crm/sms/settings/')
+      .then((response) => setSettings(response.data.data || null))
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

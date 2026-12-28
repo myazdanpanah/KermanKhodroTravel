@@ -45,6 +45,7 @@ export default function LeadsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [loadError, setLoadError] = useState('');
   const [formError, setFormError] = useState('');
+  const [notesError, setNotesError] = useState('');
   const permissions = useAuthStore(state => state.user?.permissions);
   const canEdit = Boolean(permissions?.crm_edit);
   const canConvert = Boolean(permissions?.crm_convert);
@@ -76,13 +77,19 @@ export default function LeadsPage() {
       setFormError('نام سرنخ را وارد کنید.');
       return;
     }
+    if (!form.notes.trim()) {
+      setNotesError('یادداشت سرنخ را وارد کنید.');
+      return;
+    }
     setFormError('');
+    setNotesError('');
     setSaving(true);
     try {
       const res = await crmApi.createLead({ ...form, campaign_id: form.campaign_id ? Number(form.campaign_id) : null } as Partial<Lead>);
       setLeads(prev => [res.data.data, ...prev]);
       setShowForm(false);
       setForm(EMPTY_FORM);
+      setNotesError('');
       toast('سرنخ با موفقیت ایجاد شد', 'success');
     } catch (err) {
       toast(apiErrorMessage(err, 'خطا در ایجاد سرنخ'), 'error');
@@ -148,6 +155,15 @@ export default function LeadsPage() {
               </Select>
             </Field>
           </div>
+          <Field label="یادداشت" required error={notesError || undefined}>
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={e => { setForm({ ...form, notes: e.target.value }); if (notesError) setNotesError(''); }}
+              className={`${inputClass} resize-y`}
+              placeholder="توضیحات و جزئیات سرنخ…"
+            />
+          </Field>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowForm(false)}>انصراف</Button>
             <Button onClick={() => void handleCreate()} loading={saving}>ایجاد</Button>

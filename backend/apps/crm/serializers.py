@@ -43,14 +43,14 @@ class LeadSerializer(serializers.ModelSerializer):
 
 class LeadCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
-    company_name = serializers.CharField(max_length=200, required=False, default="")
-    email = serializers.EmailField(required=False, default="")
-    phone = serializers.CharField(max_length=20, required=False, default="")
-    mobile = serializers.CharField(max_length=20, required=False, default="")
-    website = serializers.URLField(required=False, default="")
-    address = serializers.CharField(required=False, default="")
+    company_name = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    email = serializers.EmailField(required=False, allow_blank=True, default="")
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
+    mobile = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
+    website = serializers.URLField(required=False, allow_blank=True, default="")
+    address = serializers.CharField(required=False, allow_blank=True, default="")
     source = serializers.ChoiceField(choices=Lead.SOURCE_CHOICES, default="other")
-    industry = serializers.CharField(max_length=100, required=False, default="")
+    industry = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     priority = serializers.ChoiceField(choices=Lead.PRIORITY_CHOICES, default="medium")
     notes = serializers.CharField(required=False, default="")
     assigned_to_id = serializers.IntegerField(required=False, allow_null=True)
@@ -88,7 +88,7 @@ class OpportunityCreateSerializer(serializers.Serializer):
     probability = serializers.IntegerField(default=0)
     expected_close_date = serializers.DateField(required=False, allow_null=True)
     source = serializers.ChoiceField(choices=Lead.SOURCE_CHOICES, default="other")
-    description = serializers.CharField(required=False, default="")
+    description = serializers.CharField(required=False, allow_blank=True, default="")
     assigned_to_id = serializers.IntegerField(required=False, allow_null=True)
 
     def validate_assigned_to_id(self, value):
