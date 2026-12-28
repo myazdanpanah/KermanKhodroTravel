@@ -30,6 +30,7 @@ HEALTH_TRIES="${HEALTH_TRIES:-40}"
 STAMP="$(date +%Y%m%d_%H%M)"
 DUMP="${BACKUP_DIR}/before_${STAMP}.dump"
 MEDIA_TAR="${BACKUP_DIR}/media_${STAMP}.tar.gz"
+PRIVATE_MEDIA_TAR="${BACKUP_DIR}/private_media_${STAMP}.tar.gz"
 VERSION_FILE="${BACKUP_DIR}/version_${STAMP}.txt"
 
 log() { printf '[deploy] %s\n' "$*"; }
@@ -51,6 +52,11 @@ backup_media() {
     die "media backup failed; the backend container must be running"
   fi
   [ -s "$MEDIA_TAR" ] || die "media backup is empty"
+  log "backing up private files to ${PRIVATE_MEDIA_TAR}"
+  if ! "${COMPOSE[@]}" exec -T backend sh -c 'if [ -d /app/private_media ]; then tar czf - -C /app/private_media .; fi' > "$PRIVATE_MEDIA_TAR"; then
+    die "private media backup failed; the backend container must be running"
+  fi
+  [ -s "$PRIVATE_MEDIA_TAR" ] || die "private media backup is empty"
 }
 
 record_version() {
@@ -65,6 +71,7 @@ prune_backups() {
   # pipeline failure of `ls` stop the deploy after a good update.
   ls -1t "${BACKUP_DIR}"/before_*.dump 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f || true
   ls -1t "${BACKUP_DIR}"/media_*.tar.gz 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f || true
+  ls -1t "${BACKUP_DIR}"/private_media_*.tar.gz 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f || true
   ls -1t "${BACKUP_DIR}"/version_*.txt 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f || true
   ls -1t "${BACKUP_DIR}"/images_*.txt 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f || true
   log "kept the newest ${KEEP_BACKUPS} backups"
@@ -105,6 +112,14 @@ restore_media() {
   "${COMPOSE[@]}" exec -T backend tar xzf - -C /app/media < "$archive"
 }
 
+restore_private_media() {
+  local archive="$1"
+  [ -f "$archive" ] || return 0
+  log "restoring private files from ${archive}"
+  "${COMPOSE[@]}" exec -T backend sh -c 'mkdir -p /app/private_media && rm -rf /app/private_media/*'
+  "${COMPOSE[@]}" exec -T backend tar xzf - -C /app/private_media < "$archive"
+}
+
 # ── Deploy ─────────────────────────────────────────────────────────
 
 do_update() {
@@ -118,14 +133,14 @@ do_update() {
   log "building and starting"
   APP_VERSION="$(git rev-parse --short HEAD)" "${COMPOSE[@]}" up -d --build || {
     log "build or start failed; rolling back"
-    rollback "$previous_commit" "$DUMP" "$MEDIA_TAR"
+    rollback "$previous_commit" "$DUMP" "$MEDIA_TAR" "$PRIVATE_MEDIA_TAR"
     die "update failed"
   }
 
   if ! wait_for_health; then
     log "/health/ never became ok; rolling back"
     "${COMPOSE[@]}" logs --tail=80 backend || true
-    rollback "$previous_commit" "$DUMP" "$MEDIA_TAR"
+    rollback "$previous_commit" "$DUMP" "$MEDIA_TAR" "$PRIVATE_MEDIA_TAR"
     die "rolled back after a failed health check"
   fi
 
@@ -134,7 +149,7 @@ do_update() {
 }
 
 rollback() {
-  local commit="$1" dump="$2" media="$3"
+  local commit="$1" dump="$2" media="$3" private_media="${4:-}"
   log "rolling back to ${commit}"
   # The dump is from before the update. Anything written since then is gone.
   log "WARNING: restoring $(basename "${dump:-the backup}") drops every row saved after that backup"
@@ -142,19 +157,21 @@ rollback() {
   if [ -f "$dump" ]; then restore_database "$dump"; else log "no database dump; schema left as is"; fi
   APP_VERSION="$(git rev-parse --short HEAD)" "${COMPOSE[@]}" up -d --build || die "rebuild failed"
   restore_media "$media"
+  restore_private_media "$private_media"
   wait_for_health || die "health is still failing after the rollback; help needed"
   log "rollback finished"
 }
 
 manual_rollback() {
-  local dump media version
+  local dump media private_media version
   dump="$(ls -1t "${BACKUP_DIR}"/before_*.dump 2>/dev/null | head -1 || true)"
   media="$(ls -1t "${BACKUP_DIR}"/media_*.tar.gz 2>/dev/null | head -1 || true)"
+  private_media="$(ls -1t "${BACKUP_DIR}"/private_media_*.tar.gz 2>/dev/null | head -1 || true)"
   version="$(ls -1t "${BACKUP_DIR}"/version_*.txt 2>/dev/null | head -1 || true)"
   [ -n "$dump" ] || die "no backup in ${BACKUP_DIR}"
   [ -n "$version" ] || die "no version file in ${BACKUP_DIR}"
   log "newest backup: ${dump}"
-  rollback "$(cat "$version")" "$dump" "$media"
+  rollback "$(cat "$version")" "$dump" "$media" "$private_media"
 }
 
 # ── Default credentials ─────────────────────────────────────────
