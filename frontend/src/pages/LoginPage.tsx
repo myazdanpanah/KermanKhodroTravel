@@ -24,6 +24,10 @@ export default function LoginPage() {
   const [ssoLoading, setSsoLoading] = useState(false)
   const branding = useBrandingStore((s) => s.branding)
   const logo = branding.logoUrl || DEFAULT_LOCKUP
+  // The backdrop must match the launcher hero photograph so the view transition
+  // morphs one picture into the banner. Without a dedicated login image, the
+  // hero image itself is used.
+  const loginBackdrop = branding.loginBackgroundUrl || branding.heroImageUrl || '/brand/login-hero.webp'
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
 
@@ -123,10 +127,10 @@ export default function LoginPage() {
         className="pointer-events-none absolute inset-0 -z-10"
       >
         <img
-          src={branding.loginBackgroundUrl || '/brand/login-hero.webp'}
+          src={loginBackdrop}
           alt=""
           draggable={false}
-          className="h-full w-full select-none object-cover"
+          className="h-full w-full select-none object-cover object-center sm:object-right"
           style={{ viewTransitionName: 'nx-hero' }}
         />
         {/* A sheet of glass over the artwork: the photograph stays readable

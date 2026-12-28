@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import api from '../api/client'
 import { useToast } from '../components/Toast'
 import {
-  UserPlus, Users, Trash, Shield, History, ChevronDown, ChevronUp, Plus, Tag, Database, Pencil, Trash2
+  UserPlus, Users, Trash, Shield, History, ChevronDown, ChevronUp, Plus, Tag, Pencil, Trash2
 } from 'lucide-react'
 import { ALL_ROLES, ROLE_MAP } from '../utils/roles'
 import { confirmAction } from '../components/ConfirmDialog'
@@ -485,9 +485,6 @@ export default function AdminSettingsPage({ embedded = false }: { embedded?: boo
             ]}
           />
           </div>
-          <Link to="/admin/superset" className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-nx-muted transition hover:bg-nx-cream/60 dark:text-nx-mist dark:hover:bg-nx-navy-elevated">
-            <Database className="w-4 h-4" /> وضعیت Superset
-          </Link>
         </div>
 
         {/* Users Table */}

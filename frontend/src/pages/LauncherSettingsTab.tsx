@@ -14,8 +14,8 @@ const MAX_BYTES = 5 * 1024 * 1024
  *
  * Lets the system administrator allow users to reorder launcher cards and
  * replace the launcher hero image and the login backdrop. The login backdrop
- * morphs into the hero banner (shared view-transition), so each image is
- * uploaded separately in its own size.
+ * morphs into the hero banner (shared view-transition); when it is not set,
+ * the hero image is used on the login screen too.
  */
 export default function LauncherSettingsTab() {
   const { toast } = useToast()
@@ -26,7 +26,9 @@ export default function LauncherSettingsTab() {
   const [heroFile, setHeroFile] = useState<File | null>(null)
   const [loginFile, setLoginFile] = useState<File | null>(null)
   const [heroPreview, setHeroPreview] = useState(branding.heroImageUrl || HERO_DEFAULT)
-  const [loginPreview, setLoginPreview] = useState(branding.loginBackgroundUrl || LOGIN_DEFAULT)
+  const [loginPreview, setLoginPreview] = useState(
+    branding.loginBackgroundUrl || branding.heroImageUrl || LOGIN_DEFAULT,
+  )
   const [heroStored, setHeroStored] = useState(Boolean(branding.heroImageUrl))
   const [loginStored, setLoginStored] = useState(Boolean(branding.loginBackgroundUrl))
   const [clearHero, setClearHero] = useState(false)
@@ -49,10 +51,13 @@ export default function LauncherSettingsTab() {
       return
     }
     const url = URL.createObjectURL(file)
+    // Login follows the hero image while no dedicated login image is chosen.
+    const loginUsesHero = clearLogin || (!loginStored && !loginFile)
     if (kind === 'hero') {
       setHeroFile(file)
       setHeroPreview(url)
       setClearHero(false)
+      if (loginUsesHero) setLoginPreview(url)
     } else {
       setLoginFile(file)
       setLoginPreview(url)
@@ -65,9 +70,11 @@ export default function LauncherSettingsTab() {
       setHeroFile(null)
       setHeroPreview(HERO_DEFAULT)
       setClearHero(heroStored)
+      const loginUsesHero = clearLogin || (!loginStored && !loginFile)
+      if (loginUsesHero) setLoginPreview(HERO_DEFAULT)
     } else {
       setLoginFile(null)
-      setLoginPreview(LOGIN_DEFAULT)
+      setLoginPreview(heroPreview || HERO_DEFAULT)
       setClearLogin(loginStored)
     }
   }
@@ -94,7 +101,7 @@ export default function LauncherSettingsTab() {
       setHeroStored(Boolean(next.heroImageUrl))
       setLoginStored(Boolean(next.loginBackgroundUrl))
       setHeroPreview(next.heroImageUrl || HERO_DEFAULT)
-      setLoginPreview(next.loginBackgroundUrl || LOGIN_DEFAULT)
+      setLoginPreview(next.loginBackgroundUrl || next.heroImageUrl || LOGIN_DEFAULT)
       setReorder(next.launcherUserReorder)
       toast('تنظیمات لانچر ذخیره شد', 'success')
     } catch (err: unknown) {
@@ -133,7 +140,7 @@ export default function LauncherSettingsTab() {
               <h3 className="text-sm font-bold text-nx-navy dark:text-white">تصویر هیرو لانچر</h3>
             </div>
             <p className="mb-3 text-[11px] leading-5 text-nx-muted dark:text-nx-mist">
-              تصویر بنر بالای صفحهٔ لانچر با نسبت ۸:۳ — اندازهٔ پیشنهادی ۱۶۰۰×۶۰۰ پیکسل، JPG یا WebP یا PNG تا ۵ مگابایت.
+              تصویر بنر بالای صفحهٔ لانچر با نسبت ۸:۳ — اندازهٔ پیشنهادی ۱۶۰۰×۶۰۰ پیکسل، JPG یا WebP یا PNG تا ۵ مگابایت. اگر برای پس‌زمینهٔ ورود تصویر جداگانه‌ای بارگذاری نشود، همین تصویر در صفحهٔ ورود هم نمایش داده می‌شود.
             </p>
             <div className="mb-3 overflow-hidden rounded-lg border border-nx-border bg-nx-cream/40 dark:border-nx-navy-border dark:bg-nx-navy">
               <img src={heroPreview} alt="پیش‌نمایش هیرو لانچر" className="aspect-[8/3] w-full object-cover" />
@@ -166,14 +173,15 @@ export default function LauncherSettingsTab() {
               <h3 className="text-sm font-bold text-nx-navy dark:text-white">تصویر پس‌زمینهٔ ورود</h3>
             </div>
             <p className="mb-3 text-[11px] leading-5 text-nx-muted dark:text-nx-mist">
-              تصویر پس‌زمینهٔ صفحهٔ ورود که هنگام ورود به تصویر هیرو مورف می‌شود؛ به همین دلیل جداگانه و در
-              اندازهٔ عمودی ۱۰۸۰×۱۹۲۰ پیکسل (نسبت ۹:۱۶) بارگذاری کنید تا روی موبایل و دسکتاپ بدون بریدگی نمایش داده شود.
+              تصویر پس‌زمینهٔ صفحهٔ ورود که هنگام ورود به تصویر هیرو مورف می‌شود. برای مورف دقیق‌تر، تصویر بزرگ
+              افقی با نسبت ۱۶:۱۰ (مثلاً ۱۹۲۰×۱۲۰۰) یا ۴:۳ (مثلاً ۱۶۰۰×۱۲۰۰) بارگذاری کنید؛ در نسخهٔ موبایل تصویر
+              خودکار برش می‌خورد. اگر تصویری بارگذاری نشود، تصویر هیرو لانچر نمایش داده می‌شود.
             </p>
             <div className="mb-3 overflow-hidden rounded-lg border border-nx-border bg-nx-cream/40 dark:border-nx-navy-border dark:bg-nx-navy">
               <img
                 src={loginPreview}
                 alt="پیش‌نمایش پس‌زمینهٔ ورود"
-                className="mx-auto aspect-[9/16] max-h-64 w-auto object-cover"
+                className="aspect-[16/10] w-full object-cover"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
