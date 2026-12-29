@@ -33,6 +33,14 @@ MEDIA_TAR="${BACKUP_DIR}/media_${STAMP}.tar.gz"
 PRIVATE_MEDIA_TAR="${BACKUP_DIR}/private_media_${STAMP}.tar.gz"
 VERSION_FILE="${BACKUP_DIR}/version_${STAMP}.txt"
 
+# Training Center content (catalog + media) comes from a GitHub Release asset so
+# the 1 GB of videos, images and PDFs is not stored in git. It is unpacked into
+# the host checkout and copied into the backend once, then kept in the media
+# volume; later deploys skip it unless the catalog or file count changes.
+TRAINING_TAG="training-content-20261228"
+TRAINING_URL="https://github.com/myazdanpanah/KermanKhodroTravel/releases/download/${TRAINING_TAG}/training-content.tar"
+TRAINING_DIR="autoguide/output/training"
+
 log() { printf '[deploy] %s\n' "$*"; }
 die() { printf '[deploy] ERROR: %s\n' "$*" >&2; exit 1; }
 
@@ -120,6 +128,49 @@ restore_private_media() {
   "${COMPOSE[@]}" exec -T backend tar xzf - -C /app/private_media < "$archive"
 }
 
+# ── Training content ───────────────────────────────────────────────
+
+download_training_content() {
+  [ -f "${TRAINING_DIR}/training_catalog.json" ] && return 0
+  log "downloading training content from release ${TRAINING_TAG}"
+  mkdir -p autoguide/output
+  local archive="${BACKUP_DIR}/training-content.tar"
+  if ! curl -fsSL --retry 3 -o "$archive" "$TRAINING_URL"; then
+    log "ERROR: training content download failed (${TRAINING_URL})"
+    return 1
+  fi
+  if ! tar -xf "$archive" -C autoguide/output; then
+    log "ERROR: training content archive could not be extracted"
+    rm -f "$archive"
+    return 1
+  fi
+  rm -f "$archive"
+}
+
+sync_training_content() {
+  download_training_content || return 1
+
+  # The catalog hash plus the media file count is enough to tell whether the
+  # guides in the database and the media volume already match this content.
+  local want have
+  want="$(sha256sum "${TRAINING_DIR}/training_catalog.json" | cut -d' ' -f1) $(find "${TRAINING_DIR}/media" -type f | wc -l | tr -d ' ')"
+  have="$("${COMPOSE[@]}" exec -T backend sh -c 'cat /app/media/training/.training-content-state 2>/dev/null || true' | tr -d '\r')"
+  if [ "$want" = "$have" ]; then
+    log "training content is up to date"
+    return 0
+  fi
+
+  log "syncing training guides and media into the backend"
+  docker cp "${TRAINING_DIR}/." nexivo_backend:/tmp/training-sync || return 1
+  if ! "${COMPOSE[@]}" exec -T backend python manage.py sync_training_guides --source /tmp/training-sync; then
+    "${COMPOSE[@]}" exec -T backend rm -rf /tmp/training-sync || true
+    return 1
+  fi
+  "${COMPOSE[@]}" exec -T backend sh -c "printf '%s' '${want}' > /app/media/training/.training-content-state" || true
+  "${COMPOSE[@]}" exec -T backend rm -rf /tmp/training-sync || true
+  log "training content is synced"
+}
+
 # ── Deploy ─────────────────────────────────────────────────────────
 
 do_update() {
@@ -142,6 +193,10 @@ do_update() {
     "${COMPOSE[@]}" logs --tail=80 backend || true
     rollback "$previous_commit" "$DUMP" "$MEDIA_TAR" "$PRIVATE_MEDIA_TAR"
     die "rolled back after a failed health check"
+  fi
+
+  if ! sync_training_content; then
+    log "WARNING: training content was not synced; the site is up, fix the error and run ./deploy.sh --skip-backup again"
   fi
 
   prune_backups
