@@ -18,6 +18,9 @@ from apps.billing.permissions import has_perm
 
 TRAINING_MODULE = "training"
 
+# Roles defined in User.ROLE_CHOICES. Any other role value is a CustomRole.
+BUILTIN_ROLES = frozenset({"finance", "sales", "deputy", "ceo", "admin", "shareholder", "chairman"})
+
 # Guides for shared pages that every signed-in user can open.
 OPEN_MODULES = {"authentication", "launcher", "notifications", "training"}
 
@@ -37,10 +40,15 @@ def can_use_training_center(user) -> bool:
 
 
 def _user_roles(user) -> set[str]:
-    roles = {str(getattr(user, "role", "") or "")}
+    role = str(getattr(user, "role", "") or "")
+    roles = {role}
     if is_system_admin(user):
         roles.add("admin")
-    return {role for role in roles if role}
+    if role and role not in BUILTIN_ROLES:
+        # Guides list only built-in role names, so a custom role would match
+        # nothing. Skip the role-name filter and let module access decide.
+        roles |= BUILTIN_ROLES
+    return {r for r in roles if r}
 
 
 def can_access_module(user, module: str, modules: set[str] | None = None, admin: bool | None = None) -> bool:

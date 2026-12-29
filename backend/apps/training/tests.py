@@ -91,6 +91,25 @@ class TrainingAccessTests(TestCase):
         self.assertNotIn("launcher.role-finance", ids)
         self.assertNotIn("settings.overview", ids)
 
+    def test_custom_role_sees_guides_of_accessible_modules(self):
+        user = create_test_user("t_custom", role="marketing", company=self.company)
+        user.can_view = False
+        user.can_crm_view = False
+        user.save(update_fields=["can_view", "can_crm_view"])
+        ids = self._ids(user)
+        self.assertIn("office.workbench", ids)
+        self.assertIn("notifications.guide", ids)
+        self.assertNotIn("finance.billing-dashboard", ids)
+        self.assertNotIn("crm.dashboard-overview", ids)
+        self.assertNotIn("settings.overview", ids)
+
+    def test_custom_role_detail_respects_module_access(self):
+        user = create_test_user("t_custom2", role="marketing", company=self.company)
+        res = self._get(user, "/api/v1/training/guides/finance.billing-dashboard/")
+        self.assertEqual(res.status_code, 200)
+        res = self._get(user, "/api/v1/training/guides/settings.overview/")
+        self.assertEqual(res.status_code, 403)
+
     def test_hidden_guide_detail_is_forbidden(self):
         res = self._get(self.sales, "/api/v1/training/guides/finance.billing-dashboard/")
         self.assertEqual(res.status_code, 403)
