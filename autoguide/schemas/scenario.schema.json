@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kkt.local/autoguide/scenario.schema.json",
+  "title": "AutoGuide Scenario",
+  "type": "object",
+  "required": ["id", "title", "module", "audience", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+    "title": { "type": "string", "minLength": 2 },
+    "module": { "type": "string" },
+    "description": { "type": "string" },
+    "goal": { "type": "string" },
+    "audience": {
+      "type": "object",
+      "required": ["roles"],
+      "additionalProperties": false,
+      "properties": {
+        "roles": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      }
+    },
+    "actor_role": { "type": "string" },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "login": { "type": "boolean" }
+      }
+    },
+    "preconditions": { "type": "array", "items": { "type": "string" } },
+    "expected_result": { "type": "string" },
+    "common_errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["problem", "solution"],
+        "properties": {
+          "problem": { "type": "string" },
+          "solution": { "type": "string" }
+        }
+      }
+    },
+    "security_note": { "type": "string" },
+    "video": {
+      "type": "object",
+      "properties": {
+        "narrated": { "type": "boolean" },
+        "subtitle_only": { "type": "boolean" }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "action"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "action": {
+            "type": "string",
+            "enum": ["navigate", "click", "fill", "select", "press", "expect", "wait", "scroll"]
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "role": { "type": "string" },
+              "name": { "type": "string" },
+              "exact": { "type": "boolean" },
+              "label": { "type": "string" },
+              "placeholder": { "type": "string" },
+              "text": { "type": "string" },
+              "testid": { "type": "string" },
+              "css": { "type": "string" }
+            }
+          },
+          "value": { "type": "string" },
+          "value_ref": { "type": "string" },
+          "narration": { "type": "string" },
+          "wait_ms": { "type": "integer", "minimum": 0 },
+          "verify": {
+            "type": "object",
+            "properties": {
+              "visible": {
+                "type": "object",
+                "properties": {
+                  "role": { "type": "string" },
+                  "name": { "type": "string" },
+                  "exact": { "type": "boolean" },
+                  "label": { "type": "string" },
+                  "placeholder": { "type": "string" },
+                  "text": { "type": "string" },
+                  "testid": { "type": "string" },
+                  "css": { "type": "string" }
+                }
+              },
+              "hidden": {
+                "type": "object",
+                "properties": {
+                  "role": { "type": "string" },
+                  "name": { "type": "string" },
+                  "exact": { "type": "boolean" },
+                  "label": { "type": "string" },
+                  "placeholder": { "type": "string" },
+                  "text": { "type": "string" },
+                  "testid": { "type": "string" },
+                  "css": { "type": "string" }
+                }
+              },
+              "url_pattern": { "type": "string" },
+              "url_not_pattern": { "type": "string" }
+            }
+          },
+          "capture": {
+            "type": "object",
+            "properties": {
+              "screenshot": { "type": "boolean" },
+              "highlight": { "type": "boolean" }
+            }
+          },
+          "fixture_ref": { "type": "string" }
+        }
+      }
+    }
+  }
+}

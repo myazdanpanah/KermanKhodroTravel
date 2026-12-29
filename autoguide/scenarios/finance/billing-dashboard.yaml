@@ -1,0 +1,74 @@
+id: finance.billing-dashboard
+title: مشاهده داشبورد مالی
+module: finance
+goal: از صفحه لانچر، کارت سامانه مدیریت مالی را انتخاب کنید و نمودارهای داشبورد مالی را ببینید.
+description: داشبورد مالی خلاصه صورت‌حساب‌ها، دریافت‌ها، بدهی شرکت‌ها و وضعیت درخواست‌های صدور را نشان می‌دهد. این راهنما مخصوص کاربران امور مالی است.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول سامانه مدیریت مالی برای شرکت فعال باشد.
+expected_result: با انتخاب کارت سامانه مدیریت مالی، صفحه «داشبورد مالی» با نمودارها و کارت‌های خلاصه باز می‌شود.
+common_errors:
+- problem: کارت سامانه مدیریت مالی در لانچر دیده نمی‌شود
+  solution: فعال بودن ماژول مالی و نقش حساب کاربری خود را با مدیر سیستم بررسی کنید.
+security_note: اطلاعات مالی شرکت محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: scroll_to_monthly_chart
+  action: scroll
+  target: &id001
+    role: heading
+    name: روند ماهانه صدور صورت‌حساب‌ها و دریافت‌ها (دوره ۱۲ ماهه)
+  narration: صفحه را اسکرول کنید تا نمودار روند ماهانه صورت‌حساب‌ها و دریافت‌ها را ببینید.
+  verify:
+    visible: *id001
+- id: scroll_to_debtors_chart
+  action: scroll
+  target: &id002
+    role: heading
+    name: ۱۰ شرکت با بیشترین بدهی پرداخت‌نشده
+  narration: کمی پایین‌تر فهرست شرکت‌های با بیشترین بدهی پرداخت‌نشده را می‌بینید.
+  verify:
+    visible: *id002
+- id: scroll_to_services_chart
+  action: scroll
+  target: &id003
+    role: heading
+    name: صورت‌حساب به تفکیک خدمت (۵ خدمت برتر + سایر)
+  narration: بیشتر اسکرول کنید تا نمودار صورت‌حساب‌ها به تفکیک نوع خدمت را ببینید.
+  verify:
+    visible: *id003

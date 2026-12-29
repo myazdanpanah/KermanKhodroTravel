@@ -1,0 +1,187 @@
+id: office.new-letter-register
+title: نوشتن نامه جدید و ثبت آن در دبیرخانه
+module: office
+goal: از لانچر وارد اتوماسیون اداری شوید، نامه جدید را بنویسید، دبیرخانه را انتخاب کنید، پیش‌نویس را ذخیره کنید و نامه را در دبیرخانه ثبت کنید.
+description: در صفحه «نامه‌ها» با دکمه «نامه جدید» می‌توانید موضوع، نوع نامه، دبیرخانه، اولویت، محرمانگی و متن نامه را وارد کنید. نامه ابتدا به‌صورت پیش‌نویس ذخیره می‌شود. برای گرفتن شماره رسمی، در صفحه نامه دکمه «ثبت در دبیرخانه» را بزنید. اگر هنگام نوشتن نامه دبیرخانه را انتخاب نکرده باشید، ثبت نامه انجام نمی‌شود؛ پس دبیرخانه را از همان ابتدا در فرم نامه انتخاب کنید.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- کاربر مجوز ثبت نامه در دبیرخانه را داشته باشد.
+expected_result: نامه با موضوع و دبیرخانه انتخاب‌شده به‌صورت پیش‌نویس ذخیره می‌شود و پس از زدن «ثبت در دبیرخانه»، شماره ثبت می‌گیرد و وضعیت آن از پیش‌نویس خارج می‌شود.
+common_errors:
+- problem: دکمه «ثبت در دبیرخانه» دیده نمی‌شود
+  solution: هنگام نوشتن نامه، در فیلد «دبیرخانه» یکی از دبیرخانه‌ها را انتخاب کنید و پیش‌نویس را ذخیره کنید.
+- problem: پیام «ثبت نامه فقط برای اعضای مجاز دبیرخانه است» نمایش داده می‌شود
+  solution: عضویت خود در دبیرخانه را با مدیر سیستم بررسی کنید.
+security_note: محتوای نامه‌ها و پیوست‌های آن‌ها محرمانه است و فقط برای کاربران مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_letters_menu
+  action: click
+  target:
+    role: link
+    name: نامه‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «نامه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: نامه‌ها
+      exact: true
+    url_pattern: /erp/office/correspondence
+- id: click_new_letter
+  action: click
+  target:
+    role: button
+    name: نامه جدید
+    exact: true
+  narration: دکمه «نامه جدید» را بزنید تا فرم نوشتن نامه باز شود.
+  verify:
+    visible:
+      role: heading
+      name: نامه جدید
+      exact: true
+- id: fill_subject
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("موضوع نامه")) > input'
+  value: درخواست آزمایشی اتوگاید
+  narration: در کادر «موضوع نامه»، موضوع نامه را بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("موضوع نامه")) > input'
+- id: pick_letter_type
+  action: click
+  target:
+    css: 'dialog:has-text("نامه جدید") label:has-text("نوع نامه") [role="combobox"]'
+  narration: فهرست «نوع نامه» را باز کنید تا نوع نامه را انتخاب کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: choose_outgoing_type
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("صادره")
+  narration: نوع نامه را «صادره» انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: open_secretariat_list
+  action: click
+  target:
+    css: 'dialog:has-text("نامه جدید") label:has-text("دبیرخانه") [role="combobox"]'
+  narration: فهرست «دبیرخانه» را باز کنید. انتخاب دبیرخانه برای ثبت نامه لازم است.
+  verify:
+    visible:
+      css: 'dialog:has-text("نامه جدید") .lg-combobox-option:has-text("دبیرخانه مرکزی")'
+- id: pick_secretariat
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("دبیرخانه مرکزی")
+  narration: دبیرخانه مرکزی را انتخاب کنید تا نامه در همین دبیرخانه ثبت شود.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_body
+  action: fill
+  target:
+    placeholder: متن کامل نامه را اینجا بنویسید…
+  value: با سلام، این نامه آزمایشی برای آموزش نوشتن نامه و ثبت آن در دبیرخانه است.
+  narration: متن نامه را در کادر «متن نامه» بنویسید.
+  verify:
+    visible:
+      placeholder: متن کامل نامه را اینجا بنویسید…
+- id: save_draft
+  action: click
+  target:
+    role: button
+    name: ذخیره پیش‌نویس
+    exact: true
+  narration: دکمه «ذخیره پیش‌نویس» را بزنید. نامه به‌صورت پیش‌نویس ذخیره می‌شود و صفحه جزئیات آن باز می‌شود.
+  verify:
+    visible:
+      role: heading
+      name: درخواست آزمایشی اتوگاید
+    url_pattern: /erp/office/correspondence/\d+
+- id: verify_draft_state
+  action: expect
+  target:
+    text: پیش‌نویس
+  narration: نامه هنوز پیش‌نویس است و شماره ثبت ندارد.
+  verify:
+    visible:
+      text: پیش‌نویس
+- id: click_register
+  action: click
+  target:
+    role: button
+    name: ثبت در دبیرخانه
+    exact: true
+  narration: دکمه «ثبت در دبیرخانه» را بزنید تا نامه شماره رسمی بگیرد.
+  verify:
+    visible:
+      text: نامه ثبت شد
+- id: verify_registered
+  action: wait
+  wait_ms: 600
+  narration: نامه ثبت شد؛ به‌جای برچسب «پیش‌نویس»، شماره ثبت نمایش داده می‌شود و دکمه ثبت دیگر دیده نمی‌شود.
+  verify:
+    hidden:
+      role: button
+      name: ثبت در دبیرخانه
+      exact: true
+- id: scroll_to_details
+  action: scroll
+  target:
+    role: heading
+    name: مشخصات
+  narration: در بخش «مشخصات»، دبیرخانه و تاریخ ثبت نامه را ببینید.
+  verify:
+    visible:
+      role: heading
+      name: مشخصات
+- id: verify_registered_date
+  action: expect
+  target:
+    text: دبیرخانه مرکزی
+  narration: نامه در دبیرخانه مرکزی ثبت شده و تاریخ ثبت آن در بخش مشخصات آمده است.
+  verify:
+    visible:
+      text: دبیرخانه مرکزی

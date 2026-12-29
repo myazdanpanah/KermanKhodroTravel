@@ -1,0 +1,291 @@
+id: settings.users
+title: مدیریت کاربران، نقش‌ها و دسترسی‌ها
+module: settings
+goal: در زبانه «کاربران و دسترسی» یک کاربر آزمایشی بسازید، نقش و دسترسی او را تعیین کنید، ویرایش کنید و حذف کنید؛ سپس یک نقش سفارشی بسازید و تاریخچه تغییرات را ببینید.
+description: 'زبانه «کاربران و دسترسی» سه بخش دارد: کاربران، تاریخچه تغییرات و مدیریت نقش‌ها. در بخش کاربران فهرست همه کاربران با نقش و ساختار سازمانی دیده می‌شود. با دکمه «کاربر جدید» نام، نام کاربری، ایمیل، نقش، بخش، شرکت/واحد/تیم، مدیر بالادست، دسترسی‌های دقیق و رمز عبور را وارد می‌کنید. نقش‌های پیش‌فرض عبارت‌اند از مدیرعامل، قائم مقام، مالی، فروش، رئیس هیئت مدیره، سهامدار و مدیر سیستم. مدیرعامل و مدیر سیستم همیشه به همه بخش‌ها دسترسی دارند؛ برای بقیه، چک‌باکس‌های دسترسی اعمال می‌شود. مثلاً برای کارشناس فروش، گزینه «CRM: ایجاد و ویرایش» را روشن کنید. در بخش «مدیریت نقش‌ها» می‌توانید نقش سفارشی با شناسه انگلیسی و نام فارسی بسازید. بخش «تاریخچه تغییرات» تغییرات دسترسی و نقش کاربران را ثبت می‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: کاربر آزمایشی با نقش فروش و دسترسی CRM ساخته، ویرایش و حذف می‌شود؛ نقش سفارشی ساخته و حذف می‌شود و تاریخچه تغییرات نمایش داده می‌شود.
+common_errors:
+- problem: پیام «رمز عبور باید حداقل ۸ کاراکتر باشد» نمایش داده می‌شود
+  solution: رمز عبور حداقل ۸ کاراکتر وارد کنید.
+- problem: نام کاربری تکراری است
+  solution: برای هر کاربر یک نام کاربری یکتا انتخاب کنید.
+security_note: رمز عبور کاربران را در جای امن نگه دارید و فقط دسترسی‌های لازم را به هر نقش بدهید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_users_tab
+  action: click
+  target:
+    role: radio
+    name: کاربران و دسترسی
+  narration: زبانه «کاربران و دسترسی» را انتخاب کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت کاربران
+- id: click_new_user
+  action: click
+  target:
+    role: button
+    name: کاربر جدید
+    exact: true
+  narration: دکمه «کاربر جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: کاربر جدید
+      exact: true
+- id: fill_first_name
+  action: fill
+  target:
+    css: 'dialog:has-text("کاربر جدید") label:text-is("نام") + input'
+  value: کاربر
+  narration: نام کاربر را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") label:text-is("نام") + input'
+- id: fill_last_name
+  action: fill
+  target:
+    css: 'dialog:has-text("کاربر جدید") label:text-is("نام خانوادگی") + input'
+  value: آزمایشی موقت
+  narration: نام خانوادگی را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") label:text-is("نام خانوادگی") + input'
+- id: fill_username
+  action: fill
+  target:
+    css: 'dialog:has-text("کاربر جدید") div:has(> label:has-text("نام کاربری")) > input'
+  value: autoguide_temp
+  narration: نام کاربری یکتا را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") div:has(> label:has-text("نام کاربری")) > input'
+- id: fill_email
+  action: fill
+  target:
+    css: 'dialog:has-text("کاربر جدید") div:has(> label:has-text("ایمیل")) > input'
+  value: autoguide_temp@example.com
+  narration: ایمیل کاربر را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") div:has(> label:has-text("ایمیل")) > input'
+- id: open_role_list
+  action: click
+  target:
+    css: 'dialog:has-text("کاربر جدید") button:has-text("(sales)")'
+  narration: فهرست نقش‌ها را باز کنید. نقش‌های پیش‌فرض و نقش‌های سفارشی این‌جا دیده می‌شوند.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") div.absolute button:has-text("مالی")'
+- id: pick_sales_role
+  action: click
+  target:
+    css: 'dialog:has-text("کاربر جدید") div.absolute button:has-text("فروش")'
+  narration: نقش «فروش» را انتخاب کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") button:has-text("(sales)")'
+- id: fill_department
+  action: fill
+  target:
+    css: 'dialog:has-text("کاربر جدید") label:text-is("بخش") + input'
+  value: فروش آزمایشی
+  narration: بخش یا دپارتمان کاربر را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") label:text-is("بخش") + input'
+- id: grant_crm_edit
+  action: click
+  target:
+    css: 'dialog:has-text("کاربر جدید") label:has-text("CRM: ایجاد و ویرایش")'
+  narration: 'در بخش دسترسی‌ها، گزینه «CRM: ایجاد و ویرایش» را روشن کنید تا کاربر بتواند سرنخ و فرصت بسازد و ویرایش کند.'
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") label:has-text("CRM: ایجاد و ویرایش")'
+- id: fill_password
+  action: fill
+  target:
+    css: 'dialog:has-text("کاربر جدید") div:has(> label:has-text("رمز عبور")) > input'
+  value: Autoguide@12345
+  narration: رمز عبور اولیه را وارد کنید (حداقل ۸ کاراکتر).
+  verify:
+    visible:
+      css: 'dialog:has-text("کاربر جدید") div:has(> label:has-text("رمز عبور")) > input'
+- id: save_user
+  action: click
+  target:
+    role: button
+    name: ساخت کاربر
+    exact: true
+  narration: دکمه «ساخت کاربر» را بزنید تا کاربر ساخته شود.
+  verify:
+    visible:
+      text: کاربر جدید ساخته شد
+- id: verify_user_row
+  action: expect
+  target:
+    text: autoguide_temp
+  narration: کاربر جدید با نام کاربری autoguide_temp در فهرست دیده می‌شود.
+  verify:
+    visible:
+      text: autoguide_temp
+- id: edit_user
+  action: click
+  target:
+    css: 'tr:has-text("autoguide_temp") button[aria-label="ویرایش کاربر"]'
+  narration: دکمه ویرایش کاربر آزمایشی را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: ویرایش کاربر
+      exact: true
+- id: change_first_name
+  action: fill
+  target:
+    css: 'dialog:has-text("ویرایش کاربر") label:text-is("نام") + input'
+  value: کاربر آزمایشی
+  narration: نام کاربر را ویرایش کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("ویرایش کاربر") label:text-is("نام") + input'
+- id: save_user_changes
+  action: click
+  target:
+    role: button
+    name: ذخیره تغییرات
+    exact: true
+  narration: دکمه «ذخیره تغییرات» را بزنید.
+  verify:
+    visible:
+      text: کاربر به‌روزرسانی شد
+- id: delete_user
+  action: click
+  target:
+    css: 'tr:has-text("autoguide_temp") button[aria-label="حذف کاربر"]'
+  narration: دکمه حذف کاربر آزمایشی را بزنید.
+  verify:
+    visible:
+      text: آیا از حذف
+- id: confirm_delete_user
+  action: click
+  target:
+    role: button
+    name: حذف
+    exact: true
+  narration: در پنجره تأیید، دکمه «حذف» را بزنید.
+  verify:
+    visible:
+      text: کاربر حذف شد
+- id: open_roles_tab
+  action: click
+  target:
+    role: radio
+    name: مدیریت نقش‌ها
+  narration: به زبانه «مدیریت نقش‌ها» بروید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت نقش‌ها
+      exact: true
+- id: click_new_role
+  action: click
+  target:
+    role: button
+    name: نقش جدید
+    exact: true
+  narration: دکمه «نقش جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: نقش جدید
+      exact: true
+- id: fill_role_value
+  action: fill
+  target:
+    css: 'dialog:has-text("نقش جدید") div:has(> label:has-text("شناسه نقش")) > input'
+  value: autoguide_test_role
+  narration: شناسه انگلیسی نقش را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("نقش جدید") div:has(> label:has-text("شناسه نقش")) > input'
+- id: fill_role_label
+  action: fill
+  target:
+    css: 'dialog:has-text("نقش جدید") div:has(> label:has-text("نام نمایشی")) > input'
+  value: نقش آزمایشی اتوگاید
+  narration: نام نمایشی فارسی نقش را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("نقش جدید") div:has(> label:has-text("نام نمایشی")) > input'
+- id: save_role
+  action: click
+  target:
+    role: button
+    name: ساخت نقش
+    exact: true
+  narration: دکمه «ساخت نقش» را بزنید.
+  verify:
+    visible:
+      text: نقش جدید ساخته شد
+- id: verify_role_created
+  action: expect
+  target:
+    text: نقش آزمایشی اتوگاید
+  narration: نقش سفارشی در بخش «نقش‌های سفارشی» دیده می‌شود.
+  verify:
+    visible:
+      text: نقش آزمایشی اتوگاید
+- id: delete_role
+  action: click
+  target:
+    css: 'div.group:has-text("نقش آزمایشی اتوگاید") button[aria-label="حذف نقش"]'
+  narration: دکمه حذف نقش سفارشی را بزنید.
+  verify:
+    visible:
+      text: آیا از حذف این نقش اطمینان دارید؟
+- id: confirm_delete_role
+  action: click
+  target:
+    role: button
+    name: حذف
+    exact: true
+  narration: در پنجره تأیید، دکمه «حذف» را بزنید.
+  verify:
+    visible:
+      text: نقش حذف شد
+- id: open_audit_tab
+  action: click
+  target:
+    role: radio
+    name: تاریخچه تغییرات
+  narration: زبانه «تاریخچه تغییرات» را انتخاب کنید تا تغییرات دسترسی و نقش‌ها را ببینید.
+  verify:
+    visible:
+      text: تاریخچه تغییرات دسترسی

@@ -1,0 +1,58 @@
+id: launcher.role-admin
+title: سامانه‌های در دسترس مدیر سیستم
+module: launcher
+goal: در لانچر ببینید مدیر سیستم چه کارت‌هایی دارد و کارت‌های مدیریتی را پیدا کنید.
+description: مدیر سیستم علاوه بر ماژول‌های سازمانی، به کارت تنظیمات سامانه و استودیو پایگاه داده دسترسی دارد.
+audience:
+  roles:
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه با نقش مدیر سیستم شده باشید و در صفحه لانچر باشید.
+expected_result: کاربر مدیر سیستم کارت‌های تنظیمات سامانه و استودیو پایگاه داده را در کنار کارت‌های سازمانی می‌بیند.
+common_errors:
+- problem: کارت تنظیمات دیده نمی‌شود
+  solution: نقش حساب باید admin باشد و حساب فعال باشد.
+security_note: ابزارهای مدیریتی فقط برای مدیر سیستم نمایش داده می‌شوند؛ این راهنما از راهنمای کاربران عادی جداست.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_settings_card
+  action: scroll
+  target: &id001
+    role: heading
+    name: تنظیمات سامانه و هویت سازمانی
+  narration: صفحه را اسکرول کنید تا کارت‌های مدیریتی را ببینید.
+  verify:
+    visible: *id001
+- id: see_settings
+  action: expect
+  target: &id002
+    role: heading
+    name: تنظیمات سامانه و هویت سازمانی
+  narration: کارت تنظیمات سامانه و هویت سازمانی را می‌بینید.
+  verify:
+    visible: *id002
+- id: see_db_manager
+  action: expect
+  target: &id003
+    role: heading
+    name: استودیو مدیریت و ویرایش پایگاه داده (SSMS)
+  narration: کارت استودیو مدیریت پایگاه داده نیز نمایش داده می‌شود.
+  verify:
+    visible: *id003
+- id: see_office
+  action: expect
+  target: &id004
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: ماژول‌های سازمانی فعال نیز در لانچر هستند.
+  verify:
+    visible: *id004

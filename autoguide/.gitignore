@@ -1,0 +1,12 @@
+# Secrets and local state
+.env
+workspace/
+output/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Large binary assets are fetched locally, not committed by default
+assets/audio/voices/*.onnx
+assets/audio/voices/*.onnx.json
+assets/fonts/*.ttf

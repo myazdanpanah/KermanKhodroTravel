@@ -1,0 +1,74 @@
+id: crm.dashboard-overview
+title: مشاهده داشبورد مدیریت ارتباط با مشتری
+module: crm
+goal: از صفحه لانچر، کارت مدیریت ارتباط با مشتریان را انتخاب کنید و قیف فروش و کارت‌های اقدام سریع را ببینید.
+description: داشبورد CRM وضعیت سرنخ‌ها، قیف فروش و دسترسی سریع به سرنخ جدید، فرصت جدید، فعالیت و کمپین را نشان می‌دهد.
+audience:
+  roles:
+  - sales
+  - ceo
+  - admin
+actor_role: sales
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول مدیریت ارتباط با مشتریان برای شرکت فعال باشد.
+expected_result: صفحه «مدیریت ارتباط با مشتری» با قیف فروش و کارت‌های سرنخ جدید، فرصت جدید، فعالیت و کمپین باز می‌شود.
+common_errors:
+- problem: کارت CRM در لانچر دیده نمی‌شود
+  solution: فعال بودن ماژول CRM و نقش حساب کاربری خود را با مدیر سیستم بررسی کنید.
+security_note: اطلاعات مشتریان و سرنخ‌ها محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: scroll_to_funnel
+  action: scroll
+  target: &id001
+    role: heading
+    name: قیف فروش
+  narration: صفحه را اسکرول کنید تا قیف فروش را ببینید.
+  verify:
+    visible: *id001
+- id: scroll_to_quick_actions
+  action: scroll
+  target: &id002
+    role: heading
+    name: سرنخ جدید
+  narration: کمی پایین‌تر کارت‌های سرنخ جدید، فرصت جدید، فعالیت و کمپین را می‌بینید.
+  verify:
+    visible: *id002
+- id: scroll_to_new_opportunity
+  action: scroll
+  target: &id003
+    role: heading
+    name: فرصت جدید
+  narration: با کارت فرصت جدید می‌توانید فرصت فروش ثبت کنید.
+  verify:
+    visible: *id003

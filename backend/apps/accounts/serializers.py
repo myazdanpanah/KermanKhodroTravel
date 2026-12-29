@@ -128,7 +128,7 @@ class UserSerializer(serializers.ModelSerializer):
 
         # Shareholders and Chairman of Board have access to BI Dashboards + Orbit Messenger + Office Correspondence
         if obj.role in ("shareholder", "chairman"):
-            allowed_sh = [m for m in enabled if m in ("bi_dashboard", "bi", "orbit", "messaging", "datasets", "office")]
+            allowed_sh = [m for m in enabled if m in ("bi_dashboard", "bi", "orbit", "messaging", "datasets", "office", "training")]
             for req in ("bi_dashboard", "orbit", "datasets", "office"):
                 if req not in allowed_sh:
                     allowed_sh.append(req)

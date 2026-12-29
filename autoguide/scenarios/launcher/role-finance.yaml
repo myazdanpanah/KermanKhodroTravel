@@ -1,0 +1,64 @@
+id: launcher.role-finance
+title: سامانه‌های در دسترس نقش امور مالی
+module: launcher
+goal: در لانچر ببینید کاربر امور مالی کدام کارت‌ها را می‌بیند و کدام کارت‌ها را نمی‌بیند.
+description: لانچر سامانه‌های فعال شرکت را بر اساس دسترسی کاربر نمایش می‌دهد. این راهنما مخصوص کاربران امور مالی است.
+audience:
+  roles:
+  - finance
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه با نقش امور مالی شده باشید و در صفحه لانچر باشید.
+expected_result: کاربر امور مالی کارت‌های سامانه مالی، مدیریت ارتباط با مشتریان، اتوماسیون اداری، هوش تجاری و پیام‌رسان را می‌بیند و کارت تنظیمات سامانه را نمی‌بیند.
+common_errors:
+- problem: کارت سامانه مالی دیده نمی‌شود
+  solution: فعال بودن ماژول مالی برای شرکت و نقش امور مالی حساب خود را بررسی کنید.
+security_note: دسترسی به سامانه‌های دیگر فقط با تغییر نقش یا مجوز توسط مدیر سیستم امکان‌پذیر است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: see_finance
+  action: expect
+  target: &id001
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: کارت سامانه مدیریت مالی را مشاهده می‌کنید.
+  verify:
+    visible: *id001
+- id: see_crm_card
+  action: expect
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: کارت مدیریت ارتباط با مشتریان نیز برای این نقش نمایش داده می‌شود.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: no_settings_card
+  action: expect
+  target: &id003
+    placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+  narration: کارت تنظیمات سامانه فقط برای مدیر سیستم است.
+  verify:
+    visible: *id003
+    hidden:
+      role: heading
+      name: تنظیمات سامانه و هویت سازمانی

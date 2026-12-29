@@ -1,0 +1,78 @@
+id: bi.dashboards-list
+title: مشاهده فهرست داشبوردهای هوش تجاری
+module: bi_dashboard
+goal: از صفحه لانچر، کارت هوش تجاری را انتخاب کنید و فهرست داشبوردها را ببینید.
+description: در صفحه داشبوردها، همه داشبوردهای تحلیلی سازمان نمایش داده می‌شود. از این صفحه می‌توانید داشبورد جدید بسازید یا از قالب آماده استفاده کنید.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: shareholder
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول هوش تجاری برای شرکت فعال باشد.
+expected_result: صفحه «داشبوردها» با داشبورد فروش و دکمه‌های «استفاده از قالب» و «داشبورد جدید» باز می‌شود.
+common_errors:
+- problem: کارت هوش تجاری در لانچر دیده نمی‌شود
+  solution: فعال بودن ماژول هوش تجاری را با مدیر سیستم بررسی کنید.
+security_note: داشبوردها بر اساس دسترسی نقش شما نمایش داده می‌شوند و ممکن است برای کاربران دیگر متفاوت باشند.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_bi_card
+  action: scroll
+  target:
+    role: heading
+    name: هوش تجاری و داشبوردها (BI)
+  narration: در صفحه لانچر اسکرول کنید و کارت «هوش تجاری و داشبوردها» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: هوش تجاری و داشبوردها (BI)
+- id: click_bi_card
+  action: click
+  target:
+    role: heading
+    name: هوش تجاری و داشبوردها (BI)
+  narration: روی کارت «هوش تجاری و داشبوردها» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبوردها
+    url_pattern: /dashboards
+- id: see_sales_dashboard
+  action: expect
+  target: &id001
+    role: heading
+    name: داشبورد فروش
+  narration: داشبورد فروش در فهرست داشبوردها نمایش داده می‌شود.
+  verify:
+    visible: *id001
+- id: see_template_button
+  action: expect
+  target: &id002
+    role: button
+    name: استفاده از قالب
+  narration: با دکمه «استفاده از قالب» می‌توانید از یک قالب آماده شروع کنید.
+  verify:
+    visible: *id002
+- id: see_new_dashboard_button
+  action: expect
+  target: &id003
+    role: button
+    name: داشبورد جدید
+  narration: با دکمه «داشبورد جدید» می‌توانید داشبورد تازه بسازید.
+  verify:
+    visible: *id003

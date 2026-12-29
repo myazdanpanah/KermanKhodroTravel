@@ -1,0 +1,90 @@
+id: settings.sso
+title: ورود یکپارچه (SSO)؛ ارائه‌دهندگان هویت و نگاشت کاربران
+module: settings
+goal: صفحه SSO را باز کنید و زبانه‌های Providers، Login Audit و User Mappings را ببینید.
+description: 'صفحه «SSO & Identity» از نشانی /erp/settings/sso باز می‌شود و برای ورود کاربران با سرویس هویت سازمانی (SAML یا OIDC) است. دکمه «Add Provider» یک ارائه‌دهنده هویت جدید می‌سازد؛ در فرم آن نام، آدرس متادیتا یا تنظیمات SAML/OIDC، گواهی، فعال‌سازی JIT provisioning (ساخت خودکار کاربر) و دامنه‌های ایمیل مجاز وارد می‌شود. سه زبانه دارد: Providers برای فهرست و مدیریت ارائه‌دهندگان، Login Audit برای دیدن تلاش‌های ورود SSO و User Mappings برای تعیین ارتباط کاربران سرویس هویت با کاربران سامانه. این آموزش فقط صفحه را نشان می‌دهد و تغییری ذخیره نمی‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: صفحه SSO با عنوان، دکمه Add Provider و سه زبانه Providers، Login Audit و User Mappings نمایش داده می‌شود.
+common_errors:
+- problem: صفحه SSO باز نمی‌شود
+  solution: نشانی /erp/settings/sso را مستقیم باز کنید و از مدیر سیستم بودن حساب مطمئن شوید.
+- problem: ورود SSO ناموفق است
+  solution: آدرس متادیتا، گواهی و دامنه‌های ایمیل مجاز را بررسی کنید و نتیجه را در Login Audit ببینید.
+security_note: تنظیمات SSO امنیت ورود سازمان را تعیین می‌کند؛ فقط با ارائه‌دهنده هویت معتبر سازمانی تنظیم کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_sso_settings
+  action: navigate
+  value: /erp/settings/sso
+  narration: نشانی صفحه SSO را باز کنید.
+  verify:
+    visible:
+      role: heading
+      name: SSO & Identity
+      exact: true
+    url_pattern: /erp/settings/sso
+- id: see_description
+  action: expect
+  target:
+    text: Configure SAML and OIDC identity providers for single sign-on
+  narration: این صفحه برای تنظیم ارائه‌دهندگان هویت SAML و OIDC برای ورود یکپارچه است.
+  verify:
+    visible:
+      text: Configure SAML and OIDC identity providers for single sign-on
+- id: see_add_provider
+  action: expect
+  target:
+    role: button
+    name: Add Provider
+    exact: true
+  narration: با دکمه «Add Provider» ارائه‌دهنده هویت جدید اضافه می‌شود.
+  verify:
+    visible:
+      role: button
+      name: Add Provider
+      exact: true
+- id: see_tabs
+  action: expect
+  target:
+    role: radio
+    name: Providers
+  narration: سه زبانه Providers، Login Audit و User Mappings برای مدیریت ارائه‌دهندگان، دیدن تلاش‌های ورود و نگاشت کاربران است.
+  verify:
+    visible:
+      role: radio
+      name: Providers
+- id: see_login_audit_tab
+  action: expect
+  target:
+    role: radio
+    name: Login Audit
+  narration: زبانه Login Audit تلاش‌های ورود SSO را نشان می‌دهد.
+  verify:
+    visible:
+      role: radio
+      name: Login Audit
+- id: see_mappings_tab
+  action: expect
+  target:
+    role: radio
+    name: User Mappings
+  narration: زبانه User Mappings ارتباط کاربران سرویس هویت را با کاربران سامانه تنظیم می‌کند.
+  verify:
+    visible:
+      role: radio
+      name: User Mappings

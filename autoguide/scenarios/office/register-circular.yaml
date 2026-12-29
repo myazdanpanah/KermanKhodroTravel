@@ -1,0 +1,172 @@
+id: office.register-circular
+title: ثبت و مشاهده بخش‌نامه
+module: office
+goal: از لانچر وارد اتوماسیون اداری شوید، از منوی «بخش‌نامه‌ها» یک بخش‌نامه جدید ثبت کنید، آن را در دبیرخانه ثبت کنید و در فهرست بخش‌نامه‌ها ببینید.
+description: بخش‌نامه‌ها در صفحه «بخش‌نامه‌ها» نگهداری می‌شوند. با دکمه «ثبت بخش‌نامه جدید» موضوع، دبیرخانه و متن بخش‌نامه را وارد می‌کنید. پس از ذخیره پیش‌نویس، با دکمه «ثبت در دبیرخانه» شماره رسمی می‌گیرد و در فهرست بخش‌نامه‌ها قابل جست‌وجو است.
+audience:
+  roles:
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- کاربر مجوز ثبت بخش‌نامه داشته باشد.
+expected_result: بخش‌نامه با دبیرخانه انتخاب‌شده ثبت می‌شود و در فهرست بخش‌نامه‌ها با جست‌وجوی موضوع دیده می‌شود.
+common_errors:
+- problem: دکمه «ثبت بخش‌نامه جدید» دیده نمی‌شود
+  solution: مجوز ثبت بخش‌نامه را از مدیر سیستم بخواهید.
+- problem: پیام «برای ثبت، دبیرخانه را انتخاب کنید» نمایش داده می‌شود
+  solution: هنگام نوشتن بخش‌نامه، دبیرخانه را انتخاب کنید.
+security_note: متن بخش‌نامه‌ها برای همه کاربران مجاز اتوماسیون اداری قابل مشاهده است؛ اطلاعات محرمانه را در آن قرار ندهید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_circulars_menu
+  action: click
+  target:
+    role: link
+    name: بخش‌نامه‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «بخش‌نامه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: بخش‌نامه‌ها
+      exact: true
+    url_pattern: /erp/office/circulars
+- id: click_new_circular
+  action: click
+  target:
+    role: button
+    name: ثبت بخش‌نامه جدید
+    exact: true
+  narration: دکمه «ثبت بخش‌نامه جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: نامه جدید
+      exact: true
+- id: fill_subject
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("موضوع نامه")) > input'
+  value: بخشنامه آزمایشی اتوگاید
+  narration: موضوع بخش‌نامه را بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("موضوع نامه")) > input'
+- id: open_secretariat_list
+  action: click
+  target:
+    css: 'dialog:has-text("نامه جدید") label:has-text("دبیرخانه") [role="combobox"]'
+  narration: فهرست «دبیرخانه» را باز کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("نامه جدید") .lg-combobox-option:has-text("دبیرخانه مرکزی")'
+- id: pick_secretariat
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("دبیرخانه مرکزی")
+  narration: دبیرخانه مرکزی را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_body
+  action: fill
+  target:
+    placeholder: متن کامل نامه را اینجا بنویسید…
+  value: به اطلاع همکاران می‌رساند این بخش‌نامه آزمایشی برای آموزش ثبت بخش‌نامه است.
+  narration: متن بخش‌نامه را بنویسید.
+  verify:
+    visible:
+      placeholder: متن کامل نامه را اینجا بنویسید…
+- id: save_draft
+  action: click
+  target:
+    role: button
+    name: ذخیره پیش‌نویس
+    exact: true
+  narration: پیش‌نویس بخش‌نامه را ذخیره کنید.
+  verify:
+    visible:
+      role: heading
+      name: بخشنامه آزمایشی اتوگاید
+    url_pattern: /erp/office/correspondence/\d+
+- id: click_register
+  action: click
+  target:
+    role: button
+    name: ثبت در دبیرخانه
+    exact: true
+  narration: دکمه «ثبت در دبیرخانه» را بزنید تا بخش‌نامه شماره رسمی بگیرد.
+  verify:
+    visible:
+      text: نامه ثبت شد
+- id: verify_registered
+  action: wait
+  wait_ms: 600
+  narration: بخش‌نامه ثبت شد و دکمه ثبت دیگر نمایش داده نمی‌شود.
+  verify:
+    hidden:
+      role: button
+      name: ثبت در دبیرخانه
+      exact: true
+- id: back_to_circulars
+  action: click
+  target:
+    role: link
+    name: بخش‌نامه‌ها
+    exact: true
+  narration: از منوی کناری، دوباره «بخش‌نامه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: بخش‌نامه‌ها
+      exact: true
+    url_pattern: /erp/office/circulars
+- id: search_circular
+  action: fill
+  target:
+    placeholder: جستجو در شماره نامه، موضوع، سازمان، فرستنده یا برچسب...
+  value: بخشنامه آزمایشی اتوگاید
+  narration: موضوع بخش‌نامه را جست‌وجو کنید.
+  verify:
+    visible:
+      text: بخشنامه آزمایشی اتوگاید
+- id: verify_circular_listed
+  action: expect
+  target:
+    text: بخش‌نامه
+  narration: بخش‌نامه ثبت‌شده با نوع «بخش‌نامه» در فهرست دیده می‌شود.
+  verify:
+    visible:
+      text: بخش‌نامه

@@ -1,0 +1,106 @@
+id: settings.branding
+title: تنظیم برندینگ؛ نام سازمان، لوگو و رنگ‌ها
+module: settings
+goal: در زبانه «برندینگ» بخش‌های نام سازمان، لوگو، رنگ اصلی و رنگ تأکیدی و پیش‌نمایش زنده را ببینید.
+description: 'در زبانه «برندینگ» هویت بصری سازمان تنظیم می‌شود: نام سازمان (که در هدر، تب مرورگر و عنوان اپلیکیشن نمایش داده می‌شود)، لوگوی سازمان (PNG، SVG، JPG یا WebP تا ۲ مگابایت)، رنگ اصلی و رنگ تأکیدی. رنگ‌ها همان لحظه روی کل سامانه اعمال می‌شوند تا نتیجه را در «پیش‌نمایش زنده برندینگ» ببینید. اگر بدون ذخیره از این زبانه خارج شوید، رنگ‌های قبلی برمی‌گردند. با دکمه «ذخیره و اعمال» تغییرات برای همه کاربران ذخیره می‌شود و با «بازگردانی رنگ‌های پیش‌فرض» رنگ‌ها به حالت اولیه برمی‌گردند. این آموزش فقط برای آشنایی است و چیزی را ذخیره نمی‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: بخش‌های نام سازمان، لوگو، رنگ‌ها، پیش‌نمایش زنده و دکمه‌های ذخیره و بازگردانی نمایش داده می‌شوند.
+common_errors:
+- problem: پیام «حجم فایل باید کمتر از ۲ مگابایت باشد» نمایش داده می‌شود
+  solution: تصویر لوگوی سبک‌تر انتخاب کنید.
+- problem: رنگ‌ها تغییر کرد ولی بعد از خروج برگشت
+  solution: برای ماندگاری، دکمه «ذخیره و اعمال» را بزنید.
+security_note: تغییر برندینگ روی ظاهر سامانه برای همه کاربران اثر می‌گذارد.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_branding_tab
+  action: click
+  target:
+    role: radio
+    name: برندینگ
+  narration: زبانه «برندینگ» را انتخاب کنید.
+  verify:
+    visible:
+      role: heading
+      name: هویت بصری و برندینگ سازمان
+- id: see_org_name
+  action: expect
+  target:
+    placeholder: 'مثلاً: کرمان خودرو'
+  narration: کادر «نام سازمان» را می‌بینید؛ این نام در هدر و تب مرورگر نمایش داده می‌شود.
+  verify:
+    visible:
+      placeholder: 'مثلاً: کرمان خودرو'
+- id: see_logo_button
+  action: expect
+  target:
+    role: button
+    name: انتخاب تصویر
+    exact: true
+  narration: در بخش «لوگوی سازمان»، دکمه «انتخاب تصویر» برای بارگذاری لوگو است.
+  verify:
+    visible:
+      role: button
+      name: انتخاب تصویر
+      exact: true
+- id: scroll_to_colors
+  action: scroll
+  target:
+    text: رنگ‌های سیستم
+  narration: به بخش «رنگ‌های سیستم» بروید.
+  verify:
+    visible:
+      text: رنگ‌های سیستم
+- id: see_primary_color
+  action: expect
+  target:
+    css: 'input[aria-label="رنگ اصلی"]'
+  narration: رنگ اصلی و رنگ تأکیدی را با انتخابگر رنگ می‌توانید تغییر دهید.
+  verify:
+    visible:
+      css: 'input[aria-label="رنگ اصلی"]'
+- id: see_preview
+  action: scroll
+  target:
+    text: پیش‌نمایش زنده برندینگ
+  narration: در ستون کنار، «پیش‌نمایش زنده برندینگ» نتیجه رنگ‌ها و لوگو را نشان می‌دهد.
+  verify:
+    visible:
+      text: پیش‌نمایش زنده برندینگ
+- id: see_save_button
+  action: scroll
+  target:
+    role: button
+    name: ذخیره و اعمال
+    exact: true
+  narration: با دکمه «ذخیره و اعمال» تغییرات ذخیره می‌شود و با «بازگردانی رنگ‌های پیش‌فرض» رنگ‌ها به حالت اولیه برمی‌گردند.
+  verify:
+    visible:
+      role: button
+      name: ذخیره و اعمال
+      exact: true

@@ -1,0 +1,77 @@
+id: crm.leads-list
+title: مشاهده و جست‌وجوی سرنخ‌ها
+module: crm
+goal: از لانچر وارد CRM شوید، از منوی کناری سرنخ‌ها را باز کنید و جست‌وجو کنید.
+description: در صفحه سرنخ‌ها همه سرنخ‌های ثبت‌شده نمایش داده می‌شود و می‌توانید با نام یا شرکت آن‌ها را جست‌وجو کنید.
+audience:
+  roles:
+  - sales
+  - ceo
+  - admin
+actor_role: sales
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: صفحه «سرنخ‌ها» با کادر جستجو و فیلتر وضعیت باز می‌شود و جستجو فهرست را فیلتر می‌کند.
+common_errors:
+- problem: سرنخ مورد نظر پیدا نمی‌شود
+  solution: فیلتر وضعیت را روی «همه وضعیت‌ها» بگذارید و بخشی از نام سرنخ یا شرکت را جست‌وجو کنید.
+security_note: اطلاعات سرنخ‌ها محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_leads_menu
+  action: click
+  target:
+    role: link
+    name: سرنخ‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «سرنخ‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سرنخ‌ها
+    url_pattern: /erp/crm/leads
+- id: scroll_to_status_filter
+  action: scroll
+  target: &id001
+    placeholder: همه وضعیت‌ها
+  narration: با این فیلتر می‌توانید سرنخ‌ها را بر اساس وضعیت ببینید.
+  verify:
+    visible: *id001
+- id: search_leads
+  action: fill
+  target:
+    placeholder: جستجوی نام یا شرکت…
+  value: شرکت
+  narration: برای جستجو، بخشی از نام سرنخ یا شرکت را در این کادر تایپ کنید.
+  verify:
+    visible:
+      placeholder: جستجوی نام یا شرکت…

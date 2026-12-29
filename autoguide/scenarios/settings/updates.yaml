@@ -1,0 +1,107 @@
+id: settings.updates
+title: به‌روزرسانی سامانه؛ نسخه، بکاپ و سرور FTP
+module: settings
+goal: در زبانه «به‌روزرسانی» بخش‌های نسخه سامانه، گیت‌هاب، بکاپ‌ها، سرور FTP و بازه آپدیت را ببینید.
+description: 'زبانه «به‌روزرسانی» برای نگهداری و به‌روز نگه داشتن سامانه است. در بخش «نسخهٔ سامانه» نسخه نصب‌شده دیده می‌شود و با «بررسی نسخهٔ تازه» تغییرات گیت‌هاب بررسی می‌شود. بخش «گیت‌هاب (نسخهٔ تازه)» ریپازیتوری، شاخه و توکن خواندن را نگه می‌دارد. در بخش «بکاپ‌ها» می‌توانید از دیتابیس و فایل‌های آپلودی بکاپ بگیرید، دانلود کنید، به FTP بفرستید یا بازگردانی کنید. بخش «سرور FTP برای بکاپ» مقصد پشتیبان خارج از سرور را تنظیم می‌کند و بخش «بازهٔ آپدیت» زمان بررسی و نصب خودکار نسخه تازه را تعیین می‌کند. این آموزش فقط برای آشنایی است و هیچ به‌روزرسانی یا بکاپی اجرا نمی‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: بخش‌های نسخه سامانه، گیت‌هاب، بکاپ‌ها، سرور FTP و بازه آپدیت نمایش داده می‌شوند.
+common_errors:
+- problem: «بررسی نسخهٔ تازه» خطا می‌دهد
+  solution: اتصال اینترنت سرور و توکن گیت‌هاب را بررسی کنید.
+- problem: بازگردانی بکاپ انجام نمی‌شود
+  solution: عبارت تأیید خواسته‌شده را دقیقاً وارد کنید؛ بازگردانی دیتابیس همه ردیف‌ها را جایگزین می‌کند.
+security_note: بازگردانی بکاپ و به‌روزرسانی برگشت‌ناپذیر است؛ فقط مدیر سیستم و با احتیاط انجام دهد.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_updates_tab
+  action: click
+  target:
+    role: radio
+    name: به‌روزرسانی
+  narration: زبانه «به‌روزرسانی» را انتخاب کنید.
+  verify:
+    visible:
+      text: نسخهٔ سامانه
+- id: see_check_button
+  action: expect
+  target:
+    role: button
+    name: بررسی نسخهٔ تازه
+  narration: با دکمه «بررسی نسخهٔ تازه» تغییرات نسخه گیت‌هاب را بررسی کنید.
+  verify:
+    visible:
+      role: button
+      name: بررسی نسخهٔ تازه
+- id: scroll_to_github
+  action: scroll
+  target:
+    text: گیت‌هاب (نسخهٔ تازه)
+  narration: به بخش «گیت‌هاب (نسخهٔ تازه)» بروید.
+  verify:
+    visible:
+      text: گیت‌هاب (نسخهٔ تازه)
+- id: see_github_note
+  action: expect
+  target:
+    text: برای ریپازیتوری خصوصی، توکن با دسترسی خواندن بگذارید.
+  narration: برای ریپازیتوری خصوصی، توکن با دسترسی خواندن وارد کنید.
+  verify:
+    visible:
+      text: برای ریپازیتوری خصوصی، توکن با دسترسی خواندن بگذارید.
+- id: scroll_to_backups
+  action: scroll
+  target:
+    text: بکاپ‌ها
+  narration: به بخش «بکاپ‌ها» بروید.
+  verify:
+    visible:
+      text: بکاپ‌ها
+- id: see_backup_buttons
+  action: expect
+  target:
+    text: دیتابیس و فایل‌های آپلودی.
+  narration: در این بخش می‌توانید از دیتابیس و فایل‌های آپلودی بکاپ بگیرید.
+  verify:
+    visible:
+      text: دیتابیس و فایل‌های آپلودی.
+- id: scroll_to_ftp
+  action: scroll
+  target:
+    text: سرور FTP برای بکاپ
+  narration: به بخش «سرور FTP برای بکاپ» بروید.
+  verify:
+    visible:
+      text: سرور FTP برای بکاپ
+- id: scroll_to_schedule
+  action: scroll
+  target:
+    text: بازهٔ آپدیت
+  narration: به بخش «بازهٔ آپدیت» بروید.
+  verify:
+    visible:
+      text: بازهٔ آپدیت

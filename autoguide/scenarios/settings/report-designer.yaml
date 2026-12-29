@@ -1,0 +1,70 @@
+id: settings.report-designer
+title: گزارش‌ساز؛ ویرایشگر قالب صورت‌حساب
+module: settings
+goal: صفحه گزارش‌ساز را باز کنید، توضیح آن را ببینید و ویرایشگر تمام‌صفحه قالب صورت‌حساب را باز و دوباره ببندید.
+description: 'گزارش‌ساز برای طراحی ظاهر صورت‌حساب‌ها است. صفحه آن از نشانی /erp/settings?tab=report-design باز می‌شود. با دکمه «ورود به تنظیمات گزارش‌ساز» ویرایشگر تمام‌صفحه باز می‌شود که در آن می‌توانید چیدمان المان‌های صورت‌حساب (A4 افقی یا عمودی)، فونت‌ها، رنگ‌ها، جداول و بارکد را با کشیدن و رها کردن تغییر دهید، تغییرات را ذخیره کنید یا به حالت قبل برگردانید. این آموزش فقط محیط ویرایشگر را باز و بسته می‌کند و تغییری ذخیره نمی‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: صفحه گزارش‌ساز و ویرایشگر تمام‌صفحه قالب صورت‌حساب باز و سپس بسته می‌شود.
+common_errors:
+- problem: دکمه «ورود به تنظیمات گزارش‌ساز» دیده نمی‌شود
+  solution: نشانی /erp/settings?tab=report-design را مستقیم باز کنید.
+security_note: تغییر قالب صورت‌حساب روی همه صورت‌حساب‌های بعدی اثر می‌گذارد؛ فقط بعد از آزمایش ذخیره کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_report_designer
+  action: navigate
+  value: /erp/settings?tab=report-design
+  narration: نشانی صفحه گزارش‌ساز را در مرورگر باز کنید.
+  verify:
+    visible:
+      text: طراحی و ویرایشگر قالب صورت‌حساب
+    url_pattern: report-design
+- id: see_description
+  action: expect
+  target:
+    text: ویرایشگر را به صورت تمام‌صفحه باز کنید
+  narration: 'توضیح صفحه را می‌بینید: چیدمان، فونت‌ها، رنگ‌ها، جداول و بارکد صورت‌حساب در ویرایشگر تمام‌صفحه تنظیم می‌شود.'
+  verify:
+    visible:
+      text: ویرایشگر را به صورت تمام‌صفحه باز کنید
+- id: click_open_designer
+  action: click
+  target:
+    role: button
+    name: ورود به تنظیمات گزارش‌ساز
+    exact: true
+  narration: دکمه «ورود به تنظیمات گزارش‌ساز» را بزنید.
+  verify:
+    visible:
+      css: 'button[title="بستن گزارش‌ساز"]'
+- id: see_components
+  action: expect
+  target:
+    text: اجزا
+  narration: در ستون کنار ویرایشگر، فهرست «اجزا» و ابزارهای واگرد، ازنو و ذخیره را می‌بینید.
+  verify:
+    visible:
+      text: اجزا
+- id: close_designer
+  action: click
+  target:
+    css: 'button[title="بستن گزارش‌ساز"]'
+  narration: بدون ذخیره تغییر، ویرایشگر را با دکمه «بستن» ببندید.
+  verify:
+    hidden:
+      css: 'button[title="بستن گزارش‌ساز"]'

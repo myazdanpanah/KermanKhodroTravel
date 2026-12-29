@@ -1,0 +1,32 @@
+tts:
+  provider: "piper"
+  model_path: "assets/audio/voices/fa_IR-gyro-medium.onnx"
+  config_path: "assets/audio/voices/fa_IR-gyro-medium.onnx.json"
+  language: "fa-IR"
+  length_scale: 1.0
+  sentence_silence: 0.35
+  sample_rate_note: "22050 Hz mono (matches the Piper voice config)"
+
+subtitles:
+  format: "srt+vtt"
+  max_chars_per_cue: 90
+  font: "Vazirmatn"
+
+video:
+  ffmpeg: "ffmpeg"
+  fps: 25
+  output_extension: "mp4"
+  size:
+    width: 1440
+    height: 900
+  subtitle_bar_height: 150
+  audio_gain_db: 0
+  versions:
+    narrated:
+      narration: true
+      subtitles: true
+      audio: true
+    subtitle-only:
+      narration: false
+      subtitles: true
+      audio: false

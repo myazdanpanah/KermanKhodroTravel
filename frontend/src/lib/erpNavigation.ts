@@ -33,6 +33,7 @@ import {
   Star,
   UserPlus,
   Truck,
+  GraduationCap,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -137,6 +138,13 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     label: 'تنظیمات',
     items: [
       { to: '/erp/settings', icon: Settings, label: 'تنظیمات' },
+    ],
+  },
+  {
+    id: 'training',
+    label: 'آموزش',
+    items: [
+      { to: '/erp/training', icon: GraduationCap, label: 'مرکز آموزش' },
     ],
   },
 ]
@@ -330,6 +338,17 @@ export function getFilteredNavSections(user: any): NavSection[] {
       label: 'تنظیمات',
       items: [
         { to: '/erp/settings', icon: Settings, label: 'تنظیمات' },
+      ],
+    })
+  }
+
+  // 9. Training Center — always the last entry of the ERP list (module `training`)
+  if (hasModule('training')) {
+    sections.push({
+      id: 'training',
+      label: 'آموزش',
+      items: [
+        { to: '/erp/training', icon: GraduationCap, label: 'مرکز آموزش' },
       ],
     })
   }

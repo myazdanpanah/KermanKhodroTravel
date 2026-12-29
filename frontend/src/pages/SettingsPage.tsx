@@ -9,7 +9,7 @@ import {
   ChevronDown, ChevronRight, Plus, Pencil, Trash2, Check,
   Zap, Save, RefreshCw,
   Palette, Upload, RotateCcw, FileText, Inbox, MessageSquare, Type, LayoutTemplate, Maximize2, LayoutGrid,
-  ArrowLeftRight, BarChart3, Boxes, BrainCircuit, Briefcase, Factory, HandCoins, ShoppingCart, Sparkles, TrendingUp, Workflow, Wrench
+  ArrowLeftRight, BarChart3, Boxes, BrainCircuit, Briefcase, Factory, HandCoins, ShoppingCart, Sparkles, TrendingUp, Workflow, Wrench, GraduationCap
 } from 'lucide-react'
 import BillingLetterheadTab from './BillingLetterheadTab'
 import AdminSettingsPage from './AdminSettingsPage'
@@ -62,6 +62,7 @@ const MODULE_ICONS: Record<string, React.ElementType> = {
   reporting: BarChart3,
   ai_insights: Sparkles,
   llm: BrainCircuit,
+  training: GraduationCap,
 }
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
@@ -86,6 +87,7 @@ const MODULE_DESCRIPTIONS: Record<string, string> = {
   reporting: 'گزارش‌ها، شاخص‌ها و گزارش‌های زمان‌بندی‌شده',
   ai_insights: 'پیش‌بینی روند و پرسش هوشمند از داده‌ها',
   llm: 'دروازهٔ مدل‌های زبانی و کلیدهای هوش مصنوعی',
+  training: 'مرکز آموزش و راهنمای کاربری بر اساس نقش',
 }
 
 function ModuleManagementTab() {

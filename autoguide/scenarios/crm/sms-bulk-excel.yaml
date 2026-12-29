@@ -1,0 +1,126 @@
+id: crm.sms-bulk-excel
+title: ارسال پیامک انبوه با فایل اکسل یا CSV
+module: crm
+goal: از لانچر وارد CRM شوید، در صفحه «پیامک‌ها» زبانه «ارسال انبوه» را باز کنید، فایل اکسل یا CSV را بارگذاری کنید، متن الگو را بنویسید و پیامک انبوه را بفرستید.
+description: اگر فهرست مخاطبان در فایل اکسل یا CSV است، آن را در مرحله ۱ بارگذاری کنید. ستون شماره موبایل خودکار شناسایی می‌شود و ستون‌های دیگر به عنوان متغیر در متن پیامک قابل استفاده هستند. با دکمه «دانلود فایل نمونه» می‌توانید قالب درست فایل را ببینید.
+audience:
+  roles:
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- سرویس پیامک در «تنظیمات سرویس» فعال شده باشد.
+- فایل اکسل یا CSV با یک ستون شماره موبایل آماده باشد.
+expected_result: فایل بارگذاری می‌شود، شماره‌ها در پیش‌نمایش دیده می‌شوند، با زدن «ارسال پیامک انبوه» و تأیید پنجره، پیامک برای همه گیرندگان معتبر ارسال می‌شود.
+common_errors:
+- problem: پیام «فایل اکسل انتخابی خالی است» نمایش داده می‌شود
+  solution: بررسی کنید فایل داده داشته باشد و ردیف اول عنوان ستون‌ها باشد.
+- problem: ستون شماره موبایل اشتباه انتخاب شده است
+  solution: در کادر «ستون شماره موبایل» ستون درست را انتخاب کنید تا شماره‌ها دوباره پردازش شوند.
+security_note: فایل مخاطبان محرمانه است؛ پس از ارسال، فایل را از رایانه پاک کنید و پیش‌نمایش را قبل از تأیید بررسی کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_sms_menu
+  action: click
+  target:
+    role: link
+    name: پیامک‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پیامک‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه ارسال پیامک
+    url_pattern: /erp/crm/sms
+- id: scroll_to_upload
+  action: scroll
+  target:
+    role: heading
+    name: 'مرحله ۱: انتخاب منبع مخاطبان'
+  narration: زبانه «ارسال انبوه» به صورت پیش‌فرض باز است. در مرحله ۱، کادر بارگذاری فایل اکسل یا CSV را می‌بینید.
+  verify:
+    visible:
+      role: heading
+      name: 'مرحله ۱: انتخاب منبع مخاطبان'
+- id: upload_excel_file
+  action: upload
+  target:
+    css: 'input[type="file"]'
+  value: crm/assets/sms_sample.csv
+  narration: فایل اکسل یا CSV مخاطبان را انتخاب کنید. ستون‌های فایل خودکار شناسایی می‌شوند.
+  verify:
+    visible:
+      text: فایل انتخاب شده
+- id: verify_recipients_loaded
+  action: scroll
+  target:
+    role: heading
+    name: 'مرحله ۳: پیش‌نمایش زنده پیام‌ها برای هر مخاطب'
+  narration: در مرحله ۳، شماره‌های پردازش‌شده و شماره‌های نامعتبر را ببینید.
+  verify:
+    visible:
+      text: مریم عزیز
+- id: fill_bulk_template
+  action: fill
+  target:
+    placeholder: متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید...
+  value: سلام {نام} عزیز، بسته سفر شما با شماره {شماره_نامه} آماده است.
+  narration: در مرحله ۲، متن الگو را بنویسید. نام ستون‌های فایل به عنوان متغیر در متن قرار می‌گیرند.
+  verify:
+    visible:
+      placeholder: متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید...
+- id: click_bulk_send
+  action: click
+  target:
+    css: 'button:has-text("ارسال پیامک انبوه")'
+  narration: دکمه «ارسال پیامک انبوه» را بزنید. پنجره تأیید تعداد گیرندگان را نشان می‌دهد.
+  verify:
+    visible:
+      text: پیامک برای ۲ گیرنده ارسال شود؟
+- id: click_confirm_send
+  action: click
+  target:
+    role: button
+    name: ارسال
+    exact: true
+  narration: در پنجره تأیید، دکمه «ارسال» را بزنید.
+  verify:
+    visible:
+      text: ارسال پیامک انبوه پایان یافت
+- id: verify_bulk_progress
+  action: wait
+  wait_ms: 500
+  narration: نوار وضعیت ارسال دسته‌ای، تعداد موفق و ناموفق را نشان می‌دهد.
+  verify:
+    visible:
+      text: 'موفق: ۲ | ناموفق: ۰'

@@ -1,0 +1,78 @@
+id: launcher.view-launcher
+title: مشاهده لانچر و جست‌وجوی سامانه‌ها
+module: launcher
+goal: در صفحه لانچر اسکرول کنید، کارت سامانه‌های فعال را ببینید و با جست‌وجو سامانه مورد نظر را پیدا کنید.
+description: لانچر نقطه شروع کار کاربران پس از ورود است و سامانه‌های در دسترس هر کاربر را نشان می‌دهد.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: ceo
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- سامانه‌های مورد نیاز برای شرکت شما فعال شده باشند.
+expected_result: کارت‌های سامانه‌های فعال نمایش داده می‌شوند و جست‌وجو فهرست کارت‌ها را بر اساس نام و توضیح فیلتر می‌کند.
+common_errors:
+- problem: کارت هیچ سامانه‌ای نمایش داده نمی‌شود
+  solution: با مدیر سیستم تماس بگیرید تا ماژول‌های شرکت و دسترسی نقش شما بررسی شود.
+security_note: فهرست کارت‌ها بر اساس دسترسی واقعی نقش شما نمایش داده می‌شود و ممکن است برای کاربران دیگر متفاوت باشد.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_launcher_modules
+  action: scroll
+  value: down
+  narration: صفحه لانچر را به پایین اسکرول کنید تا کارت سامانه‌ها را ببینید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: see_finance_card
+  action: expect
+  target: &id001
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: کارت سامانه مدیریت مالی و صورت‌حساب را می‌بینید.
+  verify:
+    visible: *id001
+- id: see_office_card
+  action: expect
+  target: &id002
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: کارت اتوماسیون اداری و دبیرخانه نیز در فهرست است.
+  verify:
+    visible: *id002
+- id: search_office
+  action: fill
+  target:
+    placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+  value: دبیرخانه
+  narration: نام سامانه مورد نظر را در کادر جستجو تایپ کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+    hidden:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: clear_search
+  action: click
+  target:
+    css: button[title="پاک کردن جستجو"]
+  narration: برای نمایش همه سامانه‌ها، جستجو را پاک کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب

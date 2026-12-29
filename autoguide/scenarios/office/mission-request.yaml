@@ -1,0 +1,306 @@
+id: office.mission-request
+title: ثبت درخواست ماموریت و تأیید آن
+module: office
+goal: به عنوان کارمند یک درخواست ماموریت ثبت کنید، سپس با حساب مدیر اداری آن را تأیید کنید.
+description: در صفحه «ماموریت» با دکمه «درخواست جدید» نوع ماموریت (روزانه یا ساعتی)، تاریخ‌ها، شرح ماموریت، محل ماموریت و نوع ایاب و ذهاب را وارد می‌کنید. درخواست به گردش تأیید می‌رود و مدیر اداری در زبانه «در انتظار تأیید من» آن را تأیید می‌کند. پس از تأیید، وضعیت «تأیید و ثبت شده» می‌شود.
+audience:
+  roles:
+  - finance
+  - deputy
+  - ceo
+  - admin
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- برای درخواست‌کننده، مدیر اداری به عنوان تأییدکننده تعیین شده باشد.
+expected_result: درخواست ماموریت ثبت و به گردش تأیید ارسال می‌شود؛ مدیر اداری آن را تأیید می‌کند و وضعیت درخواست «تأیید و ثبت شده» می‌شود.
+common_errors:
+- problem: پیام «شرح ماموریت را بنویسید» نمایش داده می‌شود
+  solution: شرح ماموریت، محل ماموریت و نوع ایاب و ذهاب را کامل کنید؛ هر سه اجباری هستند.
+- problem: دکمه «تأیید» برای شما دیده نمی‌شود
+  solution: فقط تأییدکننده مرحله جاری (یا مدیر اداری) می‌تواند درخواست را تأیید کند.
+security_note: اطلاعات ماموریت کارکنان محرمانه است و فقط برای درخواست‌کننده و تأییدکنندگان مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_mission_menu
+  action: click
+  target:
+    role: link
+    name: ماموریت
+    exact: true
+  narration: از منوی کناری، گزینه «ماموریت» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: ماموریت
+      exact: true
+    url_pattern: /erp/office/missions
+- id: click_new_request
+  action: click
+  target:
+    role: button
+    name: درخواست جدید
+    exact: true
+  narration: دکمه «درخواست جدید» را بزنید.
+  verify:
+    visible:
+      text: ثبت درخواست ماموریت
+- id: open_start_date
+  action: click
+  target:
+    css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("تاریخ شروع")) button'
+  narration: فیلد «تاریخ شروع» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_start_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ شروع ماموریت را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: open_end_date
+  action: click
+  target:
+    css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("تاریخ پایان")) button'
+  narration: فیلد «تاریخ پایان» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_end_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ پایان ماموریت را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: fill_description
+  action: fill
+  target:
+    css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("شرح ماموریت")) > textarea'
+  value: ماموریت آزمایشی اتوگاید
+  narration: شرح ماموریت را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("شرح ماموریت")) > textarea'
+- id: fill_location
+  action: fill
+  target:
+    css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("محل ماموریت")) > input'
+  value: شیراز
+  narration: محل ماموریت را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("محل ماموریت")) > input'
+- id: open_transport
+  action: click
+  target:
+    css: 'dialog:has-text("ثبت درخواست ماموریت") div:has(> label:has-text("نوع ایاب و ذهاب")) [role="combobox"]'
+  narration: فهرست «نوع ایاب و ذهاب» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_transport
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("خودروی شرکت")
+  narration: نوع ایاب و ذهاب را «خودروی شرکت» انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_reason
+  action: fill
+  target:
+    css: 'dialog:has-text("ثبت درخواست ماموریت") label:has-text("توضیحات (اختیاری)") textarea'
+  value: توضیح آزمایشی اتوگاید برای ماموریت.
+  narration: در صورت نیاز، توضیحات بیشتری بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("ثبت درخواست ماموریت") label:has-text("توضیحات (اختیاری)") textarea'
+- id: submit_request
+  action: click
+  target:
+    role: button
+    name: ثبت و ارسال برای تأیید
+    exact: true
+  narration: دکمه «ثبت و ارسال برای تأیید» را بزنید تا درخواست به گردش تأیید برود.
+  verify:
+    visible:
+      text: در انتظار تأیید
+- id: verify_request_row
+  action: wait
+  wait_ms: 500
+  narration: درخواست ماموریت با وضعیت «در انتظار تأیید» در فهرست دیده می‌شود.
+  verify:
+    visible:
+      text: ماموریت آزمایشی اتوگاید
+- id: open_login_again
+  action: navigate
+  value: /login
+  narration: حالا با حساب مدیر اداری وارد شوید تا درخواست ماموریت را تأیید کنید.
+  verify:
+    visible:
+      placeholder: نام کاربری خود را وارد کنید
+- id: fill_admin_username
+  action: fill
+  target:
+    css: '#username'
+  value_ref: 'credentials.username:admin'
+  narration: نام کاربری مدیر اداری را وارد کنید.
+  verify:
+    visible:
+      css: '#username'
+- id: fill_admin_password
+  action: fill
+  target:
+    css: '#password'
+  value_ref: 'credentials.password:admin'
+  narration: رمز عبور را وارد کنید.
+  verify:
+    visible:
+      css: '#password'
+- id: submit_admin_login
+  action: click
+  target:
+    role: button
+    name: ورود
+    exact: true
+  narration: دکمه «ورود» را بزنید.
+  verify:
+    visible:
+      css: '#totp-code'
+- id: fill_admin_totp
+  action: fill
+  target:
+    css: '#totp-code'
+  value_ref: 'credentials.totp:admin'
+  narration: کد ۶ رقمی Google Authenticator را وارد کنید.
+  verify:
+    visible:
+      css: '#totp-code'
+- id: submit_admin_totp
+  action: click
+  target:
+    role: button
+    name: تأیید کد
+    exact: true
+  narration: دکمه «تأیید کد» را بزنید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card_again
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card_again
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: وارد اتوماسیون اداری شوید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_mission_menu_again
+  action: click
+  target:
+    role: link
+    name: ماموریت
+    exact: true
+  narration: گزینه «ماموریت» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: ماموریت
+      exact: true
+    url_pattern: /erp/office/missions
+- id: open_inbox_tab
+  action: click
+  target:
+    role: radio
+    name: در انتظار تأیید من
+  narration: زبانه «در انتظار تأیید من» را انتخاب کنید.
+  verify:
+    visible:
+      text: کاربر آزمایشی مالی
+- id: click_approve
+  action: click
+  target:
+    role: button
+    name: تأیید
+    exact: true
+  narration: دکمه «تأیید» را بزنید تا درخواست ماموریت تأیید و ثبت شود.
+  verify:
+    visible:
+      text: درخواست تأیید شد
+- id: open_all_tab
+  action: click
+  target:
+    role: radio
+    name: همه
+    exact: true
+  narration: زبانه «همه» را انتخاب کنید تا وضعیت نهایی درخواست را ببینید.
+  verify:
+    visible:
+      text: تأیید و ثبت شده
+- id: verify_approved_row
+  action: expect
+  target:
+    text: ماموریت آزمایشی اتوگاید
+  narration: درخواست ماموریت با وضعیت «تأیید و ثبت شده» در فهرست دیده می‌شود.
+  verify:
+    visible:
+      text: تأیید و ثبت شده

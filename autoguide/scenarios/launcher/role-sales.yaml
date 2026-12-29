@@ -1,0 +1,62 @@
+id: launcher.role-sales
+title: سامانه‌های در دسترس نقش فروش
+module: launcher
+goal: در لانچر ببینید کاربر نقش فروش کدام کارت‌ها را می‌بیند و کدام کارت‌ها را نمی‌بیند.
+description: لانچر برای نقش فروش، ماژول مدیریت ارتباط با مشتریان را نمایش می‌دهد و سامانه‌های مدیریتی را نمایش نمی‌دهد.
+audience:
+  roles:
+  - sales
+actor_role: sales
+setup:
+  login: true
+preconditions:
+- وارد سامانه با نقش فروش شده باشید و در صفحه لانچر باشید.
+expected_result: کاربر فروش کارت CRM و اتوماسیون اداری را می‌بیند و کارت تنظیمات را نمی‌بیند.
+common_errors:
+- problem: کارت CRM دیده نمی‌شود
+  solution: فعال بودن ماژول CRM برای شرکت و نقش فروش حساب خود را بررسی کنید.
+security_note: دسترسی به سامانه‌های مدیریتی فقط برای مدیر سیستم است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: see_crm
+  action: expect
+  target: &id001
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: کارت مدیریت ارتباط با مشتریان را می‌بینید.
+  verify:
+    visible: *id001
+- id: see_office
+  action: expect
+  target: &id002
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: کارت اتوماسیون اداری و دبیرخانه نیز نمایش داده می‌شود.
+  verify:
+    visible: *id002
+- id: no_settings_card
+  action: expect
+  target: &id003
+    placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+  narration: کارت تنظیمات سامانه برای این نقش نمایش داده نمی‌شود.
+  verify:
+    visible: *id003
+    hidden:
+      role: heading
+      name: تنظیمات سامانه و هویت سازمانی

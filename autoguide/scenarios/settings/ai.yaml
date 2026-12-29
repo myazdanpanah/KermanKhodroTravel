@@ -1,0 +1,100 @@
+id: settings.ai
+title: تنظیمات هوش مصنوعی؛ ارائه‌دهندگان LLM
+module: settings
+goal: صفحه تنظیمات هوش مصنوعی را باز کنید، فهرست ارائه‌دهندگان مدل زبانی را ببینید و فرم افزودن ارائه‌دهنده جدید را باز و ببندید.
+description: 'صفحه «تنظیمات هوش مصنوعی» از نشانی /erp/settings/ai باز می‌شود. در این صفحه ارائه‌دهندگان مدل زبانی (LLM) برای قابلیت‌های هوش مصنوعی سامانه تعریف می‌شوند. دکمه «ارائه‌دهنده جدید» فرمی باز می‌کند که در آن نوع ارائه‌دهنده (مثلاً مدل محلی Ollama یا سرویس‌های ابری)، نام مستعار، نام مدل، کلید API، آدرس سرویس، Temperature و Max Tokens را وارد می‌کنید. هر ارائه‌دهنده پس از ساخت می‌تواند فعال یا غیرفعال شود. اگر درخواستی به مدل‌ها ثبت شده باشد، آمار کل درخواست‌ها، توکن‌ها و میانگین پاسخ هم نمایش داده می‌شود. این آموزش فقط فرم را باز و بسته می‌کند و ارائه‌دهنده‌ای نمی‌سازد.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: صفحه تنظیمات هوش مصنوعی، فهرست ارائه‌دهندگان و فرم ارائه‌دهنده جدید نمایش داده می‌شوند و فرم بدون ذخیره بسته می‌شود.
+common_errors:
+- problem: پیام «نام و مدل الزامی هستند» نمایش داده می‌شود
+  solution: نام مستعار و نام مدل را وارد کنید.
+- problem: مدل پاسخ نمی‌دهد
+  solution: کلید API یا آدرس سرویس مدل محلی و فعال بودن ارائه‌دهنده را بررسی کنید.
+security_note: کلیدهای API مدل‌ها محرمانه‌اند و فقط مدیر سیستم به این صفحه دسترسی دارد.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_ai_settings
+  action: navigate
+  value: /erp/settings/ai
+  narration: نشانی صفحه تنظیمات هوش مصنوعی را باز کنید.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات هوش مصنوعی
+      exact: true
+    url_pattern: /erp/settings/ai
+- id: see_new_provider
+  action: expect
+  target:
+    role: button
+    name: ارائه‌دهنده جدید
+    exact: true
+  narration: دکمه «ارائه‌دهنده جدید» برای افزودن مدل است.
+  verify:
+    visible:
+      role: button
+      name: ارائه‌دهنده جدید
+      exact: true
+- id: see_provider_list
+  action: expect
+  target:
+    text: ارائه‌دهندگان LLM
+  narration: بخش «ارائه‌دهندگان LLM» فهرست مدل‌های تعریف‌شده را نشان می‌دهد.
+  verify:
+    visible:
+      text: ارائه‌دهندگان LLM
+- id: click_new_provider
+  action: click
+  target:
+    role: button
+    name: ارائه‌دهنده جدید
+    exact: true
+  narration: دکمه «ارائه‌دهنده جدید» را بزنید تا فرم باز شود.
+  verify:
+    visible:
+      role: heading
+      name: ارائه‌دهنده جدید
+      exact: true
+- id: see_provider_types
+  action: expect
+  target:
+    text: نوع ارائه‌دهنده
+  narration: نوع ارائه‌دهنده را انتخاب کنید؛ گزینه مدل محلی Ollama و سرویس‌های ابری را می‌بینید.
+  verify:
+    visible:
+      text: نوع ارائه‌دهنده
+- id: see_alias
+  action: expect
+  target:
+    placeholder: مثلاً Gemma 4 Local
+  narration: نام مستعار و نام مدل را وارد کنید؛ برای مدل محلی آدرس Ollama و برای سرویس ابری کلید API لازم است.
+  verify:
+    visible:
+      placeholder: مثلاً Gemma 4 Local
+- id: cancel_new_provider
+  action: click
+  target:
+    role: button
+    name: انصراف
+    exact: true
+  narration: برای بستن فرم بدون ذخیره، دکمه «انصراف» را بزنید.
+  verify:
+    hidden:
+      role: heading
+      name: ارائه‌دهنده جدید
+      exact: true

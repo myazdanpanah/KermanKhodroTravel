@@ -1,0 +1,74 @@
+id: launcher.role-shareholder
+title: سامانه‌های در دسترس نقش سهام‌دار
+module: launcher
+goal: در لانچر ببینید کاربر نقش سهام‌دار کدام کارت‌ها را می‌بیند و کدام کارت‌ها را نمی‌بیند.
+description: سهام‌دار و رئیس هیئت‌مدیره به داشبورد هوش تجاری، اتوماسیون اداری و پیام‌رسان دسترسی دارند و ماژول‌های مالی و CRM را نمی‌بینند.
+audience:
+  roles:
+  - shareholder
+  - chairman
+actor_role: shareholder
+setup:
+  login: true
+preconditions:
+- وارد سامانه با نقش سهام‌دار شده باشید و در صفحه لانچر باشید.
+expected_result: کاربر سهام‌دار کارت‌های هوش تجاری، اتوماسیون اداری و پیام‌رسان را می‌بیند و کارت‌های مالی و CRM را نمی‌بیند.
+common_errors:
+- problem: کارت هوش تجاری دیده نمی‌شود
+  solution: فعال بودن ماژول هوش تجاری برای شرکت را با مدیر سیستم بررسی کنید.
+security_note: دسترسی سهام‌دار و رئیس هیئت‌مدیره فقط شامل ماژول‌های مصوب این نقش‌ها است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_bi_card
+  action: scroll
+  target:
+    role: heading
+    name: هوش تجاری و داشبوردها (BI)
+  narration: در صفحه لانچر اسکرول کنید و کارت «هوش تجاری و داشبوردها» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: هوش تجاری و داشبوردها (BI)
+- id: see_bi
+  action: expect
+  target: &id001
+    role: heading
+    name: هوش تجاری و داشبوردها (BI)
+  narration: کارت هوش تجاری و داشبوردها را می‌بینید.
+  verify:
+    visible: *id001
+- id: see_office
+  action: expect
+  target: &id002
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: کارت اتوماسیون اداری و دبیرخانه نیز نمایش داده می‌شود.
+  verify:
+    visible: *id002
+- id: no_finance_card
+  action: expect
+  target: &id003
+    placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+  narration: کارت سامانه مالی برای این نقش نمایش داده نمی‌شود.
+  verify:
+    visible: *id003
+    hidden:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: no_crm_card
+  action: expect
+  target:
+    placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+  narration: کارت مدیریت ارتباط با مشتریان نیز نمایش داده نمی‌شود.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+    hidden:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)

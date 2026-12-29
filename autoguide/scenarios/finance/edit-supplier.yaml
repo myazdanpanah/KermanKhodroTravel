@@ -1,0 +1,96 @@
+id: finance.edit-supplier
+title: ویرایش اطلاعات تأمین‌کننده
+module: finance
+goal: اطلاعات تماس یک تأمین‌کننده موجود را ویرایش کنید.
+description: برای اصلاح اطلاعات تأمین‌کننده، از دکمه ویرایش همان ردیف استفاده کنید و سپس ذخیره بزنید.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- با نقش مدیر سیستم وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: اطلاعات جدید تأمین‌کننده ذخیره می‌شود و پیام «تأمین‌کننده به‌روزرسانی شد» نمایش داده می‌شود.
+common_errors:
+- problem: دکمه ذخیره کار نمی‌کند
+  solution: نام تأمین‌کننده نباید خالی باشد.
+security_note: این عملیات فقط برای کاربران با مجوز مالی یا مدیر سیستم فعال است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_suppliers_menu
+  action: click
+  target:
+    role: link
+    name: تأمین‌کنندگان
+    exact: true
+  narration: از منوی کناری، گزینه «تأمین‌کنندگان» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: تأمین‌کنندگان
+    url_pattern: /erp/billing/suppliers
+- id: click_edit_supplier
+  action: click
+  target:
+    css: tr:has-text("تأمین‌کننده نمونه هتل آوا") button[title="ویرایش تأمین‌کننده"]
+  narration: در ردیف تأمین‌کننده موردنظر، دکمه ویرایش را بزنید.
+  verify:
+    visible:
+      text: ویرایش تأمین‌کننده
+- id: fill_supplier_phone
+  action: fill
+  target:
+    css: dialog:has-text("نام لاتین") >> input >> nth=5
+  value: '03432200004'
+  narration: شماره تلفن جدید را وارد کنید.
+  verify:
+    visible:
+      css: dialog:has-text("نام لاتین") >> input >> nth=5
+- id: click_save_supplier
+  action: click
+  target:
+    role: button
+    name: ذخیره
+    exact: true
+  narration: دکمه «ذخیره» را بزنید.
+  verify:
+    visible:
+      text: تأمین‌کننده به‌روزرسانی شد
+- id: verify_supplier_updated
+  action: expect
+  target:
+    text: تأمین‌کننده به‌روزرسانی شد
+  narration: پیام به‌روزرسانی تأمین‌کننده نمایش داده می‌شود.
+  verify:
+    visible:
+      text: تأمین‌کننده به‌روزرسانی شد

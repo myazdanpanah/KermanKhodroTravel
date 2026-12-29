@@ -1,0 +1,91 @@
+id: settings.sms
+title: تنظیمات پیامک؛ سرویس‌دهنده، فرستنده و کلید API
+module: settings
+goal: در زبانه «تنظیمات پیامک» فیلدهای سرویس‌دهنده، شماره فرستنده، کلید API و کلید فعال‌سازی ارسال پیامک را ببینید.
+description: 'در زبانه «تنظیمات پیامک» اتصال سامانه به سرویس پیامک تنظیم می‌شود. سرویس‌دهنده را از دکمه‌های موجود انتخاب می‌کنید. سپس شماره فرستنده، کلید API و در صورت نیاز نام کاربری، رمز پنل یا آدرس سرویس را وارد می‌کنید. با کلید «فعال‌سازی ارسال پیامک» ارسال پیامک روشن یا خاموش می‌شود. در پایان «ذخیرهٔ تنظیمات» را بزنید. این تنظیمات در ارسال پیامک CRM و اعلان‌ها استفاده می‌شود. این آموزش فقط برای آشنایی است و تنظیمات ذخیره‌شده را تغییر نمی‌دهد.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: فیلدهای تنظیمات سرویس پیامک، کلید فعال‌سازی و دکمه ذخیره نمایش داده می‌شوند.
+common_errors:
+- problem: پیامک ارسال نمی‌شود
+  solution: کلید «فعال‌سازی ارسال پیامک» روشن باشد و کلید API و شماره فرستنده درست وارد شده باشد.
+- problem: پیام «ذخیرهٔ تنظیمات انجام نشد» نمایش داده می‌شود
+  solution: اتصال سرویس‌دهنده و مقادیر را بررسی کنید و دوباره ذخیره کنید.
+security_note: کلید API و رمز پنل پیامک محرمانه است؛ آن‌ها را در اختیار دیگران قرار ندهید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_sms_tab
+  action: click
+  target:
+    role: radio
+    name: تنظیمات پیامک
+  narration: زبانه «تنظیمات پیامک» را انتخاب کنید.
+  verify:
+    visible:
+      text: تنظیمات سرویس پیامک
+- id: see_provider
+  action: expect
+  target:
+    text: سرویس‌دهنده
+  narration: بخش «سرویس‌دهنده» را می‌بینید؛ سرویس پیامک مورد نظر را انتخاب کنید.
+  verify:
+    visible:
+      text: سرویس‌دهنده
+- id: see_sender
+  action: expect
+  target:
+    text: شمارهٔ فرستنده
+  narration: شماره فرستنده پیامک‌ها را وارد کنید.
+  verify:
+    visible:
+      text: شمارهٔ فرستنده
+- id: see_api_key
+  action: expect
+  target:
+    text: کلید API
+  narration: کلید API سرویس پیامک را وارد کنید.
+  verify:
+    visible:
+      text: کلید API
+- id: see_enable_switch
+  action: expect
+  target:
+    text: فعال‌سازی ارسال پیامک
+  narration: کلید «فعال‌سازی ارسال پیامک» ارسال را روشن یا خاموش می‌کند.
+  verify:
+    visible:
+      text: فعال‌سازی ارسال پیامک
+- id: see_save
+  action: expect
+  target:
+    role: button
+    name: ذخیرهٔ تنظیمات
+  narration: در پایان، دکمه «ذخیرهٔ تنظیمات» را بزنید تا تغییرات ذخیره شود.
+  verify:
+    visible:
+      role: button
+      name: ذخیرهٔ تنظیمات

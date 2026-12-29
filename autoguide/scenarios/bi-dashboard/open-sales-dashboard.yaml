@@ -1,0 +1,87 @@
+id: bi.open-sales-dashboard
+title: باز کردن داشبورد فروش
+module: bi_dashboard
+goal: از لانچر وارد هوش تجاری شوید و داشبورد فروش را باز کنید.
+description: با انتخاب هر داشبورد در فهرست، صفحه آن داشبورد با شاخص‌ها، نمودارها و فیلترها باز می‌شود.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: shareholder
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول هوش تجاری برای شرکت فعال باشد.
+expected_result: با انتخاب داشبورد فروش، صفحه آن با شاخص‌های «تعداد مشتریان» و «میزان فروش» و دکمه «افزودن فیلتر» باز می‌شود.
+common_errors:
+- problem: داشبورد فروش در فهرست نیست
+  solution: با مدیر سیستم بررسی کنید که داشبورد برای نقش شما قابل مشاهده باشد.
+security_note: داده‌های داشبوردها فقط خواندنی است و نمایش آن بر اساس دسترسی نقش شما است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_bi_card
+  action: scroll
+  target:
+    role: heading
+    name: هوش تجاری و داشبوردها (BI)
+  narration: در صفحه لانچر اسکرول کنید و کارت «هوش تجاری و داشبوردها» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: هوش تجاری و داشبوردها (BI)
+- id: click_bi_card
+  action: click
+  target:
+    role: heading
+    name: هوش تجاری و داشبوردها (BI)
+  narration: روی کارت «هوش تجاری و داشبوردها» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبوردها
+    url_pattern: /dashboards
+- id: scroll_to_sales_dashboard
+  action: scroll
+  target: &id001
+    role: heading
+    name: داشبورد فروش
+  narration: صفحه را اسکرول کنید و داشبورد فروش را پیدا کنید.
+  verify:
+    visible: *id001
+- id: open_sales_dashboard
+  action: click
+  target:
+    role: link
+    name: داشبورد فروش
+  narration: روی داشبورد فروش کلیک کنید تا باز شود.
+  verify:
+    visible:
+      text: میزان فروش
+    url_pattern: /dashboards/[0-9]+
+- id: scroll_to_customers_kpi
+  action: scroll
+  target: &id002
+    text: تعداد مشتریان
+  narration: شاخص تعداد مشتریان را در داشبورد می‌بینید.
+  verify:
+    visible: *id002
+- id: see_filter_button
+  action: expect
+  target: &id003
+    role: button
+    name: افزودن فیلتر
+  narration: با دکمه «افزودن فیلتر» می‌توانید داده‌های داشبورد را محدود کنید.
+  verify:
+    visible: *id003

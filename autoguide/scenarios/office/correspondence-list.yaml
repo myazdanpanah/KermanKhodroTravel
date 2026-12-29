@@ -1,0 +1,79 @@
+id: office.correspondence-list
+title: مشاهده فهرست نامه‌ها و جست‌وجو در دبیرخانه
+module: office
+goal: از لانچر وارد اتوماسیون اداری شوید، از منوی کناری نامه‌ها را باز کنید و در نامه‌ها جست‌وجو کنید.
+description: صفحه نامه‌ها نامه‌های وارده، صادره و داخلی را به تفکیک سبد کارتابل نمایش می‌دهد و امکان جست‌وجو دارد.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: صفحه «نامه‌ها» با کادر جستجو و سبدهای کارتابل باز می‌شود.
+common_errors:
+- problem: نامه‌ای در فهرست دیده نمی‌شود
+  solution: سبد کارتابل را تغییر دهید یا عبارت کوتاه‌تری جست‌وجو کنید.
+security_note: محتوای نامه‌ها فقط برای کاربران مجاز همان کارتابل نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_letters_menu
+  action: click
+  target:
+    role: link
+    name: نامه‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «نامه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: نامه‌ها
+    url_pattern: /erp/office/correspondence
+- id: scroll_to_search
+  action: scroll
+  target: &id001
+    placeholder: جستجو در شماره نامه، موضوع، سازمان، فرستنده یا برچسب...
+  narration: اسکرول کنید تا کادر جستجوی نامه‌ها را ببینید.
+  verify:
+    visible: *id001
+- id: see_inbox
+  action: expect
+  target: &id002
+    text: صندوق ورودی
+  narration: با انتخاب «صندوق ورودی»، نامه‌های وارده را می‌بینید.
+  verify:
+    visible: *id002

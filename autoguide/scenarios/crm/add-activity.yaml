@@ -1,0 +1,125 @@
+id: crm.add-activity
+title: ثبت فعالیت جدید در CRM
+module: crm
+goal: از لانچر وارد CRM شوید، در صفحه «فعالیت‌ها» فرم «فعالیت جدید» را باز کنید و یک فعالیت پیگیری ثبت کنید.
+description: فعالیت، کار پیگیری مثل تماس، جلسه یا ایمیل است. در صفحه «فعالیت‌ها» با دکمه «فعالیت جدید» نوع، موضوع و توضیحات فعالیت را ثبت می‌کنید و بعد می‌توانید آن را «تکمیل» کنید.
+audience:
+  roles:
+  - sales
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- 'مجوز «CRM: ایجاد و ویرایش» برای نقش شما فعال باشد.'
+expected_result: فعالیت جدید با نوع «جلسه»، موضوع و توضیحات ثبت می‌شود و در فهرست فعالیت‌ها با وضعیت «برنامه‌ریزی شده» نمایش داده می‌شود.
+common_errors:
+- problem: دکمه «فعالیت جدید» دیده نمی‌شود
+  solution: 'مجوز «CRM: ایجاد و ویرایش» را از مدیر سیستم بخواهید.'
+- problem: پیام «موضوع فعالیت را وارد کنید» نمایش داده می‌شود
+  solution: کادر «موضوع» را پر کنید؛ موضوع فعالیت اجباری است.
+security_note: اطلاعات فعالیت‌ها و مشتریان محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_activities_menu
+  action: click
+  target:
+    role: link
+    name: فعالیت‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «فعالیت‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: فعالیت‌ها
+    url_pattern: /erp/crm/activities
+- id: click_new_activity
+  action: click
+  target:
+    role: button
+    name: فعالیت جدید
+    exact: true
+  narration: دکمه «فعالیت جدید» را بزنید تا فرم ثبت فعالیت باز شود.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("موضوع")) > input'
+- id: open_activity_type
+  action: click
+  target:
+    css: 'div:has(> label:has-text("نوع")) [role="combobox"]'
+  narration: فهرست «نوع» فعالیت را باز کنید تا نوع پیگیری را انتخاب کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_activity_type
+  action: click
+  target:
+    css: '.lg-combobox-option:has-text("جلسه")'
+  narration: گزینه «جلسه» را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_activity_subject
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("موضوع")) > input'
+  value: پیگیری آزمایشی اتوگاید
+  narration: در کادر «موضوع»، عنوان فعالیت را بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("موضوع")) > input'
+- id: fill_activity_description
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("توضیحات")) > input'
+  value: تماس تلفنی برای پیگیری درخواست نمونه
+  narration: در کادر «توضیحات»، توضیح کوتاهی از فعالیت بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("توضیحات")) > input'
+- id: click_create_activity
+  action: click
+  target:
+    role: button
+    name: ایجاد
+    exact: true
+  narration: دکمه «ایجاد» را بزنید تا فعالیت ثبت شود.
+  verify:
+    visible:
+      text: پیگیری آزمایشی اتوگاید
+- id: verify_activity_listed
+  action: wait
+  wait_ms: 500
+  narration: فعالیت جدید با وضعیت «برنامه‌ریزی شده» در فهرست فعالیت‌ها دیده می‌شود.
+  verify:
+    visible:
+      text: برنامه‌ریزی شده

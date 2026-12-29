@@ -1,0 +1,252 @@
+id: office.register-contract
+title: ثبت قرارداد و مشاهده آن
+module: office
+goal: از لانچر وارد اتوماسیون اداری شوید، قرارداد جدیدی ثبت کنید و نامه رسمی و فهرست قراردادها را ببینید.
+description: در صفحه «قراردادها» با دکمه «قرارداد جدید» عنوان، طرف قرارداد، شماره، مبلغ، بازه تاریخ و دبیرخانه صادرکننده را وارد می‌کنید. با زدن «ثبت قرارداد و صدور نامه»، نامه رسمی قرارداد به‌صورت خودکار در دبیرخانه ساخته و ثبت می‌شود. سپس می‌توانید از فهرست قراردادها آن را ببینید و به نامه و مدارک آن بروید.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+expected_result: قرارداد ثبت می‌شود، نامه رسمی آن با شماره در دبیرخانه صادر می‌شود و قرارداد با برچسب «نامه صادر شد» در فهرست قراردادها دیده می‌شود.
+common_errors:
+- problem: پیام «عنوان قرارداد و طرف قرارداد الزامی است» نمایش داده می‌شود
+  solution: کادرهای «عنوان قرارداد» و «طرف قرارداد» را پر کنید.
+- problem: برچسب قرارداد «پیش‌نویس نامه» است
+  solution: در فرم قرارداد، «دبیرخانهٔ صادرکنندهٔ نامه» را انتخاب کنید تا نامه خودکار ثبت شود.
+security_note: اطلاعات مالی و طرف‌های قرارداد محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_contracts_menu
+  action: click
+  target:
+    role: link
+    name: قراردادها
+    exact: true
+  narration: از منوی کناری، گزینه «قراردادها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: قراردادها
+      exact: true
+    url_pattern: /erp/office/contracts
+- id: click_new_contract
+  action: click
+  target:
+    role: button
+    name: قرارداد جدید
+    exact: true
+  narration: دکمه «قرارداد جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: قرارداد جدید
+      exact: true
+- id: fill_title
+  action: fill
+  target:
+    css: 'dialog:has-text("قرارداد جدید") div:has(> label:has-text("عنوان قرارداد")) > input'
+  value: قرارداد آزمایشی اتوگاید
+  narration: عنوان قرارداد را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("قرارداد جدید") div:has(> label:has-text("عنوان قرارداد")) > input'
+- id: fill_counterparty
+  action: fill
+  target:
+    css: 'dialog:has-text("قرارداد جدید") div:has(> label:has-text("طرف قرارداد")) > input'
+  value: شرکت نمونه سفر پارس
+  narration: نام طرف قرارداد را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("قرارداد جدید") div:has(> label:has-text("طرف قرارداد")) > input'
+- id: fill_contract_number
+  action: fill
+  target:
+    css: 'dialog:has-text("قرارداد جدید") label:has-text("شمارهٔ قرارداد") input'
+  value: AGT-CNT-1
+  narration: شماره قرارداد را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("قرارداد جدید") label:has-text("شمارهٔ قرارداد") input'
+- id: fill_amount
+  action: fill
+  target:
+    css: 'dialog:has-text("قرارداد جدید") label:has-text("مبلغ قرارداد") input[inputmode="numeric"]'
+  value: '250000000'
+  narration: مبلغ قرارداد را به ریال وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("قرارداد جدید") label:has-text("مبلغ قرارداد") input[inputmode="numeric"]'
+- id: open_start_date
+  action: click
+  target:
+    css: 'dialog:has-text("قرارداد جدید") label:has-text("تاریخ شروع") button'
+  narration: فیلد «تاریخ شروع» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_start_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ شروع را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: open_end_date
+  action: click
+  target:
+    css: 'dialog:has-text("قرارداد جدید") label:has-text("تاریخ پایان") button'
+  narration: فیلد «تاریخ پایان» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_end_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ پایان را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: open_secretariat_list
+  action: click
+  target:
+    css: 'dialog:has-text("قرارداد جدید") label:has-text("دبیرخانهٔ صادرکنندهٔ نامه") [role="combobox"]'
+  narration: فهرست «دبیرخانهٔ صادرکنندهٔ نامه» را باز کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("قرارداد جدید") .lg-combobox-option:has-text("دبیرخانه مرکزی")'
+- id: pick_secretariat
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("دبیرخانه مرکزی")
+  narration: دبیرخانه مرکزی را انتخاب کنید تا نامه قرارداد خودکار ثبت شود.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_description
+  action: fill
+  target:
+    css: 'dialog:has-text("قرارداد جدید") label:has-text("توضیحات") textarea'
+  value: قرارداد نمونه برای آموزش ثبت قرارداد در اتوماسیون اداری.
+  narration: توضیحات قرارداد را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("قرارداد جدید") label:has-text("توضیحات") textarea'
+- id: submit_contract
+  action: click
+  target:
+    role: button
+    name: ثبت قرارداد و صدور نامه
+    exact: true
+  narration: دکمه «ثبت قرارداد و صدور نامه» را بزنید. قرارداد ثبت می‌شود و نامه رسمی آن باز می‌شود.
+  verify:
+    visible:
+      text: قرارداد ثبت و نامهٔ آن صادر شد
+- id: verify_contract_letter
+  action: expect
+  target:
+    role: heading
+    name: قرارداد آزمایشی اتوگاید
+  narration: صفحه نامه رسمی قرارداد باز شده است و موضوع آن را نشان می‌دهد.
+  verify:
+    visible:
+      role: heading
+      name: قرارداد آزمایشی اتوگاید
+    url_pattern: /erp/office/correspondence/\d+
+- id: verify_letter_registered
+  action: wait
+  wait_ms: 600
+  narration: نامه قرارداد شماره ثبت گرفته است و دیگر پیش‌نویس نیست.
+  verify:
+    hidden:
+      role: button
+      name: ثبت در دبیرخانه
+      exact: true
+- id: back_to_contracts
+  action: click
+  target:
+    role: link
+    name: قراردادها
+    exact: true
+  narration: از منوی کناری، دوباره «قراردادها» را بزنید.
+  verify:
+    visible:
+      placeholder: جستجو در عنوان، طرف قرارداد یا شماره…
+    url_pattern: /erp/office/contracts
+- id: search_contract
+  action: fill
+  target:
+    placeholder: جستجو در عنوان، طرف قرارداد یا شماره…
+  value: قرارداد آزمایشی اتوگاید
+  narration: عنوان قرارداد را جست‌وجو کنید.
+  verify:
+    visible:
+      text: قرارداد آزمایشی اتوگاید
+- id: verify_contract_row
+  action: expect
+  target:
+    text: نامه صادر شد
+  narration: قرارداد در فهرست با برچسب «نامه صادر شد» دیده می‌شود.
+  verify:
+    visible:
+      text: نامه صادر شد
+- id: verify_letter_link
+  action: expect
+  target:
+    role: link
+    name: نامه و مدارک
+  narration: با پیوند «نامه و مدارک» می‌توانید نامه و مدارک قرارداد را ببینید.
+  verify:
+    visible:
+      role: link
+      name: نامه و مدارک

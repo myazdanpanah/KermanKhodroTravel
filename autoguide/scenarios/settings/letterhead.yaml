@@ -1,0 +1,102 @@
+id: settings.letterhead
+title: تنظیم سربرگ نامه؛ اطلاعات شرکت، بانک‌ها و قالب‌ها
+module: settings
+goal: در زبانه «سربرگ نامه» بخش‌های اطلاعات شرکت، اطلاعات بانکی، مدیر و امضا، لوگو و مهر و قالب‌های Word را ببینید.
+description: 'در زبانه «سربرگ نامه» اطلاعاتی که روی نامه‌ها و صورت‌حساب‌ها چاپ می‌شود تنظیم می‌شود: نام شرکت، تلفن، شناسه ملی، کد اقتصادی، شماره ثبت، کد پستی، آدرس، اطلاعات دو حساب بانکی (نام بانک، شماره حساب و شبا)، نام و سمت مدیر، لوگو، امضای مدیر و مهر شرکت. در بخش قالب‌های Word می‌توانید برای اعلامیه بدهی، اعلامیه بستانکاری و سربرگ نامه اداری قالب .docx بارگذاری کنید. هر تغییری که ذخیره شود، از دفعه بعد در Word و PDF نامه‌ها استفاده می‌شود. این آموزش فقط برای آشنایی است و چیزی را ذخیره نمی‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: بخش‌های اطلاعات شرکت، اطلاعات بانکی، مدیر و امضا و قالب‌های Word نمایش داده می‌شوند.
+common_errors:
+- problem: فیلدها غیرفعال هستند و قابل ویرایش نیستند
+  solution: برای ویرایش سربرگ، مجوز «مدیریت تنظیمات» لازم است.
+- problem: پیام «فقط فایل Word با پسوند .docx پذیرفته می‌شود» نمایش داده می‌شود
+  solution: فایل Word با پسوند .docx بارگذاری کنید.
+security_note: اطلاعات حساب بانکی و امضای مدیر روی اسناد رسمی چاپ می‌شود؛ درستی آن‌ها را بررسی کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_letterhead_tab
+  action: click
+  target:
+    role: radio
+    name: سربرگ نامه
+  narration: زبانه «سربرگ نامه» را انتخاب کنید.
+  verify:
+    visible:
+      role: heading
+      name: سربرگ و اطلاعات نامه
+- id: see_company_info
+  action: expect
+  target:
+    role: heading
+    name: اطلاعات شرکت
+    exact: true
+  narration: بخش «اطلاعات شرکت» شامل نام شرکت، تلفن، شناسه ملی، کد اقتصادی، شماره ثبت، کد پستی و آدرس است.
+  verify:
+    visible:
+      role: heading
+      name: اطلاعات شرکت
+      exact: true
+- id: see_company_name_field
+  action: expect
+  target:
+    placeholder: شرکت خدمات مسافرت هوایی …
+  narration: نام شرکت همان‌جایی است که روی سربرگ نامه و صورت‌حساب چاپ می‌شود.
+  verify:
+    visible:
+      placeholder: شرکت خدمات مسافرت هوایی …
+- id: scroll_to_bank_info
+  action: scroll
+  target:
+    role: heading
+    name: اطلاعات بانکی
+    exact: true
+  narration: به بخش «اطلاعات بانکی» بروید.
+  verify:
+    visible:
+      role: heading
+      name: اطلاعات بانکی
+      exact: true
+- id: scroll_to_manager_section
+  action: scroll
+  target:
+    role: heading
+    name: امضاکنندهٔ نامه
+    exact: true
+  narration: به بخش «امضاکنندهٔ نامه» بروید؛ نام و سمت مدیر و امضای او این‌جا تنظیم می‌شود.
+  verify:
+    visible:
+      role: heading
+      name: امضاکنندهٔ نامه
+      exact: true
+- id: scroll_to_word_templates
+  action: scroll
+  target:
+    text: قالب Word — سربرگ نامه رسمی اداری
+  narration: به بخش قالب‌های Word بروید. این‌جا قالب نامه رسمی اداری و اعلامیه‌های بدهی و بستانکاری بارگذاری می‌شود.
+  verify:
+    visible:
+      text: قالب Word — سربرگ نامه رسمی اداری

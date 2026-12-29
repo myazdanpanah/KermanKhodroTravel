@@ -1,0 +1,86 @@
+id: authentication.login
+title: ورود دو مرحله‌ای به سامانه
+module: authentication
+goal: با نام کاربری و رمز عبور و کد ۶ رقمی Google Authenticator وارد سامانه شوید و به صفحه لانچر برسید.
+description: ورود به سامانه Kerman Khodro Travel دو مرحله‌ای است. ابتدا نام کاربری و رمز عبور را وارد می‌کنید. سپس کد ۶ رقمی برنامه Google Authenticator را وارد می‌کنید و پس از تأیید، صفحه لانچر سامانه نمایش داده می‌شود.
+audience:
+  roles: [finance, sales, deputy, ceo, admin, shareholder, chairman]
+actor_role: finance
+preconditions:
+  - حساب کاربری فعال در سامانه داشته باشید.
+  - برنامه Google Authenticator را روی گوشی خود نصب کرده و حساب سامانه را در آن ثبت کرده باشید.
+  - نشانی سامانه را در مرورگر باز کرده باشید.
+expected_result: پس از وارد کردن رمز عبور، کادر کد ۶ رقمی نمایش داده می‌شود. با وارد کردن کد درست و زدن دکمه «تأیید کد»، از صفحه ورود خارج می‌شوید و صفحه لانچر سامانه نمایش داده می‌شود.
+common_errors:
+  - problem: پیام «نام کاربری یا رمز عبور اشتباه است»
+    solution: املای نام کاربری و رمز عبور را بررسی کنید و دوباره تلاش کنید.
+  - problem: پیام «کد تأیید دو مرحله‌ای نادرست است.»
+    solution: کد ۶ رقمی تازه Google Authenticator را وارد کنید. ساعت گوشی را با ساعت سرور هم‌زمان کنید.
+  - problem: پیام «تعداد تلاش‌های ناموفق زیاد است.»
+    solution: ۱۵ دقیقه صبر کنید و بعد دوباره وارد شوید.
+security_note: کد دو مرحله‌ای را در اختیار دیگران قرار ندهید و پس از پایان کار از سامانه خارج شوید.
+steps:
+  - id: open_login
+    action: navigate
+    value: /login
+    narration: صفحه ورود سامانه را باز کنید.
+    verify:
+      visible:
+        placeholder: نام کاربری خود را وارد کنید
+  - id: enter_username
+    action: fill
+    target:
+      css: "#username"
+    value_ref: credentials.username
+    narration: نام کاربری خود را وارد کنید.
+    verify:
+      visible:
+        css: "#username"
+  - id: enter_password
+    action: fill
+    target:
+      css: "#password"
+    value_ref: credentials.password
+    narration: رمز عبور خود را وارد کنید.
+    verify:
+      visible:
+        css: "#password"
+  - id: submit_login
+    action: click
+    target:
+      role: button
+      name: ورود
+      exact: true
+    narration: دکمه ورود را بزنید.
+    verify:
+      visible:
+        css: "#totp-code"
+  - id: enter_totp
+    action: fill
+    target:
+      css: "#totp-code"
+    value_ref: credentials.totp
+    narration: کد ۶ رقمی برنامه Google Authenticator را وارد کنید.
+    verify:
+      visible:
+        css: "#totp-code"
+  - id: submit_totp
+    action: click
+    target:
+      role: button
+      name: تأیید کد
+      exact: true
+    narration: دکمه تأیید کد را بزنید تا وارد سامانه شوید.
+    verify:
+      url_not_pattern: /login$
+      visible:
+        placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+  - id: see_launcher
+    action: expect
+    target:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+    narration: پس از ورود، صفحه لانچر سامانه نمایش داده می‌شود.
+    verify:
+      visible:
+        role: heading
+        name: سامانه مدیریت مالی و صورت‌حساب

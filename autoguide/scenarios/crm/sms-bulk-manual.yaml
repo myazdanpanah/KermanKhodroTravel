@@ -1,0 +1,137 @@
+id: crm.sms-bulk-manual
+title: ارسال پیامک انبوه با ورود دستی یا متنی
+module: crm
+goal: از لانچر وارد CRM شوید، در صفحه «پیامک‌ها» زبانه «ارسال انبوه» را باز کنید، مخاطبان را به صورت متنی وارد کنید، متن الگو را بنویسید و پیامک انبوه را بفرستید.
+description: 'در «ارسال انبوه» می‌توانید فهرست مخاطبان را با متن هم وارد کنید. هر شماره در یک سطر نوشته می‌شود و مقادیر متغیرها با کاما جدا می‌شوند؛ ترتیب مقادیر: شماره موبایل، نام، شرکت، مبلغ، کد پیگیری. پیش‌نمایش نشان می‌دهد متن نهایی هر مخاطب چه می‌شود.'
+audience:
+  roles:
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- سرویس پیامک در «تنظیمات سرویس» فعال شده باشد.
+expected_result: 'دو مخاطب از متن پردازش می‌شود، با زدن «ارسال پیامک انبوه» و تأیید پنجره، پیامک برای هر دو ارسال می‌شود و «موفق: ۲ | ناموفق: ۰» نمایش داده می‌شود.'
+common_errors:
+- problem: پیام «هیچ گیرندهٔ معتبری انتخاب نشده است» نمایش داده می‌شود
+  solution: هر سطر باید با شماره موبایل ۱۱ رقمی معتبر شروع شود و شماره‌ها با کاما جدا شوند.
+- problem: دکمه «ارسال پیامک انبوه» غیرفعال است
+  solution: در «تنظیمات سرویس» پیامک را فعال کنید یا شماره‌های معتبر را انتخاب کنید.
+security_note: فهرست شماره‌ها و متن پیام‌ها محرمانه است؛ پیش از ارسال، پیش‌نمایش را بررسی کنید تا پیامک برای افراد نادرست نرود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_sms_menu
+  action: click
+  target:
+    role: link
+    name: پیامک‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پیامک‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه ارسال پیامک
+    url_pattern: /erp/crm/sms
+- id: click_manual_source
+  action: click
+  target:
+    role: radio
+    name: ورود دستی / متنی
+  narration: در مرحله ۱، منبع مخاطبان را روی «ورود دستی / متنی» بگذارید.
+  verify:
+    visible:
+      placeholder: 09121111111, علی, کرمان موتور
+- id: fill_manual_recipients
+  action: fill
+  target:
+    placeholder: 09121111111, علی, کرمان موتور
+  value: |-
+    09120009901, سارا, شرکت نمونه آوا
+    09120009902, رضا, شرکت نمونه پارس
+  narration: هر شماره را در یک سطر بنویسید و بعد از شماره، نام و شرکت را با کاما جدا کنید.
+  verify:
+    visible:
+      placeholder: 09121111111, علی, کرمان موتور
+- id: click_process_manual
+  action: click
+  target:
+    role: button
+    name: پردازش و بارگذاری داده‌ها
+    exact: true
+  narration: دکمه «پردازش و بارگذاری داده‌ها» را بزنید تا فهرست مخاطبان ساخته شود.
+  verify:
+    visible:
+      text: '09120009901'
+- id: fill_bulk_template
+  action: fill
+  target:
+    placeholder: متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید...
+  value: سلام {نام} عزیز، این پیام آزمایشی اتوگاید است.
+  narration: در مرحله ۲، متن الگوی پیامک را بنویسید. با نوشتن {نام}، نام هر مخاطب جای آن قرار می‌گیرد.
+  verify:
+    visible:
+      placeholder: متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید...
+- id: scroll_to_preview
+  action: scroll
+  target:
+    role: heading
+    name: 'مرحله ۳: پیش‌نمایش زنده پیام‌ها برای هر مخاطب'
+  narration: در مرحله ۳، پیش‌نمایش زنده پیام هر مخاطب را ببینید؛ نام هر نفر در متن جای‌گذاری شده است.
+  verify:
+    visible:
+      role: heading
+      name: 'مرحله ۳: پیش‌نمایش زنده پیام‌ها برای هر مخاطب'
+- id: click_bulk_send
+  action: click
+  target:
+    css: 'button:has-text("ارسال پیامک انبوه")'
+  narration: دکمه «ارسال پیامک انبوه» را بزنید. پنجره تأیید تعداد گیرندگان را نشان می‌دهد.
+  verify:
+    visible:
+      text: پیامک برای ۲ گیرنده ارسال شود؟
+- id: click_confirm_send
+  action: click
+  target:
+    role: button
+    name: ارسال
+    exact: true
+  narration: در پنجره تأیید، دکمه «ارسال» را بزنید.
+  verify:
+    visible:
+      text: ارسال پیامک انبوه پایان یافت
+- id: verify_bulk_progress
+  action: wait
+  wait_ms: 500
+  narration: نوار وضعیت ارسال دسته‌ای، تعداد موفق و ناموفق را نشان می‌دهد.
+  verify:
+    visible:
+      text: 'موفق: ۲ | ناموفق: ۰'

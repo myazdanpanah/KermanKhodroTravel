@@ -1,0 +1,87 @@
+id: finance.payments-list
+title: مشاهده پرداخت‌های دریافتی
+module: finance
+goal: از لانچر وارد سامانه مالی شوید، از منوی کناری پرداخت‌ها را باز کنید و صفحه‌ها را ورق بزنید.
+description: پرداخت‌ها شامل پرداخت‌های ثبت‌شده برای صورت‌حساب‌ها است. می‌توانید بر اساس طرف حساب و تاریخ فیلتر کنید.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: فهرست پرداخت‌ها نمایش داده می‌شود و با زدن «صفحهٔ بعد» صفحه بعدی فهرست باز می‌شود.
+common_errors:
+- problem: پرداخت مورد نظر در فهرست دیده نمی‌شود
+  solution: فیلتر تاریخ یا طرف حساب را تغییر دهید و دوباره «اعمال فیلتر» را بزنید.
+security_note: اطلاعات پرداخت‌ها محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_payments_menu
+  action: click
+  target:
+    role: link
+    name: پرداخت‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پرداخت‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: پرداخت‌ها
+    url_pattern: /erp/billing/payments
+- id: scroll_to_filter_button
+  action: scroll
+  target: &id001
+    role: button
+    name: اعمال فیلتر
+  narration: صفحه را اسکرول کنید تا دکمه «اعمال فیلتر» را ببینید.
+  verify:
+    visible: *id001
+- id: go_next_page
+  action: click
+  target:
+    role: button
+    name: صفحهٔ بعد
+  narration: برای دیدن پرداخت‌های بیشتر، دکمه «صفحهٔ بعد» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: پرداخت‌ها
+- id: see_prev_page
+  action: expect
+  target: &id002
+    role: button
+    name: صفحهٔ قبل
+  narration: برای برگشت به صفحه قبل از دکمه «صفحهٔ قبل» استفاده کنید.
+  verify:
+    visible: *id002

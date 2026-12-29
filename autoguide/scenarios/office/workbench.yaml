@@ -1,0 +1,70 @@
+id: office.workbench
+title: مشاهده میزکار اداری
+module: office
+goal: از صفحه لانچر، کارت اتوماسیون اداری را انتخاب کنید و میزکار اداری را ببینید.
+description: میزکار اداری نمای کلی مکاتبات، نامه‌های جدید، رونوشت‌ها و نامه‌های اخیر کارتابل شما را نشان می‌دهد.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+expected_result: صفحه «میزکار اداری» با بخش «نامه‌های اخیر کارتابل» و دکمه «مشاهدهٔ همه» باز می‌شود.
+common_errors:
+- problem: کارت اتوماسیون اداری در لانچر دیده نمی‌شود
+  solution: فعال بودن ماژول اداری و نقش حساب کاربری خود را با مدیر سیستم بررسی کنید.
+security_note: نامه‌ها و مکاتبات اداری محرمانه هستند و فقط برای کاربران مجاز نمایش داده می‌شوند.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: scroll_to_recent_letters
+  action: scroll
+  target: &id001
+    role: heading
+    name: نامه‌های اخیر کارتابل
+  narration: صفحه را اسکرول کنید تا نامه‌های اخیر کارتابل را ببینید.
+  verify:
+    visible: *id001
+- id: see_all_button
+  action: expect
+  target: &id002
+    role: button
+    name: مشاهدهٔ همه
+  narration: با دکمه «مشاهدهٔ همه» می‌توانید همه نامه‌های کارتابل را ببینید.
+  verify:
+    visible: *id002

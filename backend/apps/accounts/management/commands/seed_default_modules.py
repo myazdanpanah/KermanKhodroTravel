@@ -32,6 +32,7 @@ ALL_ERP_MODULES = [
     "crm",
     "reporting",
     "ai_insights",
+    "training",
 ]
 
 

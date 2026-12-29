@@ -1,0 +1,86 @@
+id: finance.invoices-list
+title: مشاهده و فیلتر صورت‌حساب‌ها
+module: finance
+goal: از لانچر وارد سامانه مالی شوید، از منوی کناری صورت‌حساب‌ها را باز کنید و فیلترها را ببینید.
+description: در صفحه صورت‌حساب‌ها می‌توانید صورت‌حساب‌ها را بر اساس نام شرکت، نوع خدمت و تاریخ فیلتر کنید.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: فهرست صورت‌حساب‌ها نمایش داده می‌شود و با زدن «اعمال فیلتر» همان فهرست بر اساس فیلترهای انتخاب‌شده به‌روز می‌شود.
+common_errors:
+- problem: فهرست صورت‌حساب‌ها خالی است
+  solution: فیلترهای تاریخ و نوع خدمت را پاک کنید و دوباره «اعمال فیلتر» را بزنید.
+security_note: صورت‌حساب‌ها اطلاعات مالی محرمانه دارند و فقط برای نقش‌های مجاز نمایش داده می‌شوند.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_invoices_menu
+  action: click
+  target:
+    role: link
+    name: صورت‌حساب‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «صورت‌حساب‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: صورت‌حساب‌ها
+    url_pattern: /erp/billing/invoices
+- id: scroll_to_company_filter
+  action: scroll
+  target: &id001
+    placeholder: نام شرکت
+  narration: صفحه را اسکرول کنید تا کادر جستجوی نام شرکت و فیلترها را ببینید.
+  verify:
+    visible: *id001
+- id: apply_filter
+  action: click
+  target:
+    role: button
+    name: اعمال فیلتر
+  narration: بعد از انتخاب فیلترها، دکمه «اعمال فیلتر» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: صورت‌حساب‌ها
+- id: scroll_to_pagination
+  action: scroll
+  target: &id002
+    role: button
+    name: صفحهٔ بعد
+  narration: برای دیدن صورت‌حساب‌های بیشتر، اسکرول کنید و دکمه «صفحهٔ بعد» را ببینید.
+  verify:
+    visible: *id002

@@ -1,0 +1,332 @@
+id: office.refer-letter
+title: ارجاع نامه و پیگیری آن
+module: office
+goal: نامه‌ای را در اتوماسیون اداری بنویسید، آن را به یک همکار ارجاع دهید، سپس با حساب همان همکار ارجاع را تأیید و تکمیل کنید.
+description: در صفحه هر نامه با دکمه «ارجاع» می‌توانید نامه را به یک کاربر، تیم یا واحد بفرستید. نوع ارجاع را انتخاب می‌کنید (اقدام، بررسی، امضا یا اطلاع) و دستور خود را برای گیرنده می‌نویسید. گیرنده نامه را در کارتابل خود می‌بیند و می‌تواند ارجاع را «تایید» و سپس «تکمیل» کند.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- یک کاربر دیگر برای ارجاع نامه در سامانه وجود داشته باشد.
+expected_result: نامه پس از ثبت پیش‌نویس به کاربر انتخاب‌شده ارجاع می‌شود و آن کاربر در صفحه نامه، ارجاع را تأیید و تکمیل می‌کند.
+common_errors:
+- problem: دکمه «ارجاع» در فرم کار نمی‌کند
+  solution: یک کاربر از فهرست انتخاب کنید؛ انتخاب گیرنده اجباری است.
+- problem: گیرنده ارجاع را در کارتابل خود نمی‌بیند
+  solution: نامه را با جست‌وجوی موضوع پیدا کنید یا سبد «نیازمند اقدام» را باز کنید.
+security_note: ارجاع نامه فقط برای کاربران مجاز دبیرخانه و گیرندگان نامه نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_letters_menu
+  action: click
+  target:
+    role: link
+    name: نامه‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «نامه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: نامه‌ها
+      exact: true
+    url_pattern: /erp/office/correspondence
+- id: click_new_letter
+  action: click
+  target:
+    role: button
+    name: نامه جدید
+    exact: true
+  narration: دکمه «نامه جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: نامه جدید
+      exact: true
+- id: fill_subject
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("موضوع نامه")) > input'
+  value: نامه آزمایشی ارجاع اتوگاید
+  narration: موضوع نامه را بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("موضوع نامه")) > input'
+- id: open_secretariat_list
+  action: click
+  target:
+    css: 'dialog:has-text("نامه جدید") label:has-text("دبیرخانه") [role="combobox"]'
+  narration: فهرست «دبیرخانه» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_secretariat
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("دبیرخانه مرکزی")
+  narration: دبیرخانه مرکزی را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_body
+  action: fill
+  target:
+    placeholder: متن کامل نامه را اینجا بنویسید…
+  value: این نامه برای آموزش ارجاع نامه نوشته شده است. لطفاً بررسی و اقدام لازم را انجام دهید.
+  narration: متن نامه را بنویسید.
+  verify:
+    visible:
+      placeholder: متن کامل نامه را اینجا بنویسید…
+- id: save_draft
+  action: click
+  target:
+    role: button
+    name: ذخیره پیش‌نویس
+    exact: true
+  narration: پیش‌نویس نامه را ذخیره کنید.
+  verify:
+    visible:
+      role: heading
+      name: نامه آزمایشی ارجاع اتوگاید
+    url_pattern: /erp/office/correspondence/\d+
+- id: click_refer
+  action: click
+  target:
+    role: button
+    name: ارجاع
+    exact: true
+  narration: دکمه «ارجاع» را بزنید تا فرم ارجاع نامه باز شود.
+  verify:
+    visible:
+      role: heading
+      name: ارجاع نامه
+      exact: true
+- id: open_refer_user
+  action: click
+  target:
+    css: 'div:has(> h3:has-text("ارجاع نامه")) [role="combobox"] >> nth=0'
+  narration: فهرست کاربران را باز کنید و گیرنده ارجاع را انتخاب کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: filter_refer_user
+  action: fill
+  target:
+    css: 'div:has(> h3:has-text("ارجاع نامه")) [role="combobox"] >> nth=0'
+  value: کاربر آزمایشی مالی
+  narration: نام گیرنده را بنویسید تا در فهرست پیدا شود.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("کاربر آزمایشی مالی")
+- id: pick_refer_user
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("کاربر آزمایشی مالی")
+  narration: کاربر آزمایشی مالی را به عنوان گیرنده ارجاع انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_instruction
+  action: fill
+  target:
+    placeholder: دستور / توضیح برای گیرنده
+  value: لطفاً نامه را بررسی کنید و نتیجه را اعلام کنید.
+  narration: دستور خود را برای گیرنده بنویسید.
+  verify:
+    visible:
+      placeholder: دستور / توضیح برای گیرنده
+- id: submit_refer
+  action: click
+  target:
+    css: 'div:has(> h3:has-text("ارجاع نامه")) button:has-text("ارجاع")'
+  narration: دکمه «ارجاع» را بزنید تا نامه به کاربر انتخاب‌شده ارجاع شود.
+  verify:
+    visible:
+      text: نامه ارجاع شد
+- id: scroll_to_routes
+  action: scroll
+  target:
+    role: heading
+    name: ارجاعات
+  narration: در بخش «ارجاعات»، نام گیرنده و وضعیت ارجاع را ببینید.
+  verify:
+    visible:
+      role: heading
+      name: ارجاعات
+- id: open_login_again
+  action: navigate
+  value: /login
+  narration: حالا با حساب گیرنده ارجاع وارد شوید تا ارجاع را ببینید و تأیید کنید.
+  verify:
+    visible:
+      placeholder: نام کاربری خود را وارد کنید
+- id: fill_finance_username
+  action: fill
+  target:
+    css: '#username'
+  value_ref: 'credentials.username:finance'
+  narration: نام کاربری گیرنده ارجاع را وارد کنید.
+  verify:
+    visible:
+      css: '#username'
+- id: fill_finance_password
+  action: fill
+  target:
+    css: '#password'
+  value_ref: 'credentials.password:finance'
+  narration: رمز عبور را وارد کنید.
+  verify:
+    visible:
+      css: '#password'
+- id: submit_finance_login
+  action: click
+  target:
+    role: button
+    name: ورود
+    exact: true
+  narration: دکمه «ورود» را بزنید.
+  verify:
+    visible:
+      css: '#totp-code'
+- id: fill_finance_totp
+  action: fill
+  target:
+    css: '#totp-code'
+  value_ref: 'credentials.totp:finance'
+  narration: کد ۶ رقمی Google Authenticator را وارد کنید.
+  verify:
+    visible:
+      css: '#totp-code'
+- id: submit_finance_totp
+  action: click
+  target:
+    role: button
+    name: تأیید کد
+    exact: true
+  narration: دکمه «تأیید کد» را بزنید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card_again
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card_again
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: وارد اتوماسیون اداری شوید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_letters_menu_again
+  action: click
+  target:
+    role: link
+    name: نامه‌ها
+    exact: true
+  narration: گزینه «نامه‌ها» را بزنید.
+  verify:
+    visible:
+      placeholder: جستجو در شماره نامه، موضوع، سازمان، فرستنده یا برچسب...
+- id: search_letter
+  action: fill
+  target:
+    placeholder: جستجو در شماره نامه، موضوع، سازمان، فرستنده یا برچسب...
+  value: نامه آزمایشی ارجاع اتوگاید
+  narration: موضوع نامه ارجاع‌شده را جست‌وجو کنید.
+  verify:
+    visible:
+      text: نامه آزمایشی ارجاع اتوگاید
+- id: open_letter
+  action: click
+  target:
+    role: button
+    name: نامه آزمایشی ارجاع اتوگاید
+  narration: روی نامه کلیک کنید تا صفحه آن باز شود.
+  verify:
+    url_pattern: /erp/office/correspondence/\d+
+- id: scroll_to_routes_again
+  action: scroll
+  target:
+    role: heading
+    name: ارجاعات
+  narration: در بخش «ارجاعات»، دکمه‌های «تایید» و «تکمیل» برای گیرنده نمایش داده می‌شود.
+  verify:
+    visible:
+      role: button
+      name: تایید
+      exact: true
+- id: accept_route
+  action: click
+  target:
+    role: button
+    name: تایید
+    exact: true
+  narration: دکمه «تایید» را بزنید تا دریافت ارجاع را تأیید کنید.
+  verify:
+    visible:
+      text: ارجاع تایید شد
+- id: complete_route
+  action: click
+  target:
+    role: button
+    name: تکمیل
+    exact: true
+  narration: پس از انجام کار، دکمه «تکمیل» را بزنید تا ارجاع بسته شود.
+  verify:
+    visible:
+      text: ارجاع تکمیل شد
+- id: verify_route_done
+  action: wait
+  wait_ms: 600
+  narration: ارجاع تکمیل شد و دکمه‌های اقدام از بخش ارجاعات برداشته شدند.
+  verify:
+    hidden:
+      role: button
+      name: تکمیل
+      exact: true

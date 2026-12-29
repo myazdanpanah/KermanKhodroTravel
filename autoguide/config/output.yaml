@@ -1,0 +1,28 @@
+paths:
+  workspace: "workspace"
+  runs: "workspace/runs"
+  catalog: "workspace/catalog"
+  output: "output"
+  pdf: "output/pdf"
+  html: "output/html/site"
+  video: "output/video"
+  reports: "workspace/reports"
+
+guides:
+  organization: "شرکت سفرهای کرمان خودرو"
+  product_title: "راهنمای کاربری سامانه Kerman Khodro Travel"
+  guide_version: "1.0"
+  system_version: "1.5"
+  pdf_page_size: "A4"
+  site_language: "fa"
+
+quality:
+  require_all_assertions: true
+  require_screenshots: true
+  require_annotated: true
+  require_subtitles: true
+  require_both_video_versions: true
+  require_pdf: true
+  require_site: true
+  min_step_count: 2
+  require_human_approval_for_publish: true

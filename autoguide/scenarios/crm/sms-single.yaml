@@ -1,0 +1,117 @@
+id: crm.sms-single
+title: ارسال پیامک تکی
+module: crm
+goal: از لانچر وارد CRM شوید، صفحه «پیامک‌ها» را باز کنید، زبانه «ارسال تکی» را انتخاب کنید، شماره و متن پیامک را وارد کنید و آن را بفرستید.
+description: در زبانه «ارسال تکی» می‌توانید پیامک را فقط برای یک شماره موبایل بفرستید. می‌توانید پیامک را به یک کمپین هم مرتبط کنید تا در تاریخچه ثبت شود.
+audience:
+  roles:
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- سرویس پیامک در «تنظیمات سرویس» فعال شده باشد.
+expected_result: پیامک به شماره واردشده ارسال می‌شود، پیام «پیامک با موفقیت ارسال شد» نمایش داده می‌شود و پیامک در تاریخچه قرار می‌گیرد.
+common_errors:
+- problem: دکمه «ارسال پیامک» غیرفعال است یا پیام «ارسال غیرفعال است» دیده می‌شود
+  solution: در زبانه «تنظیمات سرویس»، کلید «فعال‌سازی ارسال پیامک» را روشن کنید و ذخیره کنید.
+- problem: پیام «شمارهٔ موبایل معتبر نیست» نمایش داده می‌شود
+  solution: شماره را به شکل ۰۹۱۲۳۴۵۶۷۸۹ و با ۱۱ رقم وارد کنید.
+security_note: شماره موبایل و متن پیامک مشتریان محرمانه است و در تاریخچه فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_sms_menu
+  action: click
+  target:
+    role: link
+    name: پیامک‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پیامک‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه ارسال پیامک
+    url_pattern: /erp/crm/sms
+- id: click_single_tab
+  action: click
+  target:
+    role: radio
+    name: ارسال تکی
+  narration: زبانه «ارسال تکی» را انتخاب کنید.
+  verify:
+    visible:
+      placeholder: '09123456789'
+- id: fill_single_phone
+  action: fill
+  target:
+    placeholder: '09123456789'
+  value: '09120009901'
+  narration: شماره موبایل گیرنده را در کادر «شمارهٔ موبایل گیرنده» وارد کنید.
+  verify:
+    visible:
+      placeholder: '09123456789'
+- id: fill_single_body
+  action: fill
+  target:
+    placeholder: متن پیام…
+  value: سلام، این پیام آزمایشی اتوگاید است.
+  narration: متن پیامک را در کادر «متن پیامک» بنویسید.
+  verify:
+    visible:
+      placeholder: متن پیام…
+- id: click_send_single
+  action: click
+  target:
+    role: button
+    name: ارسال پیامک
+    exact: true
+  narration: دکمه «ارسال پیامک» را بزنید.
+  verify:
+    visible:
+      text: پیامک با موفقیت ارسال شد
+- id: scroll_to_history
+  action: scroll
+  target:
+    role: heading
+    name: تاریخچهٔ پیامک‌های ارسالی
+  narration: پایین صفحه، تاریخچهٔ پیامک‌های ارسالی را ببینید.
+  verify:
+    visible:
+      role: heading
+      name: تاریخچهٔ پیامک‌های ارسالی
+- id: verify_history_row
+  action: wait
+  wait_ms: 500
+  narration: پیامک ارسال‌شده با شماره گیرنده، متن پیام و وضعیت «ارسال شد» در تاریخچه ثبت شده است.
+  verify:
+    visible:
+      text: سلام، این پیام آزمایشی اتوگاید است.

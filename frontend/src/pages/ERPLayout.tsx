@@ -40,6 +40,7 @@ export default function ERPLayout() {
     hr: true,
     messaging: true,
     notifications: true,
+    training: true,
   })
   const { user } = useAuthStore()
   const { dark } = useThemeStore()

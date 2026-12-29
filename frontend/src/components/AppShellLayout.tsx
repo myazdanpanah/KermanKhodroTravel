@@ -9,6 +9,7 @@ import { useSessionLockStore } from '../store/sessionLockStore'
 import { Spinner } from './ui'
 import ModuleSwitcherNav, { AppModuleId } from './ModuleSwitcherNav'
 import NotificationBell from './NotificationBell'
+import PageHelpButton from './PageHelpButton'
 import ThemeToggle from './ThemeToggle'
 import AccountMenu from './AccountMenu'
 import { Button, Toolbar, ToolbarTitle, type ToolbarEntry } from 'glisse'
@@ -280,6 +281,9 @@ export default function AppShellLayout() {
           <Outlet />
         </Suspense>
       </div>
+
+      {/* «؟» — the guide of the current page, only when one is visible to this role. */}
+      <PageHelpButton />
     </div>
   )
 }

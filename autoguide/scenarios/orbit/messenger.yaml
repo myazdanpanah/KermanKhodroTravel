@@ -1,0 +1,77 @@
+id: orbit.messenger
+title: باز کردن پیام‌رسان سازمانی Orbit
+module: orbit
+goal: از صفحه لانچر، کارت پیام‌رسان Orbit را انتخاب کنید و صفحه گفتگوها را ببینید.
+description: Orbit پیام‌رسان سازمانی برای گفتگوهای کاری، گروه‌ها و پیوست اسناد است. از این صفحه می‌توانید گفتگوی جدید شروع کنید یا گفتگوهای موجود را باز کنید.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: sales
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول پیام‌رسان برای شرکت فعال باشد.
+expected_result: صفحه پیام‌رسان Orbit با پیام خوش‌آمد، کادر جستجو و دکمه «شروع گفتگوی جدید» باز می‌شود.
+common_errors:
+- problem: کارت پیام‌رسان در لانچر دیده نمی‌شود
+  solution: فعال بودن ماژول پیام‌رسان را با مدیر سیستم بررسی کنید.
+security_note: گفتگوهای کاری محرمانه هستند؛ پیام‌ها را فقط در گروه‌ها و با همکاران مجاز به اشتراک بگذارید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_orbit_card
+  action: scroll
+  target:
+    role: heading
+    name: پیام‌رسان سازمانی نکسِیو اوربیت (Orbit)
+  narration: در صفحه لانچر اسکرول کنید و کارت «پیام‌رسان سازمانی نکسِیو اوربیت» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: پیام‌رسان سازمانی نکسِیو اوربیت (Orbit)
+- id: click_orbit_card
+  action: click
+  target:
+    role: heading
+    name: پیام‌رسان سازمانی نکسِیو اوربیت (Orbit)
+  narration: روی کارت «پیام‌رسان سازمانی نکسِیو اوربیت» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: پیام‌رسان
+    url_pattern: /orbit
+- id: see_welcome
+  action: expect
+  target: &id001
+    role: heading
+    name: به پیام‌رسان سازمانی Nexivo Orbit خوش آمدید
+  narration: پیام خوش‌آمد پیام‌رسان را می‌بینید.
+  verify:
+    visible: *id001
+- id: see_new_chat
+  action: expect
+  target: &id002
+    role: button
+    name: شروع گفتگوی جدید
+  narration: با دکمه «شروع گفتگوی جدید» می‌توانید گفتگوی تازه بسازید.
+  verify:
+    visible: *id002
+- id: see_search
+  action: expect
+  target: &id003
+    placeholder: جستجوی گفتگوها و پیام‌ها...
+  narration: برای پیدا کردن گفتگو یا پیام، از کادر جستجو استفاده کنید.
+  verify:
+    visible: *id003

@@ -27,6 +27,7 @@ MODULE_CHOICES = [
     ("reporting",       "Reporting & Analytics"),
     ("ai_insights",     "AI Insights"),
     ("orbit",           "Messaging & Collaboration (Orbit)"),
+    ("training",        "مرکز آموزش"),
 ]
 
 ALL_MODULE_IDS = [m[0] for m in MODULE_CHOICES]

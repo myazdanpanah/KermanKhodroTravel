@@ -1,0 +1,169 @@
+id: finance.register-payment
+title: ثبت پرداخت دریافتی از مشتری
+module: finance
+goal: در ماژول مالی یک پرداخت دریافتی از مشتری ثبت کنید.
+description: پرداخت‌های دریافتی از شرکت‌های طرف حساب در بخش پرداخت‌ها ثبت می‌شوند و مانده حساب مشتری کم می‌شود.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- با نقش مدیر سیستم وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: پرداخت جدید در فهرست پرداخت‌ها ثبت می‌شود و جمع کل پرداخت‌ها به‌روز می‌شود.
+common_errors:
+- problem: پرداخت ثبت نمی‌شود
+  solution: شرکت و مبلغ الزامی است؛ شماره پیگیری نباید تکراری باشد.
+security_note: این عملیات فقط برای کاربران با مجوز مالی یا مدیر سیستم فعال است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_payments_menu
+  action: click
+  target:
+    role: link
+    name: پرداخت‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پرداخت‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: پرداخت‌ها
+    url_pattern: /erp/billing/payments
+- id: click_register_payment
+  action: click
+  target:
+    role: button
+    name: ثبت پرداخت
+    exact: true
+  narration: دکمه «ثبت پرداخت» را بزنید.
+  verify:
+    visible:
+      role: combobox
+      name: شرکت
+      exact: true
+- id: open_payer_list
+  action: click
+  target:
+    role: combobox
+    name: شرکت
+    exact: true
+  narration: فهرست شرکت‌ها را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: search_payer
+  action: fill
+  target:
+    role: combobox
+    name: شرکت
+    exact: true
+  value: '99002'
+  narration: کد یا نام شرکت را بنویسید تا در فهرست پیدا شود.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("شرکت نمونه سفر پارس")
+- id: pick_payer
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("شرکت نمونه سفر پارس")
+  narration: شرکت طرف حساب را از فهرست انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_amount
+  action: fill
+  target:
+    css: div:has(> label:has-text("مبلغ (ریال)")) input
+  value: '2500000'
+  narration: مبلغ پرداخت به ریال را وارد کنید.
+  verify:
+    visible:
+      css: div:has(> label:has-text("مبلغ (ریال)")) input
+- id: open_payment_date
+  action: click
+  target:
+    css: div:has(> label:has-text("تاریخ پرداخت")) > button
+  narration: فیلد تاریخ پرداخت را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ امروز را انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: fill_tracking
+  action: fill
+  target:
+    css: div:has(> label:has-text("شماره پیگیری")) input
+  value: AGTPAY1
+  narration: شماره پیگیری پرداخت را وارد کنید.
+  verify:
+    visible:
+      css: div:has(> label:has-text("شماره پیگیری")) input
+- id: fill_description
+  action: fill
+  target:
+    css: div:has(> label:has-text("توضیحات")) input
+  value: پرداخت آزمایشی اتوگاید
+  narration: توضیح کوتاهی برای پرداخت بنویسید.
+  verify:
+    visible:
+      css: div:has(> label:has-text("توضیحات")) input
+- id: click_save_payment
+  action: click
+  target:
+    role: button
+    name: ذخیرهٔ پرداخت
+    exact: true
+  narration: دکمه «ذخیرهٔ پرداخت» را بزنید.
+  verify:
+    visible:
+      css: tr:has-text("AGTPAY۱")
+- id: verify_payment_added
+  action: expect
+  target:
+    css: tr:has-text("AGTPAY۱")
+  narration: پرداخت جدید با شماره پیگیری در فهرست پرداخت‌ها نمایش داده می‌شود.
+  verify:
+    visible:
+      css: tr:has-text("AGTPAY۱")

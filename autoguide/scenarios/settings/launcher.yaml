@@ -1,0 +1,119 @@
+id: settings.launcher
+title: تنظیمات لانچر؛ ترتیب کارت‌ها و تصاویر پس‌زمینه
+module: settings
+goal: در زبانه «تنظیمات لانچر» گزینه جابجایی کارت‌ها، تصویر هیرو لانچر و تصویر پس‌زمینه ورود را ببینید.
+description: 'در زبانه «تنظیمات لانچر» سه چیز تنظیم می‌شود: اول، اجازه جابجایی ترتیب کارت‌های لانچر به کاربران. اگر این کلید روشن باشد، همه کاربران می‌توانند کارت‌ها را با کشیدن و رها کردن جابجا کنند و ترتیب ذخیره‌شده برای همه اعمال می‌شود. دوم، تصویر هیرو بالای صفحه لانچر با نسبت ۸:۳ (پیشنهادی ۱۶۰۰×۶۰۰ پیکسل، تا ۵ مگابایت). سوم، تصویر پس‌زمینه صفحه ورود که اگر خالی باشد از همان تصویر هیرو استفاده می‌شود. پس از تغییر، دکمه «ذخیره تنظیمات لانچر» را بزنید. این آموزش فقط برای آشنایی است و چیزی را تغییر نمی‌دهد.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: گزینه جابجایی کارت‌ها، بخش‌های تصویر هیرو و تصویر ورود و دکمه ذخیره نمایش داده می‌شوند.
+common_errors:
+- problem: پیام «فقط فایل تصویری پذیرفته می‌شود» نمایش داده می‌شود
+  solution: فایل PNG، JPG یا WebP انتخاب کنید.
+- problem: پیام «حجم تصویر باید کمتر از ۵ مگابایت باشد» نمایش داده می‌شود
+  solution: تصویر سبک‌تری انتخاب کنید.
+security_note: تصاویر لانچر برای همه کاربران شرکت نمایش داده می‌شوند؛ تصویر مناسب انتخاب کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_launcher_tab
+  action: click
+  target:
+    role: radio
+    name: تنظیمات لانچر
+  narration: زبانه «تنظیمات لانچر» را انتخاب کنید.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات لانچر
+      exact: true
+- id: see_reorder_switch
+  action: expect
+  target:
+    css: 'button[aria-label="اجازه جابجایی ترتیب کارت‌ها"], [role="switch"][aria-label="اجازه جابجایی ترتیب کارت‌ها"]'
+  narration: کلید «اجازه جابجایی ترتیب کارت‌ها به کاربران» را می‌بینید.
+  verify:
+    visible:
+      text: اجازه جابجایی ترتیب کارت‌ها به کاربران
+- id: see_hero_section
+  action: expect
+  target:
+    role: heading
+    name: تصویر هیرو لانچر
+    exact: true
+  narration: بخش «تصویر هیرو لانچر» تصویر بالای صفحه لانچر را تنظیم می‌کند.
+  verify:
+    visible:
+      role: heading
+      name: تصویر هیرو لانچر
+      exact: true
+- id: see_hero_button
+  action: expect
+  target:
+    role: button
+    name: انتخاب تصویر هیرو
+    exact: true
+  narration: با دکمه «انتخاب تصویر هیرو» تصویر جدید بارگذاری کنید.
+  verify:
+    visible:
+      role: button
+      name: انتخاب تصویر هیرو
+      exact: true
+- id: scroll_to_login_image
+  action: scroll
+  target:
+    role: heading
+    name: تصویر پس‌زمینهٔ ورود
+    exact: true
+  narration: به بخش «تصویر پس‌زمینهٔ ورود» بروید.
+  verify:
+    visible:
+      role: heading
+      name: تصویر پس‌زمینهٔ ورود
+      exact: true
+- id: see_login_button
+  action: expect
+  target:
+    role: button
+    name: انتخاب تصویر ورود
+    exact: true
+  narration: دکمه «انتخاب تصویر ورود» تصویر صفحه ورود را تنظیم می‌کند.
+  verify:
+    visible:
+      role: button
+      name: انتخاب تصویر ورود
+      exact: true
+- id: see_save_button
+  action: scroll
+  target:
+    role: button
+    name: ذخیره تنظیمات لانچر
+    exact: true
+  narration: در پایان، دکمه «ذخیره تنظیمات لانچر» را برای ذخیره تغییرات می‌بینید.
+  verify:
+    visible:
+      role: button
+      name: ذخیره تنظیمات لانچر
+      exact: true

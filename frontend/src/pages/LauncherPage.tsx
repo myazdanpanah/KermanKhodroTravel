@@ -32,6 +32,7 @@ import {
   Layers,
   Server,
   Clock,
+  GraduationCap,
 } from 'lucide-react'
 import { Button, Chip, Dialog, EmptyState, Skeleton, StatusPill, Surface, SegmentedTabs, inputClass } from '../components/ui'
 import { formatJalaliDateTime } from '../lib/jalali'
@@ -208,6 +209,19 @@ const MODULE_DEFINITIONS: Record<string, ModuleConfig> = {
       { label: 'کنسول اجرای کوئری (SQL Editor)', route: '/db-manager/sql' },
     ],
   },
+  training: {
+    id: 'training',
+    label: 'مرکز آموزش و راهنمای کاربری',
+    sublabel: 'آموزش‌های تصویری و متنی بر اساس نقش شما',
+    category: 'system',
+    categoryName: 'آموزش',
+    description: 'راهنمای گام‌به‌گام بخش‌های سامانه بر اساس نقش و سطح دسترسی شما، همراه با تصویر، ویدیو و فایل PDF',
+    icon: GraduationCap,
+    route: '/erp/training',
+    accent: MODULE_ACCENT.system,
+    badgeText: 'بر اساس نقش شما',
+    shortcuts: [{ label: 'ورود به مرکز آموزش', route: '/erp/training' }],
+  },
   datasets: {
     id: 'datasets',
     label: 'بارگذاری و همگام‌سازی فایل‌های داده',
@@ -240,7 +254,7 @@ const FALLBACK_ICONS: Record<string, React.ElementType> = {
 }
 
 // Licensed modules in this deployment
-const DELIVERED_MODULES = new Set(['bi_dashboard', 'finance', 'crm', 'office', 'orbit', 'messaging'])
+const DELIVERED_MODULES = new Set(['bi_dashboard', 'finance', 'crm', 'office', 'orbit', 'messaging', 'training'])
 
 const CATEGORY_TABS: Array<{ value: CategoryType; label: string }> = [
   { value: 'all', label: 'همه سامانه‌ها' },

@@ -120,6 +120,7 @@ const RefundsPage = lazy(() => import('./pages/service_sales/RefundsPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const SSOSettingsPage = lazy(() => import('./pages/settings/SSOSettingsPage'))
+const TrainingCenterPage = lazy(() => import('./pages/TrainingCenterPage'))
 // Audit Log
 const AuditLogPage = lazy(() => import('./pages/audit/AuditLogPage'))
 const AdminSettingsPage = lazy(() => import('./pages/AdminSettingsPage'))
@@ -444,6 +445,8 @@ export default function App() {
           <Route path="settings/ai" element={<SystemAdminRoute><LLMSettingsPage /></SystemAdminRoute>} />
           <Route path="settings/sso" element={<SystemAdminRoute><SSOSettingsPage /></SystemAdminRoute>} />
           <Route path="audit" element={<SystemAdminRoute><AuditLogPage /></SystemAdminRoute>} />
+          {/* Training Center — last entry of the ERP list */}
+          <Route path="training" element={<TrainingCenterPage />} />
         </Route>
 
         {/* ═══ Redirects from old routes to unified ERP ═══ */}

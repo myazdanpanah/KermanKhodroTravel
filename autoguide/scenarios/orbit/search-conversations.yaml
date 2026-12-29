@@ -1,0 +1,63 @@
+id: orbit.search-conversations
+title: جست‌وجوی گفتگوها در پیام‌رسان Orbit
+module: orbit
+goal: از لانچر وارد پیام‌رسان شوید و گفتگوها را جست‌وجو کنید.
+description: با کادر جستجوی پیام‌رسان می‌توانید نام گفتگو یا متن پیام‌ها را جست‌وجو کنید و گفتگوی مورد نظر را سریع پیدا کنید.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: finance
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول پیام‌رسان برای شرکت فعال باشد.
+expected_result: صفحه پیام‌رسان Orbit باز می‌شود و جستجو گفتگوها و پیام‌ها را فیلتر می‌کند.
+common_errors:
+- problem: گفتگوی مورد نظر در جستجو پیدا نمی‌شود
+  solution: بخش کوتاه‌تری از نام گفتگو یا متن پیام را جست‌وجو کنید.
+security_note: نتایج جستجو فقط گفتگوهایی را نشان می‌دهد که به آن‌ها دسترسی دارید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_orbit_card
+  action: scroll
+  target:
+    role: heading
+    name: پیام‌رسان سازمانی نکسِیو اوربیت (Orbit)
+  narration: در صفحه لانچر اسکرول کنید و کارت «پیام‌رسان سازمانی نکسِیو اوربیت» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: پیام‌رسان سازمانی نکسِیو اوربیت (Orbit)
+- id: click_orbit_card
+  action: click
+  target:
+    role: heading
+    name: پیام‌رسان سازمانی نکسِیو اوربیت (Orbit)
+  narration: روی کارت «پیام‌رسان سازمانی نکسِیو اوربیت» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: پیام‌رسان
+    url_pattern: /orbit
+- id: search_conversations
+  action: fill
+  target:
+    placeholder: جستجوی گفتگوها و پیام‌ها...
+  value: گروه
+  narration: نام گفتگو یا بخشی از متن پیام را در کادر جستجو تایپ کنید.
+  verify:
+    visible:
+      placeholder: جستجوی گفتگوها و پیام‌ها...

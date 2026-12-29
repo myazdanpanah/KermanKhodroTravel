@@ -1,0 +1,96 @@
+id: finance.edit-customer
+title: ویرایش اطلاعات مشتری
+module: finance
+goal: اطلاعات تماس یک مشتری موجود را ویرایش کنید.
+description: برای اصلاح اطلاعات مشتری، از دکمه ویرایش همان ردیف استفاده کنید و سپس ذخیره بزنید.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- با نقش مدیر سیستم وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: اطلاعات جدید مشتری ذخیره می‌شود و پیام «اطلاعات شرکت به‌روزرسانی شد» نمایش داده می‌شود.
+common_errors:
+- problem: دکمه ذخیره کار نمی‌کند
+  solution: کد شرکت قابل تغییر نیست؛ فقط نام و اطلاعات تماس را ویرایش کنید.
+security_note: این عملیات فقط برای کاربران با مجوز مالی یا مدیر سیستم فعال است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_payers_menu
+  action: click
+  target:
+    role: link
+    name: مشتریان
+    exact: true
+  narration: از منوی کناری، گزینه «مشتریان» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: مشتریان
+    url_pattern: /erp/billing/payers
+- id: click_edit_customer
+  action: click
+  target:
+    css: tr:has-text("شرکت نمونه سفر پارس") button[title="ویرایش مشتری"]
+  narration: در ردیف مشتری موردنظر، دکمه ویرایش را بزنید.
+  verify:
+    visible:
+      text: کد شرکت
+- id: fill_customer_phone
+  action: fill
+  target:
+    css: dialog:has-text("کد شرکت") >> input >> nth=7
+  value: 03432200099
+  narration: شماره تلفن جدید را وارد کنید.
+  verify:
+    visible:
+      css: dialog:has-text("کد شرکت") >> input >> nth=7
+- id: click_save_customer
+  action: click
+  target:
+    role: button
+    name: ذخیره
+    exact: true
+  narration: دکمه «ذخیره» را بزنید.
+  verify:
+    visible:
+      text: اطلاعات شرکت به‌روزرسانی شد
+- id: verify_customer_updated
+  action: expect
+  target:
+    text: اطلاعات شرکت به‌روزرسانی شد
+  narration: پیام به‌روزرسانی اطلاعات مشتری نمایش داده می‌شود.
+  verify:
+    visible:
+      text: اطلاعات شرکت به‌روزرسانی شد

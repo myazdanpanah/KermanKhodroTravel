@@ -1,0 +1,97 @@
+id: finance.add-service
+title: ثبت خدمت جدید در فهرست خدمات
+module: finance
+goal: در ماژول مالی یک نوع خدمت تازه به فهرست خدمات اضافه کنید.
+description: انواع خدمت مثل ویزا، تور و بلیط هواپیما در فهرست خدمات تعریف می‌شوند و در صدور صورت‌حساب پیشنهاد داده می‌شوند.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- با نقش مدیر سیستم وارد سامانه شده باشید و در صفحه لانچر باشید.
+expected_result: خدمت جدید با نام و کد واردشده در فهرست خدمات ثبت می‌شود و در صدور صورت‌حساب قابل انتخاب است.
+common_errors:
+- problem: خدمت ثبت نمی‌شود
+  solution: نام خدمت را وارد کنید و کد خدمت نباید تکراری باشد.
+security_note: این عملیات فقط برای کاربران با مجوز مالی یا مدیر سیستم فعال است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_services_menu
+  action: click
+  target:
+    role: link
+    name: خدمات
+    exact: true
+  narration: از منوی کناری، گزینه «خدمات» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: خدمات
+    url_pattern: /erp/billing/services
+- id: fill_service_name
+  action: fill
+  target:
+    placeholder: مثلاً ویزا
+  value: خدمت نمونه اتوگاید
+  narration: نام خدمت جدید را وارد کنید.
+  verify:
+    visible:
+      placeholder: مثلاً ویزا
+- id: fill_service_code
+  action: fill
+  target:
+    placeholder: VISA
+  value: AGTSVC1
+  narration: کد خدمت را وارد کنید.
+  verify:
+    visible:
+      placeholder: VISA
+- id: click_add_service
+  action: click
+  target:
+    role: button
+    name: افزودن
+    exact: true
+  narration: دکمه «افزودن» را بزنید.
+  verify:
+    visible:
+      text: خدمت نمونه اتوگاید
+- id: verify_service_added
+  action: expect
+  target:
+    text: خدمت نمونه اتوگاید
+  narration: خدمت جدید در فهرست خدمات نمایش داده می‌شود.
+  verify:
+    visible:
+      text: خدمت نمونه اتوگاید

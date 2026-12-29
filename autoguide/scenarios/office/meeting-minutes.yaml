@@ -1,0 +1,347 @@
+id: office.meeting-minutes
+title: راهنمای کامل جلسات و صورت‌جلسه‌ها
+module: office
+goal: یک جلسه بسازید، صورت‌جلسه آن را بنویسید و ذخیره کنید، مصوبه جدید ثبت کنید و مصوبه را به وظیفه در برد وظایف تبدیل کنید.
+description: در صفحه «جلسات و صورت‌جلسه‌ها» هر جلسه یک دکمه «صورت‌جلسه و مصوبه‌ها» دارد. سازنده جلسه یا مدیر می‌تواند دستور جلسه و متن صورت‌جلسه را بنویسد و ذخیره کند. سپس مصوبه‌ها را با عنوان، شرح، مسئول پیگیری و سررسید ثبت می‌کند. هر مصوبه را می‌توان با انتخاب برد مقصد و ستون، به کارت وظیفه در برد وظایف تبدیل کرد.
+audience:
+  roles:
+  - ceo
+  - deputy
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- حداقل یک برد وظایف دارای ستون برای تبدیل مصوبه وجود داشته باشد.
+expected_result: صورت‌جلسه با دستور جلسه و متن آن ذخیره می‌شود، مصوبه ثبت می‌شود و با انتخاب برد مقصد و ستون به کارت برد وظایف تبدیل می‌شود.
+common_errors:
+- problem: پیام «فقط سازنده یا مدیر می‌تواند صورت‌جلسه را ویرایش کند» نمایش داده می‌شود
+  solution: صورت‌جلسه را با حساب سازنده جلسه یا مدیر اداری ویرایش کنید.
+- problem: پیام «ابتدا برد مقصد را انتخاب کنید» نمایش داده می‌شود
+  solution: در ردیف مصوبه، «برد مقصد» را انتخاب کنید.
+security_note: متن صورت‌جلسه و مصوبه‌ها محرمانه است و فقط برای سازنده جلسه، دعوت‌شدگان و مدیران مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_calendar_menu
+  action: click
+  target:
+    role: link
+    name: تقویم اداری
+    exact: true
+  narration: از منوی کناری، گزینه «تقویم اداری» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: تقویم اداری
+      exact: true
+    url_pattern: /erp/office/calendar
+- id: click_new_event
+  action: click
+  target:
+    role: button
+    name: رویداد جدید
+    exact: true
+  narration: دکمه «رویداد جدید» را بزنید تا جلسه جدید بسازید.
+  verify:
+    visible:
+      role: heading
+      name: رویداد جدید
+      exact: true
+- id: fill_meeting_title
+  action: fill
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("عنوان")) > input'
+  value: جلسه صورت‌جلسه آزمایشی اتوگاید
+  narration: عنوان جلسه را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("عنوان")) > input'
+- id: open_event_type
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") [role="combobox"][aria-label="نوع رویداد"]'
+  narration: فهرست «نوع رویداد» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("جلسه")
+- id: pick_meeting_type
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("جلسه")
+  narration: نوع را «جلسه» انتخاب کنید تا صورت‌جلسه برای آن فعال شود.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: open_start_date
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ شروع")) button'
+  narration: فیلد «تاریخ شروع» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_start_date
+  action: click
+  target:
+    css: 'button.pc-calendar__day[aria-label="۹ دی ۱۴۰۵"]'
+  narration: تاریخ جلسه را فردا، ۹ دی، انتخاب کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ شروع")) button:has-text("۱۴۰۵/۱۰/۰۹")'
+- id: open_end_date
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ پایان")) button'
+  narration: فیلد «تاریخ پایان» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_end_date
+  action: click
+  target:
+    css: 'button.pc-calendar__day[aria-label="۹ دی ۱۴۰۵"]'
+  narration: تاریخ پایان جلسه را هم ۹ دی انتخاب کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ پایان")) button:has-text("۱۴۰۵/۱۰/۰۹")'
+- id: fill_start_time
+  action: fill
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت شروع")) > input'
+  value: '13:00'
+  narration: ساعت شروع جلسه را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت شروع")) > input'
+- id: fill_end_time
+  action: fill
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت پایان")) > input'
+  value: '14:00'
+  narration: ساعت پایان جلسه را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت پایان")) > input'
+- id: save_meeting
+  action: click
+  target:
+    role: button
+    name: ذخیره
+    exact: true
+  narration: دکمه «ذخیره» را بزنید تا جلسه ساخته شود.
+  verify:
+    visible:
+      text: رویداد ساخته شد
+- id: open_list_view
+  action: click
+  target:
+    role: radio
+    name: فهرست پیش‌رو
+  narration: نمای «فهرست پیش‌رو» را انتخاب کنید.
+  verify:
+    visible:
+      text: جلسه صورت‌جلسه آزمایشی اتوگاید
+- id: open_meeting_detail
+  action: click
+  target:
+    css: 'button:has-text("جلسه صورت‌جلسه آزمایشی اتوگاید")'
+  narration: روی جلسه کلیک کنید تا جزئیات آن باز شود.
+  verify:
+    visible:
+      role: button
+      name: صورت‌جلسه و مصوبه‌ها
+      exact: true
+- id: open_minutes
+  action: click
+  target:
+    role: button
+    name: صورت‌جلسه و مصوبه‌ها
+    exact: true
+  narration: دکمه «صورت‌جلسه و مصوبه‌ها» را بزنید تا صورت‌جلسه این جلسه باز شود.
+  verify:
+    visible:
+      text: 'صورت‌جلسه: جلسه صورت‌جلسه آزمایشی اتوگاید'
+- id: fill_agenda
+  action: fill
+  target:
+    placeholder: مواردی که در جلسه بررسی می‌شود
+  value: بررسی بودجه و برنامه سفرهای پیش‌رو
+  narration: دستور جلسه را بنویسید.
+  verify:
+    visible:
+      placeholder: مواردی که در جلسه بررسی می‌شود
+- id: fill_minutes
+  action: fill
+  target:
+    placeholder: خلاصهٔ مذاکرات و نتیجهٔ جلسه
+  value: مذاکرات انجام شد و مصوبه زیر تصویب شد.
+  narration: خلاصه مذاکرات و نتیجه جلسه را بنویسید.
+  verify:
+    visible:
+      placeholder: خلاصهٔ مذاکرات و نتیجهٔ جلسه
+- id: save_minutes
+  action: click
+  target:
+    role: button
+    name: ذخیرهٔ صورت‌جلسه
+    exact: true
+  narration: دکمه «ذخیرهٔ صورت‌جلسه» را بزنید.
+  verify:
+    visible:
+      text: صورت‌جلسه ذخیره شد
+- id: fill_decision_title
+  action: fill
+  target:
+    placeholder: مثلاً تهیه گزارش بودجه
+  value: مصوبه آزمایشی اتوگاید
+  narration: در بخش «مصوبهٔ جدید»، عنوان مصوبه را بنویسید.
+  verify:
+    visible:
+      placeholder: مثلاً تهیه گزارش بودجه
+- id: fill_decision_description
+  action: fill
+  target:
+    css: 'dialog:has-text("صورت‌جلسه") div:has(> label:has-text("شرح")) > textarea'
+  value: شرح مصوبه آزمایشی اتوگاید
+  narration: شرح مصوبه را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("صورت‌جلسه") div:has(> label:has-text("شرح")) > textarea'
+- id: open_assignee
+  action: click
+  target:
+    css: '[role="combobox"][aria-label="مسئول پیگیری"]'
+  narration: فهرست «مسئول پیگیری» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("کاربر آزمایشی مدیر سیستم")
+- id: pick_assignee
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("کاربر آزمایشی مدیر سیستم")
+  narration: مسئول پیگیری مصوبه را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: open_decision_due
+  action: click
+  target:
+    css: 'dialog:has-text("صورت‌جلسه") div:has(> label:has-text("سررسید")) button'
+  narration: فیلد «سررسید» مصوبه را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_decision_due_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: سررسید مصوبه را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: add_decision
+  action: click
+  target:
+    role: button
+    name: افزودن مصوبه
+    exact: true
+  narration: دکمه «افزودن مصوبه» را بزنید تا مصوبه ثبت شود.
+  verify:
+    visible:
+      text: مصوبه ثبت شد
+- id: verify_decision_listed
+  action: wait
+  wait_ms: 500
+  narration: مصوبه جدید در فهرست مصوبه‌های جلسه دیده می‌شود.
+  verify:
+    visible:
+      text: مصوبه آزمایشی اتوگاید
+- id: open_target_board
+  action: click
+  target:
+    css: '[role="combobox"][aria-label="برد مقصد"]'
+  narration: فهرست «برد مقصد» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("برد نمونه اتوگاید")
+- id: pick_target_board
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("برد نمونه اتوگاید")
+  narration: برد نمونه اتوگاید را به عنوان مقصد انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: open_target_column
+  action: click
+  target:
+    css: '[role="combobox"][aria-label="ستون مقصد"]'
+  narration: فهرست «ستون مقصد» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("در انتظار")
+- id: pick_target_column
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("در انتظار")
+  narration: ستون «در انتظار» را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: convert_to_task
+  action: click
+  target:
+    role: button
+    name: تبدیل به وظیفه
+    exact: true
+  narration: دکمه «تبدیل به وظیفه» را بزنید تا از این مصوبه کارت وظیفه ساخته شود.
+  verify:
+    visible:
+      text: به کارت برد
+- id: verify_task_created
+  action: expect
+  target:
+    text: برد نمونه اتوگاید
+  narration: مصوبه به کارت برد «برد نمونه اتوگاید» / «در انتظار» تبدیل شد.
+  verify:
+    visible:
+      text: به کارت برد «برد نمونه اتوگاید» / در انتظار تبدیل شد

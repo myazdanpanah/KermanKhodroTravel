@@ -1,0 +1,125 @@
+id: crm.add-campaign
+title: تعریف کمپین جدید
+module: crm
+goal: از لانچر وارد CRM شوید، در صفحه «کمپین‌ها» فرم «کمپین جدید» را باز کنید و کمپین را ثبت کنید.
+description: کمپین برای برنامه‌های بازاریابی و پیگیری سرنخ‌ها است. در صفحه «کمپین‌ها» با دکمه «کمپین جدید» نام، نوع و بودجه کمپین را وارد می‌کنید.
+audience:
+  roles:
+  - sales
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- 'مجوز «CRM: ایجاد و ویرایش» برای نقش شما فعال باشد.'
+expected_result: کمپین جدید با نام، نوع «تبلیغات» و بودجه ثبت می‌شود و در فهرست کمپین‌ها با وضعیت «پیش‌نویس» نمایش داده می‌شود.
+common_errors:
+- problem: دکمه «کمپین جدید» دیده نمی‌شود
+  solution: 'مجوز «CRM: ایجاد و ویرایش» را از مدیر سیستم بخواهید.'
+- problem: پیام «نام کمپین را وارد کنید» نمایش داده می‌شود
+  solution: کادر «نام» را پر کنید؛ نام کمپین اجباری است.
+security_note: اطلاعات بودجه و عملکرد کمپین‌ها محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_campaigns_menu
+  action: click
+  target:
+    role: link
+    name: کمپین‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «کمپین‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: کمپین‌ها
+    url_pattern: /erp/crm/campaigns
+- id: click_new_campaign
+  action: click
+  target:
+    role: button
+    name: کمپین جدید
+    exact: true
+  narration: دکمه «کمپین جدید» را بزنید تا فرم ثبت کمپین باز شود.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("نام")) > input'
+- id: fill_campaign_name
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("نام")) > input'
+  value: کمپین آزمایشی اتوگاید
+  narration: در کادر «نام»، نام کمپین را بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("نام")) > input'
+- id: open_campaign_type
+  action: click
+  target:
+    css: 'div:has(> label:has-text("نوع")) [role="combobox"]'
+  narration: فهرست «نوع» کمپین را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_campaign_type
+  action: click
+  target:
+    css: '.lg-combobox-option:has-text("تبلیغات")'
+  narration: گزینه «تبلیغات» را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_campaign_budget
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("بودجه")) > input'
+  value: '10000000'
+  narration: در کادر «بودجه»، مبلغ بودجه کمپین را به ریال وارد کنید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("بودجه")) > input'
+- id: click_create_campaign
+  action: click
+  target:
+    role: button
+    name: ایجاد
+    exact: true
+  narration: دکمه «ایجاد» را بزنید تا کمپین ثبت شود.
+  verify:
+    visible:
+      text: کمپین آزمایشی اتوگاید
+- id: verify_campaign_listed
+  action: wait
+  wait_ms: 500
+  narration: کمپین جدید با وضعیت «پیش‌نویس» در فهرست کمپین‌ها دیده می‌شود.
+  verify:
+    visible:
+      text: پیش‌نویس

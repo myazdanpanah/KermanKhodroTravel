@@ -1,0 +1,121 @@
+id: crm.sms-settings
+title: تنظیمات سرویس پیامک
+module: crm
+goal: از لانچر وارد CRM شوید، صفحه «پیامک‌ها» را باز کنید، در زبانه «تنظیمات سرویس» سرویس‌دهنده، فرستنده و کلید API را وارد کنید و تنظیمات را ذخیره کنید.
+description: برای ارسال پیامک، ابتدا باید سرویس پیامک را تنظیم و فعال کنید. در زبانه «تنظیمات سرویس» سرویس‌دهنده (کاوه‌نگار، نیک‌اس‌ام‌اس یا سرویس سفارشی)، شماره فرستنده و کلید API را وارد می‌کنید. تغییر تنظیمات فقط برای مدیران مجاز است.
+audience:
+  roles:
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- فقط مدیر سیستم یا مدیرعامل می‌تواند تنظیمات پیامک را تغییر دهد.
+expected_result: تنظیمات سرویس پیامک ذخیره می‌شود و پیام «تنظیمات پیامک ذخیره شد» نمایش داده می‌شود.
+common_errors:
+- problem: متن «تغییر تنظیمات پیامک فقط برای مدیران مجاز است» دیده می‌شود
+  solution: با حساب مدیر سیستم وارد شوید؛ کاربران عادی اجازه تغییر تنظیمات را ندارند.
+- problem: ارسال پیامک غیرفعال است
+  solution: کلید «فعال‌سازی ارسال پیامک» را روشن کنید و دکمه «ذخیرهٔ تنظیمات» را بزنید.
+security_note: کلید API و رمز پنل پیامک محرمانه است؛ پس از ذخیره، مقدار آن‌ها دوباره نمایش داده نمی‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_sms_menu
+  action: click
+  target:
+    role: link
+    name: پیامک‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پیامک‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه ارسال پیامک
+    url_pattern: /erp/crm/sms
+- id: click_settings_tab
+  action: click
+  target:
+    role: radio
+    name: تنظیمات سرویس
+  narration: زبانه «تنظیمات سرویس» را انتخاب کنید.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات سرویس پیامک
+- id: click_generic_provider
+  action: click
+  target:
+    role: button
+    name: سرویس سفارشی
+    exact: true
+  narration: سرویس‌دهنده «سرویس سفارشی» را انتخاب کنید. برای کاوه‌نگار یا نیک‌اس‌ام‌اس هم همین دکمه‌های بالا را بزنید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("آدرس سرویس")) > input'
+- id: fill_sms_sender
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("شمارهٔ فرستنده")) > input'
+  value: '30009999'
+  narration: شماره فرستنده پیامک را در کادر «شمارهٔ فرستنده» وارد کنید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("شمارهٔ فرستنده")) > input'
+- id: fill_sms_api_key
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("کلید API")) > input'
+  value: autoguide-demo-key
+  narration: کلید API را که سرویس‌دهنده پیامک به شما داده است در کادر «کلید API» بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("کلید API")) > input'
+- id: scroll_to_switch
+  action: scroll
+  target:
+    role: switch
+    name: فعال‌سازی ارسال پیامک
+  narration: پایین‌تر کلید «فعال‌سازی ارسال پیامک» را می‌بینید. برای روشن شدن ارسال، این کلید باید فعال باشد.
+  verify:
+    visible:
+      role: switch
+      name: فعال‌سازی ارسال پیامک
+- id: click_save_settings
+  action: click
+  target:
+    role: button
+    name: ذخیرهٔ تنظیمات
+    exact: true
+  narration: دکمه «ذخیرهٔ تنظیمات» را بزنید تا تنظیمات سرویس پیامک ذخیره شود.
+  verify:
+    visible:
+      text: تنظیمات پیامک ذخیره شد

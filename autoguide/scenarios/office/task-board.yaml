@@ -1,0 +1,327 @@
+id: office.task-board
+title: ساخت برد وظایف، کار جدید و امکانات آن
+module: office
+goal: از لانچر وارد اتوماسیون اداری شوید، یک برد وظایف جدید بسازید، در آن کار جدید تعریف کنید، برای کار مسئول و سررسید بگذارید، نظر و زمان ثبت کنید و کار را در «کارهای من» ببینید.
+description: «بردهای وظایف» برای تقسیم کار تیمی است. هر برد چند ستون دارد (مثل در انتظار، در انجام، انجام‌شده). با دکمه «کار جدید» کارت وظیفه می‌سازید و مسئول، اولویت، سررسید و برآورد زمان تعیین می‌کنید. در هر کارت می‌توانید نظر بنویسید و زمان صرف‌شده را با تایمر یا به‌صورت دستی ثبت کنید.
+audience:
+  roles:
+  - ceo
+  - deputy
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- کاربر مجوز ساخت برد داشته باشد.
+expected_result: برد جدید با ستون‌های پیش‌فرض ساخته می‌شود، کارت وظیفه با مسئول و سررسید ایجاد می‌شود، نظر و زمان روی کارت ثبت می‌شود و کارت در زبانه «کارهای من» دیده می‌شود.
+common_errors:
+- problem: دکمه «برد جدید» یا خطای دسترسی نمایش داده می‌شود
+  solution: ساخت برد فقط برای مدیران واحد، تیم و مدیران ارشد مجاز است.
+- problem: پیام «نام برد الزامی است» نمایش داده می‌شود
+  solution: در فرم برد، «نام برد» را وارد کنید.
+security_note: اعضای برد و وظایف آن فقط برای کاربران مجاز همان برد نمایش داده می‌شوند.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_boards_menu
+  action: click
+  target:
+    role: link
+    name: بردهای وظایف
+    exact: true
+  narration: از منوی کناری، گزینه «بردهای وظایف» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: بردهای وظایف
+      exact: true
+    url_pattern: /erp/office/boards
+- id: click_new_board
+  action: click
+  target:
+    role: button
+    name: برد جدید
+    exact: true
+  narration: دکمه «برد جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: برد جدید
+      exact: true
+- id: fill_board_name
+  action: fill
+  target:
+    css: 'dialog:has-text("برد جدید") div:has(> label:has-text("نام برد")) > input'
+  value: برد آزمایشی اتوگاید
+  narration: نام برد را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("برد جدید") div:has(> label:has-text("نام برد")) > input'
+- id: fill_board_description
+  action: fill
+  target:
+    css: 'dialog:has-text("برد جدید") div:has(> label:has-text("توضیحات")) > textarea'
+  value: برد نمونه برای آموزش بردهای وظایف.
+  narration: توضیحی کوتاه برای برد بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("برد جدید") div:has(> label:has-text("توضیحات")) > textarea'
+- id: open_visibility
+  action: click
+  target:
+    css: 'dialog:has-text("برد جدید") div:has(> label:has-text("دامنهٔ دسترسی")) [role="combobox"]'
+  narration: فهرست «دامنهٔ دسترسی» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_visibility_company
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("کل شرکت")
+  narration: دامنه دسترسی برد را «کل شرکت» انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: save_board
+  action: click
+  target:
+    role: button
+    name: ذخیره
+    exact: true
+  narration: دکمه «ذخیره» را بزنید تا برد ساخته شود.
+  verify:
+    visible:
+      text: برد آزمایشی اتوگاید
+- id: open_board
+  action: click
+  target:
+    css: 'button:has(h3:has-text("برد آزمایشی اتوگاید"))'
+  narration: روی کارت برد کلیک کنید تا ستون‌های آن باز شود.
+  verify:
+    visible:
+      role: button
+      name: کار جدید
+      exact: true
+- id: verify_default_columns
+  action: expect
+  target:
+    text: انجام‌شده
+  narration: برد با ستون‌های پیش‌فرض «در انتظار»، «در انجام» و «انجام‌شده» ساخته شده است.
+  verify:
+    visible:
+      text: انجام‌شده
+- id: click_new_card
+  action: click
+  target:
+    role: button
+    name: کار جدید
+    exact: true
+  narration: دکمه «کار جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: کار جدید
+      exact: true
+- id: fill_card_title
+  action: fill
+  target:
+    css: 'dialog:has-text("کار جدید") div:has(> label:has-text("عنوان")) > input'
+  value: کار آزمایشی اتوگاید
+  narration: عنوان کارت را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کار جدید") div:has(> label:has-text("عنوان")) > input'
+- id: fill_card_description
+  action: fill
+  target:
+    css: 'dialog:has-text("کار جدید") div:has(> label:has-text("توضیحات")) > textarea'
+  value: توضیح کار آزمایشی برای آموزش برد وظایف.
+  narration: توضیح کار را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کار جدید") div:has(> label:has-text("توضیحات")) > textarea'
+- id: open_assignee
+  action: click
+  target:
+    css: 'dialog:has-text("کار جدید") div:has(> label:has-text("مسئول")) [role="combobox"]'
+  narration: فهرست «مسئول» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_assignee
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("کاربر آزمایشی مدیر سیستم")
+  narration: مسئول کار را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: open_priority
+  action: click
+  target:
+    css: 'dialog:has-text("کار جدید") div:has(> label:has-text("اولویت")) [role="combobox"]'
+  narration: فهرست «اولویت» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: pick_priority_high
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("زیاد")
+  narration: اولویت کار را «زیاد» انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_estimate
+  action: fill
+  target:
+    css: 'dialog:has-text("کار جدید") div:has(> label:has-text("برآورد زمان")) > input'
+  value: '60'
+  narration: برآورد زمان را به دقیقه وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("کار جدید") div:has(> label:has-text("برآورد زمان")) > input'
+- id: open_due_date
+  action: click
+  target:
+    css: 'dialog:has-text("کار جدید") div:has(> label:has-text("سررسید")) button'
+  narration: فیلد «سررسید» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_due_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: سررسید را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: submit_card
+  action: click
+  target:
+    role: button
+    name: ساخت کارت
+    exact: true
+  narration: دکمه «ساخت کارت» را بزنید تا کارت ساخته شود و جزئیات آن باز شود.
+  verify:
+    visible:
+      role: heading
+      name: کار آزمایشی اتوگاید
+- id: fill_comment
+  action: fill
+  target:
+    placeholder: نظر خود را بنویسید…
+  value: نظر آزمایشی اتوگاید
+  narration: در بخش نظرها، یادداشتی برای کار بنویسید.
+  verify:
+    visible:
+      placeholder: نظر خود را بنویسید…
+- id: submit_comment
+  action: click
+  target:
+    role: button
+    name: ثبت
+    exact: true
+  narration: دکمه «ثبت» را بزنید تا نظر ذخیره شود.
+  verify:
+    visible:
+      text: نظر آزمایشی اتوگاید
+- id: scroll_to_time
+  action: scroll
+  target:
+    text: ترکینگ زمان
+  narration: به بخش «ترکینگ زمان» بروید.
+  verify:
+    visible:
+      text: ترکینگ زمان
+- id: fill_time_minutes
+  action: fill
+  target:
+    css: 'dialog div:has(> label:has-text("ثبت دستی (دقیقه)")) > input'
+  value: '45'
+  narration: مدت زمان صرف‌شده را به دقیقه وارد کنید.
+  verify:
+    visible:
+      css: 'dialog div:has(> label:has-text("ثبت دستی (دقیقه)")) > input'
+- id: fill_time_note
+  action: fill
+  target:
+    css: 'dialog div:has(> label:text-is("توضیح")) > input'
+  value: انجام کار آزمایشی
+  narration: توضیح کوتاهی برای ثبت زمان بنویسید.
+  verify:
+    visible:
+      css: 'dialog div:has(> label:text-is("توضیح")) > input'
+- id: log_time
+  action: click
+  target:
+    role: button
+    name: ثبت زمان
+    exact: true
+  narration: دکمه «ثبت زمان» را بزنید.
+  verify:
+    visible:
+      text: ۴۵ دقیقه
+- id: close_card
+  action: click
+  target:
+    role: button
+    name: بستن
+    exact: true
+  narration: پنجره کارت را ببندید.
+  verify:
+    hidden:
+      role: heading
+      name: کار آزمایشی اتوگاید
+- id: open_my_tasks
+  action: click
+  target:
+    role: radio
+    name: کارهای من
+  narration: زبانه «کارهای من» را انتخاب کنید تا کارهای واگذارشده به خود را ببینید.
+  verify:
+    visible:
+      text: کار آزمایشی اتوگاید
+- id: verify_my_task_row
+  action: expect
+  target:
+    text: برد آزمایشی اتوگاید / در انتظار
+  narration: کارت با نام برد و ستون آن در فهرست کارهای من نمایش داده می‌شود.
+  verify:
+    visible:
+      text: برد آزمایشی اتوگاید / در انتظار

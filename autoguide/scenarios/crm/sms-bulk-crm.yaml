@@ -1,0 +1,117 @@
+id: crm.sms-bulk-crm
+title: ارسال پیامک انبوه به سرنخ‌های CRM
+module: crm
+goal: از لانچر وارد CRM شوید، در صفحه «پیامک‌ها» زبانه «ارسال انبوه» را باز کنید، مخاطبان را از سرنخ‌های CRM بیاورید، متن الگو را بنویسید و پیامک انبوه را بفرستید.
+description: به جای ساخت فایل اکسل، می‌توانید منبع مخاطبان را «سرنخ‌های CRM» بگذارید. نام، شرکت، ایمیل، منبع و وضعیت هر سرنخ خودکار خوانده می‌شود و شماره‌های معتبر در پیش‌نمایش قرار می‌گیرند.
+audience:
+  roles:
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- سرویس پیامک در «تنظیمات سرویس» فعال شده باشد.
+- حداقل یک سرنخ با شماره تلفن معتبر در CRM ثبت شده باشد.
+expected_result: سرنخ‌های CRM با شماره معتبر در پیش‌نمایش بارگذاری می‌شوند، با زدن «ارسال پیامک انبوه» و تأیید پنجره، پیامک برای آن‌ها ارسال می‌شود و وضعیت ارسال نمایش داده می‌شود.
+common_errors:
+- problem: پیام «هیچ گیرندهٔ معتبری انتخاب نشده است» نمایش داده می‌شود
+  solution: بررسی کنید سرنخ‌ها شماره تلفن یا موبایل معتبر داشته باشند؛ سرنخ بدون شماره در پیش‌نمایش نامعتبر است.
+- problem: سرنخ جدید در فهرست نیست
+  solution: دکمه «به‌روزرسانی سرنخ‌ها» را بزنید تا فهرست دوباره از CRM خوانده شود.
+security_note: شماره تماس سرنخ‌ها محرمانه است؛ پیش از تأیید ارسال، پیش‌نمایش گیرندگان را بررسی کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_sms_menu
+  action: click
+  target:
+    role: link
+    name: پیامک‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «پیامک‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه ارسال پیامک
+    url_pattern: /erp/crm/sms
+- id: click_crm_source
+  action: click
+  target:
+    role: radio
+    name: سرنخ‌های CRM
+  narration: در مرحله ۱، منبع مخاطبان را روی «سرنخ‌های CRM» بگذارید.
+  verify:
+    visible:
+      text: '۰۹۱۲۰۰۰۹۹۰۲'
+- id: scroll_to_preview
+  action: scroll
+  target:
+    role: heading
+    name: 'مرحله ۳: پیش‌نمایش زنده پیام‌ها برای هر مخاطب'
+  narration: سرنخ‌ها با نام، شرکت و شماره معتبر در پیش‌نمایش بارگذاری شده‌اند.
+  verify:
+    visible:
+      role: heading
+      name: 'مرحله ۳: پیش‌نمایش زنده پیام‌ها برای هر مخاطب'
+- id: fill_bulk_template
+  action: fill
+  target:
+    placeholder: متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید...
+  value: سلام {نام} عزیز، پیشنهاد ویژه سفرهای کرمان خودرو برای شما آماده است.
+  narration: متن الگو را بنویسید. با نوشتن {نام}، نام هر سرنخ در متن قرار می‌گیرد.
+  verify:
+    visible:
+      placeholder: متن پیامک خود را بنویسید و متغیرهای دلخواه را از لیست بالا کلیک کنید...
+- id: click_bulk_send
+  action: click
+  target:
+    css: 'button:has-text("ارسال پیامک انبوه")'
+  narration: دکمه «ارسال پیامک انبوه» را بزنید. پنجره تأیید تعداد گیرندگان را نشان می‌دهد.
+  verify:
+    visible:
+      text: گیرنده ارسال شود؟
+- id: click_confirm_send
+  action: click
+  target:
+    role: button
+    name: ارسال
+    exact: true
+  narration: در پنجره تأیید، دکمه «ارسال» را بزنید.
+  verify:
+    visible:
+      text: ارسال پیامک انبوه پایان یافت
+- id: verify_bulk_progress
+  action: wait
+  wait_ms: 500
+  narration: نوار وضعیت ارسال دسته‌ای، تعداد موفق و ناموفق را نشان می‌دهد.
+  verify:
+    visible:
+      text: 'ناموفق: ۰'

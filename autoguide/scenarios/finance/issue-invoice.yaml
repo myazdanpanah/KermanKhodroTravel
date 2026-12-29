@@ -1,0 +1,259 @@
+id: finance.issue-invoice
+title: صدور صورت‌حساب برای مشتری
+module: finance
+goal: برای یک مشتری صورت‌حساب جدید صادر کنید.
+description: در صفحه صدور صورت‌حساب، شرکت طرف حساب و بازه تاریخ را انتخاب می‌کنید، ردیف خدمت را دستی اضافه می‌کنید و سپس صورت‌حساب را تأیید و صادر می‌کنید.
+audience:
+  roles:
+  - finance
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- با نقش مدیر سیستم وارد سامانه شده باشید و در صفحه لانچر باشید.
+- شرکت طرف حساب و خدمت نمونه از قبل در سامانه ثبت شده باشند.
+expected_result: درخواست صدور ثبت و تأیید می‌شود و صورت‌حساب جدید در فهرست صورت‌حساب‌ها نمایش داده می‌شود.
+common_errors:
+- problem: دکمه صدور کار نمی‌کند
+  solution: شرکت طرف حساب، تاریخ شروع، تاریخ پایان و حداقل یک ردیف خدمت لازم است.
+- problem: صورت‌حساب در فهرست نیست
+  solution: چند لحظه صبر کنید تا فایل‌های صورت‌حساب تولید شوند.
+security_note: این عملیات فقط برای کاربران با مجوز مالی یا مدیر سیستم فعال است.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_finance_card
+  action: scroll
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: در صفحه لانچر اسکرول کنید و کارت «سامانه مدیریت مالی و صورت‌حساب» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: سامانه مدیریت مالی و صورت‌حساب
+- id: click_finance_card
+  action: click
+  target:
+    role: heading
+    name: سامانه مدیریت مالی و صورت‌حساب
+  narration: روی کارت «سامانه مدیریت مالی و صورت‌حساب» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: داشبورد مالی
+    url_pattern: /erp/billing
+- id: click_issue_menu
+  action: click
+  target:
+    role: link
+    name: صدور صورت‌حساب
+    exact: true
+  narration: از منوی کناری، گزینه «صدور صورت‌حساب» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: صدور صورت‌حساب
+    url_pattern: /erp/billing/issue
+- id: open_payer_list
+  action: click
+  target:
+    role: combobox
+    name: شرکت طرف حساب
+    exact: true
+  narration: فهرست شرکت‌های طرف حساب را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option
+- id: search_payer
+  action: fill
+  target:
+    role: combobox
+    name: شرکت طرف حساب
+    exact: true
+  value: '99002'
+  narration: کد یا نام شرکت را بنویسید تا در فهرست پیدا شود.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("شرکت نمونه سفر پارس")
+- id: pick_payer
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("شرکت نمونه سفر پارس")
+  narration: شرکت طرف حساب را از فهرست انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: open_start_date
+  action: click
+  target:
+    css: div:has(> label:has-text("تاریخ شروع")) > button
+  narration: فیلد تاریخ شروع را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_start_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ شروع را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: open_end_date
+  action: click
+  target:
+    css: div:has(> label:has-text("تاریخ پایان")) > button
+  narration: فیلد تاریخ پایان را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_end_today
+  action: click
+  target:
+    role: button
+    name: امروز
+    exact: true
+  narration: تاریخ پایان را امروز انتخاب کنید.
+  verify:
+    hidden:
+      role: button
+      name: امروز
+      exact: true
+- id: choose_service_tab
+  action: click
+  target:
+    role: radio
+    name: خدمات
+    exact: true
+  narration: تب «خدمات» را برای افزودن ردیف خدمت انتخاب کنید.
+  verify:
+    visible:
+      role: button
+      name: افزودن دستی خدمت
+      exact: true
+- id: click_manual_row
+  action: click
+  target:
+    role: button
+    name: افزودن دستی خدمت
+    exact: true
+  narration: دکمه «افزودن دستی خدمت» را بزنید.
+  verify:
+    visible:
+      role: combobox
+      name: نام مسافر
+      exact: true
+- id: fill_passenger
+  action: fill
+  target:
+    role: combobox
+    name: نام مسافر
+    exact: true
+  value: مسافر نمونه
+  narration: نام مسافر یا مشتری را وارد کنید.
+  verify:
+    visible:
+      role: combobox
+      name: نام مسافر
+      exact: true
+- id: fill_service_desc
+  action: fill
+  target:
+    role: combobox
+    name: شرح خدمات
+    exact: true
+  value: خدمت نمونه اتوگاید
+  narration: شرح خدمت را از فهرست خدمات انتخاب یا تایپ کنید.
+  verify:
+    visible:
+      role: combobox
+      name: شرح خدمات
+      exact: true
+- id: fill_debt
+  action: fill
+  target:
+    css: dialog:has-text("افزودن دستی خدمت") >> input[type="number"] >> nth=0
+  value: '1500000'
+  narration: مبلغ بدهکار را به ریال وارد کنید.
+  verify:
+    visible:
+      css: dialog:has-text("افزودن دستی خدمت") >> input[type="number"] >> nth=0
+- id: click_commit_rows
+  action: click
+  target:
+    role: button
+    name: ثبت ردیف‌ها
+    exact: true
+  narration: دکمه «ثبت ردیف‌ها» را بزنید.
+  verify:
+    visible:
+      text: مسافر نمونه
+- id: verify_row_added
+  action: expect
+  target:
+    text: مسافر نمونه
+  narration: ردیف خدمت به جدول صورت‌حساب اضافه می‌شود.
+  verify:
+    visible:
+      text: مسافر نمونه
+- id: click_issue_invoice
+  action: click
+  target:
+    role: button
+    name: ثبت، تأیید و صدور
+    exact: true
+  narration: دکمه «ثبت، تأیید و صدور» را بزنید.
+  verify:
+    visible:
+      text: تأیید شده
+- id: wait_generation
+  action: wait
+  narration: چند لحظه صبر کنید تا فایل‌های صورت‌حساب تولید شوند.
+  wait_ms: 5000
+  verify:
+    visible:
+      text: تأیید شده
+- id: verify_approved
+  action: expect
+  target:
+    text: تأیید شده
+  narration: وضعیت درخواست در فهرست «تأیید شده» است.
+  verify:
+    visible:
+      text: تأیید شده
+- id: click_invoices_menu
+  action: click
+  target:
+    role: link
+    name: صورت‌حساب‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «صورت‌حساب‌ها» را بزنید تا صورت‌حساب صادرشده را ببینید.
+  verify:
+    visible:
+      role: heading
+      name: صورت‌حساب‌ها
+    url_pattern: /erp/billing/invoices
+- id: verify_invoice_listed
+  action: expect
+  target:
+    text: شرکت نمونه سفر پارس
+  narration: صورت‌حساب جدید با نام شرکت طرف حساب در فهرست نمایش داده می‌شود.
+  verify:
+    visible:
+      text: شرکت نمونه سفر پارس

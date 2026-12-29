@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     "apps.audit_log.apps.AuditLogConfig",
     "apps.messaging.apps.MessagingConfig",
     "apps.updater.apps.UpdaterConfig",
+    "apps.training.apps.TrainingConfig",
 ]
 
 # Rate Limiting

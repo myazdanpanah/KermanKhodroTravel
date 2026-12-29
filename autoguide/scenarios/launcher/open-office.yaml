@@ -1,0 +1,62 @@
+id: launcher.open-office
+title: باز کردن ماژول اتوماسیون اداری از لانچر
+module: launcher
+goal: از صفحه لانچر اسکرول کنید، کارت اتوماسیون اداری را پیدا کنید و میزکار اداری را باز کنید.
+description: هر کارت لانچر یک سامانه را باز می‌کند. در این راهنما ورود به ماژول اتوماسیون اداری از لانچر نمایش داده می‌شود.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+  - shareholder
+  - chairman
+actor_role: ceo
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت شما فعال باشد.
+expected_result: با انتخاب کارت اتوماسیون اداری، میزکار اداری با عنوان «میزکار اداری» باز می‌شود.
+common_errors:
+- problem: کارت اتوماسیون اداری در لانچر دیده نمی‌شود
+  solution: فعال بودن ماژول اداری برای شرکت و دسترسی نقش خود را با مدیر سیستم بررسی کنید.
+security_note: ورود به هر ماژول تنها برای نقش‌هایی مجاز است که دسترسی واقعی به آن ماژول دارند.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: see_office_workbench
+  action: expect
+  target: &id001
+    role: heading
+    name: میزکار اداری
+  narration: میزکار اداری باز می‌شود و کارتابل مکاتبات را می‌بینید.
+  verify:
+    visible: *id001

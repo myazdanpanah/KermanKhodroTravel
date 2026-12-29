@@ -1,0 +1,355 @@
+id: office.meeting-followup
+title: ایجاد و پیگیری جلسه
+module: office
+goal: یک جلسه در تقویم اداری بسازید، همکار را به آن دعوت کنید، جلسه را در صفحه جلسات ببینید و با حساب همکار دعوت را بپذیرید.
+description: جلسه در تقویم اداری با نوع «جلسه» ساخته می‌شود. می‌توانید کاربران شرکت را به جلسه دعوت کنید. جلسه‌های پیش‌رو در صفحه «جلسات و صورت‌جلسه‌ها» دیده می‌شوند. هر دعوت‌شده در تقویم خود جلسه را می‌بیند و با دکمه «پذیرفتم» پاسخ می‌دهد.
+audience:
+  roles:
+  - finance
+  - sales
+  - deputy
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- ماژول اتوماسیون اداری برای شرکت فعال باشد.
+- یک کاربر دیگر برای دعوت به جلسه در سامانه وجود داشته باشد.
+expected_result: جلسه با دعوت‌شده ساخته می‌شود، در صفحه «جلسات و صورت‌جلسه‌ها» دیده می‌شود و دعوت‌شده با دکمه «پذیرفتم» پاسخ می‌دهد.
+common_errors:
+- problem: صفحه «جلسات و صورت‌جلسه‌ها» جلسه را نشان نمی‌دهد
+  solution: به زبانه «پیش‌رو» بروید؛ جلسه‌های گذشته در زبانه «برگزارشده» هستند.
+- problem: پیام «برای برخی دعوت‌شدگان تعارض زمانی وجود دارد» نمایش داده می‌شود
+  solution: ساعت جلسه را تغییر دهید تا با جلسه دیگری تداخل نداشته باشد.
+security_note: عنوان و دعوت‌شدگان جلسه برای کاربران مجاز شرکت نمایش داده می‌شوند.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: در صفحه لانچر اسکرول کنید و کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: روی کارت «اتوماسیون اداری و دبیرخانه» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_calendar_menu
+  action: click
+  target:
+    role: link
+    name: تقویم اداری
+    exact: true
+  narration: از منوی کناری، گزینه «تقویم اداری» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: تقویم اداری
+      exact: true
+    url_pattern: /erp/office/calendar
+- id: click_new_event
+  action: click
+  target:
+    role: button
+    name: رویداد جدید
+    exact: true
+  narration: دکمه «رویداد جدید» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: رویداد جدید
+      exact: true
+- id: fill_meeting_title
+  action: fill
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("عنوان")) > input'
+  value: جلسه آزمایشی اتوگاید
+  narration: عنوان جلسه را بنویسید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("عنوان")) > input'
+- id: open_event_type
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") [role="combobox"][aria-label="نوع رویداد"]'
+  narration: فهرست «نوع رویداد» را باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("جلسه")
+- id: pick_meeting_type
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("جلسه")
+  narration: نوع را «جلسه» انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: fill_location
+  action: fill
+  target:
+    placeholder: اتاق جلسات یا لینک
+  value: اتاق جلسات اتوگاید
+  narration: مکان جلسه را وارد کنید.
+  verify:
+    visible:
+      placeholder: اتاق جلسات یا لینک
+- id: open_start_date
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ شروع")) button'
+  narration: فیلد «تاریخ شروع» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_start_date
+  action: click
+  target:
+    css: 'button.pc-calendar__day[aria-label="۹ دی ۱۴۰۵"]'
+  narration: تاریخ جلسه را فردا، ۹ دی، انتخاب کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ شروع")) button:has-text("۱۴۰۵/۱۰/۰۹")'
+- id: open_end_date
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ پایان")) button'
+  narration: فیلد «تاریخ پایان» را باز کنید.
+  verify:
+    visible:
+      role: button
+      name: امروز
+      exact: true
+- id: pick_end_date
+  action: click
+  target:
+    css: 'button.pc-calendar__day[aria-label="۹ دی ۱۴۰۵"]'
+  narration: تاریخ پایان جلسه را هم ۹ دی انتخاب کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("تاریخ پایان")) button:has-text("۱۴۰۵/۱۰/۰۹")'
+- id: fill_start_time
+  action: fill
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت شروع")) > input'
+  value: '11:00'
+  narration: ساعت شروع جلسه را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت شروع")) > input'
+- id: fill_end_time
+  action: fill
+  target:
+    css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت پایان")) > input'
+  value: '12:00'
+  narration: ساعت پایان جلسه را وارد کنید.
+  verify:
+    visible:
+      css: 'dialog:has-text("رویداد جدید") div:has(> label:has-text("ساعت پایان")) > input'
+- id: open_attendee_list
+  action: click
+  target:
+    css: 'dialog:has-text("رویداد جدید") [role="combobox"][aria-label="افزودن کاربر"]'
+  narration: فهرست کاربران شرکت را برای دعوت به جلسه باز کنید.
+  verify:
+    visible:
+      css: .lg-combobox-option:has-text("کاربر آزمایشی فروش")
+- id: pick_attendee
+  action: click
+  target:
+    css: .lg-combobox-option:has-text("کاربر آزمایشی فروش")
+  narration: کاربر آزمایشی فروش را انتخاب کنید.
+  verify:
+    hidden:
+      css: .lg-combobox-option
+- id: add_attendee
+  action: click
+  target:
+    role: button
+    name: افزودن
+    exact: true
+  narration: دکمه «افزودن» را بزنید تا کاربر به دعوت‌شدگان اضافه شود.
+  verify:
+    visible:
+      text: کاربر آزمایشی فروش
+- id: save_meeting
+  action: click
+  target:
+    role: button
+    name: ذخیره
+    exact: true
+  narration: دکمه «ذخیره» را بزنید تا جلسه ساخته شود.
+  verify:
+    visible:
+      text: رویداد ساخته شد
+- id: click_meetings_menu
+  action: click
+  target:
+    role: link
+    name: جلسات و صورت‌جلسه‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «جلسات و صورت‌جلسه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: جلسات و صورت‌جلسه‌ها
+      exact: true
+    url_pattern: /erp/office/meetings
+- id: verify_meeting_listed
+  action: expect
+  target:
+    text: جلسه آزمایشی اتوگاید
+  narration: جلسه جدید در فهرست جلسات پیش‌رو دیده می‌شود.
+  verify:
+    visible:
+      text: جلسه آزمایشی اتوگاید
+- id: verify_attendee_count
+  action: expect
+  target:
+    text: دعوت‌شده
+  narration: تعداد دعوت‌شدگان جلسه در ردیف آن نمایش داده می‌شود.
+  verify:
+    visible:
+      text: دعوت‌شده
+- id: open_login_again
+  action: navigate
+  value: /login
+  narration: حالا با حساب دعوت‌شده وارد شوید تا به جلسه پاسخ دهید.
+  verify:
+    visible:
+      placeholder: نام کاربری خود را وارد کنید
+- id: fill_sales_username
+  action: fill
+  target:
+    css: '#username'
+  value_ref: 'credentials.username:sales'
+  narration: نام کاربری دعوت‌شده را وارد کنید.
+  verify:
+    visible:
+      css: '#username'
+- id: fill_sales_password
+  action: fill
+  target:
+    css: '#password'
+  value_ref: 'credentials.password:sales'
+  narration: رمز عبور را وارد کنید.
+  verify:
+    visible:
+      css: '#password'
+- id: submit_sales_login
+  action: click
+  target:
+    role: button
+    name: ورود
+    exact: true
+  narration: دکمه «ورود» را بزنید.
+  verify:
+    visible:
+      css: '#totp-code'
+- id: fill_sales_totp
+  action: fill
+  target:
+    css: '#totp-code'
+  value_ref: 'credentials.totp:sales'
+  narration: کد ۶ رقمی Google Authenticator را وارد کنید.
+  verify:
+    visible:
+      css: '#totp-code'
+- id: submit_sales_totp
+  action: click
+  target:
+    role: button
+    name: تأیید کد
+    exact: true
+  narration: دکمه «تأیید کد» را بزنید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_office_card_again
+  action: scroll
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: کارت «اتوماسیون اداری و دبیرخانه» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: اتوماسیون اداری و دبیرخانه
+- id: click_office_card_again
+  action: click
+  target:
+    role: heading
+    name: اتوماسیون اداری و دبیرخانه
+  narration: وارد اتوماسیون اداری شوید.
+  verify:
+    visible:
+      role: heading
+      name: میزکار اداری
+    url_pattern: /erp/office
+- id: click_calendar_menu_again
+  action: click
+  target:
+    role: link
+    name: تقویم اداری
+    exact: true
+  narration: گزینه «تقویم اداری» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: تقویم اداری
+      exact: true
+    url_pattern: /erp/office/calendar
+- id: open_list_view
+  action: click
+  target:
+    role: radio
+    name: فهرست پیش‌رو
+  narration: نمای «فهرست پیش‌رو» را انتخاب کنید.
+  verify:
+    visible:
+      text: جلسه آزمایشی اتوگاید
+- id: open_meeting_detail
+  action: click
+  target:
+    css: 'button:has-text("جلسه آزمایشی اتوگاید")'
+  narration: روی جلسه کلیک کنید تا جزئیات و دعوت‌شدگان آن باز شود.
+  verify:
+    visible:
+      text: دعوت‌شدگان
+- id: accept_invitation
+  action: click
+  target:
+    role: button
+    name: پذیرفتم
+    exact: true
+  narration: دکمه «پذیرفتم» را بزنید تا حضور خود را در جلسه اعلام کنید.
+  verify:
+    visible:
+      text: پاسخ شما ثبت شد
+- id: verify_response_saved
+  action: wait
+  wait_ms: 600
+  narration: پاسخ شما ثبت شد و وضعیت شما در فهرست دعوت‌شدگان «پذیرفتم» است.
+  verify:
+    visible:
+      text: پذیرفتم

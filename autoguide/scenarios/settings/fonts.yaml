@@ -1,0 +1,85 @@
+id: settings.fonts
+title: فونت‌های اسناد؛ آپلود و مدیریت فونت Word و Excel
+module: settings
+goal: در زبانه «فونت‌های اسناد» روش آپلود فونت و فهرست فونت‌های فعال را ببینید.
+description: 'سامانه برای پیش‌نمایش اسناد Word و Excel و تولید فایل‌های Word به فونت‌های فارسی نیاز دارد. در زبانه «فونت‌های اسناد» نام فونت را دقیقاً همان‌طور که داخل فایل Word استفاده شده وارد می‌کنید (مثل B Nazanin) و فایل فونت را با پسوند ttf، otf، woff یا woff2 بارگذاری می‌کنید. سپس دکمه «آپلود فونت» را می‌زنید. فونت‌های آپلودشده در بخش «فونت‌های فعال» با یک نمونه متن نمایش داده می‌شوند و هر کدام دکمه حذف دارند. این آموزش فقط برای آشنایی است و فونتی آپلود یا حذف نمی‌کند.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: فرم آپلود فونت و بخش فونت‌های فعال نمایش داده می‌شوند.
+common_errors:
+- problem: پیام «ابتدا فایل فونت را انتخاب کنید» نمایش داده می‌شود
+  solution: فایل فونت را با پسوند مجاز انتخاب کنید.
+- problem: پیش‌نمایش Word با فونت اشتباه نمایش داده می‌شود
+  solution: نام فونت باید دقیقاً همان نام استفاده‌شده در فایل Word باشد.
+security_note: فقط فایل‌های فونت معتبر از منابع مطمئن بارگذاری کنید.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: open_fonts_tab
+  action: click
+  target:
+    role: radio
+    name: فونت‌های اسناد
+  narration: زبانه «فونت‌های اسناد» را انتخاب کنید.
+  verify:
+    visible:
+      text: فونت‌های پیش‌نمایش اسناد
+- id: see_font_name
+  action: expect
+  target:
+    placeholder: B Nazanin
+  narration: نام فونت را دقیقاً مطابق نام داخل فایل Word وارد کنید.
+  verify:
+    visible:
+      placeholder: B Nazanin
+- id: see_font_file
+  action: expect
+  target:
+    css: 'input[type="file"]'
+  narration: فایل فونت را با پسوند ttf، otf، woff یا woff2 انتخاب کنید.
+  verify:
+    visible:
+      css: 'input[type="file"]'
+- id: see_upload_button
+  action: expect
+  target:
+    role: button
+    name: آپلود فونت
+    exact: true
+  narration: با دکمه «آپلود فونت» فونت را بارگذاری کنید.
+  verify:
+    visible:
+      role: button
+      name: آپلود فونت
+      exact: true
+- id: scroll_active_fonts
+  action: scroll
+  target:
+    text: فونت‌های فعال
+  narration: در بخش «فونت‌های فعال»، فونت‌های بارگذاری‌شده با نمونه متن و دکمه حذف نمایش داده می‌شوند.
+  verify:
+    visible:
+      text: فونت‌های فعال

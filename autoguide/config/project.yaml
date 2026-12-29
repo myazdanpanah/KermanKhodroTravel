@@ -1,0 +1,70 @@
+# Project facts discovered from the repository (see docs/DISCOVERY_REPORT.md)
+project:
+  name: "Kerman Khodro Travel"
+  product_name: "Kerman Khodro Travel (Nexivo)"
+  repo_root: ".."
+  backend_dir: "backend"
+  frontend_dir: "frontend"
+  python_executable: ".venv/Scripts/python.exe"
+
+runtime:
+  backend:
+    port: 8010
+    health_url: "http://127.0.0.1:8010/api/v1/office/meta/"
+    start_command: '".venv/Scripts/python.exe" manage.py runserver 127.0.0.1:8010 --noreload'
+    cwd: "backend"
+  frontend:
+    port: 3100
+    url: "http://127.0.0.1:3100"
+    start_command: "npm run dev -- --host 127.0.0.1 --port 3100 --strictPort"
+    cwd: "frontend"
+    env:
+      VITE_PROXY_TARGET: "http://127.0.0.1:8010"
+  db:
+    docker_container: "nexivo_db"
+    redis_container: "nexivo_redis"
+    start_containers: true
+  startup_timeout_seconds: 120
+
+# Test users are created inside the existing company in the local development database.
+# AutoGuide creates no company and never changes the enabled modules of the company.
+fixture:
+  mode: "existing_company"
+  company_name: "سفرهای کرمان خودرو"
+  create_company: false
+  username_prefix: "autoguide_"
+  email_domain: "autoguide.local"
+  password_env: "AUTOGUIDE_FIXTURE_PASSWORD"
+  # Test users have 2FA enabled with this fixed TOTP secret (test only).
+  totp_secret_env: "AUTOGUIDE_FIXTURE_TOTP_SECRET"
+  roles:
+    finance:
+      label: "امور مالی"
+      user_label: "کاربر آزمایشی مالی"
+    sales:
+      label: "فروش"
+      user_label: "کاربر آزمایشی فروش"
+    deputy:
+      label: "معاونت"
+      user_label: "کاربر آزمایشی معاونت"
+    ceo:
+      label: "مدیرعامل"
+      user_label: "کاربر آزمایشی مدیرعامل"
+    admin:
+      label: "مدیر سیستم"
+      user_label: "کاربر آزمایشی مدیر سیستم"
+    shareholder:
+      label: "سهام‌دار"
+      user_label: "کاربر آزمایشی سهام‌دار"
+    chairman:
+      label: "رئیس هیئت‌مدیره"
+      user_label: "کاربر آزمایشی رئیس هیئت‌مدیره"
+
+branding:
+  font_regular: "assets/fonts/Vazirmatn-Regular.ttf"
+  font_medium: "assets/fonts/Vazirmatn-Medium.ttf"
+  font_bold: "assets/fonts/Vazirmatn-Bold.ttf"
+  primary_color: "#3678F6"
+  accent_color: "#24C6B2"
+  navy_color: "#0B2A4A"
+  logo_path: "frontend/public/brand/nexivo-logo.png"

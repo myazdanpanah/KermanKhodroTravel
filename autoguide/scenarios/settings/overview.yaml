@@ -1,0 +1,134 @@
+id: settings.overview
+title: نمای کلی تنظیمات و بخش‌های آن
+module: settings
+goal: با منوی تنظیمات مدیر سیستم آشنا شوید و همه زبانه‌های آن را ببینید تا بدانید هر تنظیم کجاست.
+description: 'صفحه «تنظیمات» فقط برای مدیر سیستم در دسترس است و از منوی کناری با گزینه «تنظیمات» باز می‌شود. این صفحه یازده زبانه دارد: مدیریت ماژول‌ها، کاربران و دسترسی، برندینگ، تنظیمات لانچر، سربرگ نامه، ساختار سازمانی، دبیرخانه‌ها، تنظیمات پیامک، فونت‌های اسناد، گزارش‌ساز و به‌روزرسانی. هر زبانه یک بخش از پیکربندی سازمان را مدیریت می‌کند. راهنمای جداگانه برای هر بخش در همین مجموعه آمده است.'
+audience:
+  roles:
+  - admin
+  - ceo
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- حساب شما مدیر سیستم باشد.
+expected_result: صفحه تنظیمات باز می‌شود و هر یازده زبانه با محتوای خود نمایش داده می‌شوند.
+common_errors:
+- problem: گزینه «تنظیمات» در منوی کناری نیست
+  solution: این صفحه فقط برای مدیر سیستم نمایش داده می‌شود؛ با مدیر سیستم تماس بگیرید.
+security_note: تغییر تنظیمات روی همه کاربران سازمان اثر می‌گذارد؛ فقط مدیر سیستم به این صفحه دسترسی دارد.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: open_settings_menu
+  action: navigate
+  value: /erp/settings
+  narration: صفحه «تنظیمات» را باز کنید؛ این صفحه از منوی کناری و گزینه «تنظیمات» هم در دسترس است.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات
+      exact: true
+    url_pattern: /erp/settings
+- id: see_modules_tab
+  action: expect
+  target:
+    text: انتخاب شرکت
+  narration: زبانه «مدیریت ماژول‌ها» به‌صورت پیش‌فرض باز است و شرکت‌ها را برای فعال یا غیرفعال کردن ماژول‌ها نشان می‌دهد.
+  verify:
+    visible:
+      text: انتخاب شرکت
+- id: open_users_tab
+  action: click
+  target:
+    role: radio
+    name: کاربران و دسترسی
+  narration: زبانه «کاربران و دسترسی» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت کاربران
+- id: open_branding_tab
+  action: click
+  target:
+    role: radio
+    name: برندینگ
+  narration: زبانه «برندینگ» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: هویت بصری و برندینگ سازمان
+- id: open_launcher_tab
+  action: click
+  target:
+    role: radio
+    name: تنظیمات لانچر
+  narration: زبانه «تنظیمات لانچر» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: تنظیمات لانچر
+      exact: true
+- id: open_letterhead_tab
+  action: click
+  target:
+    role: radio
+    name: سربرگ نامه
+  narration: زبانه «سربرگ نامه» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: سربرگ و اطلاعات نامه
+- id: open_org_tab
+  action: click
+  target:
+    role: radio
+    name: ساختار سازمانی
+  narration: زبانه «ساختار سازمانی» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: درخت سازمانی
+- id: open_secretariats_tab
+  action: click
+  target:
+    role: radio
+    name: دبیرخانه‌ها
+  narration: زبانه «دبیرخانه‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: دبیرخانه‌ها و ثبت‌کنندگان
+- id: open_sms_tab
+  action: click
+  target:
+    role: radio
+    name: تنظیمات پیامک
+  narration: زبانه «تنظیمات پیامک» را بزنید.
+  verify:
+    visible:
+      text: تنظیمات سرویس پیامک
+- id: open_fonts_tab
+  action: click
+  target:
+    role: radio
+    name: فونت‌های اسناد
+  narration: زبانه «فونت‌های اسناد» را بزنید.
+  verify:
+    visible:
+      text: فونت‌های پیش‌نمایش اسناد
+- id: open_updates_tab
+  action: click
+  target:
+    role: radio
+    name: به‌روزرسانی
+  narration: زبانه «به‌روزرسانی» را بزنید.
+  verify:
+    visible:
+      text: نسخهٔ سامانه

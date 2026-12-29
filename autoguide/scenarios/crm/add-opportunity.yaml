@@ -1,0 +1,118 @@
+id: crm.add-opportunity
+title: تعریف فرصت فروش جدید
+module: crm
+goal: از لانچر وارد CRM شوید، در صفحه «فرصت‌ها» فرم «فرصت جدید» را باز کنید و فرصت فروش را ثبت کنید.
+description: فرصت، معامله بالقوه با یک مشتری است. در صفحه «فرصت‌ها» با دکمه «فرصت جدید» نام، ارزش تخمینی و احتمال موفقیت فرصت را وارد می‌کنید و آن را در قیف فروش می‌بینید.
+audience:
+  roles:
+  - sales
+  - ceo
+  - admin
+actor_role: admin
+setup:
+  login: true
+preconditions:
+- وارد سامانه شده باشید و در صفحه لانچر باشید.
+- 'مجوز «CRM: ایجاد و ویرایش» برای نقش شما فعال باشد.'
+expected_result: فرصت جدید با نام، ارزش تخمینی و احتمال ثبت می‌شود و در صفحه «فرصت‌ها» نمایش داده می‌شود.
+common_errors:
+- problem: دکمه «فرصت جدید» دیده نمی‌شود
+  solution: 'مجوز «CRM: ایجاد و ویرایش» را از مدیر سیستم بخواهید.'
+- problem: پیام «نام فرصت را وارد کنید» نمایش داده می‌شود
+  solution: کادر «نام» را پر کنید؛ نام فرصت اجباری است.
+security_note: اطلاعات فرصت‌های فروش محرمانه است و فقط برای نقش‌های مجاز نمایش داده می‌شود.
+steps:
+- id: open_launcher
+  action: navigate
+  value: /
+  narration: وارد صفحه لانچر سامانه شوید.
+  verify:
+    visible:
+      placeholder: جستجوی سریع ماژول‌ها، خدمات، گزارش‌ها و ابزارها...
+- id: scroll_to_crm_card
+  action: scroll
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: در صفحه لانچر اسکرول کنید و کارت «مدیریت ارتباط با مشتریان» را پیدا کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتریان (CRM)
+- id: click_crm_card
+  action: click
+  target:
+    role: heading
+    name: مدیریت ارتباط با مشتریان (CRM)
+  narration: روی کارت «مدیریت ارتباط با مشتریان» کلیک کنید.
+  verify:
+    visible:
+      role: heading
+      name: مدیریت ارتباط با مشتری
+    url_pattern: /erp/crm
+- id: click_opportunities_menu
+  action: click
+  target:
+    role: link
+    name: فرصت‌ها
+    exact: true
+  narration: از منوی کناری، گزینه «فرصت‌ها» را بزنید.
+  verify:
+    visible:
+      role: heading
+      name: فرصت‌ها
+    url_pattern: /erp/crm/opportunities
+- id: click_new_opportunity
+  action: click
+  target:
+    role: button
+    name: فرصت جدید
+    exact: true
+  narration: دکمه «فرصت جدید» را بزنید تا فرم ثبت فرصت باز شود.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("ارزش تخمینی")) > input'
+- id: fill_opportunity_name
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("نام")) > input'
+  value: فرصت آزمایشی اتوگاید
+  narration: در کادر «نام»، عنوان فرصت را بنویسید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("نام")) > input'
+- id: fill_estimated_value
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("ارزش تخمینی")) > input'
+  value: '50000000'
+  narration: در کادر «ارزش تخمینی»، مبلغ تقریبی قرارداد را به ریال وارد کنید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("ارزش تخمینی")) > input'
+- id: fill_probability
+  action: fill
+  target:
+    css: 'div:has(> label:has-text("احتمال")) > input'
+  value: '30'
+  narration: در کادر «احتمال»، درصد شانس موفقیت معامله را وارد کنید.
+  verify:
+    visible:
+      css: 'div:has(> label:has-text("احتمال")) > input'
+- id: click_create_opportunity
+  action: click
+  target:
+    role: button
+    name: ایجاد
+    exact: true
+  narration: دکمه «ایجاد» را بزنید تا فرصت ثبت شود.
+  verify:
+    visible:
+      text: فرصت آزمایشی اتوگاید
+- id: verify_opportunity_listed
+  action: wait
+  wait_ms: 500
+  narration: فرصت جدید در تخته «فرصت‌ها» نمایش داده می‌شود.
+  verify:
+    visible:
+      text: فرصت آزمایشی اتوگاید
