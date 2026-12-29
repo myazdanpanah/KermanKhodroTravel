@@ -4,6 +4,11 @@ All notable changes to the Nexivo platform are documented here.
 
 ## [0.18.0] — December 29, 2026
 
+### 🖼 اصلاح CSP برای پیش‌نمایش پیوست‌ها، پخش صوت/ویدیو و چاپ نامه
+- **مشکل:** پس از سخت‌سازی امنیتی، `Content-Security-Policy` فقط `default-src 'self'` داشت. پیش‌نمایش PDF در پیام‌ها و اتوماسیون اداری و چاپ نامه با `iframe` روی آدرس `blob:` کار می‌کنند و مرورگر آن‌ها را مسدود می‌کرد (`frame-src`). پخش پیام صوتی و ویدیو هم به `media-src blob:` نیاز دارد. فونت‌های Google و manifest با آدرس `data:` هم مسدود بودند.
+- **اصلاح در `frontend/nginx.conf` و `deploy/host-nginx.conf`:** به CSP این موارد اضافه شد: `frame-src 'self' blob:`، `media-src 'self' blob:`، `manifest-src 'self' data:`، `style-src ... https://fonts.googleapis.com` و `font-src ... https://fonts.gstatic.com`.
+- **اعمال روی سرور:** برای اعمال، ایمیج فرانت دوباره ساخته می‌شود (`docker compose -f docker-compose.prod.yml up -d --build frontend`)، فایل `deploy/host-nginx.conf` در `/etc/nginx/sites-available/nexivo` جایگزین و nginx ری‌لود می‌شود.
+
 ### 📚 مرکز آموزش درون‌سامانه‌ای (ماژول `training`)
 - **اپ جدید `apps/training`:** مدل `TrainingGuide` (شناسه سناریو، عنوان، ماژول، نقش‌ها، ترتیب و `payload` ساخت‌یافته با مراحل، تصاویر، ویدیوها، زیرنویس‌ها و PDF) با مهاجرت `training.0001_initial`.
 - **API:** `GET /api/v1/training/guides/` فهرست آموزش‌های مجاز، `GET /api/v1/training/guides/<scenario_id>/` جزئیات آموزش و `GET /api/v1/training/page-guide/?path=...&tab=...` آموزش‌های همان صفحه برای دکمه «؟».
