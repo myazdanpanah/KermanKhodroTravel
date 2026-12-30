@@ -35,7 +35,7 @@ const MODULE_META: Record<AppModuleId, { badge: string; subtitle: string }> = {
 
 function ModuleLoadingFallback() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 min-h-[55vh] animate-module-enter">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 min-h-[55vh]">
       <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20">
         <Spinner size="md" aria-label="در حال بارگذاری" />
       </div>
@@ -80,9 +80,6 @@ export default function AppShellLayout() {
     }
   })
   const [veilLifted, setVeilLifted] = useState(false)
-  // Arriving already has one motion — the veil lifting — so the module's own
-  // entrance would only add a second, competing one.
-  const [arrived] = useState(veil)
 
   // The toolbar floats over the page, so the shell keeps its height in a var:
   // sticky offsets and the ERP sidebar column can both use it.
@@ -275,7 +272,7 @@ export default function AppShellLayout() {
       <div
         key={activeModule}
         data-glisse-backdrop=""
-        className={`flex-1 min-h-0 flex flex-col ${arrived ? '' : 'animate-module-enter'}`}
+        className="flex-1 min-h-0 flex flex-col"
       >
         <Suspense fallback={<ModuleLoadingFallback />}>
           <Outlet />

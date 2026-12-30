@@ -54,7 +54,7 @@ from .files import save_final_file
 from .normalize import gregorian_to_persian, persian_date_to_gregorian, to_persian_digits
 
 logger = logging.getLogger(__name__)
-from .report_design import design_css, normalize_design, render_text, table_element, visible_columns
+from .report_design import default_design, design_css, normalize_design, render_text, table_element, visible_columns
 
 try:  # Jinja2 ships with WeasyPrint but is imported eagerly for the HTML path
     from jinja2 import Environment, select_autoescape
@@ -671,8 +671,10 @@ def build_invoice_context(
     request_obj: ApprovalRequest, service_key: str, rows: list[dict], letter_number: str
 ) -> dict:
     company = CompanySettings.load()
-    design_model = ReportDesign.load()
-    design = normalize_design(design_model.design_json)
+    design_model = ReportDesign.resolve(service_key)
+    design = normalize_design(
+        design_model.design_json if design_model else default_design(service_key=service_key)
+    )
     invoice_rows = [_invoice_row(row, service_key) for row in rows]
     for index, row in enumerate(invoice_rows):
         row["row_number"] = to_persian_digits(str(index + 1))

@@ -1,8 +1,9 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore, syncThemeClass } from '../store/themeStore'
 import { ChevronDown } from 'lucide-react';
+import { Spinner } from '../components/ui';
 import GlobalSearch from '../components/GlobalSearch';
 import QuickCreateButton from '../components/QuickCreateButton';
 import FloatingChatWidget from '../components/FloatingChatWidget';
@@ -25,6 +26,20 @@ import {
 import useMediaQuery from '../lib/useMediaQuery';
 import { loadCompanyFonts } from '../lib/companyFonts';
 import { getFilteredNavSections, getDefaultERPPath, canUserAccessERPPath } from '../lib/erpNavigation';
+
+function PageLoadingFallback() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 p-8 min-h-[50vh]">
+      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-nx-blue/10 text-nx-blue dark:bg-nx-blue/20">
+        <Spinner size="md" aria-label="در حال بارگذاری" />
+      </div>
+      <div className="w-full max-w-md space-y-2.5">
+        <div className="mx-auto h-3 w-40 rounded-full bg-slate-200/80 animate-pulse dark:bg-white/10" />
+        <div className="mx-auto h-2.5 w-64 rounded-full bg-slate-200/60 animate-pulse dark:bg-white/5" />
+      </div>
+    </div>
+  )
+}
 
 export default function ERPLayout() {
   const [collapsed, setCollapsed] = useState(false)
@@ -319,7 +334,9 @@ export default function ERPLayout() {
           </nav>
         )}
         <div className="w-full px-3 py-4 sm:px-4 lg:px-5 lg:py-4">
-          <Outlet />
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </SidebarInset>
 

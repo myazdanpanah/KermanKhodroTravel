@@ -68,7 +68,14 @@ from .models import (
     ServiceCategory,
 )
 from .permissions import has_perm, perm_required, permissions_payload
-from .services.report_design import default_design, normalize_design, sample_context
+from .services.report_design import (
+    REPORT_SERVICE_LABELS,
+    REPORT_SERVICES,
+    default_design,
+    normalize_design,
+    normalize_service_key,
+    sample_context,
+)
 from .serializers import (
     ApprovalRequestSerializer,
     CompanySettingsSerializer,
@@ -1897,53 +1904,60 @@ def management_summary(request):
     return Response(result)
 
 
+def _report_service_key(request) -> str:
+    """Selected service from ?service= or the request body; «general» by default."""
+    raw = request.query_params.get("service") or request.query_params.get("service_key")
+    if not raw and isinstance(getattr(request, "data", None), dict):
+        raw = request.data.get("service_key") or request.data.get("service")
+    return normalize_service_key(raw)
+
+
+def _report_design_payload(service_key: str, design, normalized: dict) -> dict:
+    return {
+        "service_key": service_key,
+        "service_label": REPORT_SERVICE_LABELS[service_key],
+        "services": [{"key": key, "label": label} for key, label in REPORT_SERVICES],
+        "name": design.name if design else REPORT_SERVICE_LABELS[service_key],
+        "design": normalized,
+        "defaults": default_design(service_key=service_key),
+        "sample": sample_context(normalized),
+        "updated_at": design.updated_at if design else None,
+    }
+
+
 @api_view(["GET", "PUT"])
 def report_design_view(request):
-    """گزارش‌ساز: the saved design the invoice PDF renderer uses."""
-    design = ReportDesign.load()
+    """گزارش‌ساز: one saved design per service (?service=flight|train|hotel|service|general)."""
+    service_key = _report_service_key(request)
     if request.method == "GET":
-        return Response(
-            {
-                "name": design.name,
-                "design": normalize_design(design.design_json),
-                "defaults": default_design(),
-                "sample": sample_context(normalize_design(design.design_json)),
-                "updated_at": design.updated_at,
-            }
+        design = ReportDesign.resolve(service_key)
+        normalized = normalize_design(
+            design.design_json if design else default_design(service_key=service_key)
         )
+        return Response(_report_design_payload(service_key, design, normalized))
     if not has_perm(request.user, "can_manage_settings"):
         return _error("شما مجوز تغییر گزارش‌ساز را ندارید.", status.HTTP_403_FORBIDDEN)
     normalized = normalize_design(request.data.get("design", request.data))
+    design, _created = ReportDesign.objects.get_or_create(
+        pk=service_key, defaults={"design_json": normalized}
+    )
     design.design_json = normalized
     design.name = str(request.data.get("name") or design.name).strip()[:100] or design.name
     design.updated_by = request.user
     design.save(update_fields=["design_json", "name", "updated_by", "updated_at"])
-    return Response(
-        {
-            "name": design.name,
-            "design": normalized,
-            "sample": sample_context(normalized),
-            "updated_at": design.updated_at,
-        }
-    )
+    return Response(_report_design_payload(service_key, design, normalized))
 
 
 @api_view(["POST"])
 @perm_required("can_manage_settings")
 def report_design_reset(request):
-    design = ReportDesign.load()
-    design.design_json = default_design()
+    service_key = _report_service_key(request)
+    design = ReportDesign.load(service_key)
+    design.design_json = default_design(service_key=service_key)
     design.updated_by = request.user
     design.save(update_fields=["design_json", "updated_by", "updated_at"])
     normalized = normalize_design(design.design_json)
-    return Response(
-        {
-            "name": design.name,
-            "design": normalized,
-            "sample": sample_context(normalized),
-            "updated_at": design.updated_at,
-        }
-    )
+    return Response(_report_design_payload(service_key, design, normalized))
 
 
 @api_view(["GET"])

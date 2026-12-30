@@ -76,6 +76,33 @@ SUBREPORT_SOURCES = ("payer_summary", "payments", "invoices", "request")
 
 PAGE_SIZES = {"landscape": (297, 210), "portrait": (210, 297)}
 
+# One saved design per service; «general» is the fallback for any service
+# without its own design. Keys match generation.SERVICE_KEYS.
+REPORT_SERVICES = (
+    ("general", "پیش‌فرض (همه خدمات)"),
+    ("flight", "پرواز"),
+    ("train", "قطار"),
+    ("hotel", "هتل"),
+    ("service", "خدمات"),
+)
+REPORT_SERVICE_KEYS = tuple(key for key, _label in REPORT_SERVICES)
+REPORT_SERVICE_LABELS = dict(REPORT_SERVICES)
+
+# Starting rows-per-page for each service. The user can change it per service
+# in the designer (1..20).
+DEFAULT_ROWS_PER_PAGE = {
+    "general": 8,
+    "flight": 12,
+    "train": 12,
+    "hotel": 8,
+    "service": 9,
+}
+
+
+def normalize_service_key(value) -> str:
+    key = str(value or "").strip().lower()
+    return key if key in REPORT_SERVICE_KEYS else "general"
+
 TITLE_TEXT = "صورت حساب {service_type} {buyer_name}"
 META_TEXT = "تاریخ: {date}\nشماره صورتحساب: {number}"
 TOTALS_TEXT = (
@@ -280,8 +307,13 @@ def _clone(value):
     return value
 
 
-def default_design(orientation: str = "landscape") -> dict:
+def default_design(orientation: str = "landscape", service_key: str = "general") -> dict:
     orientation = orientation if orientation in PAGE_SIZES else "landscape"
+    key = normalize_service_key(service_key)
+    elements = _clone(LANDSCAPE_ELEMENTS if orientation == "landscape" else PORTRAIT_ELEMENTS)
+    for element in elements:
+        if element.get("type") == "table":
+            element["rows_per_page"] = DEFAULT_ROWS_PER_PAGE[key]
     return {
         "design_version": 2,
         "font_family": "KKT Vazirmatn",
@@ -289,7 +321,7 @@ def default_design(orientation: str = "landscape") -> dict:
         "header_bg": "#f0f0f0",
         "page_orientation": orientation,
         "signature_label": "مهر شرکت",
-        "elements": _clone(LANDSCAPE_ELEMENTS if orientation == "landscape" else PORTRAIT_ELEMENTS),
+        "elements": elements,
     }
 
 

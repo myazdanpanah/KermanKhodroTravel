@@ -115,6 +115,14 @@ const PAGE_MM: Record<Orientation, { w: number; h: number }> = {
 }
 
 const FONTS = ['KKT Vazirmatn', 'B Nazanin', 'B Titr']
+
+const SERVICES: { key: string; label: string }[] = [
+  { key: 'general', label: 'پیش‌فرض (همه خدمات)' },
+  { key: 'flight', label: 'پرواز' },
+  { key: 'train', label: 'قطار' },
+  { key: 'hotel', label: 'هتل' },
+  { key: 'service', label: 'خدمات' },
+]
 const TYPE_LABELS: Record<ElementType, string> = {
   text: 'متن',
   table: 'جدول',
@@ -251,6 +259,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
   const [payload, setPayload] = useState<Payload | null>(null)
   const [design, setDesign] = useState<Design | null>(null)
   const [name, setName] = useState('')
+  const [service, setService] = useState('general')
   const [selectedId, setSelectedId] = useState<string>('')
   const [editingId, setEditingId] = useState<string>('')
   const [preview, setPreview] = useState(false)
@@ -269,7 +278,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
   const load = useCallback(() => {
     setLoading(true)
     api
-      .get('/billing/report-design/')
+      .get('/billing/report-design/', { params: { service } })
       .then((response) => {
         setPayload(response.data)
         setDesign(response.data.design)
@@ -281,7 +290,7 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
       })
       .catch(() => toast('خطا در دریافت گزارش‌ساز', 'error'))
       .finally(() => setLoading(false))
-  }, [toast])
+  }, [toast, service])
 
   useEffect(() => {
     load()
@@ -515,15 +524,30 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
     dragRef.current = null
   }
 
+  const serviceLabel = SERVICES.find((item) => item.key === service)?.label || service
+
+  const switchService = async (next: string) => {
+    if (next === service) return
+    if (dirty) {
+      const confirmed = await confirmAction({
+        title: 'تغییر نوع خدمت',
+        message: `طرح «${serviceLabel}» ذخیره نشده است. با تغییر نوع خدمت، تغییرات ذخیره‌نشده از بین می‌رود. ادامه؟`,
+        confirmText: 'تغییر',
+      })
+      if (!confirmed) return
+    }
+    setService(next)
+  }
+
   const save = async () => {
     if (!design) return
     setSaving(true)
     try {
-      const response = await api.put('/billing/report-design/', { name, design })
+      const response = await api.put('/billing/report-design/', { name, design, service_key: service })
       setPayload(response.data)
       setDesign(response.data.design)
       setDirty(false)
-      toast('گزارش‌ساز ذخیره شد؛ صورت‌حساب‌های بعدی با همین چیدمان ساخته می‌شوند.', 'success')
+      toast(`گزارش‌ساز «${serviceLabel}» ذخیره شد؛ صورت‌حساب‌های بعدی این خدمت با همین چیدمان ساخته می‌شوند.`, 'success')
     } catch {
       toast('ذخیره گزارش‌ساز ناموفق بود.', 'error')
     } finally {
@@ -535,19 +559,19 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
   const reset = () => runOnce(async () => {
     const confirmed = await confirmAction({
       title: 'بازنشانی طراحی گزارش',
-      message: 'طراحی به حالت پیش‌فرض برگردد؟ تغییرات ذخیره‌نشده از بین می‌رود.',
+      message: `طرح «${serviceLabel}» به حالت پیش‌فرض برگردد؟ تغییرات ذخیره‌نشده از بین می‌رود.`,
       confirmText: 'بازنشانی',
     })
     if (!confirmed) return
     setSaving(true)
     try {
-      const response = await api.post('/billing/report-design/reset/')
+      const response = await api.post('/billing/report-design/reset/', { service_key: service })
       setPayload(response.data)
       setDesign(response.data.design)
       setName(response.data.name)
       setSelectedId('')
       setDirty(false)
-      toast('طراحی پیش‌فرض بازگردانده شد.', 'success')
+      toast(`طراحی پیش‌فرض «${serviceLabel}» بازگردانده شد.`, 'success')
     } catch {
       toast('بازگردانی طراحی ناموفق بود.', 'error')
     } finally {
@@ -617,6 +641,21 @@ export default function ReportDesignerTab({ onClose, isFullscreen }: ReportDesig
         <span className="flex items-center gap-1.5 text-sm font-bold text-nx-navy dark:text-white">
           <LayoutTemplate className="w-4 h-4 text-nx-blue" /> گزارش‌ساز صورت‌حساب
         </span>
+        <label className="flex items-center gap-1 text-[11px] text-nx-muted dark:text-nx-mist">
+          نوع خدمت
+          <select
+            className={`${inputClass} max-w-[180px]`}
+            value={service}
+            onChange={(event) => switchService(event.target.value)}
+            aria-label="نوع خدمت"
+          >
+            {SERVICES.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           className={`${inputClass} max-w-[220px]`}
           value={name}

@@ -66,6 +66,71 @@ class ReportDesignApiTests(TestCase):
         reset_table = next(el for el in ReportDesign.load().design_json["elements"] if el["type"] == "table")
         self.assertEqual(reset_table["rows_per_page"], 8)
 
+    def test_each_service_has_its_own_design_and_rows_per_page(self):
+        # Flight starts from its own default (12 rows), hotel from 8.
+        flight = self.client.get("/api/v1/billing/report-design/?service=flight")
+        self.assertEqual(flight.status_code, status.HTTP_200_OK)
+        self.assertEqual(flight.data["service_key"], "flight")
+        flight_table = next(el for el in flight.data["design"]["elements"] if el["type"] == "table")
+        self.assertEqual(flight_table["rows_per_page"], 12)
+
+        # Save a hotel design with 8 rows; the flight and general designs stay untouched.
+        saved = self.client.put(
+            "/api/v1/billing/report-design/?service=hotel",
+            {"service_key": "hotel", "name": "طرح هتل", "design": {"rows_per_page": 8, "accent_color": "#123456"}},
+            format="json",
+        )
+        self.assertEqual(saved.status_code, status.HTTP_200_OK)
+        self.assertEqual(saved.data["service_key"], "hotel")
+        hotel_table = next(el for el in ReportDesign.load("hotel").design_json["elements"] if el["type"] == "table")
+        self.assertEqual(hotel_table["rows_per_page"], 8)
+        self.assertEqual(ReportDesign.load("hotel").design_json["accent_color"], "#123456")
+        self.assertFalse(ReportDesign.objects.filter(pk="flight").exists())
+        self.assertFalse(ReportDesign.objects.filter(pk="general").exists())
+
+        # Flight save uses its own row and keeps its own rows-per-page (12).
+        flight_saved = self.client.put(
+            "/api/v1/billing/report-design/?service=flight",
+            {"service_key": "flight", "name": "طرح پرواز", "design": {"rows_per_page": 12}},
+            format="json",
+        )
+        self.assertEqual(flight_saved.status_code, status.HTTP_200_OK)
+        flight_table = next(el for el in ReportDesign.load("flight").design_json["elements"] if el["type"] == "table")
+        self.assertEqual(flight_table["rows_per_page"], 12)
+        hotel_table = next(el for el in ReportDesign.load("hotel").design_json["elements"] if el["type"] == "table")
+        self.assertEqual(hotel_table["rows_per_page"], 8)
+
+        # Reset only resets the requested service.
+        reset = self.client.post("/api/v1/billing/report-design/reset/?service=hotel")
+        self.assertEqual(reset.status_code, status.HTTP_200_OK)
+        hotel_table = next(el for el in ReportDesign.load("hotel").design_json["elements"] if el["type"] == "table")
+        self.assertEqual(hotel_table["rows_per_page"], 8)
+        self.assertEqual(ReportDesign.load("hotel").design_json["accent_color"], default_design()["accent_color"])
+        self.assertEqual(ReportDesign.load("flight").design_json["accent_color"], default_design()["accent_color"])
+        self.assertEqual(ReportDesign.load("flight").name, "طرح پرواز")
+
+    def test_render_uses_service_design_with_general_fallback(self):
+        flight_table = next(el for el in default_design(service_key="flight")["elements"] if el["type"] == "table")
+        flight_table["rows_per_page"] = 3
+        flight_design = normalize_design({"elements": default_design()["elements"][:3] + [flight_table] + default_design()["elements"][4:]})
+        general_design = normalize_design({"rows_per_page": 1})
+        ReportDesign.objects.create(pk="general", design_json=general_design)
+        ReportDesign.objects.create(pk="flight", design_json=flight_design)
+
+        class FakeRequest:
+            payer_name = "شرکت نمونه"
+            letter_date = "1404/03/01"
+            service_category = ""
+
+        rows = [
+            {"قرارداد": str(i), "نام مسافر": f"مسافر {i}", "مسیر": "A-B", "بدهکار": 100, "بستانکار": 0}
+            for i in range(1, 5)
+        ]
+        flight_context = generation.build_invoice_context(FakeRequest(), "flight", rows, "1404/9999/1")
+        self.assertEqual(len(flight_context["pages"]), 2)  # flight: 3 rows per page
+        hotel_context = generation.build_invoice_context(FakeRequest(), "hotel", rows, "1404/9999/1")
+        self.assertEqual(len(hotel_context["pages"]), 4)  # hotel has no design -> general: 1 row per page
+
     def test_non_admin_cannot_change_design(self):
         self.client.force_authenticate(user=self.viewer)
         response = self.client.put(
@@ -102,7 +167,7 @@ class ReportDesignApiTests(TestCase):
                 ]
             }
         )
-        ReportDesign.objects.create(pk=1, design_json=design)
+        ReportDesign.objects.create(pk="general", design_json=design)
 
         class FakeRequest:
             payer_name = "شرکت نمونه"
@@ -122,7 +187,7 @@ class ReportDesignApiTests(TestCase):
 class InvoiceDesignRenderTests(TestCase):
     def test_saved_design_drives_title_columns_and_rows_per_page(self):
         ReportDesign.objects.create(
-            pk=1,
+            pk="general",
             design_json=normalize_design(
                 {
                     "title_template": "صورت حساب ویژه {buyer_name}",
@@ -167,7 +232,7 @@ class InvoiceDesignRenderTests(TestCase):
 class AdvancedLayoutRenderTests(TestCase):
     def test_layout_repeater_labels_and_subreport_render_in_pdf_html(self):
         ReportDesign.objects.create(
-            pk=1,
+            pk="general",
             design_json=normalize_design(
                 {
                     "rows_per_page": 3,

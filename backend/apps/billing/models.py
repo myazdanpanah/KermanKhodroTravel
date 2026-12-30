@@ -671,13 +671,27 @@ class BillingAuditEntry(models.Model):
 
 
 class ReportDesign(models.Model):
-    """Singleton design for the generated invoice PDF ("گزارش‌ساز").
+    """One design per service for the generated invoice PDF ("گزارش‌ساز").
 
+    Keys are ``general`` (fallback for all services), ``flight``, ``train``,
+    ``hotel`` and ``service``. Each row has its own layout and rows-per-page.
     The JSON is validated by ``services.report_design.normalize_design`` before
     it is saved, so rendering never has to trust stored markup.
     """
 
-    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    service_key = models.CharField(
+        max_length=20,
+        primary_key=True,
+        default="general",
+        choices=(
+            ("general", "پیش‌فرض (همه خدمات)"),
+            ("flight", "پرواز"),
+            ("train", "قطار"),
+            ("hotel", "هتل"),
+            ("service", "خدمات"),
+        ),
+        verbose_name="نوع خدمت",
+    )
     name = models.CharField(max_length=100, default="طراحی پیش‌فرض", verbose_name="نام")
     design_json = models.JSONField(default=dict, blank=True, verbose_name="طراحی")
     updated_by = models.ForeignKey(
@@ -695,11 +709,29 @@ class ReportDesign(models.Model):
         verbose_name_plural = "گزارش‌ساز صورت‌حساب"
 
     def __str__(self):
-        return self.name
+        return f"{self.get_service_key_display()} — {self.name}"
 
     @classmethod
-    def load(cls) -> "ReportDesign":
+    def normalize_key(cls, service_key=None) -> str:
+        from .services.report_design import normalize_service_key
+
+        return normalize_service_key(service_key)
+
+    @classmethod
+    def load(cls, service_key: str = "general") -> "ReportDesign":
         from .services.report_design import default_design
 
-        obj, _created = cls.objects.get_or_create(pk=1, defaults={"design_json": default_design()})
+        key = cls.normalize_key(service_key)
+        obj, _created = cls.objects.get_or_create(
+            pk=key, defaults={"design_json": default_design(service_key=key)}
+        )
+        return obj
+
+    @classmethod
+    def resolve(cls, service_key: str = "general"):
+        """Row used for rendering: the service's own, else the general one."""
+        key = cls.normalize_key(service_key)
+        obj = cls.objects.filter(pk=key).first()
+        if obj is None and key != "general":
+            obj = cls.objects.filter(pk="general").first()
         return obj
